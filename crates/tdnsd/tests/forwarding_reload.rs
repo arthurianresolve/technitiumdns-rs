@@ -15,7 +15,9 @@ use hickory_proto::op::{Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::{Name, RData, Record, RecordType, rdata::A};
 use rustls::pki_types::PrivateKeyDer;
 use serde_json::{Value, json};
-use tdns_transport::{IngressLimits, TlsIdentity, serve_dot};
+use tdns_transport::{
+    IngressLimits, QuicListener, QuicProtocol, TlsIdentity, serve_doh2, serve_dot,
+};
 
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
 const QUERY_NAME: &str = "switch.reload.example.";
@@ -70,20 +72,57 @@ struct DotPeer {
     worker: Option<thread::JoinHandle<()>>,
 }
 
+struct DohPeer {
+    addr: SocketAddr,
+    requests: Arc<AtomicUsize>,
+    shutdown: Option<tokio::sync::oneshot::Sender<()>>,
+    worker: Option<thread::JoinHandle<()>>,
+}
+
+struct DoqPeer {
+    addr: SocketAddr,
+    requests: Arc<AtomicUsize>,
+    shutdown: Option<tokio::sync::oneshot::Sender<()>>,
+    worker: Option<thread::JoinHandle<()>>,
+}
+
+fn peer_identity() -> (TlsIdentity, Vec<u8>) {
+    let pair = rcgen::generate_simple_self_signed(vec!["peer.reload.example".to_owned()]).unwrap();
+    let ca_pem = format!(
+        "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+        base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref()),
+    )
+    .into_bytes();
+    let identity = TlsIdentity::from_der(
+        vec![pair.cert.der().clone()],
+        PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+    )
+    .unwrap();
+    (identity, ca_pem)
+}
+
+fn answer_request(request: &[u8], answer: A) -> Option<Vec<u8>> {
+    let query = Message::from_vec(request).ok()?;
+    if query.queries.len() != 1 {
+        return None;
+    }
+    let mut reply = Message::new(
+        query.metadata.id,
+        MessageType::Response,
+        query.metadata.op_code,
+    );
+    reply.queries.clone_from(&query.queries);
+    reply.add_answer(Record::from_rdata(
+        query.queries[0].name.clone(),
+        60,
+        RData::A(answer),
+    ));
+    reply.to_vec().ok()
+}
+
 impl DotPeer {
     fn new(answer: A) -> (Self, Vec<u8>) {
-        let pair =
-            rcgen::generate_simple_self_signed(vec!["peer.reload.example".to_owned()]).unwrap();
-        let ca_pem = format!(
-            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
-            base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref()),
-        )
-        .into_bytes();
-        let identity = TlsIdentity::from_der(
-            vec![pair.cert.der().clone()],
-            PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
-        )
-        .unwrap();
+        let (identity, ca_pem) = peer_identity();
         let requests = Arc::new(AtomicUsize::new(0));
         let count = Arc::clone(&requests);
         let (ready_tx, ready_rx) = mpsc::channel();
@@ -144,6 +183,134 @@ impl DotPeer {
 
     fn count(&self) -> usize {
         self.requests.load(Ordering::Acquire)
+    }
+}
+
+impl DohPeer {
+    fn new(answer: A) -> (Self, Vec<u8>) {
+        let (identity, ca_pem) = peer_identity();
+        let requests = Arc::new(AtomicUsize::new(0));
+        let count = Arc::clone(&requests);
+        let (ready_tx, ready_rx) = mpsc::channel();
+        let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel();
+        let worker = thread::spawn(move || {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            runtime.block_on(async move {
+                let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+                ready_tx.send(listener.local_addr().unwrap()).unwrap();
+                serve_doh2(
+                    listener,
+                    &identity,
+                    IngressLimits::default(),
+                    move |request| {
+                        let count = Arc::clone(&count);
+                        async move {
+                            count.fetch_add(1, Ordering::Relaxed);
+                            answer_request(&request.payload, answer)
+                        }
+                    },
+                    async move {
+                        let _ = shutdown_rx.await;
+                    },
+                )
+                .await
+                .unwrap();
+            });
+        });
+        let addr = ready_rx.recv_timeout(WAIT).unwrap();
+        (
+            Self {
+                addr,
+                requests,
+                shutdown: Some(shutdown_tx),
+                worker: Some(worker),
+            },
+            ca_pem,
+        )
+    }
+
+    fn count(&self) -> usize {
+        self.requests.load(Ordering::Acquire)
+    }
+}
+
+impl Drop for DohPeer {
+    fn drop(&mut self) {
+        if let Some(shutdown) = self.shutdown.take() {
+            let _ = shutdown.send(());
+        }
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+
+impl DoqPeer {
+    fn new(answer: A) -> (Self, Vec<u8>) {
+        let (identity, ca_pem) = peer_identity();
+        let requests = Arc::new(AtomicUsize::new(0));
+        let count = Arc::clone(&requests);
+        let (ready_tx, ready_rx) = mpsc::channel();
+        let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel();
+        let worker = thread::spawn(move || {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            runtime.block_on(async move {
+                let listener = QuicListener::bind(
+                    "127.0.0.1:0".parse().unwrap(),
+                    QuicProtocol::Doq,
+                    &identity,
+                    IngressLimits::default(),
+                )
+                .unwrap();
+                ready_tx.send(listener.local_addr().unwrap()).unwrap();
+                listener
+                    .serve(
+                        move |request| {
+                            let count = Arc::clone(&count);
+                            async move {
+                                count.fetch_add(1, Ordering::Relaxed);
+                                answer_request(&request.payload, answer)
+                            }
+                        },
+                        async move {
+                            let _ = shutdown_rx.await;
+                        },
+                    )
+                    .await
+                    .unwrap();
+            });
+        });
+        let addr = ready_rx.recv_timeout(WAIT).unwrap();
+        (
+            Self {
+                addr,
+                requests,
+                shutdown: Some(shutdown_tx),
+                worker: Some(worker),
+            },
+            ca_pem,
+        )
+    }
+
+    fn count(&self) -> usize {
+        self.requests.load(Ordering::Acquire)
+    }
+}
+
+impl Drop for DoqPeer {
+    fn drop(&mut self) {
+        if let Some(shutdown) = self.shutdown.take() {
+            let _ = shutdown.send(());
+        }
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
     }
 }
 
@@ -390,6 +557,24 @@ fn forwarding_config_with_dot(dot: SocketAddr, udp: SocketAddr, exact_dot: bool)
     config
 }
 
+fn forwarding_config_with_doh(doh: SocketAddr, udp: SocketAddr, exact_doh: bool) -> Value {
+    let mut config = forwarding_config(doh, udp, exact_doh);
+    config["forwarders"][0]["forwarderProtocol"] = json!("Https");
+    config["forwarders"][0]["forwarderAddresses"] = json!([format!(
+        "https://peer.reload.example:{}/dns-query ({doh})",
+        doh.port()
+    )]);
+    config
+}
+
+fn forwarding_config_with_doq(doq: SocketAddr, udp: SocketAddr, exact_doq: bool) -> Value {
+    let mut config = forwarding_config(doq, udp, exact_doq);
+    config["forwarders"][0]["forwarderProtocol"] = json!("Quic");
+    config["forwarders"][0]["forwarderAddresses"] =
+        json!([format!("quic://peer.reload.example:{} ({doq})", doq.port())]);
+    config
+}
+
 impl Drop for Daemon {
     fn drop(&mut self) {
         let _ = self.child.kill();
@@ -529,6 +714,76 @@ fn s05_multi_cap_003_dot_route_is_rebuilt_and_published_with_new_generation() {
         PEER_B_ANSWER
     );
     assert_eq!(dot_peer.count(), 1);
+    assert_eq!(udp_peer.count(), 1);
+}
+
+#[test]
+fn s05_multi_cap_doh2_route_is_rebuilt_and_published_with_new_generation() {
+    let scratch = Scratch::new();
+    let (doh_peer, ca_pem) = DohPeer::new(PEER_A_ANSWER);
+    let udp_peer = Peer::new(PEER_B_ANSWER);
+    let ca = scratch.0.join("upstream-ca.pem");
+    fs::write(&ca, ca_pem).unwrap();
+    let config = scratch.0.join("forwarding.json");
+    replace_config(
+        &config,
+        &forwarding_config_with_doh(doh_peer.addr, udp_peer.addr, true),
+    );
+    let daemon = Daemon::start_with_ca(&config, Some(&ca));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client.set_read_timeout(Some(WAIT)).unwrap();
+    assert_eq!(
+        exchange(&client, daemon.addr, 57000).unwrap(),
+        PEER_A_ANSWER
+    );
+    assert_eq!(doh_peer.count(), 1);
+
+    replace_config(
+        &config,
+        &forwarding_config_with_doh(doh_peer.addr, udp_peer.addr, false),
+    );
+    daemon.reload();
+    daemon.event("tdnsd: forwarding published generation=2");
+    assert_eq!(
+        exchange(&client, daemon.addr, 57001).unwrap(),
+        PEER_B_ANSWER
+    );
+    assert_eq!(doh_peer.count(), 1);
+    assert_eq!(udp_peer.count(), 1);
+}
+
+#[test]
+fn s05_multi_cap_doq_route_is_rebuilt_and_published_with_new_generation() {
+    let scratch = Scratch::new();
+    let (doq_peer, ca_pem) = DoqPeer::new(PEER_A_ANSWER);
+    let udp_peer = Peer::new(PEER_B_ANSWER);
+    let ca = scratch.0.join("upstream-ca.pem");
+    fs::write(&ca, ca_pem).unwrap();
+    let config = scratch.0.join("forwarding.json");
+    replace_config(
+        &config,
+        &forwarding_config_with_doq(doq_peer.addr, udp_peer.addr, true),
+    );
+    let daemon = Daemon::start_with_ca(&config, Some(&ca));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client.set_read_timeout(Some(WAIT)).unwrap();
+    assert_eq!(
+        exchange(&client, daemon.addr, 58000).unwrap(),
+        PEER_A_ANSWER
+    );
+    assert_eq!(doq_peer.count(), 1);
+
+    replace_config(
+        &config,
+        &forwarding_config_with_doq(doq_peer.addr, udp_peer.addr, false),
+    );
+    daemon.reload();
+    daemon.event("tdnsd: forwarding published generation=2");
+    assert_eq!(
+        exchange(&client, daemon.addr, 58001).unwrap(),
+        PEER_B_ANSWER
+    );
+    assert_eq!(doq_peer.count(), 1);
     assert_eq!(udp_peer.count(), 1);
 }
 

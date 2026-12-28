@@ -355,6 +355,211 @@ fn s06_local_001_authority_views_select_by_wildcard_udp_destination() {
     }
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn s06_local_001_destination_precedence_then_client_prefix_is_applied_by_daemon() {
+    for reverse in [false, true] {
+        let fixture = Fixture::new();
+        fixture.candidate(1, "lab.example.com.", "192.0.2.2");
+        let mut manifest: serde_json::Value =
+            serde_json::from_slice(&fs::read(fixture.dir.join("candidate.json")).unwrap()).unwrap();
+        manifest["zones"][0]["records"][1]["value"] = json!("192.0.2.4");
+        let default_zones = manifest["zones"].clone();
+        let zone_for = |address: &str| {
+            let mut zones = default_zones.clone();
+            zones[0]["records"][1]["value"] = json!(address);
+            zones
+        };
+        let mut views = json!([
+            {
+                "name":"destination-wide-client-narrow",
+                "clients":["127.0.0.1/32"],
+                "destinations":["127.0.0.0/8"],
+                "zones":zone_for("192.0.2.11")
+            },
+            {
+                "name":"destination-narrow-client-wide",
+                "clients":["127.0.0.0/8"],
+                "destinations":["127.0.0.2/32"],
+                "zones":zone_for("192.0.2.12")
+            },
+            {
+                "name":"destination-narrow-client-narrow",
+                "clients":["127.0.0.3/32"],
+                "destinations":["127.0.0.2/32"],
+                "zones":zone_for("192.0.2.13")
+            },
+            {
+                "name":"matched-empty",
+                "clients":["127.0.0.0/8"],
+                "destinations":["127.0.0.5/32"],
+                "zones":[]
+            }
+        ]);
+        if reverse {
+            views.as_array_mut().unwrap().reverse();
+        }
+        manifest["views"] = views;
+        fs::write(
+            fixture.dir.join("candidate.json"),
+            serde_json::to_vec(&manifest).unwrap(),
+        )
+        .unwrap();
+
+        let daemon = fixture.start_control_at("0.0.0.0:0", true, false);
+        for (id, client_ip, destination_ip, last_octet) in [
+            (91, "127.0.0.1", "127.0.0.2", 12), // Destination /32 beats client /32.
+            (92, "127.0.0.3", "127.0.0.2", 13), // Client /32 wins at equal destination prefix.
+            (93, "127.0.0.1", "127.0.0.4", 11), // Client /32 wins within destination /8.
+            (94, "127.0.0.4", "127.0.0.4", 4),  // Unmatched destination uses default.
+        ] {
+            let client = UdpSocket::bind(format!("{client_ip}:0")).unwrap();
+            client.set_read_timeout(Some(WAIT)).unwrap();
+            let destination = SocketAddr::new(destination_ip.parse().unwrap(), daemon.addr.port());
+            client
+                .send_to(&query(id, WWW).to_vec().unwrap(), destination)
+                .unwrap();
+            let (reply, source) = receive(&client);
+            assert_eq!(source, destination);
+            assert_eq!(reply.metadata.id, id);
+            assert!(reply.metadata.authoritative);
+            assert_eq!(
+                reply.answers[0].data,
+                RData::A(A::new(192, 0, 2, last_octet)),
+                "reverse={reverse} id={id} client={client_ip} destination={destination}"
+            );
+        }
+
+        let denied = UdpSocket::bind("127.0.0.1:0").unwrap();
+        denied.set_read_timeout(Some(WAIT)).unwrap();
+        let destination = SocketAddr::new("127.0.0.5".parse().unwrap(), daemon.addr.port());
+        let mut request = query(95, WWW);
+        request.metadata.recursion_desired = false;
+        denied
+            .send_to(&request.to_vec().unwrap(), destination)
+            .unwrap();
+        let (reply, source) = receive(&denied);
+        assert_eq!(source, destination);
+        assert_eq!(reply.metadata.response_code, ResponseCode::Refused);
+        assert!(!reply.metadata.authoritative);
+        assert!(
+            reply.answers.is_empty(),
+            "matched empty view fell back to default"
+        );
+
+        // A matched empty view may recurse when permitted, but it must not
+        // expose the default authoritative answer or lose its cache isolation.
+        let recursive = UdpSocket::bind("127.0.0.1:0").unwrap();
+        recursive.set_read_timeout(Some(WAIT)).unwrap();
+        let destination = SocketAddr::new("127.0.0.5".parse().unwrap(), daemon.addr.port());
+        recursive
+            .send_to(&query(98, WWW).to_vec().unwrap(), destination)
+            .unwrap();
+        let mut upstream_wire = [0; 4096];
+        let (upstream_len, upstream_client) = fixture.peer.recv_from(&mut upstream_wire).unwrap();
+        let upstream_query = Message::from_vec(&upstream_wire[..upstream_len]).unwrap();
+        assert_eq!(
+            upstream_query.queries[0].name,
+            Name::from_ascii(WWW).unwrap()
+        );
+        let mut upstream_reply = Message::new(
+            upstream_query.metadata.id,
+            MessageType::Response,
+            upstream_query.metadata.op_code,
+        );
+        upstream_reply.queries.clone_from(&upstream_query.queries);
+        upstream_reply.metadata.recursion_available = true;
+        upstream_reply.add_answer(Record::from_rdata(
+            Name::from_ascii(WWW).unwrap(),
+            60,
+            RData::A(UPSTREAM),
+        ));
+        fixture
+            .peer
+            .send_to(&upstream_reply.to_vec().unwrap(), upstream_client)
+            .unwrap();
+        let (reply, source) = receive(&recursive);
+        assert_eq!(source, destination);
+        assert_eq!(reply.metadata.id, 98);
+        assert!(!reply.metadata.authoritative);
+        assert_eq!(reply.answers[0].data, RData::A(UPSTREAM));
+
+        recursive
+            .send_to(&query(99, WWW).to_vec().unwrap(), destination)
+            .unwrap();
+        let (reply, source) = receive(&recursive);
+        assert_eq!(source, destination);
+        assert_eq!(reply.metadata.id, 99);
+        assert!(!reply.metadata.authoritative);
+        assert_eq!(reply.answers[0].data, RData::A(UPSTREAM));
+        fixture
+            .peer
+            .set_read_timeout(Some(Duration::from_millis(100)))
+            .unwrap();
+        let mut unexpected = [0; 4096];
+        assert!(matches!(
+            fixture.peer.recv_from(&mut unexpected),
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    ErrorKind::TimedOut | ErrorKind::WouldBlock
+                )
+        ));
+
+        let destination = SocketAddr::new("127.0.0.2".parse().unwrap(), daemon.addr.port());
+        let mut client = TcpStream::connect_timeout(&destination, WAIT).unwrap();
+        client.set_read_timeout(Some(WAIT)).unwrap();
+        let request = query(96, WWW).to_vec().unwrap();
+        client
+            .write_all(&u16::try_from(request.len()).unwrap().to_be_bytes())
+            .unwrap();
+        client.write_all(&request).unwrap();
+        let mut length = [0; 2];
+        client.read_exact(&mut length).unwrap();
+        let mut wire = vec![0; usize::from(u16::from_be_bytes(length))];
+        client.read_exact(&mut wire).unwrap();
+        let reply = Message::from_vec(&wire).unwrap();
+        assert_eq!(reply.metadata.id, 96);
+        assert!(reply.metadata.authoritative);
+        assert_eq!(reply.answers[0].data, RData::A(A::new(192, 0, 2, 12)));
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn s06_local_001_authority_views_select_by_ipv6_wildcard_destination() {
+    let fixture = Fixture::new();
+    fixture.candidate(1, "lab.example.com.", "192.0.2.2");
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(fixture.dir.join("candidate.json")).unwrap()).unwrap();
+    let mut zones = manifest["zones"].clone();
+    zones[0]["records"][1]["value"] = json!("192.0.2.21");
+    manifest["views"] = json!([{
+        "name":"ipv6-loopback-destination",
+        "clients":["::/0"],
+        "destinations":["::1/128"],
+        "zones":zones
+    }]);
+    fs::write(
+        fixture.dir.join("candidate.json"),
+        serde_json::to_vec(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let daemon = fixture.start_control_at("[::]:0", true, false);
+    let client = UdpSocket::bind("[::1]:0").unwrap();
+    client.set_read_timeout(Some(WAIT)).unwrap();
+    let destination = SocketAddr::new("::1".parse().unwrap(), daemon.addr.port());
+    client
+        .send_to(&query(97, WWW).to_vec().unwrap(), destination)
+        .unwrap();
+    let (reply, source) = receive(&client);
+    assert_eq!(source, destination);
+    assert_eq!(reply.metadata.id, 97);
+    assert!(reply.metadata.authoritative);
+    assert_eq!(reply.answers[0].data, RData::A(A::new(192, 0, 2, 21)));
+}
+
 fn socket() -> UdpSocket {
     let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
     socket.set_read_timeout(Some(WAIT)).unwrap();

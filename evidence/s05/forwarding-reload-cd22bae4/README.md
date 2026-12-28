@@ -35,6 +35,15 @@ regressions were added:
 cargo +1.99.1 test --locked -p tdnsd --test forwarding_reload -- --nocapture
 ```
 
+The current forwarding-reload regressions also exercise encrypted route
+replacement over DoH/2 and DoQ. Each starts a certificate-authenticated peer,
+checks that the exact route reaches it, atomically publishes a generation that
+routes the same name to UDP, then verifies that the next query reaches only the
+new peer. These are candidate lifecycle checks; they do not compare encrypted
+reload behavior with the pinned original. The current-source replay and test
+output are recorded in
+[the current regression source](../../../crates/tdnsd/tests/forwarding_reload.rs).
+
 ## Shared-host performance diagnostic
 
 [`raw-v3.json`](raw-v3.json) retains all 38,448 successful query timings,
@@ -69,9 +78,9 @@ memory budget qualification. This diagnostic is not Q042 target-host evidence.
 ## Remaining Q033 work
 
 The reload lifecycle is implemented and functionally exercised for
-nonvalidating UDP routes and one certificate-authenticated DoT-to-UDP route
-change, plus publication of an initial resolver from a no-resolver process.
-DoH/2 and DoQ reload remain untested. The broader forwarding-index replay remains the
+nonvalidating UDP routes, certificate-authenticated DoT, DoH/2 and DoQ to UDP
+route changes, plus publication of an initial resolver from a no-resolver process.
+The broader forwarding-index replay remains the
 independent pinned-original evidence for selector behavior. Encrypted route
 reload, DNSSEC-validating routes, live authority and native forwarding-zone
 integration, matched-load qualification, compiled MC/DC and independent review

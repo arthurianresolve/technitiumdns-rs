@@ -12,7 +12,7 @@ review, performance and measured structural coverage separate.
 | Priority / case | Implementation and verification required | Evidence that can be shared |
 | --- | --- | --- |
 | P0 `S03-TRANSPORT-COUNTERS-001` | Bounded reason counters for admission, malformed inputs, frame and request deadlines, source selection and send failures. Expose a daemon snapshot without client or destination labels. Check exact deltas, successful controls, simultaneous listeners and cleanup. | Admission, cancellation, deadline and destination cases can validate operational counters and the test observer together. A measured counter is not an independence pair. |
-| P0 `S03-UDP-DEST-002` | Preserve destination and interface through wildcard receive, deferred reply and listener policy. Reorder replies on two interfaces, including identical IPv6 link-local addresses. Check payload, source, port, interface, policy and counter deltas. | Extend `S03-UDP-DEST-001` and Q045 with the same isolated topology. Keep the existing link-local deviation pending independent review. |
+| P0 `S03-UDP-DEST-002` | Preserve destination and interface through wildcard receive, deferred reply and listener policy. Reorder replies on two interfaces, including identical IPv6 link-local addresses. Check payload, source, port, interface, policy and counter deltas. | Extend `S03-UDP-DEST-001` and Q045 with the same isolated topology. The independent audit approved the scoped link-local deviation; measured structural coverage and slice acceptance remain separate. |
 | P1 `S03-POOL-LIFECYCLE-001` | Per-upstream DoT, DoH and DoQ connection limits, idle expiry and maximum age, with bounded aggregate retention. Validate settings and isolation by view, source, trust and protocol; cancellation must not replay sent queries. | Extend Q031 and S05 forwarding cases with peer-observed connections, handshakes, refusals and expiry. Test one-slot peers, concurrent checkout, boundary expiry, rotation and recovery. |
 | P1 `S03-CLIENT-FAIRNESS-001` | Separate connection and active-stream limits per client across encrypted listeners. Keep resolver-waiter limits distinct. Verify one busy client cannot consume another client's capacity, including multiple connections, cancellation and handshake stalls. | Reuse early-data/pressure fixtures and S05 waiter-cap controls. Admission ownership must use the authenticated socket peer or explicitly trusted proxy contract. |
 | P1 `S03-PQ-TLS-006` | Use suitable upstream rustls support to select an offered classical share on the first flight while preserving TLS 1.2/1.3 P-384-only compatibility and required-hybrid rejection. Verify DoT and DoH, group, handshake kind and zero early dispatch. | Existing classical/hybrid negotiation controls prescribe the expected behavior. No weakening of required-hybrid policy or unsupported local cryptographic implementation. |
@@ -51,8 +51,9 @@ The [transport counters](TRANSPORT-COUNTERS.md) implement the first P0 item;
 its runtime regressions and evidence freshness obligations are recorded there.
 The [two-interface UDP campaign](multi-interface-udp/README.md) validates existing
 handling for the second P0 item, including identical IPv6 link-local addresses,
-both reply completion orders and listener-policy isolation. Q045 independent
-review and release coverage remain open. The remaining recommendations retain separate qualification obligations. [Lifecycle controls](POOL-LIFECYCLE.md) have candidate implementations
+both reply completion orders and listener-policy isolation. The independent
+audit approved the scoped link-local deviation; Q045 release coverage and S03
+acceptance remain open. The remaining recommendations retain separate qualification obligations. [Lifecycle controls](POOL-LIFECYCLE.md) have candidate implementations
 for explicit DoT/DoH/DoQ and opt-in native DoT/DoH, with socket and daemon
 regressions. Original comparisons, current structural coverage and independent
 qualification remain required.

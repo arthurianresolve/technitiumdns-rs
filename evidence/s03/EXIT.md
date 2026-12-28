@@ -1,8 +1,10 @@
 # S03 functional acceptance
 
 **S03 is open.** The original acceptance below covers the tested transport
-and dispatcher scope. [Q045](Q045-REVIEW-HANDOFF.md) still requires independent
-review of the link-local IPv6 reply source on wildcard UDP listeners. The pinned-original result and per-reply source variation are in [the paired two-interface report](multi-interface-udp/paired-interface-report.json).
+and dispatcher scope. The independent audit approved the scoped Q045 link-local
+reply-source deviation; [Q045](Q045-REVIEW-HANDOFF.md) remains open for measured
+structural coverage and slice acceptance. The pinned-original result and
+per-reply source variation are in [the paired two-interface report](multi-interface-udp/paired-interface-report.json).
 
 The [earlier follow-up](FOLLOWUP-2026-12-22.md), [PROXY ingress](PROXY.md),
 [DoT daemon pairs](DOT-DAEMON-PAIR-REVIEW.md) and [UDP ANY pairs](UDP-ANY-PAIR-REVIEW.md)
@@ -74,7 +76,9 @@ No pair has independent approval.
 The [listener socket campaign](listener-socket-pairs/README.md)
 uses the unique physical block for `socket_matches` to link four candidate
 pairs to twelve reconstructed profiles and twelve ordinary daemon controls.
-These shared S03/S04 observations leave Q045 and independent review open.
+These shared S03/S04 observations leave Q045 structural coverage and slice
+acceptance open. The scoped link-local deviation disposition is recorded in
+[the independent audit](Q045-DEVIATION-DISPOSITION-REVIEW.md).
 
 The [earlier mapping dispositions](current-refresh-1773846f/MAPPING-DISPOSITIONS.md)
 explain four duplicate mapping names using the exact ELF records. Two symbols

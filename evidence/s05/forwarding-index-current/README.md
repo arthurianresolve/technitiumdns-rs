@@ -89,7 +89,7 @@ snapshot retention, first-peer creation and an authenticated DoT-to-UDP route ch
 shared-host diagnostic compares baseline steady,
 candidate steady and candidate reload traffic, retaining 38,448 valid replies,
 RSS samples and all publication timings. It is descriptive only: the workload
-is loopback and no margin was declared. DoH/2 and DoQ reload, validating
+is loopback and no margin was declared. pinned-original DoH/2 and DoQ reload comparison, validating
 routes, live authority/forwarder-zone integration, target-load qualification,
 MC/DC and independent review remain open. Fresh-daemon original comparisons
 still establish the prior UDP selector scope; this implementation change does

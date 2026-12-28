@@ -2,12 +2,15 @@
 
 ## Review state
 
-**Independent decision:** pending. This record supplies evidence for review; it
-does not approve the compatibility deviation or accept S03.
+**Independent deviation disposition:** approve the scoped endpoint-preservation
+improvement. The read-only audit is recorded in
+[`Q045-DEVIATION-DISPOSITION-REVIEW.md`](Q045-DEVIATION-DISPOSITION-REVIEW.md).
+Q045 remains open for measured structural coverage and S03 acceptance; this
+disposition does not accept the slice.
 
 Q045 covers `S03-UDP-DEST-001` and `S03-UDP-DEST-002`. Both cases map to the
-proposed deviation [`S03-UDP-LINK-LOCAL`](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
-The requested review is whether Rust should preserve the queried IPv6
+approved deviation [`S03-UDP-LINK-LOCAL`](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+The reviewed decision is whether Rust should preserve the queried IPv6
 destination address, listener port and ingress scope on link-local wildcard UDP
 replies, despite the pinned original's observed alternate source endpoints.
 
@@ -103,12 +106,12 @@ lockfile and executable digests. The C# comparison uses the S00-pinned server
 and library assemblies under .NET 10.0.16; its report binds the probe assembly,
 host, source and project digests.
 
-## Proposed exception and retest conditions
+## Approved exception and retest conditions
 
-The proposed deviation keeps Rust replies on the exact address, port and scope
+The approved deviation keeps Rust replies on the exact address, port and scope
 the client queried. The evidence supports the observed C# source variation and
 bind failures, but does not establish why the C# fallback selected each
-alternate address. Review the intended compatibility behavior using both
+alternate address. The independent disposition audit covers both
 `S03-UDP-DEST-001` and `S03-UDP-DEST-002`; do not infer a cause from the
 EUI-64-looking values.
 
@@ -119,6 +122,6 @@ behavior; or the versioned transport-counter schema. Re-run both Rust
 repetitions against the pinned C# comparison and preserve the original report
 and raw captures.
 
-Q045 independent review, disposition of `S03-UDP-LINK-LOCAL`, S03 structural
-coverage and S03 slice acceptance are separate decisions. None is closed by
-this handoff.
+The independent disposition of `S03-UDP-LINK-LOCAL` is recorded in the review
+linked above. Q045 structural coverage and S03 slice acceptance remain separate
+open decisions.

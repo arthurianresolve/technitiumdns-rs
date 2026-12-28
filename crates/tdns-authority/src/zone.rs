@@ -598,10 +598,17 @@ impl Snapshot {
             .map_or(self, |(_, view)| &view.snapshot)
     }
 
+    /// Iterate over the names of configured non-default authority views.
+    ///
+    /// The default namespace is not included.
     pub fn view_names(&self) -> impl Iterator<Item = &str> {
         self.views.iter().map(|view| view.name.as_str())
     }
 
+    /// Return the client-prefix selectors for a configured view.
+    ///
+    /// This does not include destination selectors. Returns `None` when `name`
+    /// does not identify a configured view.
     pub fn view_clients(&self, name: &str) -> Option<&[IpNet]> {
         self.views
             .iter()

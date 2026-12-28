@@ -41,18 +41,33 @@ pub async fn bind_dns(addr: SocketAddr) -> io::Result<(TcpListener, UdpSocket)> 
     }
 }
 
+/// Transport that admitted a DNS request.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum Transport {
+    /// DNSCrypt carried by UDP.
     DnsCryptUdp,
+    /// DNSCrypt carried by TCP.
     DnsCryptTcp,
+    /// Plain DNS carried by UDP.
     Udp,
+    /// Plain DNS carried by TCP.
     Tcp,
+    /// DNS over TLS.
     Dot,
+    /// DNS over HTTP/2.
     Doh2,
+    /// DNS over HTTP/3.
     Doh3,
+    /// DNS over QUIC.
     Doq,
 }
 
+/// Immutable connection and request metadata captured at DNS ingress.
+///
+/// `peer` identifies the client used for policy and authority-view selection.
+/// `listener` identifies the local destination that received the request; an
+/// unspecified address means the destination could not be observed. Wildcard
+/// listeners preserve the packet destination where the platform exposes it.
 #[derive(Clone, Copy, Debug)]
 pub struct Ingress {
     /// Client address supplied by an allowed proxy, or the kernel peer.
@@ -63,7 +78,9 @@ pub struct Ingress {
     /// each datagram's destination; QUIC uses the connection's local IP when the
     /// platform exposes it. An unspecified IP means the destination is unknown.
     pub listener: SocketAddr,
+    /// DNS transport used by this ingress.
     pub transport: Transport,
+    /// Absolute deadline used to bound handling of this request.
     pub deadline: Instant,
 }
 

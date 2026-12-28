@@ -72,7 +72,9 @@ and C# logs are retained outside Git in this checkout under
 current manifest SHA-256 is
 `b0cbd624aeedafc0d3eebbee91d7ef942a8411cd4df02401e959c050dc0ee566`. Supply
 the corresponding directory to `--raw-dir` to replay the raw-to-report
-reconciliation. Q045 independent review and S03 acceptance remain open.
+reconciliation. The later deviation disposition is in
+[`Q045-DEVIATION-DISPOSITION-REVIEW.md`](../Q045-DEVIATION-DISPOSITION-REVIEW.md);
+Q045 coverage and S03 acceptance remain open.
 
 ## Rust candidate requalification at `0ffdc971`
 
@@ -107,8 +109,9 @@ completion orders and interface identities passed, exact UDP counter deltas
 matched, cleanup passed and all seven controls were rejected. The paired Q045
 verifier has 15 mutation and identity tests across its historical and current
 reports. The main evidence verifier checks both pinned reports. This refresh
-grants functional credit for this schedule only. Q045 independent review,
-current critical mappings and measured coverage remain open.
+grants functional credit for this schedule only. The scoped deviation has a
+separate disposition; current critical mappings, measured coverage and S03
+acceptance remain open.
 
 ## Observed result
 
@@ -183,12 +186,14 @@ Separately, all **983 offline tests passed** in a detached snapshot of
 evidence within its recorded source scope. That result grants no coverage to
 the changed runtime.
 
-## Independent review remains open
+## Q045 disposition and remaining review
 
-Q045 and deviation `S03-UDP-LINK-LOCAL` remain pending. A reviewer still needs to
-assess the original link-local source difference, these topology and observer
-contracts, and current release/source mapping. This campaign supplies functional
-candidate evidence, without MC/DC pairs, exclusions or a coverage percentage.
+The independent audit approved deviation `S03-UDP-LINK-LOCAL`; its scope and
+reasoning are recorded in the [disposition review](../Q045-DEVIATION-DISPOSITION-REVIEW.md).
+The exact cause of the original link-local source variation remains unknown.
+Q045 still needs measured structural coverage and slice acceptance review.
+This campaign supplies functional candidate evidence, without MC/DC pairs,
+exclusions or a coverage percentage.
 The [historical report](paired-interface-report.json) and
 [current-source report](paired-interface-report-current.json) record the
 pinned C# observations, including the run-to-run endpoint variation.

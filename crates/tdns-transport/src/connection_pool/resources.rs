@@ -59,7 +59,10 @@ impl ConnectionBudgetSnapshot {
     /// This is a best-effort observation of this manager, not an admission
     /// barrier or proof of process-wide socket closure. Native and
     /// explicit-forwarder snapshots are reported separately and must remain
-    /// scoped to their respective owners.
+    /// scoped to their respective owners. Instrumented builds may emit this
+    /// source method into separate physical blocks for those call paths; keep
+    /// observations for each compiled copy separate and bound them to the
+    /// executable that produced them.
     pub fn quiescent(&self) -> bool {
         self.reserved == 0
             && self.claimed == 0
