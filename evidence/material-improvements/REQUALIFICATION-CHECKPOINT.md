@@ -2,19 +2,27 @@
 
 ## Current replay
 
-The forwarding reload changed the runtime after the `0ffdc971` replay.
-At `4e603328`, the integrated forwarder and quiescence checks rejected
-the earlier runtime identity. Of 43 S05 follow-ups, only the original
-waiter lifecycle passed. The other 42 rejected the runtime change before
-making a behavioral comparison. Keep their original records and repeat
-them on the chosen release source. The [caller deadline refresh](../s05/waiter-deadlines-9600a22b/README.md)
-verified 32 processes against the refactored runtime at `9600a22b`. The [Q042 loopback
-repeat](../s15/q042-fd337d68/README.md) verified 65,070 replies per series before reload, after reload and after the refactor. Neither check grants credit to another campaign.
+At `ed621192`, the committed and working-tree checks agreed. Two of
+28 registered campaigns had unchanged inputs and 26 required fresh
+evidence. The [caller deadline refresh](../s05/waiter-deadlines-9600a22b/README.md)
+verified 32 processes against the refactored runtime. The [Q042 loopback
+series](../s15/q042-fd337d68/README.md) verified 65,070 replies each
+before forwarding reload, after reload and after the refactor. The
+[Q046 resource pair](q046-ownership-follow-up.md#current-candidate-replay-at-9600a22b)
+is checked separately from the registry.
 
-On the earlier `0ffdc971` runtime, of 28 registered campaigns, 25
-passed their individual checks again. All 43 checks in the additional
-S05 campaign passed, and the shared-host Q042 campaign passed as a
-diagnostic. The Q042 target-host campaign remains unqualified.
+The forwarding reload changed the runtime after the `0ffdc971` replay.
+The full offline comparison stops at the integrated forwarder because
+its archived source differs. The quiescence comparison also rejected the
+source change. Of 43 S05 follow-ups, only the original waiter lifecycle
+passed at both `4e603328` and `7468c77d`. The other 42 rejected the runtime
+change before comparing behavior. Fresh runs against the chosen release
+source are required. The 62 passing forwarding configuration tests and
+four passing reload tests do not replace the integrated daemon captures.
+
+At `0ffdc971`, 25 campaigns passed their individual checks. All 43 checks
+in the additional S05 campaign passed, and the shared-host Q042 campaign
+passed as a diagnostic. The Q042 target-host campaign remains unqualified.
 
 Use `python3 -B tools/reference/evidence_freshness.py --committed-only`
 to compare inputs with the [recorded baselines](../campaign-inputs.json).
