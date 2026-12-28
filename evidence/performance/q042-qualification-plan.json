@@ -170,5 +170,35 @@
       ],
       "maximum_observer_loss": 0
     }
+  },
+  "levels": [
+    "regression",
+    "reference",
+    "deployment"
+  ],
+  "reference_profile": {
+    "status": "proposed",
+    "minimum_hardware": {
+      "physical_cores": 6,
+      "logical_cpus": 12,
+      "memory_mib": 16384,
+      "link_mbps": 1000
+    },
+    "limits": {
+      "warm_qps": 100000,
+      "mixed_qps": 5000,
+      "low_p99_us": 2000,
+      "max_cpu_percent": 80,
+      "peak_rss_mib": 2048,
+      "recovery_ms": 5000,
+      "max_loss_ppm": 0,
+      "cache_entries": 100000,
+      "sustained_seconds": 3600
+    },
+    "minimum_pairs": 5,
+    "comparison_cases": [
+      "S15-IO-001",
+      "S15-IO-002"
+    ]
   }
 }

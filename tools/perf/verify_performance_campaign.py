@@ -14,6 +14,7 @@ from run_operational_trials import warm_cache_report
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PLAN = ROOT / 'evidence/performance/q042-qualification-plan.json'
 SCHEMA = 'technitiumdns-rs.q042-performance-qualification.v1'
+REFERENCE_SHA256 = 'c7da06cdb86984a21a39014c16a9a0824bf5660c621614a927f87bee8076c244'
 PROTOCOL_SHA256 = 'e3b672630b9119181f12121eaf7b681db8d1a4f200ae75f7ae41827de152e62c'
 REQUIRED_TARGET_FIELDS = (
     'target_hardware', 'service_limits', 'matched_builds', 'paired_run_plan',
@@ -106,6 +107,9 @@ def verify(plan, *, root=ROOT):
     require(type(target) is dict and target.get('status') == 'unqualified' and
             target.get('environment_scope') == 'target-host-qualification',
             'target-host campaign cannot be qualified by shared-host data')
+    profile = json.dumps(plan.get('reference_profile'), sort_keys=True, separators=(',', ':')).encode()
+    require(plan.get('levels') == ['regression', 'reference', 'deployment']
+            and hashlib.sha256(profile).hexdigest() == REFERENCE_SHA256, 'reference proposal changed')
     protocol = json.dumps(plan.get('target_run_protocol'), sort_keys=True, separators=(',', ':')).encode()
     require(hashlib.sha256(protocol).hexdigest() == PROTOCOL_SHA256, 'Q042 paired protocol changed')
     require(isinstance(target.get('missing_inputs'), list) and len(target['missing_inputs']) == 6 and
@@ -121,6 +125,7 @@ def verify(plan, *, root=ROOT):
             'shared-host scope limit is missing')
     return {
         'historical_campaign': historical['status'],
+        'reference_profile': plan['reference_profile']['status'],
         'warm_cache_replies': replies,
         'target_host_campaign': target['status'],
         'missing_target_inputs': len(target['missing_inputs']),

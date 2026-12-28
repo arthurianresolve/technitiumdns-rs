@@ -98,13 +98,8 @@ def parse_artifact(value):
     return label, path
 
 
-def collect(artifacts, *, root=ROOT, scope, profile, build_commands, rustflags=''):
-    root = Path(root).resolve()
-    if not build_commands or any(not command or '\n' in command or '\r' in command
-                                 for command in build_commands):
-        raise ValueError('build commands must be nonempty single-line strings')
-    if '\n' in rustflags or '\r' in rustflags:
-        raise ValueError('rustflags must be a single-line string')
+def host_environment():
+    """Capture identical host fields for the Rust build and the pinned .NET reference."""
     try:
         affinity = sorted(os.sched_getaffinity(0))
     except (AttributeError, OSError):
@@ -114,8 +109,7 @@ def collect(artifacts, *, root=ROOT, scope, profile, build_commands, rustflags='
     except (AttributeError, OSError):
         load_average = None
 
-    source_commit = run('git', 'rev-parse', '--verify', 'HEAD^{commit}', cwd=root)
-    environment = {
+    return {
         'os': platform.system(),
         'os_release': platform.release(),
         'architecture': platform.machine(),
@@ -128,6 +122,17 @@ def collect(artifacts, *, root=ROOT, scope, profile, build_commands, rustflags='
         'python': platform.python_version(),
         'github_actions_runner': os.environ.get('GITHUB_ACTIONS') == 'true',
     }
+
+
+def collect(artifacts, *, root=ROOT, scope, profile, build_commands, rustflags=''):
+    root = Path(root).resolve()
+    if not build_commands or any(not command or '\n' in command or '\r' in command
+                                 for command in build_commands):
+        raise ValueError('build commands must be nonempty single-line strings')
+    if '\n' in rustflags or '\r' in rustflags:
+        raise ValueError('rustflags must be a single-line string')
+    source_commit = run('git', 'rev-parse', '--verify', 'HEAD^{commit}', cwd=root)
+    environment = host_environment()
     record = {
         'schema': SCHEMA,
         'scope': scope,
@@ -162,7 +167,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--artifact', action='append', required=True, metavar='LABEL=PATH')
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--scope', choices=('shared-host-loopback-diagnostic', 'target-host-qualification'),
+    parser.add_argument('--scope', choices=('shared-host-loopback-diagnostic', 'reference-platform', 'target-host-qualification'),
                         required=True)
     parser.add_argument('--profile', required=True)
     parser.add_argument('--build-command', action='append', required=True)
