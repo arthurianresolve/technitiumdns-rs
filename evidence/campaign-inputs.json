@@ -937,12 +937,13 @@
         "S03-UDP-002",
         "Q021"
       ],
-      "baseline": "32c54850f895853cfb0eb3c15c54a74017d6d552",
+      "baseline": "19168fe9f4992cca927cc4bbdb84fcf30f08250d",
       "inputs": [
         "fuzz/Cargo.toml",
         "fuzz/Cargo.lock",
         "fuzz/fuzz_targets/udp_response_budget.rs",
         "fuzz/udp-budget.tsv",
+        "fuzz/udp-response-budget-regressions.tsv",
         "fuzz/seed_corpus.py",
         "fuzz/udp_budget_cases.py",
         "fuzz/README.md",
@@ -959,7 +960,8 @@
         "tools/reference/verify_udp_fuzz_run.py",
         "evidence/s03/udp-boundaries/requalification-8712a96e",
         "evidence/s03/udp-boundaries/requalification-78143bbe",
-        "evidence/s03/udp-boundaries/requalification-32c54850"
+        "evidence/s03/udp-boundaries/requalification-32c54850",
+        "evidence/s03/udp-boundaries/requalification-19168fe9"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     }

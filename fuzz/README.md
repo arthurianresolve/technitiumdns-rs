@@ -60,6 +60,17 @@ It binds `fuzz/Cargo.lock`, native compiler identities, fuzzer binary digests
 and complete-run log digests. The 27 EDE-priority and two no-EDNS glue
 differences remain pending independent compatibility review.
 
+Commit `5f8a1039` adds three minimized synthetic SVCB/HTTPS responses retained
+from public-encoder fuzzing. The transport regression verifies that each
+compressed response fits the offered 512-byte limit and preserves its complete
+answer and glue byte-for-byte. The seed generator now adds these three records
+to the 109 boundary seeds. They do not add pinned-original socket cases. The
+source-bound [requalification at `19168fe9`](../evidence/s03/udp-boundaries/requalification-19168fe9/README.md)
+repeats the 109-case two-original/Rust UDP/TCP schedule and both fuzz budgets
+with the three retained seeds included. It verifies all four fuzzer binary and
+completed-log digests. The 27 EDE-priority and two no-EDNS glue differences
+remain pending independent compatibility review.
+
 ## Early zones and private records
 
 `legacy_zone` imports DZ2 and DZ3 under a 256-record budget. A successful

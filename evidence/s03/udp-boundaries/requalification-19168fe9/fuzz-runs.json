@@ -1,0 +1,79 @@
+{
+  "schema": "technitiumdns-rs.s03-udp-fuzz-run.v2",
+  "case_id": "S03-UDP-002",
+  "source_commit": "19168fe9f4992cca927cc4bbdb84fcf30f08250d",
+  "runtime_source": {
+    "crates": "6234bfd38313e7c2a8dfb27e4914b8ea593389e7",
+    "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03"
+  },
+  "inputs_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "63ed7dc4924a3141b4b4ef5469a08d4aa24cb9cd7838ca69c1a35eb7bcc5b9a4",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "fuzz/Cargo.toml": "09305124793d0d0f93aef558cc6bb039eabbbae64d4789a64a68f9504189d032",
+    "fuzz/Cargo.lock": "f6cc4d3b03aa575be9d59d5ada123f7fb2f582a970f6458fda056cb51cfca77c",
+    "fuzz/fuzz_targets/udp_response_budget.rs": "94443a7af0224407615c4cba28d658e26b9339e8e0fba037e99ddf9de4b03b0e",
+    "fuzz/udp-budget.tsv": "f21f4d6f72942dbf9cd62dde655000d9de422d73343c6c8cc47a3aef86c4b346",
+    "fuzz/seed_corpus.py": "7ac271e4d7fed6812725a836b8113028159de37c80696813c1a01fd7260b25c4",
+    "fuzz/udp_budget_cases.py": "2aa7a7e7f4a595f58c7d19e7351bf605ee87cce40b0854310096288e29ffdfcc",
+    "fuzz/udp-response-budget-regressions.tsv": "636910081ee2d73ce358052998d620bb5e94452bbde25385b64433afb8c1b6b7"
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "native_compiler": {
+    "cc": "cc (Debian 14.2.0-19) 14.2.0",
+    "cxx": "c++ (Debian 14.2.0-19) 14.2.0",
+    "kernel": "Linux 6.12.122+deb13-cloud-amd64 x86_64 GNU/Linux",
+    "cc_environment_override": false,
+    "cxx_environment_override": false
+  },
+  "cargo_fuzz": "cargo-fuzz 0.13.2",
+  "seed_corpus": {
+    "cases": 109,
+    "bytes": 72981,
+    "minimum_case_bytes": 45,
+    "maximum_case_bytes": 4102,
+    "fixture_sha256": "f21f4d6f72942dbf9cd62dde655000d9de422d73343c6c8cc47a3aef86c4b346"
+  },
+  "regression_corpus": {
+    "cases": 3,
+    "bytes": 2943,
+    "minimum_case_bytes": 981,
+    "maximum_case_bytes": 981,
+    "fixture_sha256": "636910081ee2d73ce358052998d620bb5e94452bbde25385b64433afb8c1b6b7"
+  },
+  "build_jobs": 1,
+  "execution_environment": {
+    "cargo_profile_release_debug": "0",
+    "cargo_incremental": "0",
+    "asan_build_target": "external temporary build volume; path omitted"
+  },
+  "runs": [
+    {
+      "command": "CARGO_BUILD_JOBS=1 cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none udp_response_budget <synthetic-corpus> -- -runs=10000 -max_len=8192 -seed=20261221",
+      "toolchain": "1.99.1",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+      "sanitizer": "none",
+      "executions": 10000,
+      "max_len_bytes": 8192,
+      "seed": 20261221,
+      "result": "completed; no crash or target failure",
+      "native_exit": 0,
+      "fuzzer_binary_sha256": "96878bd22b986b63a0cabd4fbdd820174ea924735561c3a7f39b613f0e2f8494",
+      "captured_log_sha256": "ba7379b19d3055d570847b95873dff2d4ab02534e3de3d301bf3d7b83cd6ad22"
+    },
+    {
+      "command": "CARGO_BUILD_JOBS=1 cargo +nightly-2026-11-09 fuzz run --fuzz-dir fuzz --sanitizer address udp_response_budget <synthetic-corpus> -- -runs=100000 -max_len=8192 -seed=20261221",
+      "toolchain": "nightly-2026-11-09",
+      "rustc": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5",
+      "sanitizer": "address",
+      "executions": 100000,
+      "max_len_bytes": 8192,
+      "seed": 20261221,
+      "result": "completed; no crash or AddressSanitizer report",
+      "native_exit": 0,
+      "fuzzer_binary_sha256": "8b9d5a718cdaab4a92606ea6becced8fd42ec753ca68a80c04b973dc3ee712d4",
+      "captured_log_sha256": "bd2667fadf74bfe74d8cd23b48ecb39e0ada12f5d57779f97a3ef143019175b6"
+    }
+  ],
+  "scope": "Bounded executions over the public UDP response encoder. The record includes the dedicated fuzz Cargo.lock and is not exhaustive proof over all inputs."
+}
