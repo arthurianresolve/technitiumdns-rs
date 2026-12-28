@@ -316,12 +316,12 @@ static async Task ReplaySignedBoundaries(DnsServer server, UdpClient udp, Networ
         if (!fixturePath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
             throw new InvalidDataException("Signed DNSSEC fixture escaped the project root");
         var source = await File.ReadAllBytesAsync(fixturePath, token);
-        var selected = provider.Select(source);
-        if (!HasRrsig(selected))
-            throw new InvalidDataException($"Signed DNSSEC fixture has no RRSIG: {fields[0]}");
-
         foreach (var budget in new[] { (ushort)1232, (ushort)4095, (ushort)4096 })
         {
+            var selected = provider.Select(source);
+            if (!HasRrsig(selected))
+                throw new InvalidDataException($"Signed DNSSEC fixture has no RRSIG: {fields[0]}");
+
             var query = new DnsDatagram(selected.Identifier, false, DnsOpcode.StandardQuery,
                 false, false, true, false, false, false, DnsResponseCode.NoError,
                 selected.Question, udpPayloadSize: budget, ednsFlags: EDnsHeaderFlags.DNSSEC_OK);
