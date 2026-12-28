@@ -2,10 +2,16 @@
 
 ## Current replay
 
-The [input report at `4633f709`](campaign-freshness-4633f709.json) records 25 of 28 campaigns with
-unchanged inputs. Each of the 25 passed its own checker. Runtime trees
-match `0ffdc971`. Later producer commits identify changes to the harnesses
-and evidence. A passing checker does not confer independent approval.
+The current runtime matches `0ffdc971`. Of 28 registered campaigns, 25
+passed their individual checks again. All 43 checks in the additional
+S05 campaign passed, and the shared-host Q042 campaign passed as a
+diagnostic. The Q042 target-host campaign remains unqualified.
+
+Use `python3 -B tools/reference/evidence_freshness.py --committed-only`
+to compare inputs with the [recorded baselines](../campaign-inputs.json).
+The S05 follow-up scope includes the registry itself. The report identifies
+a committed change limited to that campaign's own baseline separately.
+Changes to any other registry data and local edits still trigger a check.
 
 - The [S02 refresh](../s02/decisions-856e2d6f.json) reproduced all 13 case
   outcomes and branch vectors after the TTL guards moved to lines 103 and
@@ -32,22 +38,35 @@ and evidence. A passing checker does not confer independent approval.
   source checks. Seven [Q040 scope gaps](../s05/RFC8198-REVIEW.md#remaining-scope-gaps)
   still require new runtime capabilities.
 
-The last full verifier run passed S02 and stopped on the old zero-cap ECS
-source binding. Replaying the affected verifier sections with the new
-[zero-cap pair](../s05/resolver-ecs-cap-zero-native-a15ba75-pair.json),
-[unsolicited ECS pair](../s05/resolver-iterative-unsolicited-ecs-native-a15ba75-pair.json)
-and [minimized NS runs](../s05/resolver-iterative-nxdomain-a15ba75-a.json)
-passed. The latter covered 36 scenarios twice and 360 replies. The shared
-verifier changed only to add those three cohorts after the 25 individual
-campaign checks. Their checkers and runtime inputs stayed unchanged.
+### S05 follow-ups
 
-### Outstanding qualification
+At [`4633f709`](campaign-freshness-4633f709.json), four follow-ups passed
+and 39 rejected stale inputs. The refreshed [route comparisons](../s05/ROUTE-REPLAY-0FFDC971.md)
+retain the frozen original replies and record TTL changes separately.
+The [signed reference](../s05/signed-original-36937aa4/README.md) measured
+both halves of the expiration second. The [PQ suite](../s05/DNSSEC-REPLAY-0FFDC971.md)
+includes a new cross-zone pair after one attempt differed in peer work.
 
-The [S05 diagnostic](../../tools/reference/verify_s05_followups.py) passed
-four checks and rejected 39 for runtime-source drift. The rejected reports
-supply no current observations. The [Q042 plan](../performance/q042-qualification-plan.json)
-keeps shared-host history diagnostic and lists six missing target inputs.
-The integrated gate and independent review remain open.
+The current [default cache](../s05/cache-default-0ffdc971/schedules.json.gz)
+covers 13 schedules and 72 processes. The [stale TTL](../s05/stale-ttl-502ece5a/report.json.gz)
+and [background](../s05/background-502ece5a/report.json.gz) captures use
+the current native budget format. Earlier attempts with the previous
+format or an ambiguous expiry window received no credit. The [retry
+verifier measurements](../s05/waiter-retry-deadlines-17dca879/README.md#batched-git-reads)
+cover only offline checking.
+
+### Local diagnostics and open decisions
+
+The [mixed-TTL replay](../s15/vm108-cache-0ffdc971/REPLAY-PLAN.md) checked
+557,056 replies. Each baseline cycle refetched the hot entry once, and
+the candidate refetched it zero times. The [UDP pair](../s15/warm-cache-bb474db3/README.md)
+and [four-transport pair](../s15/warm-cache-multitransport-915263b8/README.md)
+checked 4,000 timed replies across two views. The peer-injection controls
+failed at sample 50 as intended. The [Q042 plan](../performance/q042-qualification-plan.json)
+lists six missing target inputs. Shared-host measurements receive zero
+target qualification credit. Q040 independent review, seven capability
+gaps and all [92 S05 deviations](../s05/COMPATIBILITY-ADJUDICATION.md)
+remain open.
 
 ## Historical forwarding run at `b739d05e`
 

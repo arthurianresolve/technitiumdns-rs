@@ -23,11 +23,11 @@ unsigned referral and AD on truncated replies in the wire-limit and
 signature-fanout cases. The signed iteration sweep closed one scope gap
 without adding accepted corpus IDs. Independent review remains open.
 
-The [original comparison](signed-original-90402015/README.md) covers
+The [reference replay](signed-original-36937aa4/README.md) separates early and late reads in the expiration second. It covers
 the same 77 ordinary profiles in both orders. Review the 48 cold AD
 replies with EDE 12 separately from the subsequent SERVFAIL replies.
 All ten direct RRSIG requests were refused before any upstream work.
-The [co-hosted replay](signed-original-90402015/README.md#ttl-and-signature-boundaries)
+The [co-hosted replay](signed-original-36937aa4/integrated.json.gz)
 confirmed the 192 Rust denial lifetime results with reporting off.
 
 In the [outage replay](stale-ttl-d465cf5e/README.md#exact-signature-expiry),

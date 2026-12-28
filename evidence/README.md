@@ -8,11 +8,13 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-The [input report at `4633f709`](material-improvements/campaign-freshness-4633f709.json) records
-25 of 28 campaigns with unchanged inputs after replay. The three remaining
-campaigns cover additional S05 comparisons and the two Q042 performance
-records. The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
-lists the source revisions, verification limits and outstanding checks.
+The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
+covers the 27 replayed or diagnostic campaigns and the open Q042 target
+campaign. All 43 [S05 follow-up checks](../tools/reference/verify_s05_followups.py)
+passed on the `0ffdc971` runtime. Run
+`python3 -B tools/reference/evidence_freshness.py --committed-only`
+for the current input comparison. The [Q042 plan](performance/q042-qualification-plan.json)
+gives shared-host measurements zero target-host credit.
 
 The [integrated forwarder](s05/integrated-forwarder-0ffdc971/README.md)
 passed 62 release tests and the signed, peer and observer checks.

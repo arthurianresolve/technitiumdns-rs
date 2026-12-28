@@ -1,11 +1,15 @@
 # Complementary Q040 ordinary-path observations
 
-The [replay at `fc809037`](fc809037-report.json.gz) repeated the 26 questions
+The [replay at `36937aa4`](36937aa4-report.json.gz) repeated the 26 questions
 in both orders with 52 processes, 142 resolver replies, 142 local authority
 controls and 442 upstream exchanges. Fourteen additional isolated processes
 exercised the existing `iteration-policy-limit` question in ascending and
 descending order. They added 28 resolver replies, 28 local controls and
 84 upstream exchanges. Every repeat was quiet on the network.
+
+The [previous replay](fc809037-report.json.gz) used earlier fixture inputs.
+The new capture checks the updated denial and lifetime source files
+against the same Rust runtime at `0ffdc971`.
 
 | Signed NSEC3 iterations | Cold and repeat replies | State after repeat |
 |---|---|---|

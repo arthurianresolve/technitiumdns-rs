@@ -1,9 +1,13 @@
 # Independent insecure-child completion control
 
-The [replay at `0ffdc971`](0ffdc971-report.json.gz) and [build receipt](0ffdc971-build.json)
+The [replay at `36937aa4`](36937aa4-report.json.gz) and [build receipt](0ffdc971-build.json)
 bind eight fresh daemons to 40 resolver replies, 40 local authority controls
 and 104 peer exchanges. This completes the iterative lookup control.
 The bare recursive-peer referral remains a separate difference.
+
+The [previous replay](0ffdc971-report.json.gz) used earlier fixture inputs.
+The new capture checks the updated denial and lifetime source files
+against the same Rust runtime at `0ffdc971`.
 
 ## Earlier observations and fixture
 
