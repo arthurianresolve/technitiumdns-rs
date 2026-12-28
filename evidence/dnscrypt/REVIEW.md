@@ -329,7 +329,23 @@ of the historical paired samples passed.
 All 57 protocol and 18 administration site maps, both event digests, the
 rule, compiler and release profiles match the previous report. Only the
 input, workspace and two executable digests changed in each section.
-The [published JSON](decisions.json) matches the parsed primary capture.
+The [published JSON](https://github.com/arthurianresolve/technitiumdns-rs/blob/b739d05e2b75854f86b53b4b9f9d68cdc5b5473b/evidence/dnscrypt/decisions.json) matches the parsed primary capture.
 Its SHA-256 is `347c8689fae97b66288f322ca386511c286fe4a8ee1b0bd7a92f484cf30e85d9`.
 Independent review remains open. This replay adds no performance measurements
 or accepted MC/DC pairs.
+
+### Decision replay at `b739d05e`
+
+On 28 December 2026 both input digests from the [previous release](#decision-replay-at-bfa32aea)
+failed the source check. Two separate locked, offline Rust 1.99.1 builds
+on Linux x86_64 ran the plain and instrumented cases in isolated loopback
+namespaces. Each build used a fresh Cargo target directory.
+
+The [updated record](decisions.json) has SHA-256
+`56241cb7bc5327af607a3b51a4366b3ca473fcf8eddb87c80739e1ed67a0bbb4`.
+Only the input, workspace and two executable digests changed in each section.
+The independent `--release --check` run reproduced all 57 protocol and 18
+administration site maps, both event digests, the compiler, rule, profile
+and input digests. The source boundary controls, freshness check and offline
+replay of the existing paired samples passed. Independent review of compiled
+occurrences remains open. This run adds no accepted pairs or performance data.

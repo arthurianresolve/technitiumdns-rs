@@ -1,5 +1,32 @@
 # Requalification checkpoint
 
+## Forwarding regression at `b739d05e`
+
+All 62 release tests in [forwarding_config](../../crates/tdnsd/tests/forwarding_config.rs)
+passed on Linux x86_64 in a fresh loopback network namespace. The run covered
+all 61 names in the [previous integrated build](../s05/integrated-forwarder-68857437/build.json)
+plus `s05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate`.
+For `S05-SHARING-001`, both peers received separate options 65001 and 65002.
+The first client received SERVFAIL with EDE 0 at its deadline. The second
+received `192.0.2.62`.
+The [original observation](../s05/resolver-multi-target-option-sharing-reference.json)
+retains one request per peer without those options. Independent review of
+`S05-MULTI-SHARE-STRICT` remains open.
+
+```sh
+unshare -Urn sh -ec 'ip link set lo up
+  cargo +1.99.1 test --locked --offline --release -j 6 -p tdnsd --test forwarding_config -- --test-threads=1'
+```
+
+The test executable had SHA-256 `48d5eff0377dc8aa57554a05107127e7e0b516d49672208f9a541a08e16a56a4`.
+The daemon had SHA-256 `9430c737724ab5fb0312cebe739527c09d8ef40111ac9c6efd962a9c50aec295`.
+The [integrated campaign](../s05/integrated-forwarder-68857437/README.md)
+still requires fresh stock, observer, signed and peer runs. The separate
+[S05 diagnostics](../../tools/reference/verify_s05_followups.py) passed the
+original waiter lifecycle check and rejected 42 checks for runtime source
+drift. These are source mismatches, with no new observation of DNS behaviour
+from the rejected captures.
+
 ## Current Q046 pair at `5e35e376`
 
 The [paired Q046 comparison](candidate-resource-comparison.json) binds two

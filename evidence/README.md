@@ -160,7 +160,7 @@ describe earlier builds.
 | S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-1024c3eb/report.json) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
 | S15 | [Warm-cache peer checks](s15/WARM-CACHE-PEER.md), [VM108 mixed-TTL replay](s15/vm108-cache-a7330b6f/README.md) | At `a7330b6f`, all 557,056 replies passed. The candidate avoided 512 hot refetches and used more CPU and memory in these runs. Q042 and release qualification remain open. |
-| Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/REVIEW.md#decision-replay-at-bfa32aea) and source checks. Review remains open. |
+| Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/REVIEW.md#decision-replay-at-b739d05e) and source checks. Review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and
 [concurrent receive trials](s03/udp-reply-evaluation/CONCURRENT.md) support

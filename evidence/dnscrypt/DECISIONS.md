@@ -1,6 +1,6 @@
 # DNSCrypt decision reconciliation
 
-The [release capture at `bfa32aea`](REVIEW.md#decision-replay-at-bfa32aea)
+The [release capture at `b739d05e`](REVIEW.md#decision-replay-at-b739d05e)
 and an independent build reproduced 57 protocol and 18 administration
 site maps. Both source checks passed. Independent review of the conditions
 and their compiled occurrences remains open.

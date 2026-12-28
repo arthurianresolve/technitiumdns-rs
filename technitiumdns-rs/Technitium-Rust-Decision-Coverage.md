@@ -12,7 +12,7 @@ Modified condition/decision coverage (MC/DC) asks whether each condition can ind
 
 ## Scope before measurement
 
-The [DNSCrypt release replay at `bfa32aea`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-bfa32aea) reproduced 57 protocol and 18 administration site maps and both event digests. The [source check](Technitium-Rust-DNSCrypt.md#local-branch-integration) rejected both profiles at `5e35e376`. Repeat capture and clean replay before reviewing condition pairs.
+The [DNSCrypt release replay at `b739d05e`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-b739d05e) reproduced 57 protocol and 18 administration site maps and both event digests. The [source checks](Technitium-Rust-DNSCrypt.md#local-branch-integration) passed for both profiles. Independent review of condition occurrences and pair credit remains open.
 
 The [historical release record at `0486d568`](https://github.com/arthurianresolve/technitiumdns-rs/blob/0486d568/evidence/dnscrypt/decisions.json) reflects the integrated DoQ and cache changes. The [refresh history](../evidence/dnscrypt/REVIEW.md#decision-record-after-forwarding-and-cache-changes) traces the changes since wildcard UDP. Compared with the [forwarding record at `1a2b87c8`](https://github.com/arthurianresolve/technitiumdns-rs/blob/1a2b87c8ef0d434866f767bb1caf19b033c1d12f/evidence/dnscrypt/decisions.json), both workspace digests changed. Only the administration section changed its decision inputs. Both event digests and all 57 protocol and 18 administration site maps stayed the same. For each [DNSCrypt case](../evidence/dnscrypt/DECISIONS.md), reconcile unmatched conditions, skipped operands and the compiled release configuration before assigning MC/DC credit.
 
