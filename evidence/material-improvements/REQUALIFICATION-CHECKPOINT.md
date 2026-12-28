@@ -65,18 +65,37 @@ format or an ambiguous expiry window received no credit. The [retry
 verifier measurements](../s05/waiter-retry-deadlines-17dca879/README.md#batched-git-reads)
 cover only offline checking.
 
+The [Q027 native UDP captures](../s05/RESOLVER-STALE-REFERRAL.md#repeated-native-udp-observations)
+at `5cc9549` and `83c70a1` reproduce the stale A, active retry and fresh
+replacement in both deadline orders. This resolves the [source mismatch](../PLAN-HISTORY.md#q027-source-check)
+for that schedule. Review of the difference from the original remains open.
+
 ### Local diagnostics and open decisions
 
 The [mixed-TTL replay](../s15/vm108-cache-0ffdc971/REPLAY-PLAN.md) checked
 557,056 replies. Each baseline cycle refetched the hot entry once, and
 the candidate refetched it zero times. The [UDP pair](../s15/warm-cache-bb474db3/README.md)
 and [four-transport pair](../s15/warm-cache-multitransport-915263b8/README.md)
-checked 4,000 timed replies across two views. The peer-injection controls
-failed at sample 50 as intended. The [Q042 plan](../performance/q042-qualification-plan.json)
-lists six missing target inputs. Shared-host measurements receive zero
-target qualification credit. Q040 independent review, seven capability
-gaps and all [92 S05 deviations](../s05/COMPATIBILITY-ADJUDICATION.md)
-remain open.
+checked 4,000 timed replies across two views. Both peer-injection controls
+failed at sample 50 as intended.
+
+**Q042 target qualification remains open.** No target hardware, independent
+traffic generator or absolute limits for throughput, loss, low-load p99,
+CPU, memory and recovery time have been selected. Missing limits carry no
+numeric value. The relative thresholds in the [Q042 plan](../performance/q042-qualification-plan.json)
+cannot establish acceptable service levels on their own.
+
+Before collecting target measurements, record the host and network settings,
+agree on absolute limits, pin both builds and declare the workload, pair
+order, sample count and uncertainty method. For each phase, verify replies
+and independently reconcile sent, received, lost and NIC drop counts.
+Have the completed comparison independently reviewed. The [shared-host
+checker](../../tools/perf/verify_performance_campaign.py) verifies the archived
+warm-cache runs and the six outstanding input groups. It awards zero target
+credit. Optional socket acceleration remains deferred.
+
+Q040 independent review, seven capability gaps and all
+[92 S05 deviations](../s05/COMPATIBILITY-ADJUDICATION.md) remain open.
 
 ## Historical forwarding run at `b739d05e`
 

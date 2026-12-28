@@ -1,19 +1,30 @@
 # Reference capture and offline verification
 
-Run the offline checks from the repository root with Python 3.
-They use only the standard library and read the submitted records.
+Run the checks from the repository root in a full Git clone. The comparison
+phase reads submitted records using the Python standard library. The default
+command then runs the checker tests in a fresh process. The lifetime snapshot
+tests import signed fixture helpers that require dnspython and cryptography.
+
+Prepare an isolated environment once, with access to the pinned packages
+or a local wheel cache.
 
 ```sh
-python3 -B tools/reference/verify_evidence.py
+python3 -m venv .reference/verify-venv
+.reference/verify-venv/bin/python -m pip install --only-binary=:all: -r tools/reference/requirements-verify.txt
+```
+
+Run the full offline checks with that interpreter.
+
+```sh
+.reference/verify-venv/bin/python -B tools/reference/verify_evidence.py
 python3 -B tools/check_api_plan.py
 ```
 
-To test the checkers themselves, use a full Git clone and a Python environment
-with dnspython and cryptography. The lifetime tests import the capture helpers.
-The recorded versions are dnspython 2.9.2 and cryptography 51.0.1.
+To diagnose the two phases separately, run the following commands.
 
 ```sh
-python3 -B -m unittest discover -s tools/reference -p 'test_*.py'
+python3 -B tools/reference/verify_evidence.py --comparisons-only
+.reference/verify-venv/bin/python -B -m unittest discover -s tools/reference
 ```
 
 Some [checker tests](runtime_test_fixture.py) use temporary detached worktrees

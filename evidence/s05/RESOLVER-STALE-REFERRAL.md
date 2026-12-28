@@ -1,10 +1,39 @@
 # NS-only referral during stale refresh
 
-`S05-STALE-002` / Q027 has an intentional Rust difference. The pinned original
-server replaced a usable stale A with an empty NOERROR result after receiving
-an NS-only response to its A refresh. The Rust resolver retains the old stale
-A and applies its failed-refresh retry policy. This difference remains pending
-independent adjudication; a matched daemon comparison is recorded below.
+For `S05-STALE-002` (Q027), the pinned original cached empty NOERROR after an
+NS-only refresh. Rust kept the stale A and applied failed-refresh backoff.
+The [deviation](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+still needs independent review.
+
+## Repeated native UDP observations
+
+The [source check](../PLAN-HISTORY.md#q027-source-check) rejected the
+`a60e9b9` pair after the resolver changed. Two separate captures with the
+same runtime sources and matching stock and observer executable hashes
+reproduced the following results. Each capture used two stock daemons,
+two cache observers and four further processes for recovery.
+
+| Source | Stock replies | Instrumented replies | Cache state | Recovery |
+| --- | --- | --- | --- | --- |
+| `5cc9549` | [A](resolver-stale-referral-daemon-current-5cc9549-a.json), [B](resolver-stale-referral-daemon-current-5cc9549-b.json) | [A](resolver-stale-referral-cache-5cc9549-a.json), [B](resolver-stale-referral-cache-5cc9549-b.json) | [Publication and reads](resolver-stale-referral-cache-5cc9549.json) | [Both orders](resolver-stale-referral-recovery-5cc9549.json) |
+| `83c70a1` | [A](resolver-stale-referral-daemon-current-83c70a1-a.json), [B](resolver-stale-referral-daemon-current-83c70a1-b.json) | [A](resolver-stale-referral-cache-83c70a1-a.json), [B](resolver-stale-referral-cache-83c70a1-b.json) | [Publication and reads](resolver-stale-referral-cache-83c70a1.json) | [Both orders](resolver-stale-referral-recovery-83c70a1.json) |
+
+1. The peer primed `192.0.2.1` with TTL 1. Its next reply contained only
+   an NS referral. Both stale reads returned the original A with EDE 3
+   and TTLs 10 then 9. Each run sent two peer queries in total, both
+   before the first stale reply.
+2. At both reads the observer selected the retained generation. The cache
+   held one 1,150-byte entry with active retry, zero failures and zero
+   requests in flight. All six stock and 13 observer mutation controls failed
+   as expected.
+3. With a 10-second retry interval, stale windows of 20 and 3 seconds
+   exercised retry expiry first and stale expiry first. Both schedules
+   replaced the answer with `192.0.2.9` at TTL 60 and cleared retry state.
+
+The [verifier](../../tools/reference/verify_evidence.py) checks both captures
+against the source tree. This resolves the stale source binding for unscoped
+native UDP under the default reply policy. ECS, encrypted routes and other
+Q027 scenarios have separate evidence requirements.
 
 ## Replay at `8c282fed`
 
