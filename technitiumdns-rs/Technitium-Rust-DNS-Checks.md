@@ -1,17 +1,24 @@
 # DNS policy and resolver verification
 
-**Revision 0.31 · Q021–Q028, Q043–Q045 and Q047** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.32 · Q021–Q028, Q043–Q045 and Q047** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. [Q047](#q047--feed-edits-during-refresh) shares `S04-LISTS-001` with Q022. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
 
-The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) links the [integrated forwarder](../evidence/s05/integrated-forwarder-a7330b6f/README.md) and [nine resolver and authority campaigns](../evidence/s05/RESOLVER-REPLAY-1024c3eb.md) after the signature-expiry correction. Review [caller deadlines](#q026--client-deadlines-on-a-shared-lookup) separately from [stale recovery](#q027--stale-answer-followed-by-recovery).
+The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff)
+links the [62-test forwarding replay](../evidence/s05/integrated-forwarder-0ffdc971/README.md)
+and [live authority checks](../evidence/s06/authority-handoff/README.md) at `0ffdc971`.
+The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
+identifies each companion build. Review [caller deadlines](#q026--client-deadlines-on-a-shared-lookup)
+separately from [stale recovery](#q027--stale-answer-followed-by-recovery).
 
 The [S06 review](../evidence/s06/EXIT.md) records the native reruns for [Q024](../evidence/s06/EXIT.md#single-edits) and [Q025](../evidence/s06/EXIT.md#q025-admission). For S06 repeat Q021 alongside [bounded name decoding](Technitium-Rust-Authority-Checks.md#q036-bounded-wire-decoding). Retain separate evidence for serialization size and decoding work. Repeat Q024 and Q025 during [zone publication](Technitium-Rust-Authority-Checks.md#q034-zone-publication). Include the native answer while a distinct miss consumes the last worker.
 
 For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DNSCrypt.md#verification-plan). Review [signed Q021 and Q033, Q031 source binding and overload results](../evidence/dnscrypt/REVIEW.md). Repeat the namespace controls on any change to source handling and retain a separate matched-load S15 run.
 
-The [`3c390ff5` cache-state baseline](../evidence/s05/cache-state-current/README.md) covers 13 nonvalidating schedules with direct snapshots. The [`a7330b6f` replay](../evidence/s05/cache-state-a7330b6f/report.json) repeated them in 52 trials with 72 daemons and 108 snapshots. The [earlier authority-integrated follow-up](../evidence/s05/cache-state/README.md) separately covers UDP port reuse and signed A/AAAA stale replay alongside local authority.
+The [cache replay at `0ffdc971`](../evidence/s05/cache-state-0ffdc971/report.json)
+covers 13 nonvalidating schedules in 52 trials. The [earlier authority-integrated follow-up](../evidence/s05/cache-state/README.md)
+separately covers UDP port reuse and signed A/AAAA stale replay alongside local authority.
 
 ## How to run the cases
 
