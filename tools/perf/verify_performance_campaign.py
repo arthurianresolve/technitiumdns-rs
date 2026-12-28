@@ -79,7 +79,7 @@ def verify(plan, *, root=ROOT):
         'Q042', 'S03-UDP-BATCH-001', 'S03-UDP-BATCH-002',
         'S03-UDP-BATCH-003', 'S03-UDP-BATCH-004', 'S03-UDP-BATCH-005',
         'S03-UDP-BATCH-006', 'S03-UDP-BATCH-007', 'S03-UDP-BATCH-008',
-        'S15-IO-001',
+        'S15-IO-001', 'S15-IO-002',
     ], 'Q042 case ownership differs')
     historical = plan.get('historical_shared_host_campaign')
     require(type(historical) is dict and historical.get('status') == 'diagnostic-only' and
@@ -103,6 +103,15 @@ def verify(plan, *, root=ROOT):
         replies += verify_warm_cache(root / folder, digest)
     require(replies == 4000, 'warm-cache diagnostic coverage differs')
 
+    diagnostic = 'evidence/s15/q042-fd337d68/summary.json'
+    require(diagnostic in evidence and hashlib.sha256((root / diagnostic).read_bytes()).hexdigest() ==
+            '4d128bbb4952b3c0298686ee3ba0b02bfbbc89e14883a43158bb0a2b817b1fd1',
+            'Q042 diagnostic or scoped referral evidence changed')
+    summary = json.loads((root / diagnostic).read_bytes())
+    runs = summary['diagnostic']['runs']
+    verified = sum(sample[1] for run in runs for sample in run['samples'].values())
+    require(len(runs) == 60 and verified == 65070 and len(summary['referral']) == 2
+            and summary['manifest']['target_credit'] == 0, 'Q042 diagnostic coverage differs')
     target = plan.get('target_host_campaign')
     require(type(target) is dict and target.get('status') == 'unqualified' and
             target.get('environment_scope') == 'target-host-qualification',
@@ -127,6 +136,7 @@ def verify(plan, *, root=ROOT):
         'historical_campaign': historical['status'],
         'reference_profile': plan['reference_profile']['status'],
         'warm_cache_replies': replies,
+        'q042_loopback_replies': verified,
         'target_host_campaign': target['status'],
         'missing_target_inputs': len(target['missing_inputs']),
         'target_qualification_credit': 0,

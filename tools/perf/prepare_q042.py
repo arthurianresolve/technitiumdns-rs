@@ -31,8 +31,9 @@ def template(comparison=None):
         'configuration_sha256': None,
     }
     if comparison:
-        inputs['reference'] = profile.reference_fields(comparison)
-        inputs['service_limits'] = profile.reference_limits(read(DEFAULT_PLAN)['reference_profile'])
+        proposal = read(DEFAULT_PLAN)['reference_profile']
+        inputs['reference'] = profile.reference_fields(comparison, proposal)
+        inputs['service_limits'] = profile.reference_limits(proposal)
     return inputs
 
 
@@ -43,10 +44,14 @@ def read(path):
             require(key not in result, f'duplicate key {key}')
             result[key] = value
         return result
-    return json.loads(path.read_bytes(), object_pairs_hook=unique)
+    def reject_constant(value):
+        raise ValueError(f'non-finite number {value}')
+
+    return json.loads(path.read_bytes(), object_pairs_hook=unique, parse_constant=reject_constant)
 
 
 def check_inputs(inputs):
+    require(isinstance(inputs, dict), 'invalid inputs')
     required = template('technitium' if 'reference' in inputs else None)
     require(isinstance(inputs, dict) and inputs.keys() == required.keys(), 'deployment fields differ')
     for section, fields in required.items():
@@ -140,7 +145,9 @@ def prepare(folder):
         profile.check_reference(inputs, plan, machine)
         for label in ('configuration', 'workload', 'approval'):
             expected = (reference if label == 'approval' else inputs)[label + '_sha256']
-            require(recorder.digest_file(folder / label) == expected, f'{label} differs')
+            path = folder / label
+            require(path.is_file() and path.stat().st_size and recorder.digest_file(path) == expected,
+                    f'{label} differs')
     require(baseline['daemon_sha256'] != candidate['daemon_sha256'], 'same executable in both roles')
     builds = dict(baseline=baseline, candidate=candidate)
     schedule = (profile.protocol(plan, reference['comparison']) if reference else plan['target_run_protocol'])
@@ -165,12 +172,14 @@ def write_new(path, value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('init', 'record-original', 'freeze', 'check', 'summarize'))
+    parser.add_argument('action', choices=('init', 'record-original', 'freeze', 'check', 'assemble', 'summarize'))
     parser.add_argument('folder', type=Path)
     parser.add_argument('--reference', choices=('technitium', 'acceleration'),
                         help='init only. Use proposed reference limits on a dedicated host')
-    parser.add_argument('--plan-id', help='independently retained preflight digest for check or summarize')
+    parser.add_argument('--plan-id', help='independently retained preflight digest for check, assemble or summarize')
     args = parser.parse_args()
+    if args.plan_id is not None and args.action not in ('check', 'assemble', 'summarize'):
+        parser.error('--plan-id requires check, assemble or summarize')
     if args.reference and args.action != 'init':
         parser.error('--reference is only valid for init')
     folder = args.folder
@@ -192,13 +201,23 @@ def main():
             require(digest(read(path)) == digest(frozen), 'frozen plan differs')
             if args.plan_id is not None or 'reference' in frozen['inputs']:
                 require(args.plan_id == frozen['plan_id'], 'independent frozen plan ID required')
-        if args.action == 'summarize':
-            report = summarize(frozen, read(folder / 'results.json'))
+        if args.action in ('assemble', 'summarize'):
+            path = folder / 'results.json'
+            if 'reference' in frozen['inputs']:
+                results = profile.assemble(folder, frozen, read)
+                if args.action == 'summarize':
+                    require(digest(read(path)) == digest(results), 'independent exports changed')
+            else:
+                require(args.action == 'summarize', 'assemble requires a reference plan')
+                results = read(path)
+            report = summarize(frozen, results)
+            if args.action == 'assemble':
+                write_new(path, results)
             print(json.dumps(report, indent=2))
             return int(bool(report['threshold_failures']))
         print(json.dumps(dict(plan_id=frozen['plan_id'], scheduled_runs=len(frozen['runs']),
                               target_host_campaign='unqualified', target_qualification_credit=0)))
-    except (OSError, KeyError, ValueError, TypeError, AttributeError) as error:
+    except (OSError, KeyError, ValueError, TypeError, AttributeError, OverflowError) as error:
         parser.exit(2, f'Q042 preflight rejected: {error}\n')
     return 0
 

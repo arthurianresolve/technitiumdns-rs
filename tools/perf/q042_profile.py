@@ -3,11 +3,10 @@
 import json
 
 import record_environment as recorder
-from verify_performance_campaign import DEFAULT_PLAN, ROOT, require
+from verify_performance_campaign import ROOT, require
 
 
-def reference_fields(comparison):
-    profile = json.loads(DEFAULT_PLAN.read_bytes())['reference_profile']
+def reference_fields(comparison, profile):
     return dict(comparison=comparison, dedicated=False, approval_sha256=None,
                 **dict.fromkeys(profile['minimum_hardware']))
 
@@ -30,7 +29,8 @@ def check_reference(inputs, plan, machine):
     for key, minimum in profile['minimum_hardware'].items():
         require(type(declared[key]) is int and declared[key] >= minimum, f'insufficient {key}')
     cpus = inputs['target_hardware']['cpu_affinity']
-    require(machine['logical_cpu_count'] == declared['logical_cpus']
+    require(type(machine['logical_cpu_count']) is int
+            and machine['logical_cpu_count'] == declared['logical_cpus']
             and declared['logical_cpus'] >= declared['physical_cores']
             and len(cpus) >= profile['minimum_hardware']['logical_cpus']
             and max(cpus) < declared['logical_cpus'], 'reference CPU allocation differs')
@@ -55,12 +55,14 @@ def original_identity(directory):
     pins = json.loads((ROOT / 'evidence/s00/current/rebuild.json').read_bytes())
     for name, expected in pins['assembly_sha256'].items():
         require(recorder.digest_file(directory / (name + '.dll')) == expected, f'{name} differs from S00')
-    require(not (directory / 'Microsoft.Bcl.Cryptography.dll').exists(), 'unexpected reference dependency')
-    files = sorted(p for p in directory.iterdir() if p.suffix in ('.json', '.dll', '.so') or p.name == 'DnsServerApp')
+    # DnsServerApp ships transitive dependencies absent from the diagnostic
+    # runner. Bind the release tree, including nested native runtime assets.
+    files = sorted(directory.rglob('*'))
+    require(all(not p.is_symlink() for p in files), 'linked reference asset')
     require(all((directory / f'DnsServerApp{suffix}').is_file()
                 for suffix in ('', '.dll', '.deps.json', '.runtimeconfig.json')), 'incomplete original host')
     return dict(commit=pins['source']['DnsServer']['commit'], sdk=pins['sdk'],
-                files={p.name:recorder.digest_file(p) for p in files})
+                files={p.relative_to(directory).as_posix(): recorder.digest_file(p) for p in files if p.is_file()})
 
 
 def reference_phase(row, phase, seconds, cpus, label):
@@ -83,11 +85,53 @@ def reference_phase(row, phase, seconds, cpus, label):
     require(type(row['observer_queries']) is int and row['observer_queries'] == row['sent']
             and type(row['generator_drops']) is int and row['generator_drops'] == 0,
             f'{label} independent traffic differs')
-    if row['workload'] in ('mixed', 'cold-distinct'):
-        require(type(row['peer_delta']) is int and row['peer_delta'] > 0, f'{label} missing cold work')
+    cold = row['workload'] in ('mixed', 'cold-distinct')
+    require(type(row['peer_delta']) is int and (row['peer_delta'] > 0 if cold else row['peer_delta'] == 0),
+            f'{label} unexpected upstream work')
+    require(type(row['cache_entries']) is int and 0 <= row['cache_entries'] <= 100_000,
+            f'{label} cache occupancy differs')
     if phase == 'recovery':
         require(row['cleanup_complete'] is True, f'{label} missing zero-load cleanup')
     allocated = cpus * seconds * 1_000_000_000
     require(row['cpu_ns'] <= allocated, f'{label} CPU exceeds allocation')
     return dict(**percentiles, cpu_percent=100 * row['cpu_ns'] / allocated,
                 goodput_qps=row['matched'] / seconds, peak_rss_bytes=row['rss_bytes'])
+
+
+EXPORT_FIELDS = {
+    'generator': ('sent', 'generator_drops'),
+    'observer': ('observer_queries', 'received', 'matched', 'lost', 'duplicates', 'loss_by_stage',
+                 'latency_histogram_us', 'p99_us', 'peer_delta'),
+    'host': ('nic_drops', 'cpu_ns', 'rss_bytes', 'cache_entries'),
+}
+
+
+def assemble(folder, plan, read):
+    """Join role-specific records by frozen run and phase. Never repair missing observations."""
+    traffic = plan['inputs']['independent_traffic_observer']
+    protocol = plan['protocol']
+    order = [(workload, phase['name']) for workload in protocol['workloads'] for phase in protocol['phases']]
+    runs = []
+    for scheduled in plan['runs']:
+        prefix = f"{scheduled['pair']:02}-{scheduled['role']}"
+        rows = [dict(workload=w, phase=p) for w, p in order]
+        hashes = {}
+        for origin, fields in EXPORT_FIELDS.items():
+            path = folder / 'exports' / f'{prefix}-{origin}.json'
+            hashes[origin] = recorder.digest_file(path)
+            export = read(path)
+            tool = scheduled['daemon_sha256'] if origin == 'host' else traffic[origin + '_sha256']
+            observations = export.pop('rows')
+            expected = dict(scheduled, plan_id=plan['plan_id'], origin=origin, tool_sha256=tool)
+            require(json.dumps(export, sort_keys=True) == json.dumps(expected, sort_keys=True),
+                    f'{prefix} {origin} identity differs')
+            for row, observation in zip(rows, observations, strict=True):
+                keys = ('workload', 'phase', *fields)
+                if origin == 'host' and row['phase'] == 'recovery':
+                    keys += ('recovery_ms', 'post_load_lookup', 'cleanup_complete')
+                require(observation.keys() == set(keys) and
+                        all(row[k] == observation[k] for k in ('workload', 'phase')),
+                        f'{prefix} {origin} phase differs')
+                row.update(observation)
+        runs.append(dict(scheduled, rows=rows, export_sha256=hashes))
+    return dict(plan_id=plan['plan_id'], runs=runs)

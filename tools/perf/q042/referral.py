@@ -8,13 +8,27 @@ from pathlib import Path
 import select
 import socket
 import struct
+import subprocess
 import tempfile
 import time
 
 from diagnostic import channel, process, require, sha
 from policy_report_wire import record_sections
-from replay_native_stale_referral import original, require_isolated_namespace, wire_packets
+from replay_native_stale_referral import original, wire_packets
 from replay_resolver_service import daemon, quiet, target
+
+
+def require_loopback():
+    """Check the namespace after CI enables loopback and drops privileges."""
+    parent = os.environ.get('TDNS_STALE_PARENT_NETNS')
+    require(parent and parent.startswith('net:[') and os.readlink('/proc/self/ns/net') != parent,
+            'distinct network namespace required')
+    links = json.loads(subprocess.check_output(['ip', '-j', 'link', 'show']))
+    require(len(links) == 1 and links[0]['ifname'] == 'lo' and 'UP' in links[0]['flags'],
+            'only active loopback is permitted')
+    for family in ('-4', '-6'):
+        require(json.loads(subprocess.check_output(['ip', '-j', family, 'route', 'show'])) == [],
+                'unexpected network route')
 
 
 def scope(wire, subnet, response=False):
@@ -51,15 +65,17 @@ def exchange(client, peer, spec, ident, subnet, answer):
     options = opt[0].data
     codes = []
     while options:
+        require(len(options) >= 4, 'short option header')
         code, size = struct.unpack_from('!HH', options)
         data = options[4:4+size]
         require(len(data) == size, 'short option')
         if code == 8:
-            require(data[:3] == b'\x00\x01\x18' and data[4:] == bytes([198,51,subnet]),
+            require(data[:3] == b'\x00\x01\x18' and data[4:] == bytes([198, 51, subnet]),
                     'wrong ECS client')
-            codes.append(['ecs',data[3]])
+            codes.append(['ecs', data[3]])
         elif code == 15:
-            codes.append(['ede',int.from_bytes(data[:2], 'big')])
+            require(size >= 2, 'missing EDE code')
+            codes.append(['ede', int.from_bytes(data[:2], 'big')])
         else:
             raise ValueError('unexpected EDNS option')
         options = options[4+size:]
@@ -114,7 +130,7 @@ def trial(binary, actor, ttl):
 
 def validate(result, actor, ttl):
     """Check the reviewed original observation separately from the intended Rust policy."""
-    require(result['actor'] == actor and result['configured_ttl'] == ttl, 'wrong ECS profile')
+    require(result['actor'] == actor and type(result['configured_ttl']) is int and result['configured_ttl'] == ttl, 'wrong ECS profile')
     original_server = actor == 'technitium'
     old, other, fresh = '192.0.2.1', '192.0.2.2', '192.0.2.9'
     ecs = [['ecs', 24]]
@@ -147,7 +163,7 @@ if __name__ == '__main__':
     parser.add_argument('stock', type=Path)
     parser.add_argument('original', type=Path, nargs='?')
     args = parser.parse_args()
-    require_isolated_namespace()
+    require_loopback()
     profiles = [('stock', args.stock, ttl) for ttl in (30, 0, 7, 86400)]
     if args.original:
         profiles.insert(0, ('technitium', args.original, 30))

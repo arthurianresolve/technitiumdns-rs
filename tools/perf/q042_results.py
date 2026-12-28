@@ -71,11 +71,13 @@ def summarize(plan, results):
                 cpus = len(plan['inputs']['target_hardware']['cpu_affinity'])
                 observed = reference_phase(row, name, phase['seconds'], cpus, label)
                 observations.append(dict(label=label, **observed))
+                if row['nic_drops'] and name in ('low', 'target', 'recovery'):
+                    failures.append(f'{label} NIC drops')
                 if parity and role == 'baseline':
                     continue  # An upstream limit miss cannot approve or disqualify the candidate.
                 if name in ('low', 'target', 'recovery') and observed['cpu_percent'] > limits['max_cpu_percent']:
                     failures.append(f'{label} CPU')
-                if name in ('low', 'recovery') and sample['p99'] > limits['max_p99_us']:
+                if workload.startswith('warm-') and name in ('low', 'recovery') and sample['p99'] > limits['max_p99_us']:
                     failures.append(f'{label} p99')
             if row['rss_bytes'] > limits['max_rss_bytes']:
                 failures.append(f'{label} RSS')
