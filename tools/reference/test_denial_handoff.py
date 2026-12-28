@@ -29,7 +29,34 @@ class DenialHandoffTests(unittest.TestCase):
         self.assertEqual(result['accepted_new_ids'], 0)
         self.assertEqual(result['local_authority_replies'], 142)
         self.assertEqual(result['differences'], DIFFERENCES)
-        self.assertEqual(result['scope_gaps'], SCOPE_GAPS)
+        self.assertEqual(result['scope_gaps'], {key: value for key, value in SCOPE_GAPS.items()
+                                               if key != 'iteration-policy-limit'})
+        self.assertEqual(result['iteration_boundaries'],
+                         dict(processes=14, replies=28, local_authority_replies=28, peers=84))
+
+    def test_iteration_proof_and_cache_controls(self):
+        for index, mutate, message in (
+            (2, lambda r: r['replies'][0].update(flags=r['replies'][0]['flags'] & ~32), 'verdict'),
+            (3, lambda r: r['replies'][0].update(ede=[6]), 'verdict'),
+            (5, lambda r: r['shutdown'].update(failure_entries=0), 'backoff'),
+            (6, lambda r: r['replies'][1].update(peer=r['peer']), 'repeat reached'),
+            (0, lambda r: r['fixture']['authority'].clear(), 'iteration fixture'),
+        ):
+            with self.subTest(index=index):
+                record = copy.deepcopy(self.record)
+                mutate(record['iteration_boundaries'][0]['rows'][index])
+                with self.assertRaisesRegex(ValueError, message):
+                    validate(record, require_current=False)
+
+    def test_iteration_schedule_requires_fresh_processes_in_both_orders(self):
+        record = copy.deepcopy(self.record)
+        runs = record['iteration_boundaries']
+        runs[1]['rows'][0] = runs[0]['rows'][-1]
+        with self.assertRaisesRegex(ValueError, 'process or trust root reused'):
+            validate(record, require_current=False)
+        runs.pop()
+        with self.assertRaisesRegex(ValueError, 'boundary repetition'):
+            validate(record, require_current=False)
 
     def test_expired_proof_does_not_authenticate(self):
         self.rejected('proof-expires-while-held',
@@ -163,7 +190,7 @@ class DenialHandoffTests(unittest.TestCase):
             validate(record, require_current=False)
 
     def test_historical_handoffs_have_no_current_source_credit(self):
-        for name in ('pre-sieve', 'pre-policy'):
+        for name in ('pre-sieve', 'pre-policy', 'pre-shutdown'):
             with self.subTest(cohort=name):
                 cohort = COHORTS[name]
                 report = pinned(cohort.report, cohort.digest)

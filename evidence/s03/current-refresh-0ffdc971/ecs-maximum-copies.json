@@ -1,0 +1,723 @@
+{
+  "schema": 1,
+  "case": "S03-ECS-MAXIMUM-PHYSICAL-001",
+  "capture_commit": "fcac092bfd20be6280ce3c71fdd250c9a25cf36a",
+  "build_source_commit": "0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "dce8d512029ff3455270695569d86ecec395d21f",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "tools/reference/ecs_maximum_copies.py": "f23385944a0f92607d346372d3a183006c781cea93e37e196dfb79e3386b0a56",
+    "tools/reference/replay_native_ecs_private.py": "58ecee34ed4c706c8c62e7642017b5f11f802e9ea15548704bf6efc88837f5c7",
+    "tools/reference/replay_resolver_service.py": "aa9761d31df0e72d16c13432456f21f4034a921af0695415275349328e9a0195",
+    "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
+    "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+    "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+    "tools/reference/runtime_source.py": "76e0b5cc74159e53c2f87659882b93b1d71a6fccc99680760702ddffe9aa5be8",
+    "tools/reference/s03_physical_profile.py": "ccb346df0da98c18759c1dd24482310bf55027eda23b73a3d4e21ae157b30496",
+    "tools/reference/s03_cohort.py": "dd9d5eb9afd8a979ae1547e9d10ea4e87570f3c15979eb87e649b85192568071",
+    "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+    "crates/tdns-resolver/src/pool.rs": "b713f78a7a41b46cc84a9e2b7ff5d200c42005b077d6021f37730c4efefa0b39",
+    "crates/tdns-resolver/src/backend.rs": "5fecd694f443b8ef31fecea81b356ba826bfb88cdbbada07577c711badb02043",
+    "crates/tdns-resolver/src/config.rs": "4a2f19b7c6a63c038fb64ff3a84ee76763d67b4b48325dc481cef53991169b5c",
+    "crates/tdnsd/src/dns.rs": "071ef990ed704086e0c8cbec7ec3e97df78930ac6f1bae00dfeeca026ec56c90",
+    "crates/tdnsd/src/main.rs": "d04af15b1afe1e596c1e95881dfb493b49cf62c3deedf7c6e169a7d2c4089522"
+  },
+  "inventory_sha256": "6bca765045500a9cfb679be801ed008eedf62d8d0efa667a17e02cca222b9333",
+  "mapping_sha256": "0f0fe385cc43a54baedee8ff5345035b0c4ba2474adf16bb811f48f41c4ade70",
+  "ordinary_record_sha256": "3822c4e382263cbb359977e328640a1ac67f4b2016dbf0bb057d2c026ac0834d",
+  "symbol": "_RNvMs7_NtNtCsdIJKoI42nIE_13tdns_resolver6native4poolNtB5_4Pool11ecs_maximum",
+  "physical_records": [
+    4890,
+    5593
+  ],
+  "binary_sha256": {
+    "instrumented": "ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7",
+    "ordinary": "f52a2a859f12d01dac4c694fdb6feb31d1991718e47f383d067585ab738c1c1b"
+  },
+  "cases": {
+    "ipv4": {
+      "address": "198.51.100.8",
+      "source": 24,
+      "maximum": 24,
+      "peer_ecs": "198.51.100.0/24",
+      "branch": [
+        2,
+        0
+      ]
+    },
+    "ipv6": {
+      "address": "2001:db8::8",
+      "source": 64,
+      "maximum": 56,
+      "peer_ecs": "2001:db8::/56",
+      "branch": [
+        0,
+        2
+      ]
+    }
+  },
+  "repeat_count": 2,
+  "observations": [
+    {
+      "repeat": 0,
+      "case": "ipv4",
+      "role": "instrumented",
+      "process": {
+        "pid": 827336,
+        "start_ticks": 820058,
+        "namespace": "net:[4026532658]",
+        "binary_sha256": "ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7",
+        "expected_binary_sha256": "ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7"
+      },
+      "result": {
+        "client_sources": [
+          "127.0.0.31",
+          "127.0.0.32"
+        ],
+        "client_query_ecs": "198.51.100.8/24",
+        "peer_query_ecs": "198.51.100.0/24",
+        "peer_response_ecs": "198.51.100.0/24",
+        "peer_query_opt_data_hex": "0008000700011800c63364",
+        "peer_response_opt_data_hex": "0008000700011818c63364",
+        "client_response_ecs": [
+          "198.51.100.0/24",
+          "198.51.100.0/24"
+        ],
+        "client_response_ecs_typed": [
+          {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          },
+          {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        ],
+        "client_response_opt_data_hex": [
+          "0008000700011818c63364",
+          "0008000700011818c63364"
+        ],
+        "peer_requests": [
+          1,
+          0
+        ],
+        "client_rcodes": [
+          0,
+          0
+        ],
+        "client_flags": [
+          33152,
+          33152
+        ],
+        "answer": "192.0.2.83",
+        "answer_ttls": [
+          60,
+          60
+        ],
+        "late_peer_request": false,
+        "cache_record_observed": false,
+        "peer_observer_control": true
+      },
+      "native_exit": 0,
+      "raw_sha256": "2ce1c128850c7916c01e029ec17ca3ccb58d57ef6da84545b79f6fa56dc0acbd",
+      "archive_sha256": "3d61e9040118c4b87cb61cd891a977c2085c5d2093c963ef40b8ecb3efbb85b8",
+      "blocks": [
+        {
+          "physical_record": 4890,
+          "counters": [
+            2,
+            2
+          ],
+          "branches": [
+            [
+              2,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 5593,
+          "counters": [
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "repeat": 0,
+      "case": "ipv4",
+      "role": "ordinary",
+      "process": {
+        "pid": 827338,
+        "start_ticks": 820092,
+        "namespace": "net:[4026532658]",
+        "binary_sha256": "f52a2a859f12d01dac4c694fdb6feb31d1991718e47f383d067585ab738c1c1b",
+        "expected_binary_sha256": "f52a2a859f12d01dac4c694fdb6feb31d1991718e47f383d067585ab738c1c1b"
+      },
+      "result": {
+        "client_sources": [
+          "127.0.0.31",
+          "127.0.0.32"
+        ],
+        "client_query_ecs": "198.51.100.8/24",
+        "peer_query_ecs": "198.51.100.0/24",
+        "peer_response_ecs": "198.51.100.0/24",
+        "peer_query_opt_data_hex": "0008000700011800c63364",
+        "peer_response_opt_data_hex": "0008000700011818c63364",
+        "client_response_ecs": [
+          "198.51.100.0/24",
+          "198.51.100.0/24"
+        ],
+        "client_response_ecs_typed": [
+          {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          },
+          {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        ],
+        "client_response_opt_data_hex": [
+          "0008000700011818c63364",
+          "0008000700011818c63364"
+        ],
+        "peer_requests": [
+          1,
+          0
+        ],
+        "client_rcodes": [
+          0,
+          0
+        ],
+        "client_flags": [
+          33152,
+          33152
+        ],
+        "answer": "192.0.2.83",
+        "answer_ttls": [
+          60,
+          60
+        ],
+        "late_peer_request": false,
+        "cache_record_observed": false,
+        "peer_observer_control": true
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "ipv6",
+      "role": "instrumented",
+      "process": {
+        "pid": 827339,
+        "start_ticks": 820151,
+        "namespace": "net:[4026532658]",
+        "binary_sha256": "ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7",
+        "expected_binary_sha256": "ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7"
+      },
+      "result": {
+        "client_sources": [
+          "127.0.0.31",
+          "127.0.0.32"
+        ],
+        "client_query_ecs": "2001:db8::8/64",
+        "peer_query_ecs": "2001:db8::/56",
+        "peer_response_ecs": "2001:db8::/56",
+        "peer_query_opt_data_hex": "0008000b0002380020010db8000000",
+        "peer_response_opt_data_hex": "0008000b0002383820010db8000000",
+        "client_response_ecs": [
+          "2001:db8::/64",
+          "2001:db8::/64"
+        ],
+        "client_response_ecs_typed": [
+          {
+            "family": 2,
+            "source": 64,
+            "scope": 56,
+            "address": "2001:db8::"
+          },
+          {
+            "family": 2,
+            "source": 64,
+            "scope": 56,
+            "address": "2001:db8::"
+          }
+        ],
+        "client_response_opt_data_hex": [
+          "0008000c0002403820010db800000000",
+          "0008000c0002403820010db800000000"
+        ],
+        "peer_requests": [
+          1,
+          0
+        ],
+        "client_rcodes": [
+          0,
+          0
+        ],
+        "client_flags": [
+          33152,
+          33152
+        ],
+        "answer": "192.0.2.83",
+        "answer_ttls": [
+          60,
+          60
+        ],
+        "late_peer_request": false,
+        "cache_record_observed": false,
+        "peer_observer_control": true
+      },
+      "native_exit": 0,
+      "raw_sha256": "d98c28e31eea6df3f181a2d1e87d7bd3116db83d99e22d9772bcb844e99c4e04",
+      "archive_sha256": "852cc550f98cc45fd85224beac704ebd3164fd49e5242f308c110df0e6bcc0af",
+      "blocks": [
+        {
+          "physical_record": 4890,
+          "counters": [
+            2,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "physical_record": 5593,
+          "counters": [
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "repeat": 0,
+      "case": "ipv6",
+      "role": "ordinary",
+      "process": {
+        "pid": 827341,
+        "start_ticks": 820185,
+        "namespace": "net:[4026532658]",
+        "binary_sha256": "f52a2a859f12d01dac4c694fdb6feb31d1991718e47f383d067585ab738c1c1b",
+        "expected_binary_sha256": "f52a2a859f12d01dac4c694fdb6feb31d1991718e47f383d067585ab738c1c1b"
+      },
+      "result": {
+        "client_sources": [
+          "127.0.0.31",
+          "127.0.0.32"
+        ],
+        "client_query_ecs": "2001:db8::8/64",
+        "peer_query_ecs": "2001:db8::/56",
+        "peer_response_ecs": "2001:db8::/56",
+        "peer_query_opt_data_hex": "0008000b0002380020010db8000000",
+        "peer_response_opt_data_hex": "0008000b0002383820010db8000000",
+        "client_response_ecs": [
+          "2001:db8::/64",
+          "2001:db8::/64"
+        ],
+        "client_response_ecs_typed": [
+          {
+            "family": 2,
+            "source": 64,
+            "scope": 56,
+            "address": "2001:db8::"
+          },
+          {
+            "family": 2,
+            "source": 64,
+            "scope": 56,
+            "address": "2001:db8::"
+          }
+        ],
+        "client_response_opt_data_hex": [
+          "0008000c0002403820010db800000000",
+          "0008000c0002403820010db800000000"
+        ],
+        "peer_requests": [
+          1,
+          0
+        ],
+        "client_rcodes": [
+          0,
+          0
+        ],
+        "client_flags": [
+          33152,
+          33152
+        ],
+        "answer": "192.0.2.83",
+        "answer_ttls": [
+          60,
+          60
+        ],
+        "late_peer_request": false,
+        "cache_record_observed": false,
+        "peer_observer_control": true
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "ipv4",
+      "role": "instrumented",
+      "process": {
+        "pid": 827342,
+        "start_ticks": 820243,
+        "namespace": "net:[4026532658]",
+        "binary_sha256": "ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7",
+        "expected_binary_sha256": "ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7"
+      },
+      "result": {
+        "client_sources": [
+          "127.0.0.31",
+          "127.0.0.32"
+        ],
+        "client_query_ecs": "198.51.100.8/24",
+        "peer_query_ecs": "198.51.100.0/24",
+        "peer_response_ecs": "198.51.100.0/24",
+        "peer_query_opt_data_hex": "0008000700011800c63364",
+        "peer_response_opt_data_hex": "0008000700011818c63364",
+        "client_response_ecs": [
+          "198.51.100.0/24",
+          "198.51.100.0/24"
+        ],
+        "client_response_ecs_typed": [
+          {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          },
+          {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        ],
+        "client_response_opt_data_hex": [
+          "0008000700011818c63364",
+          "0008000700011818c63364"
+        ],
+        "peer_requests": [
+          1,
+          0
+        ],
+        "client_rcodes": [
+          0,
+          0
+        ],
+        "client_flags": [
+          33152,
+          33152
+        ],
+        "answer": "192.0.2.83",
+        "answer_ttls": [
+          60,
+          60
+        ],
+        "late_peer_request": false,
+        "cache_record_observed": false,
+        "peer_observer_control": true
+      },
+      "native_exit": 0,
+      "raw_sha256": "8aa480635cb547c0908de5605875bd7242d19af8f94d22fde323607276318aa1",
+      "archive_sha256": "fe2066bf5937ee48596e840ef31ece29f9ffd4d3cc68d80b30bc3aed16267f84",
+      "blocks": [
+        {
+          "physical_record": 4890,
+          "counters": [
+            2,
+            2
+          ],
+          "branches": [
+            [
+              2,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 5593,
+          "counters": [
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "case": "ipv4",
+      "role": "ordinary",
+      "process": {
+        "pid": 827344,
+        "start_ticks": 820277,
+        "namespace": "net:[4026532658]",
+        "binary_sha256": "f52a2a859f12d01dac4c694fdb6feb31d1991718e47f383d067585ab738c1c1b",
+        "expected_binary_sha256": "f52a2a859f12d01dac4c694fdb6feb31d1991718e47f383d067585ab738c1c1b"
+      },
+      "result": {
+        "client_sources": [
+          "127.0.0.31",
+          "127.0.0.32"
+        ],
+        "client_query_ecs": "198.51.100.8/24",
+        "peer_query_ecs": "198.51.100.0/24",
+        "peer_response_ecs": "198.51.100.0/24",
+        "peer_query_opt_data_hex": "0008000700011800c63364",
+        "peer_response_opt_data_hex": "0008000700011818c63364",
+        "client_response_ecs": [
+          "198.51.100.0/24",
+          "198.51.100.0/24"
+        ],
+        "client_response_ecs_typed": [
+          {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          },
+          {
+            "family": 1,
+            "source": 24,
+            "scope": 24,
+            "address": "198.51.100.0"
+          }
+        ],
+        "client_response_opt_data_hex": [
+          "0008000700011818c63364",
+          "0008000700011818c63364"
+        ],
+        "peer_requests": [
+          1,
+          0
+        ],
+        "client_rcodes": [
+          0,
+          0
+        ],
+        "client_flags": [
+          33152,
+          33152
+        ],
+        "answer": "192.0.2.83",
+        "answer_ttls": [
+          60,
+          60
+        ],
+        "late_peer_request": false,
+        "cache_record_observed": false,
+        "peer_observer_control": true
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "ipv6",
+      "role": "instrumented",
+      "process": {
+        "pid": 827345,
+        "start_ticks": 820335,
+        "namespace": "net:[4026532658]",
+        "binary_sha256": "ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7",
+        "expected_binary_sha256": "ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7"
+      },
+      "result": {
+        "client_sources": [
+          "127.0.0.31",
+          "127.0.0.32"
+        ],
+        "client_query_ecs": "2001:db8::8/64",
+        "peer_query_ecs": "2001:db8::/56",
+        "peer_response_ecs": "2001:db8::/56",
+        "peer_query_opt_data_hex": "0008000b0002380020010db8000000",
+        "peer_response_opt_data_hex": "0008000b0002383820010db8000000",
+        "client_response_ecs": [
+          "2001:db8::/64",
+          "2001:db8::/64"
+        ],
+        "client_response_ecs_typed": [
+          {
+            "family": 2,
+            "source": 64,
+            "scope": 56,
+            "address": "2001:db8::"
+          },
+          {
+            "family": 2,
+            "source": 64,
+            "scope": 56,
+            "address": "2001:db8::"
+          }
+        ],
+        "client_response_opt_data_hex": [
+          "0008000c0002403820010db800000000",
+          "0008000c0002403820010db800000000"
+        ],
+        "peer_requests": [
+          1,
+          0
+        ],
+        "client_rcodes": [
+          0,
+          0
+        ],
+        "client_flags": [
+          33152,
+          33152
+        ],
+        "answer": "192.0.2.83",
+        "answer_ttls": [
+          60,
+          60
+        ],
+        "late_peer_request": false,
+        "cache_record_observed": false,
+        "peer_observer_control": true
+      },
+      "native_exit": 0,
+      "raw_sha256": "f129cd4457cce0f8a7e263f272492f901ad6b5488d16ff026cd654594ca06a68",
+      "archive_sha256": "c54776e2811b6a35b152cbe95ca0f33b5f3955f4110f2143e447b73f96b5c29f",
+      "blocks": [
+        {
+          "physical_record": 4890,
+          "counters": [
+            2,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        {
+          "physical_record": 5593,
+          "counters": [
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "repeat": 1,
+      "case": "ipv6",
+      "role": "ordinary",
+      "process": {
+        "pid": 827347,
+        "start_ticks": 820369,
+        "namespace": "net:[4026532658]",
+        "binary_sha256": "f52a2a859f12d01dac4c694fdb6feb31d1991718e47f383d067585ab738c1c1b",
+        "expected_binary_sha256": "f52a2a859f12d01dac4c694fdb6feb31d1991718e47f383d067585ab738c1c1b"
+      },
+      "result": {
+        "client_sources": [
+          "127.0.0.31",
+          "127.0.0.32"
+        ],
+        "client_query_ecs": "2001:db8::8/64",
+        "peer_query_ecs": "2001:db8::/56",
+        "peer_response_ecs": "2001:db8::/56",
+        "peer_query_opt_data_hex": "0008000b0002380020010db8000000",
+        "peer_response_opt_data_hex": "0008000b0002383820010db8000000",
+        "client_response_ecs": [
+          "2001:db8::/64",
+          "2001:db8::/64"
+        ],
+        "client_response_ecs_typed": [
+          {
+            "family": 2,
+            "source": 64,
+            "scope": 56,
+            "address": "2001:db8::"
+          },
+          {
+            "family": 2,
+            "source": 64,
+            "scope": 56,
+            "address": "2001:db8::"
+          }
+        ],
+        "client_response_opt_data_hex": [
+          "0008000c0002403820010db800000000",
+          "0008000c0002403820010db800000000"
+        ],
+        "peer_requests": [
+          1,
+          0
+        ],
+        "client_rcodes": [
+          0,
+          0
+        ],
+        "client_flags": [
+          33152,
+          33152
+        ],
+        "answer": "192.0.2.83",
+        "answer_ttls": [
+          60,
+          60
+        ],
+        "late_peer_request": false,
+        "cache_record_observed": false,
+        "peer_observer_control": true
+      },
+      "native_exit": 0
+    }
+  ],
+  "pair_credit": 0,
+  "measured_zero_scope": "record 5593 had zero counters in the four isolated ECS-family profiles; this is not a global exclusion or a complete call-site attribution",
+  "review_status": "candidate physical attribution only; independent source, mapping and observer review pending"
+}

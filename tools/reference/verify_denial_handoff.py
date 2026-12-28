@@ -1,6 +1,8 @@
 """Reconcile complementary Q040 observations and keep differences and scope gaps explicit."""
 
 from dataclasses import dataclass
+import base64
+import hashlib
 import json
 from pathlib import Path
 
@@ -15,9 +17,9 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import objects
 
 
-REPORT = ROOT / 'evidence/s05/denial-handoff/report.json.gz'
-REPORT_SHA = '924f668ec22de8141f5ebc4c93ab64539fe45f0dec91f18055e8a38b96cd5b7d'
-CAPTURE = 'a0ed595bef3c303337acc4b2ae49847eb5a7ce30'
+REPORT = ROOT / 'evidence/s05/denial-handoff/fc809037-report.json.gz'
+REPORT_SHA = '1d3acd301594c812b5ea7298c6ed9fe4ed4c625e786f769cd32a962eb6318465'
+CAPTURE = 'fc8090379348ccb7f382df7015eff1820491130c'
 BEFORE = ROOT / 'evidence/s05/dname-resolution/before-handoff.json.gz'
 BEFORE_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
 BEFORE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
@@ -94,6 +96,9 @@ class Cohort:
 # choose an older behavior or supply a replacement producer/build identity.
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, True, DIFFERENCES),
+    'pre-shutdown': Cohort('a0ed595bef3c303337acc4b2ae49847eb5a7ce30',
+        ROOT / 'evidence/s05/denial-handoff/report.json.gz',
+        '924f668ec22de8141f5ebc4c93ab64539fe45f0dec91f18055e8a38b96cd5b7d', True, DIFFERENCES),
     'pre-dname': Cohort(BEFORE_CAPTURE, BEFORE, BEFORE_SHA, False, BEFORE_DIFFERENCES),
     'pre-ttl': Cohort(PRE_TTL_CAPTURE, PRE_TTL, PRE_TTL_SHA, True, PRE_TTL_DIFFERENCES),
     'pre-sieve': Cohort('84ffeb6441ae7e2dbc41078e4828569c634d8e7a',
@@ -152,7 +157,7 @@ def check_quiescent(sample, *, byte_limit, fifo_evictions=0):
             'response cache charge differs from admission')
 
 
-def check_trial(row, case, *, before_dname):
+def check_trial(row, case, *, before_dname, iterations=501):
     equal(row['case'], case['case_id'], 'Q040 question identity differs')
     suffix = case['case_suffix']
     limits = dict(workers=1, queue=0, waiters=2, entries=8, cache_bytes=32768,
@@ -193,6 +198,8 @@ def check_trial(row, case, *, before_dname):
               {k: v for k, v in row['samples'][phase].items() if k != 'budget'},
               'local authority changed resolver counters or peer attempts')
         rcode, ad, ede = checked_result(suffix, phase, before_dname=before_dname)
+        if suffix == 'iteration-policy-limit' and iterations <= 500:
+            rcode, ad, ede = ('NXDOMAIN', True, []) if iterations <= 100 else ('SERVFAIL', False, [])
         truncated = suffix == 'query-work-limit' or phase == 'udp-truncated'
         equal((reply['rcode'], bool(reply['flags'] & 0x20), reply['ede']), (rcode, ad, ede),
               f'{suffix}/{phase} observed verdict changed, review before changing the disposition')
@@ -331,6 +338,54 @@ def check_dname_redirection(row, case):
             'DNAME warm answer not retained')
 
 
+def check_iteration_proof(row, count):
+    """Reconstruct the unsigned NSEC3 RDATA independently of the fixture generator."""
+    zone = 'corpus.example.'
+    value = b'\x06corpus\x07example\x00'
+    for _ in range(count + 1):
+        value = hashlib.sha1(value).digest()
+    label = base64.b32hexencode(value).decode()
+    owner = label + '.' + zone
+    data = f'1 0 {count} - {label.lower()} NS SOA RRSIG DNSKEY NSEC3PARAM'
+    equal([rr for rr in row['fixture']['authority'] if rr['kind'] == 'NSEC3'],
+          [dict(owner=owner, kind='NSEC3', rdclass=1, ttl=60, data=data)],
+          'NSEC3 iteration fixture differs')
+    # Algorithm 1, no flags or salt, a 20-byte next hash and the window-zero bitmap.
+    wire = b'\x01\x00' + count.to_bytes(2, 'big') + b'\x00\x14' + value + bytes.fromhex('000722000000000290')
+    cold, repeat = row['replies']
+    equal(cold['peer'], row['peer'], 'NSEC3 cold transcript differs')
+    equal(repeat['peer'], [], 'NSEC3 repeat reached the peer')
+    equal([(e['name'], e['kind']) for e in row['peer']],
+          [('absent.' + zone, 'A'), (zone, 'DNSKEY'), (zone, 'DS'),
+           ('example.', 'DNSKEY'), ('example.', 'DS'), ('.', 'DNSKEY')],
+          'NSEC3 validation chain differs')
+    equal([rr for rr in row['peer'][0]['authority'] if rr['kind'] == 'NSEC3'],
+          [dict(owner=owner.lower(), kind='NSEC3', rdclass=1, ttl=60, rdata_sha256=[sha(wire)])],
+          'served NSEC3 iteration proof differs')
+    backoff = int(100 < count <= 500)
+    final = row['samples']['repeat']
+    equal((final['cache_hits'], final['worker_failures'], final['foreground_started'],
+           row['shutdown']['cache_entries'], row['shutdown']['failure_entries']),
+          (1 - backoff, backoff, 1, 1 - backoff, backoff),
+          'NSEC3 response cache or failure backoff differs')
+
+
+def check_iteration_boundaries(record, cases, processes, anchors):
+    limit, = (case for case in cases if case['case_suffix'] == 'iteration-policy-limit')
+    runs = record['iteration_boundaries']
+    require(len(runs) == 2, 'missing NSEC3 boundary repetition')
+    for run, (order, counts) in zip(runs, orders([0, 99, 100, 101, 499, 500, 501]), strict=True):
+        equal((run['order'], len(run['rows'])), (order, len(counts)), 'NSEC3 boundary schedule differs')
+        for row, count in zip(run['rows'], counts, strict=True):
+            anchor = check_trial(row, limit, before_dname=False, iterations=count)
+            check_iteration_proof(row, count)
+            require(digest(row['process']) and row['process'] not in processes and anchor not in anchors,
+                    'NSEC3 boundary process or trust root reused')
+            processes.append(row['process'])
+            anchors.append(anchor)
+    return dict(processes=14, replies=28, local_authority_replies=28, peers=84)
+
+
 def validate(record, *, require_current=True, cohort='current'):
     """Check one pinned runtime and retain its behavior differences and scope gaps.
 
@@ -365,13 +420,18 @@ def validate(record, *, require_current=True, cohort='current'):
             peers += len(row['peer'])
     require(len(processes) == len(set(processes)) == len(set(anchors)) == 52 and all(digest(p) for p in processes),
             'Q040 process or independently generated root reused')
+    gaps = dict(SCOPE_GAPS)
+    boundaries = None
+    if cohort == 'current':
+        boundaries = check_iteration_boundaries(record, cases, processes, anchors)
+        del gaps['iteration-policy-limit']
     return dict(processes=52, question_ids=26, replies=replies, peers=peers, local_authority_replies=replies,
-                differences=dict(selected.differences), scope_gaps=dict(SCOPE_GAPS), accepted_new_ids=0)
+                differences=dict(selected.differences), scope_gaps=gaps, iteration_boundaries=boundaries, accepted_new_ids=0)
 
 
 def verify(*, require_current=True):
     """Preserve historical replays before checking the current runtime's report."""
-    for name in ('pre-dname', 'pre-ttl', 'pre-sieve', 'pre-policy'):
+    for name in ('pre-dname', 'pre-ttl', 'pre-sieve', 'pre-policy', 'pre-shutdown'):
         selected = COHORTS[name]
         validate(pinned(selected.report, selected.digest), require_current=False, cohort=name)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)

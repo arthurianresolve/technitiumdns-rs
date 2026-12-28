@@ -19,8 +19,10 @@ PRE_EXPIRY = ROOT / 'evidence/s03/listener-tls-current-d91aae8d'
 PRE_EXPIRY_SHA = '098b6a3763084303051c28e68e9730155f829b0168f21bef0544d9d322b6da4d'
 PRE_Q046 = ROOT / 'evidence/s03/listener-tls-current-a7330b6f'
 PRE_Q046_SHA = '3eaba994b0443e7305bc0d69e315be6d84981952de325a2b9d93679d42cbd814'
-FOLDER = ROOT / 'evidence/s03/listener-tls-current-68dc24e0'
-GROUP_SHA = '7bde096c88fc53413ee4c4905a7eb2e5da34daa59f9830cc163cdfc4b3538525'
+PRE_SHUTDOWN = ROOT / 'evidence/s03/listener-tls-current-68dc24e0'
+PRE_SHUTDOWN_SHA = '7bde096c88fc53413ee4c4905a7eb2e5da34daa59f9830cc163cdfc4b3538525'
+FOLDER = ROOT / 'evidence/s03/listener-tls-current-0ffdc971'
+GROUP_SHA = 'cceae52df79f04c6f050a849c4bf666d199f31c7297b7df5bfee099929c6b268'
 CASES = ('dot-default', 'doq-default', 'dot-required', 'dot-bad-client', 'dot-timeout')
 PEERS = ('accepted TLSv1.2 dot', 'bound QUIC listener',
          'rejected TLSv1.2', 'rejected malformed client',
@@ -197,7 +199,8 @@ def validate_repetition(reports, *, current=True):
 def verify():
     require(GROUP_SHA is not None, 'current listener TLS capture is not pinned')
     from reviewed_evidence import verify_group
-    for folder, digest in ((PRE_TTL, PRE_TTL_SHA), (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_Q046, PRE_Q046_SHA)):
+    for folder, digest in ((PRE_TTL, PRE_TTL_SHA), (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_Q046, PRE_Q046_SHA),
+                           (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA)):
         archived = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, archived, digest, f'archived {folder.name}')
         validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)

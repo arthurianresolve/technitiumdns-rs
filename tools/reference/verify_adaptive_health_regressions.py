@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-46a36532.json"
+DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-0ffdc971.json"
 INPUTS = (
     "crates/tdns-resolver/src/health/adaptive.rs",
     "crates/tdns-resolver/tests/adaptive_forwarding.rs",

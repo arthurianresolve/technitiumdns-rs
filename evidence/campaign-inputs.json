@@ -22,7 +22,9 @@
         "tools/decision-coverage",
         "evidence/s05/native-waiter-lifecycle/inputs.json",
         "evidence/s05/native-waiter-lifecycle-68dc24e0/report.json",
-        "evidence/s05/native-waiter-lifecycle-68dc24e0/inputs.json"
+        "evidence/s05/native-waiter-lifecycle-68dc24e0/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-1a97c394/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-1a97c394/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py"
     },
@@ -50,7 +52,8 @@
         "evidence/s05/resolver-positive-ede-inputs.json",
         "evidence/s05/resolver-positive-ede-native-inputs.json",
         "evidence/s05/resolver-positive-ede-reference.json",
-        "evidence/s05/admission-cache-68dc24e0/report.json"
+        "evidence/s05/admission-cache-68dc24e0/report.json",
+        "evidence/s05/admission-cache-0ffdc971/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py"
     },
@@ -232,7 +235,22 @@
         "evidence/s05/integrated-forwarder-68857437/integrated-b.json",
         "evidence/s05/integrated-forwarder-68857437/run-a.json",
         "evidence/s05/integrated-forwarder-68857437/run-b.json",
-        "tools/perf/sieve_pressure.rs"
+        "tools/perf/sieve_pressure.rs",
+        "evidence/s05/integrated-forwarder-0ffdc971/build.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/cache.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/candidate-a.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/candidate-b.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/comparison.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/ecs-doh-exact.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/ecs-doh-overlap.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/ecs-doh-zero-cap.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/ecs-dot-exact.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/ecs-dot-overlap.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/ecs-dot-zero-cap.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/integrated-a.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/integrated-b.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/run-a.json",
+        "evidence/s05/integrated-forwarder-0ffdc971/run-b.json"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py"
     },
@@ -253,7 +271,9 @@
         "tools/reference/runtime_source.py",
         "tools/reference",
         "tools/decision-coverage",
-        "evidence/s03/current-refresh-68dc24e0"
+        "evidence/s03/current-refresh-68dc24e0",
+        "evidence/s03/current-refresh-0ffdc971",
+        "evidence/s03/current-refresh-26504c2d"
       ],
       "checker": "tools/reference/verify_s03_refresh_inventory.py"
     },
@@ -274,7 +294,8 @@
         "tools/reference/runtime_source.py",
         "tools/reference",
         "tools/decision-coverage",
-        "evidence/s03/current-refresh-68dc24e0"
+        "evidence/s03/current-refresh-68dc24e0",
+        "evidence/s03/current-refresh-0ffdc971"
       ],
       "checker": "tools/reference/s03_mapping_dispositions.py"
     },
@@ -296,7 +317,8 @@
         "tools/reference",
         "tools/decision-coverage",
         "tools/transport/multi_interface_udp.py",
-        "evidence/s03/current-refresh-68dc24e0"
+        "evidence/s03/current-refresh-68dc24e0",
+        "evidence/s03/current-refresh-0ffdc971"
       ],
       "checker": "tools/reference/verify_s03_client_admission_cli.py"
     },
@@ -318,7 +340,8 @@
         "tools/reference",
         "tools/decision-coverage",
         "tools/transport/multi_interface_udp.py",
-        "evidence/s03/current-refresh-68dc24e0"
+        "evidence/s03/current-refresh-68dc24e0",
+        "evidence/s03/current-refresh-0ffdc971"
       ],
       "checker": "tools/reference/verify_s03_listener_socket.py"
     },
@@ -341,7 +364,8 @@
         "tools/decision-coverage",
         "tools/transport/multi_interface_udp.py",
         "evidence/s03/release-occurrences-8c8778e.json",
-        "evidence/s03/current-refresh-68dc24e0"
+        "evidence/s03/current-refresh-68dc24e0",
+        "evidence/s03/current-refresh-0ffdc971"
       ],
       "checker": "tools/reference/verify_s03_http_physical.py"
     },
@@ -641,7 +665,8 @@
         "tools/reference/compare_resolver_stale_broad_fallback.py",
         "evidence/s05/resolver-stale-broad-fallback-inputs.json",
         "evidence/s05/resolver-stale-broad-fallback-reference.json",
-        "evidence/s05/cache-state-68dc24e0/report.json"
+        "evidence/s05/cache-state-68dc24e0/report.json",
+        "evidence/s05/cache-state-0ffdc971/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py"
     },
@@ -667,7 +692,9 @@
         "tools/decision-coverage/s03_release_cases.rs",
         "tools/decision-coverage/s03_tls12_peer.py",
         "evidence/s03/release-harness-current-68dc24e0/a.json",
-        "evidence/s03/release-harness-current-68dc24e0/b.json"
+        "evidence/s03/release-harness-current-68dc24e0/b.json",
+        "evidence/s03/release-harness-current-0ffdc971/a.json",
+        "evidence/s03/release-harness-current-0ffdc971/b.json"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
     },
@@ -691,7 +718,9 @@
         "tools/decision-coverage/s03_udp_destination_single.py",
         "tools/decision-coverage/s03_udp_destination_single.rs",
         "evidence/s03/receive-harness-68dc24e0/a.json",
-        "evidence/s03/receive-harness-68dc24e0/b.json"
+        "evidence/s03/receive-harness-68dc24e0/b.json",
+        "evidence/s03/receive-harness-0ffdc971/a.json",
+        "evidence/s03/receive-harness-0ffdc971/b.json"
       ],
       "checker": "tools/reference/verify_s03_receive_harness.py"
     },
@@ -717,7 +746,9 @@
         "tools/decision-coverage/s03_listener_tls_cases.rs",
         "tools/decision-coverage/s03_listener_tls_current.py",
         "evidence/s03/listener-tls-current-68dc24e0/a.json",
-        "evidence/s03/listener-tls-current-68dc24e0/b.json"
+        "evidence/s03/listener-tls-current-68dc24e0/b.json",
+        "evidence/s03/listener-tls-current-0ffdc971/a.json",
+        "evidence/s03/listener-tls-current-0ffdc971/b.json"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
     },
@@ -747,7 +778,8 @@
         "tools/decision-coverage",
         "evidence/s06/authority-handoff/report.json.gz",
         "evidence/s05/resolver-stale-referral-inputs.json",
-        "evidence/s05/resolver-stale-referral-reference.json"
+        "evidence/s05/resolver-stale-referral-reference.json",
+        "evidence/s06/authority-handoff/0ffdc971-report.json.gz"
       ],
       "checker": "tools/reference/verify_authority_handoff.py"
     },
@@ -773,7 +805,8 @@
         "evidence/s05/dname-resolution/before-handoff.json.gz",
         "evidence/s05/dname-resolution/after-handoff-6f3bb89a.json.gz",
         "evidence/s05/denial-handoff/84ffeb64-report.json.gz",
-        "evidence/s05/denial-handoff/88da9372-report.json.gz"
+        "evidence/s05/denial-handoff/88da9372-report.json.gz",
+        "evidence/s05/denial-handoff/fc809037-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py"
     },
@@ -800,7 +833,9 @@
         "evidence/s05/insecure-child-control/84ffeb64-report.json.gz",
         "evidence/s05/insecure-child-control/88da9372-build.json",
         "evidence/s05/insecure-child-control/88da9372-report.json.gz",
-        "evidence/s05/RFC8198-REVIEW-CORPUS.json"
+        "evidence/s05/RFC8198-REVIEW-CORPUS.json",
+        "evidence/s05/insecure-child-control/0ffdc971-report.json.gz",
+        "evidence/s05/insecure-child-control/0ffdc971-build.json"
       ],
       "checker": "tools/reference/verify_insecure_child.py"
     },
@@ -820,7 +855,8 @@
         ".cargo",
         "tools/reference",
         "tools/decision-coverage",
-        "evidence/s03/current-refresh-68dc24e0"
+        "evidence/s03/current-refresh-68dc24e0",
+        "evidence/s03/current-refresh-0ffdc971"
       ],
       "checker": "tools/reference/verify_quiescence_copies.py"
     },
@@ -991,7 +1027,8 @@
         "evidence/s05/adaptive-health-regressions-0b2a9628.json",
         "tools/reference/verify_adaptive_health_regressions.py",
         "tools/reference/test_adaptive_health_regressions.py",
-        "evidence/s05/adaptive-health-regressions-46a36532.json"
+        "evidence/s05/adaptive-health-regressions-46a36532.json",
+        "evidence/s05/adaptive-health-regressions-0ffdc971.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     }
