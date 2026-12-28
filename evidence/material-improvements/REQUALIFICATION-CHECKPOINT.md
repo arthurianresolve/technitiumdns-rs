@@ -1,5 +1,15 @@
 # Requalification checkpoint
 
+## Iterative recovery after unsolicited ECS
+
+The [recovery replay](../s05/iterative-recovery/README.md) at `ea623317`
+covered four signed chains, 16 client reads and 34 upstream exchanges.
+Both S06 named-child tests passed twice. The original observation ends
+before the repaired reply. At `d94506ee`, the integrated forwarder replay
+and 52 focused checks passed after the three recovery tools were added.
+Only integrated forwarding advanced its input baseline. The remaining
+23 campaigns still have changed inputs.
+
 ## Plain retries, SOA ownership and encrypted forwarding
 
 At `68857437`, two [Q046 trials per implementation](q046-ownership-follow-up.md)
