@@ -29,7 +29,7 @@ manifest="$root/evidence/s00/review-2026-12-15/reproduction.json"
 outer_ns=$(readlink /proc/self/ns/net)
 for capture in a b; do
     mkdir "$record/config-$capture"
-    timeout 25 unshare --user --map-root-user --net -- sh -ec '
+    timeout 90 unshare --user --map-root-user --net -- sh -ec '
         ip link set lo up
         exec "$@"
     ' udp-budget "$dotnet" "$record/bin/UdpBudget.dll" "$record/config-$capture" "$outer_ns" "$manifest" \
