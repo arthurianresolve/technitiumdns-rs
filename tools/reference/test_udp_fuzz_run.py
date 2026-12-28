@@ -49,6 +49,12 @@ class UdpFuzzRunTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'run contract'):
             verify(changed)
 
+    def test_recorded_build_environment_is_checked(self):
+        changed = copy.deepcopy(self.report)
+        changed['execution_environment']['asan_build_target'] = 'unrecorded path'
+        with self.assertRaisesRegex(ValueError, 'build environment differs'):
+            verify(changed)
+
     def test_fuzzer_artifact_digest_is_checked_when_artifacts_are_available(self):
         changed = copy.deepcopy(self.report)
         with tempfile.TemporaryDirectory() as temporary:

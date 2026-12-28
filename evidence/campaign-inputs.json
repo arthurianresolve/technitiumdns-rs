@@ -868,6 +868,100 @@
         "evidence/s03/current-refresh-68dc24e0"
       ],
       "checker": "tools/reference/verify_current_policy.py"
+    },
+    {
+      "id": "q042-shared-host-performance-history",
+      "slice": "S00",
+      "cases": [
+        "Q042",
+        "S03-UDP-BATCH-001",
+        "S03-UDP-BATCH-002",
+        "S03-UDP-BATCH-003",
+        "S03-UDP-BATCH-004",
+        "S03-UDP-BATCH-005",
+        "S03-UDP-BATCH-006",
+        "S03-UDP-BATCH-007",
+        "S03-UDP-BATCH-008",
+        "S15-IO-001"
+      ],
+      "baseline": "8712a96ed13d5e62486d610c16c2f48db6b06434",
+      "inputs": [
+        "tools/perf",
+        ".github/workflows/performance-report.yml",
+        "technitiumdns-rs/Technitium-Rust-Authority-Checks.md",
+        "evidence/performance/q042-qualification-plan.json",
+        "evidence/s03/udp-batch-evaluation",
+        "evidence/s03/udp-reply-evaluation",
+        "evidence/s03/udp-queue-evaluation",
+        "evidence/s03/udp-adaptive-evaluation",
+        "evidence/s03/udp-waitone-evaluation",
+        "evidence/s03/udp-buffered-evaluation",
+        "evidence/s03/udp-poll-evaluation",
+        "evidence/s03/udp-poll-queue-evaluation",
+        "evidence/s15/doq-cache-qualification",
+        "evidence/s15/vm108-cache-a7330b6f"
+      ],
+      "checker": "tools/perf/verify_performance_campaign.py"
+    },
+    {
+      "id": "q042-target-host-qualification",
+      "slice": "S00",
+      "cases": [
+        "Q042",
+        "S03-UDP-BATCH-001",
+        "S03-UDP-BATCH-002",
+        "S03-UDP-BATCH-003",
+        "S03-UDP-BATCH-004",
+        "S03-UDP-BATCH-005",
+        "S03-UDP-BATCH-006",
+        "S03-UDP-BATCH-007",
+        "S03-UDP-BATCH-008",
+        "S15-IO-001"
+      ],
+      "baseline": "8712a96ed13d5e62486d610c16c2f48db6b06434",
+      "inputs": [
+        "tools/perf/record_environment.py",
+        "tools/perf/verify_performance_campaign.py",
+        "tools/perf/test_record_environment.py",
+        "tools/perf/test_performance_campaign.py",
+        ".github/workflows/performance-report.yml",
+        "technitiumdns-rs/Technitium-Rust-Authority-Checks.md",
+        "evidence/performance/q042-qualification-plan.json"
+      ],
+      "checker": "tools/perf/verify_performance_campaign.py"
+    },
+    {
+      "id": "s03-udp-wire-limits",
+      "slice": "S03",
+      "cases": [
+        "S03-UDP-002",
+        "Q021"
+      ],
+      "baseline": "32c54850f895853cfb0eb3c15c54a74017d6d552",
+      "inputs": [
+        "fuzz/Cargo.toml",
+        "fuzz/Cargo.lock",
+        "fuzz/fuzz_targets/udp_response_budget.rs",
+        "fuzz/udp-budget.tsv",
+        "fuzz/seed_corpus.py",
+        "fuzz/udp_budget_cases.py",
+        "fuzz/README.md",
+        "crates/tdns-wire/src/datagram/encode.rs",
+        "crates/tdns-transport/tests/udp_budget.rs",
+        "tools/reference/capture_udp_budget.sh",
+        "tools/reference/UdpBudget/Program.cs",
+        "tools/reference/UdpBudget/UdpBudget.csproj",
+        "tools/reference/UdpBudget/packages.lock.json",
+        "tools/reference/compare_udp_boundaries.py",
+        "tools/reference/compare_udp_budget.py",
+        "tools/reference/test_udp_boundaries.py",
+        "tools/reference/test_udp_fuzz_run.py",
+        "tools/reference/verify_udp_fuzz_run.py",
+        "evidence/s03/udp-boundaries/requalification-8712a96e",
+        "evidence/s03/udp-boundaries/requalification-78143bbe",
+        "evidence/s03/udp-boundaries/requalification-32c54850"
+      ],
+      "checker": "tools/reference/verify_udp_fuzz_run.py"
     }
   ]
 }

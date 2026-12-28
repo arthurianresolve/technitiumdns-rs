@@ -1,5 +1,28 @@
 # Q046 ownership follow-up
 
+## Current candidate replay at `32c54850`
+
+The paired [candidate captures](candidate-resource-comparison.json) now bind
+to `32c54850f895853cfb0eb3c15c54a74017d6d552`. Two fresh Rust processes used
+the same daemon digest and locked workspace inputs. Each sampled 35
+checkpoints across native UDP/DoT, explicit-peer UDP/DoT and the deadline
+rejoin schedule. Both runs matched the retained pinned-original observations
+on the mapped reply, peer-work, DoT-reuse and lifecycle fields. The comparator
+rejected 25 candidate mutations and 14 original-observation mutations.
+
+The retained original captures still identify their observer checkout as
+`6885743720174d169420d662dce85334cba6ae47` and the same pinned Technitium
+server and library revisions below. That source identity describes the
+development-only original observer and is separate from the current Rust
+candidate revision. The comparator now requires a valid, identical source
+commit across the two Rust captures while preserving both identities in the
+comparison report. Three focused tests cover distinct original/candidate
+revisions, candidate-pair mismatch and malformed candidate revisions.
+
+This replay supports the configured UDP/DoT schedules only. Independent review,
+the corrected iterative-repeat disposition, unavailable Hickory/default pool
+owners, structural decision coverage and S01 acceptance remain open.
+
 For `S01-RESOURCE-001`, [two Rust captures](candidate-resource-comparison.json)
 and [two pinned originals](original-resource-reporting/README.md) at
 `6885743720174d169420d662dce85334cba6ae47` cover 13 field mappings.

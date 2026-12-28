@@ -12,7 +12,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / 'evidence/s03/udp-boundaries/requalification-78143bbe/fuzz-runs.json'
+DEFAULT_REPORT = ROOT / 'evidence/s03/udp-boundaries/requalification-32c54850/fuzz-runs.json'
 INPUTS = (
     'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'fuzz/Cargo.toml',
     'fuzz/Cargo.lock', 'fuzz/fuzz_targets/udp_response_budget.rs',
@@ -91,6 +91,13 @@ def verify(report, *, root=ROOT, artifacts=None):
                                     'The record includes the dedicated fuzz Cargo.lock and is not '
                                     'exhaustive proof over all inputs.'),
             'fuzz host or build tool identity differs')
+    execution_environment = report.get('execution_environment')
+    if execution_environment is not None:
+        require(execution_environment == {
+            'cargo_profile_release_debug': '0',
+            'cargo_incremental': '0',
+            'asan_build_target': 'external temporary build volume; path omitted',
+        }, 'fuzz build environment differs from the recorded resource-constrained run')
     native_compiler = report.get('native_compiler')
     require(type(native_compiler) is dict and
             set(native_compiler) == {'cc', 'cxx', 'kernel',
@@ -154,6 +161,8 @@ def main():
     parser.add_argument('--report', type=Path, default=DEFAULT_REPORT)
     parser.add_argument('--comparison', type=Path,
                         help='paired UDP/TCP comparison JSON (defaults beside --report)')
+    parser.add_argument('--fuzz-only', action='store_true',
+                        help='verify the source-bound fuzz run without claiming a paired UDP/TCP replay')
     parser.add_argument('--artifact', action='append', default=[], metavar='LABEL=PATH')
     args = parser.parse_args()
     try:
@@ -161,13 +170,16 @@ def main():
         if len(artifacts) != len(args.artifact):
             raise ValueError('artifact labels must be unique')
         fuzz = verify(json.loads(args.report.read_text()), artifacts=artifacts or None)
-        comparison_path = args.comparison or args.report.with_name('comparison.json')
-        from compare_udp_boundaries import verify as verify_comparison
-        comparison = verify_comparison(json.loads(comparison_path.read_text()))
-        comparison_report = json.loads(comparison_path.read_text())
-        require(comparison_report['source_commit'] == fuzz['source_commit'],
-                'UDP/TCP comparison and fuzz source commits differ')
-        result = fuzz | {'udp_tcp_counts': comparison}
+        if args.fuzz_only:
+            result = fuzz | {'udp_tcp_replay': 'not included'}
+        else:
+            comparison_path = args.comparison or args.report.with_name('comparison.json')
+            from compare_udp_boundaries import verify as verify_comparison
+            comparison_report = json.loads(comparison_path.read_text())
+            comparison = verify_comparison(comparison_report)
+            require(comparison_report['source_commit'] == fuzz['source_commit'],
+                    'UDP/TCP comparison and fuzz source commits differ')
+            result = fuzz | {'udp_tcp_counts': comparison}
     except (OSError, UnicodeError, ValueError, TypeError, KeyError,
             subprocess.CalledProcessError) as error:
         parser.exit(2, f'MI-006 fuzz evidence rejected: {error}\n')

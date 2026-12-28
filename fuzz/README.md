@@ -54,6 +54,12 @@ for the exact case list, source pins, observed differences and reproduction
 commands. These bounded fuzz runs supplement the socket cases; they do not
 establish conformance or exhaustive safety.
 
+The [source-current MI-006 requalification at `32c54850`](../evidence/s03/udp-boundaries/requalification-32c54850/README.md)
+repeats the 109-case two-original/Rust UDP/TCP schedule and both fuzz budgets.
+It binds `fuzz/Cargo.lock`, native compiler identities, fuzzer binary digests
+and complete-run log digests. The 27 EDE-priority and two no-EDNS glue
+differences remain pending independent compatibility review.
+
 ## Early zones and private records
 
 `legacy_zone` imports DZ2 and DZ3 under a 256-record budget. A successful

@@ -48,3 +48,18 @@ Q021's S03 answer is current for this unsigned corpus. Signed replies and
 transfer cases remain assigned to the S07 rerun. S03 acceptance and independent
 review remain open. The two compatibility decisions are recorded in the
 [deviation register](../../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv).
+
+## Current candidate requalification
+
+The [source-current requalification at `32c54850`](requalification-32c54850/README.md)
+repeats the 109-case two-original/Rust socket schedule and both bounded fuzz
+campaigns against the current candidate. It binds the workspace and fuzz
+lockfiles, seed corpus, native compiler, executable and complete-run log
+digests. Results are 109/109 exact TCP responses, 80/109 exact UDP responses,
+and the same 27 EDE-priority plus two no-EDNS glue differences. Independent
+compatibility review, S03 acceptance and the separate S07 signed/transfer Q021
+follow-up remain open.
+
+The earlier [`78143bbe` comparison](requalification-78143bbe/README.md) and
+[`8712a96e` run](requalification-8712a96e/README.md) remain retained as
+historical source-bound candidate records.

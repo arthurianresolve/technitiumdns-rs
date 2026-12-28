@@ -4,6 +4,13 @@ Run the locked release daemon and synthetic peers in a private Linux namespace.
 The combined JSON retains the observations. Markdown summarizes verified replies
 and upstream work. SmartDNS inspired the idea of reporting named workloads.
 All implementation, inputs and comparisons here are project-owned.
+
+Each diagnostic build also writes `build-environment.json`. It binds the
+source commit and dirty-state digest, Rust/Cargo 1.99.1 identities, lockfile,
+profile, build commands, executable digests, operating system, CPU model and
+affinity, CPU policy, cgroup limits and capture-time load. The record omits
+hostnames, network addresses, environment-variable values and absolute
+artifact paths. Its scope is always `shared-host-loopback-diagnostic`.
 [Design inspiration](https://github.com/mokeyish/smartdns-rs/tree/2ff10f0d5e47ad5d534eeb12531db632bb5e12b0/contrib/perf)
 
 | Cases | Workload | Observations |
@@ -32,6 +39,13 @@ cargo +1.99.1 build --release --locked --offline -p tdnsd -p tdns-cache
 rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/cache_trial.rs \
   -L "dependency=$target_dir/release/deps" --extern "tdns_cache=$target_dir/release/libtdns_cache.rlib" \
   -o "$record/cache-trial"
+python3 -B tools/perf/record_environment.py \
+  --artifact daemon="$target_dir/release/tdnsd" --artifact cache-trial="$record/cache-trial" \
+  --output "$record/build-environment.json" --scope shared-host-loopback-diagnostic \
+  --profile release \
+  --build-command 'cargo +1.99.1 build --release --locked --offline -p tdnsd -p tdns-cache' \
+  --build-command 'rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/cache_trial.rs -L dependency=<target-dir>/release/deps --extern tdns_cache=<target-dir>/release/libtdns_cache.rlib -o <record-dir>/cache-trial' \
+  --rustflags 'Cargo release profile; cache-trial -O -D warnings'
 timeout 120 unshare -Urn sh -ec 'ip link set lo up; exec bash tools/perf/collect.sh "$@"' \
   sh "$target_dir/release/tdnsd" "$record/cache-trial" "$record"
 ```
@@ -73,6 +87,10 @@ candidate runs, confidence intervals, allocations, per-stage drop counters
 and independent generator/NIC observations. No compatibility deviation or
 slice acceptance changes on the strength of these diagnostics.
 [Q042 release criteria](../../technitiumdns-rs/Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration)
+The [campaign manifest](../../evidence/performance/q042-qualification-plan.json)
+keeps historical shared-host results diagnostic and records the still-missing
+target-host inputs. The checker refuses to award target qualification from a
+loopback environment record.
 
 ## Cache recency decision
 

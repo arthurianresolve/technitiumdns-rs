@@ -1,0 +1,61 @@
+{
+  "schema": "technitiumdns-rs.q042-performance-qualification.v1",
+  "case_ids": [
+    "Q042",
+    "S03-UDP-BATCH-001",
+    "S03-UDP-BATCH-002",
+    "S03-UDP-BATCH-003",
+    "S03-UDP-BATCH-004",
+    "S03-UDP-BATCH-005",
+    "S03-UDP-BATCH-006",
+    "S03-UDP-BATCH-007",
+    "S03-UDP-BATCH-008",
+    "S15-IO-001"
+  ],
+  "historical_shared_host_campaign": {
+    "status": "diagnostic-only",
+    "evidence": [
+      "evidence/s03/udp-batch-evaluation/README.md",
+      "evidence/s03/udp-reply-evaluation/README.md",
+      "evidence/s03/udp-queue-evaluation/README.md",
+      "evidence/s03/udp-adaptive-evaluation/README.md",
+      "evidence/s03/udp-waitone-evaluation/README.md",
+      "evidence/s03/udp-buffered-evaluation/README.md",
+      "evidence/s03/udp-poll-evaluation/README.md",
+      "evidence/s03/udp-poll-queue-evaluation/README.md",
+      "evidence/s15/doq-cache-qualification/README.md",
+      "evidence/s15/vm108-cache-a7330b6f/README.md"
+    ],
+    "environment_identity": "Historical records do not consistently contain a complete build-environment identity. Missing host details are not reconstructed or inferred. New loopback diagnostic artifacts record a content-addressed build environment."
+  },
+  "target_host_campaign": {
+    "status": "unqualified",
+    "environment_scope": "target-host-qualification",
+    "missing_inputs": [
+      "Agreed absolute service limits for throughput, loss, low-load p99, CPU, memory and recovery time.",
+      "Named target hardware, kernel, NIC, driver, queue layout, CPU affinity and power policy.",
+      "A pinned baseline and candidate build with complete environment and executable identities.",
+      "A predeclared workload, paired run order, sample count and uncertainty method.",
+      "An independent traffic generator and observer with per-phase sent, received, lost and NIC drop counts.",
+      "Correctness checks for every workload and an independent review of the completed comparison."
+    ],
+    "target_hardware": null,
+    "service_limits": null,
+    "matched_builds": null,
+    "paired_run_plan": null,
+    "independent_traffic_observer": null,
+    "results": null,
+    "independent_review": null
+  },
+  "acceptance_gate": {
+    "require_absolute_service_limits": true,
+    "minimum_paired_throughput_improvement_percent": 5,
+    "maximum_low_load_p99_regression_percent": 5,
+    "maximum_low_load_cpu_regression_percent": 5,
+    "additional_loss_allowed_per_pair": 0,
+    "require_correctness_in_every_phase": true,
+    "require_independent_traffic_accounting": true,
+    "require_predeclared_sample_plan_and_uncertainty": true
+  },
+  "scope_limit": "Shared-host loopback results are diagnostic evidence only and cannot satisfy target-host qualification or approve an optional socket backend."
+}
