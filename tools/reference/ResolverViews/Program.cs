@@ -29,10 +29,11 @@ bool multiStaleJoinedDisconnect = args.Length == 8 && args[7] == "--multi-stale-
 bool forwarderTrial = args.Length == 8 && args[7] == "--forwarder-trial";
 bool multiSharing = args.Length == 8 && args[7] == "--multi-target-sharing";
 bool multiEdnsSharing = args.Length == 8 && args[7] == "--multi-target-edns-sharing";
+bool multiOptionSharing = args.Length == 8 && args[7] == "--multi-target-option-sharing";
 bool dohForwarding = args.Length == 8 && args[7] == "--doh-forwarding";
 bool doqViews = args.Length == 8 && args[7] == "--doq-views";
 bool dotForwarding = args.Length == 8 && args[7] == "--dot-forwarding";
-if ((args.Length != 7 && !forwarderTrial && !admission && !ecsJoint && !multiTarget && !multiEcsUnsolicited && !multiEcsMixedIo && !multiCap && !multiStale && !multiStaleFailure && !multiStaleNegative && !multiStaleViews && !multiStaleDisconnect && !multiStaleJoinedDisconnect && !multiSharing && !multiEdnsSharing && !dohForwarding && !dotForwarding && !doqViews) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
+if ((args.Length != 7 && !forwarderTrial && !admission && !ecsJoint && !multiTarget && !multiEcsUnsolicited && !multiEcsMixedIo && !multiCap && !multiStale && !multiStaleFailure && !multiStaleNegative && !multiStaleViews && !multiStaleDisconnect && !multiStaleJoinedDisconnect && !multiSharing && !multiEdnsSharing && !multiOptionSharing && !dohForwarding && !dotForwarding && !doqViews) || new FileInfo("/proc/self/ns/net").LinkTarget == args[0])
     throw new ArgumentException("Run through the isolated resolver view capture script");
 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 AssemblyLoadContext.Default.Resolving += (_, name) => name.Name == "Microsoft.Bcl.Cryptography"
@@ -129,7 +130,7 @@ if (multiStaleDisconnect || multiStaleJoinedDisconnect)
     await ResolverMultiStaleDisconnect.CaptureAsync(spec, args[6], assemblies, multiStaleJoinedDisconnect);
     return;
 }
-if (multiSharing || multiEdnsSharing)
+if (multiSharing || multiEdnsSharing || multiOptionSharing)
 {
     await ResolverMultiTargetSharing.CaptureAsync(spec, int.Parse(args[4], CultureInfo.InvariantCulture), args[6], assemblies);
     return;

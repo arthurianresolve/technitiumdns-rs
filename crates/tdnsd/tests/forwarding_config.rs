@@ -4771,6 +4771,162 @@ fn s05_sharing_001_multi_target_daemon_coalesces_normalized_edns_payloads() {
 }
 
 #[test]
+fn s05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate() {
+    let inputs: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-target-option-sharing-inputs.json"
+    ))
+    .unwrap();
+    let original: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../evidence/s05/resolver-multi-target-option-sharing-reference.json"
+    ))
+    .unwrap();
+    assert_eq!(original["trial"]["pending_workers_at_first_reply"], 1);
+    assert_eq!(
+        original["trial"]["peer_requests_before_release"],
+        serde_json::json!([1, 1])
+    );
+    assert_eq!(
+        original["trial"]["upstream_options_by_peer"],
+        serde_json::json!([[[]], [[]]])
+    );
+
+    let scratch = Scratch::new();
+    let config = scratch.0.join("multi-option-sharing.json");
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+    ];
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    }
+    let name = inputs["name"].as_str().unwrap();
+    let document = serde_json::json!({
+        "networkGroupMap": {"127.0.0.1/32":"one"},
+        "forwarders": [{"name":"both","forwarderProtocol":"Udp",
+            "forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),
+            "dnssecValidation":false}],
+        "groups": [{"name":"one","forwardings":[{"domains":[name],"forwarders":["both"]}]}]
+    });
+    std::fs::write(&config, document.to_string()).unwrap();
+    let (mut daemon, listener) = start(&config, None);
+    let clients = [
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+        UdpSocket::bind("127.0.0.1:0").unwrap(),
+    ];
+    for client in &clients {
+        client
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+    }
+
+    let first_id = inputs["first_id"].as_u64().unwrap() as u16;
+    let client_options = [(65001, vec![1]), (65002, vec![2])];
+    let observed_option = |message: &Message| {
+        message
+            .edns
+            .as_ref()
+            .unwrap()
+            .options()
+            .as_ref()
+            .iter()
+            .find_map(|(_, option)| match option {
+                EdnsOption::Unknown(code, data) => Some((*code, data.clone())),
+                _ => None,
+            })
+            .unwrap()
+    };
+    let make_query = |id, (code, data): (u16, Vec<u8>)| {
+        let mut query = Message::new(id, MessageType::Query, OpCode::Query);
+        query.metadata.recursion_desired = true;
+        query.add_query(Query::query(
+            Name::from_ascii(format!("{name}.")).unwrap(),
+            RecordType::A,
+        ));
+        let mut edns = Edns::new();
+        edns.set_max_payload(inputs["udp_limit"].as_u64().unwrap() as u16);
+        edns.options_mut().insert(EdnsOption::Unknown(code, data));
+        query.set_edns(edns);
+        query
+    };
+    let first_query = make_query(first_id, client_options[0].clone());
+    let second_query = make_query(first_id + 1, client_options[1].clone());
+    clients[0]
+        .send_to(&first_query.to_vec().unwrap(), listener)
+        .unwrap();
+
+    let mut buffer = [0; 4096];
+    let mut observed = [Vec::new(), Vec::new()];
+    for (index, peer) in peers.iter().enumerate() {
+        let (size, source) = peer.recv_from(&mut buffer).unwrap();
+        let request = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(request.queries, first_query.queries);
+        assert_eq!(observed_option(&request), client_options[0]);
+        assert_eq!(
+            request.edns.as_ref().unwrap().max_payload(),
+            inputs["udp_limit"].as_u64().unwrap() as u16
+        );
+        observed[index].push((request, source));
+    }
+
+    thread::sleep(Duration::from_millis(
+        inputs["join_delay_ms"].as_u64().unwrap(),
+    ));
+    clients[1]
+        .send_to(&second_query.to_vec().unwrap(), listener)
+        .unwrap();
+    for (index, peer) in peers.iter().enumerate() {
+        let (size, source) = peer.recv_from(&mut buffer).unwrap();
+        let request = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(request.queries, second_query.queries);
+        assert_eq!(observed_option(&request), client_options[1]);
+        observed[index].push((request, source));
+    }
+
+    let (size, _) = clients[0].recv_from(&mut buffer).unwrap();
+    let timed_out = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(timed_out.metadata.id, first_id);
+    assert_eq!(timed_out.metadata.response_code, ResponseCode::ServFail);
+    assert_eq!(ede_details(&timed_out)[0].0, 0);
+
+    for (upstream, source) in &observed[1] {
+        let (code, data) = observed_option(upstream);
+        let address = match (code, data.as_slice()) {
+            (65001, [1]) => "192.0.2.61",
+            (65002, [2]) => "192.0.2.62",
+            (code, _) => panic!("unexpected EDNS-isolated option code or data {code}"),
+        };
+        let mut reply = Message::new(
+            upstream.metadata.id,
+            MessageType::Response,
+            upstream.metadata.op_code,
+        );
+        reply.queries.clone_from(&upstream.queries);
+        reply.add_answer(Record::from_rdata(
+            upstream.queries[0].name.clone(),
+            inputs["ttl"].as_u64().unwrap() as u32,
+            RData::A(A(address.parse().unwrap())),
+        ));
+        peers[1].send_to(&reply.to_vec().unwrap(), source).unwrap();
+    }
+
+    let (size, _) = clients[1].recv_from(&mut buffer).unwrap();
+    let survived = Message::from_vec(&buffer[..size]).unwrap();
+    assert_eq!(survived.metadata.id, first_id + 1);
+    assert_eq!(survived.metadata.response_code, ResponseCode::NoError);
+    assert_eq!(
+        survived.answers[0].data,
+        RData::A(A("192.0.2.62".parse().unwrap()))
+    );
+    for peer in &peers {
+        peer.set_read_timeout(Some(Duration::from_millis(50)))
+            .unwrap();
+        assert!(matches!(peer.recv_from(&mut buffer), Err(error)
+            if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)));
+    }
+    stop(&mut daemon);
+}
+
+#[test]
 fn s05_sharing_001_multi_target_daemon_mixed_case() {
     for client in ["127.0.0.1", "127.0.0.2"] {
         run_multi_target_daemon_sharing(client, true);

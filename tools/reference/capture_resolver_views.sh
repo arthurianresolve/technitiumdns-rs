@@ -24,11 +24,12 @@ case "${1:-}" in
     --mixed-case) fixture=resolver-mixed-case; comparator=compare_resolver_multi_target_sharing; mode=(--multi-target-sharing) ;;
     --multi-target-sharing) fixture=resolver-multi-target-sharing; comparator=compare_resolver_multi_target_sharing; mode=(--multi-target-sharing) ;;
     --multi-target-edns-sharing) fixture=resolver-multi-target-edns-sharing; comparator=compare_resolver_multi_target_edns_sharing; mode=(--multi-target-edns-sharing) ;;
+    --multi-target-option-sharing) fixture=resolver-multi-target-option-sharing; comparator=compare_resolver_multi_target_option_sharing; mode=(--multi-target-option-sharing) ;;
     --doh-forwarding) fixture=resolver-doh-forwarding; comparator=compare_resolver_doh_forwarding; mode=(--doh-forwarding) ;;
     --doh-hostname) fixture=resolver-doh-hostname; comparator=compare_resolver_doh_hostname; mode=(--doh-forwarding) ;;
     --doq-views) fixture=resolver-doq-views; comparator=compare_resolver_pressure_reuse; mode=(--doq-views) ;;
     --dot-forwarding) fixture=resolver-dot-forwarding; comparator=compare_resolver_dot_forwarding; mode=(--dot-forwarding) ;;
-    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-ecs-unsolicited|--multi-ecs-unsolicited-all-invalid|--multi-ecs-mixed-io|--multi-cap|--multi-stale|--multi-stale-failure|--multi-stale-negative|--multi-stale-views|--multi-stale-disconnect|--multi-stale-joined-disconnect|--mixed-case|--multi-target-sharing|--multi-target-edns-sharing|--doh-forwarding|--doh-hostname|--dot-forwarding|--doq-views]\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s [--admission|--admission-reverse|--ecs-joint|--multi-target|--multi-ecs-unsolicited|--multi-ecs-unsolicited-all-invalid|--multi-ecs-mixed-io|--multi-cap|--multi-stale|--multi-stale-failure|--multi-stale-negative|--multi-stale-views|--multi-stale-disconnect|--multi-stale-joined-disconnect|--mixed-case|--multi-target-sharing|--multi-target-edns-sharing|--multi-target-option-sharing|--doh-forwarding|--doh-hostname|--dot-forwarding|--doq-views]\n' "$0" >&2; exit 2 ;;
 esac
 if [[ ${1:-} == --doq-views ]]; then source "$root/tools/reference/msquic_env.sh"; fi
 mkdir -p ".reference/$fixture-runs"

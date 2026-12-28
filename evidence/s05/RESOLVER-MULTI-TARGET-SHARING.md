@@ -104,6 +104,43 @@ The measured workload and response fields match; other EDNS shapes and route
 changes remain open. The [candidate regression record](resolver-multi-target-candidate-regression.json)
 retains the failing and corrected test results.
 
+### Distinct opaque EDNS options
+
+The [source-bound input](resolver-multi-target-option-sharing-inputs.json)
+sent two same-view, same-name A queries from the same loopback address, with
+different opaque option codes and values. The [pinned-original report]
+(resolver-multi-target-option-sharing-reference.json) repeats the schedule in
+two fresh .NET processes. Each original run observed one pending worker and
+one query per peer. Both outgoing peer queries omitted the client options.
+The first caller received SERVFAIL with only EDE 0; the second received
+`192.0.2.12` at TTL 60 with no unknown option echoed. The report binds
+DnsServer commit `9c161760`, TechnitiumLibrary commit `e977ca5c`, the original
+DnsServer, TechnitiumLibrary, ApplicationCommon and Advanced Forwarding
+assembly digests, and exact capture and comparator source hashes.
+
+The Rust full-daemon regression
+(`s05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate`)
+observes a separate upstream query for each client option, preserves the exact
+option code and value, and returns the second peer's distinct answer to the
+second client after the first client's timeout. This is an intentional
+compatibility difference: Rust preserves opaque client EDNS state and keeps
+it outside the shared-work boundary. The original observation shows that the
+pinned server strips those options before upstream dispatch and shares this
+schedule. Independent compatibility review, signed-request parity and an
+original-server same-client policy-view comparison remain open.
+
+```sh
+bash tools/reference/capture_resolver_views.sh --multi-target-option-sharing
+python3 -B tools/reference/test_compare_resolver_multi_target_option_sharing.py
+cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \
+  s05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate \
+  -- --exact --test-threads=1
+```
+
+The full offline evidence verifier currently stops earlier at the integrated
+forwarder record because its runtime-source binding is stale; this option
+report's comparator tests pass independently.
+
 ```sh
 bash tools/reference/capture_resolver_views.sh --multi-target-edns-sharing
 bash tools/reference/capture_resolver_views.sh --multi-target-edns-sharing

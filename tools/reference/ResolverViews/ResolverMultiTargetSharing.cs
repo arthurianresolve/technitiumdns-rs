@@ -10,6 +10,7 @@ using DnsServerCore.ApplicationCommon;
 using DnsServerCore.Dns;
 using DnsServerCore.Dns.Applications;
 using TechnitiumLibrary.Net.Dns;
+using TechnitiumLibrary.Net.Dns.EDnsOptions;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverMultiTargetSharing
@@ -26,11 +27,17 @@ internal static class ResolverMultiTargetSharing
         ushort[] clientPayloads = trial.TryGetProperty("client_payloads", out var payloads)
             ? payloads.EnumerateArray().Select(value => value.GetUInt16()).ToArray()
             : [limit, limit];
+        EDnsOption[][] clientOptions = trial.TryGetProperty("client_unknown_options", out var optionSets)
+            ? optionSets.EnumerateArray().Select(set => set.EnumerateArray().Select(option =>
+                new EDnsOption((EDnsOptionCode)option.GetProperty("code").GetUInt16(),
+                    new EDnsUnknownOptionData(Convert.FromHexString(option.GetProperty("data_hex").GetString()!))))
+                .ToArray()).ToArray()
+            : [[], []];
         int? warmClientIndex = trial.GetProperty("warm_client_index").ValueKind == JsonValueKind.Null
             ? null : trial.GetProperty("warm_client_index").GetInt32();
         var peerEndpoints = spec.GetProperty("peers").EnumerateArray()
             .Select(value => IPEndPoint.Parse(value.GetString()!)).ToArray();
-        if (clientEndpoints.Length != 2 || clientPayloads.Length != 2 || peerEndpoints.Length != 2 || warmClientIndex is < 0 or > 1 ||
+        if (clientEndpoints.Length != 2 || clientPayloads.Length != 2 || clientOptions.Length != 2 || peerEndpoints.Length != 2 || warmClientIndex is < 0 or > 1 ||
             peerEndpoints[0].Equals(peerEndpoints[1]))
             throw new InvalidDataException("Multi-target sharing fixture requires two distinct clients and peers");
 
@@ -79,7 +86,7 @@ internal static class ResolverMultiTargetSharing
             .SetValue(server.DnsApplicationManager, new IDnsAuthoritativeRequestHandler[] { routeObserver });
 
         var question = new DnsQuestionRecord(name, DnsResourceRecordType.A, DnsClass.IN);
-        Task<Exchange> first = QueryAsync(client0, firstId, clientPayloads[0]);
+        Task<Exchange> first = QueryAsync(client0, 0, firstId, clientPayloads[0]);
         Task<UdpReceiveResult>[] held = peers.Select(peer => peer.ReceiveAsync(timeout.Token).AsTask()).ToArray();
         await Task.WhenAll(held);
         var peerQueries = new List<UdpReceiveResult>[] { [held[0].Result], [held[1].Result] };
@@ -93,7 +100,7 @@ internal static class ResolverMultiTargetSharing
             throw new InvalidDataException("First multi-target caller completed before joining client");
 
         await Task.Delay(spec.GetProperty("join_delay_ms").GetInt32(), timeout.Token);
-        Task<Exchange> second = QueryAsync(client1, checked((ushort)(firstId + 1)), clientPayloads[1]);
+        Task<Exchange> second = QueryAsync(client1, 1, checked((ushort)(firstId + 1)), clientPayloads[1]);
         Exchange expired = await first;
         bool secondPending = !second.IsCompleted;
         int pendingWorkers = PendingWorkers();
@@ -121,7 +128,7 @@ internal static class ResolverMultiTargetSharing
         int[]? afterRelease = null;
         if (warmClientIndex.HasValue)
         {
-            warm = await QueryAsync(clients[warmClientIndex.Value], checked((ushort)(firstId + 2)),
+            warm = await QueryAsync(clients[warmClientIndex.Value], warmClientIndex.Value, checked((ushort)(firstId + 2)),
                 clientPayloads[warmClientIndex.Value]);
             afterRelease = new int[2];
             for (int index = 0; index < peers.Length; index++)
@@ -160,14 +167,14 @@ internal static class ResolverMultiTargetSharing
             return (int)tasks.GetType().GetProperty("Count")!.GetValue(tasks)!;
         }
 
-        async Task<Exchange> QueryAsync(UdpClient client, ushort identifier, ushort payloadSize)
+        async Task<Exchange> QueryAsync(UdpClient client, int clientIndex, ushort identifier, ushort payloadSize)
         {
             var callerQuestion = spec.TryGetProperty("question_names", out var names)
                 ? new DnsQuestionRecord(names[identifier - firstId].GetString()!, DnsResourceRecordType.A, DnsClass.IN)
                 : question;
             var request = new DnsDatagram(identifier, false, DnsOpcode.StandardQuery,
                 false, false, true, false, false, false, DnsResponseCode.NoError, [callerQuestion],
-                udpPayloadSize: payloadSize);
+                udpPayloadSize: payloadSize, options: clientOptions[clientIndex].Length == 0 ? null : clientOptions[clientIndex]);
             byte[] sent = Wire(request);
             long start = Stopwatch.GetTimestamp();
             await client.SendAsync(sent, timeout.Token);

@@ -1,0 +1,98 @@
+{
+  "provenance": {
+    "runtime": "10.0.16",
+    "culture": "en-US",
+    "assemblies": [
+      {
+        "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+      },
+      {
+        "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+      },
+      {
+        "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+      },
+      {
+        "identity": "AdvancedForwardingApp, Version=5.2.0.0, Culture=neutral, PublicKeyToken=null",
+        "sha256": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+      }
+    ]
+  },
+  "reference_source_commits": {
+    "DnsServer": "9c16176002f17d88a255180d2668169411dc39e7",
+    "TechnitiumLibrary": "e977ca5c56e0eda080b17fcd6eb4291c108be7db"
+  },
+  "input_sha256": "2025852d4c6844be55e1eb70a5c4123b2f8b5388fd8531d748722d56a169a1bb",
+  "observer_source_sha256": {
+    "tools/reference/capture_resolver_views.sh": "688ab1790dc8f9a5ae13677b2ab608c4305ae4f4b55ddf6c49d908f454533e24",
+    "tools/reference/ResolverViews/Program.cs": "4426138984cd394cdb9af0db90f9634ddfd65bd43946e223671d4f07b3b0bdfb",
+    "tools/reference/ResolverViews/ResolverMultiTargetSharing.cs": "377f5dc7d583396c151b2b7e02dcfdaf9293ebf66d7cb067aa53e03dd93ffa50",
+    "tools/reference/compare_resolver_multi_target_option_sharing.py": "eede6a5bb409f1fffcd18b3fa1e4247407eee012af546b4fdc4cd7bcd6b40961"
+  },
+  "trial": {
+    "case_id": "S05-SHARING-001",
+    "route_case_id": "S05-FORWARD-002",
+    "scenario": "same-view-distinct-edns-options",
+    "client_options": [
+      [
+        [
+          65001,
+          "01"
+        ]
+      ],
+      [
+        [
+          65002,
+          "02"
+        ]
+      ]
+    ],
+    "pending_workers_at_first_reply": 1,
+    "peer_requests_before_release": [
+      1,
+      1
+    ],
+    "upstream_options_by_peer": [
+      [
+        []
+      ],
+      [
+        []
+      ]
+    ],
+    "first": {
+      "id": 32300,
+      "rcode": 2,
+      "answer": null,
+      "ttl": null,
+      "ede": [
+        {
+          "code": 0,
+          "text": "Waiting for resolver. Please try again."
+        }
+      ],
+      "response_option_codes": [
+        15
+      ]
+    },
+    "second": {
+      "id": 32301,
+      "rcode": 0,
+      "answer": "192.0.2.12",
+      "ttl": 60,
+      "ede": [],
+      "response_option_codes": []
+    }
+  },
+  "controls_rejected": [
+    "peer request count changed",
+    "option-bearing upstream query changed",
+    "surviving client answer changed",
+    "pending worker count changed",
+    "loaded assembly digest changed",
+    "process identity reused"
+  ]
+}
