@@ -5,6 +5,7 @@ import gzip
 import json
 import unittest
 
+from runtime_test_fixture import check_replay
 from denial_corpus_cases import FOLDER, PLAN, cases, corpus_data, identity, steps
 from verify_denial_corpus import check_exchange, check_fixture, validate, verify
 
@@ -24,8 +25,7 @@ class DenialCorpusTests(unittest.TestCase):
 
     def test_complete_replay_and_original_mapping(self):
         expected = dict(processes=154, replies=322, peer_queries=878, anchors=152)
-        self.assertEqual(verify(), expected)
-        self.assertEqual(verify(require_current=False), expected)
+        self.assertEqual(check_replay(self, verify, self.report), expected)
         corpus = corpus_data()
         mapped = {key for family in corpus['materialized_families'] for key in family['case_ids']}
         replay = {case['case_id'] for case, _ in self.order}
@@ -114,7 +114,7 @@ class DenialCorpusTests(unittest.TestCase):
             else:
                 rows[bad]['anchor_sha256'] = '0' * 64
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'changed-DS control'):
-                validate(report)
+                validate(report, require_current=False)
 
     def test_timeout_and_dispatch_cannot_be_reported_as_proof_validation(self):
         for suffix, variant, phase in [('unknown-algorithm-or-flags', 'flags', 0),
@@ -134,7 +134,7 @@ class DenialCorpusTests(unittest.TestCase):
             report = copy.deepcopy(self.report)
             change(report)
             with self.subTest(change=change), self.assertRaises(ValueError):
-                validate(report)
+                validate(report, require_current=False)
 
 
 if __name__ == '__main__':

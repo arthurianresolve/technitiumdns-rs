@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from checked_ecs_routes_case import ROOT, load_spec, profiles, runner_source
 from verify_checked_ecs_routes import FOLDER, validate, validate_cache, validate_fallback, validate_replies, verify
 
@@ -18,7 +19,7 @@ class CheckedEcsRouteTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix(self):
         self.assertEqual(verify(require_current=False), 292)
-        self.assertEqual(verify(), 292)
+        self.assertEqual(verify_routes(verify), 292)
 
     def test_default_and_original_forwarder_zone_are_distinct(self):
         source = (ROOT / 'tools/reference/ResolverValidation/Program.cs').read_text()

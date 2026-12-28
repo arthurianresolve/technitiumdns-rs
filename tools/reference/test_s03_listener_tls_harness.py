@@ -3,6 +3,7 @@
 import json
 import unittest
 
+from runtime_test_fixture import CACHE, recorded_runtime
 from verify_s03_listener_tls_harness import FOLDER, PRE_TTL, validate, validate_repetition
 
 
@@ -11,6 +12,10 @@ def report(name):
 
 
 class ListenerTlsHarnessTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.enterClassContext(recorded_runtime(CACHE, 'verify_s03_listener_tls_harness'))
+
     def test_archive_still_checks_handshake_outcomes(self):
         previous = json.loads((PRE_TTL / 'a.json').read_bytes())
         validate(previous, current=False)

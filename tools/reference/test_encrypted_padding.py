@@ -1,6 +1,8 @@
 import json
 import unittest
 
+from runtime_test_fixture import FORWARDER, recorded_runtime
+import verify_encrypted_padding as checker
 from verify_encrypted_padding import CURRENT_REPORT, FOLDER, validate_original, validate_rust, verify
 
 
@@ -12,11 +14,13 @@ class EncryptedPaddingTests(unittest.TestCase):
     def test_paired_observations(self):
         self.assertEqual(verify(require_current=False), 16)
 
+    @recorded_runtime(FORWARDER, 'verify_encrypted_padding', 'verify_s05_gap_evidence')
     def test_current_regression(self):
-        self.assertEqual(verify(), 16)
+        self.assertEqual(verify(checker.FOLDER), 16)
         with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
             verify(require_current=0)
 
+    @recorded_runtime(FORWARDER, 'verify_encrypted_padding', 'verify_s05_gap_evidence')
     def test_current_regression_controls(self):
         for key, value in (('exit_code', False), ('passed', True), ('pid', 0),
                            ('pid', None), ('log_sha256', None), ('child', None)):
@@ -35,6 +39,7 @@ class EncryptedPaddingTests(unittest.TestCase):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'Rust case differs'):
                 validate_rust(json.loads((FOLDER / name).read_bytes()))
 
+    @recorded_runtime(FORWARDER, 'verify_encrypted_padding', 'verify_s05_gap_evidence')
     def test_release_build_and_edns_fixture_are_bound(self):
         record = json.loads((FOLDER / CURRENT_REPORT).read_bytes())
         for change in (dict(profile='dev'), dict(edns_sha256='0' * 64)):

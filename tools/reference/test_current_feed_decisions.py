@@ -1,18 +1,22 @@
 """Current S04 feed observations must belong to this daemon and branch map."""
 import copy
 import json
-from pathlib import Path
 import unittest
+from unittest.mock import patch
 
+import s03_cohort
+from runtime_test_fixture import CACHE, checkout
 from verify_feed_decisions import validate_current
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = checkout(CACHE)
 
 
 class CurrentFeedTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        inventory = s03_cohort.ROOT / 'evidence/s03/current-refresh-68dc24e0/inventory.json.gz'
+        cls.enterClassContext(patch.object(s03_cohort, 'INVENTORY', inventory))
         cls.report = json.loads((ROOT / 'evidence/s04/feed-status/decisions-68dc24e0.json').read_bytes())
 
     def test_recorded_feed_trials(self):

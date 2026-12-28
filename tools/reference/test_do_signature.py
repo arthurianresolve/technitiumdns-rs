@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from verify_do_signature import FOLDER, validate_native, validate_negative, validate_original, verify
 
 
@@ -18,7 +19,7 @@ class DoSignatureEvidenceTests(unittest.TestCase):
         self.assertEqual(verify(require_current=False), 84)
 
     def test_current_evidence(self):
-        self.assertEqual(verify(), 84)
+        self.assertEqual(verify_routes(verify), 84)
         with self.assertRaises(ValueError):
             validate_native(self.native)
         with self.assertRaisesRegex(ValueError, 'mode must be boolean'):

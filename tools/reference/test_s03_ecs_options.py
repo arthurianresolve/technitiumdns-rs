@@ -6,8 +6,11 @@ import unittest
 
 import s03_ecs_options as proof
 from s03_shared_pairs import case_id
-from verify_current_transport import ROOT
+from archived_s03_fixture import archived_root
 from verify_s03_matrix import slots
+
+
+ROOT = archived_root()
 
 
 class EcsOptionControls(unittest.TestCase):

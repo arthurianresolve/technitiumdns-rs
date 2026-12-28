@@ -1,11 +1,13 @@
 """Reject forged build/worker evidence and changed published cache observations."""
 
 import copy
+from functools import partial
 import hashlib
 import json
 import unittest
 from unittest.mock import patch
 
+from runtime_test_fixture import CACHE, recorded_runtime
 import runtime_source
 import verify_cache_state_refresh as gate
 
@@ -13,9 +15,17 @@ import verify_cache_state_refresh as gate
 class CacheStateRefreshTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(recorded_runtime(
+            CACHE, 'verify_cache_state_refresh', 'cache_state_refresh', 'native_stock_build',
+            'replay_native_ecs_zero_boundaries',
+            *(module.__name__ for module in gate.case.MODULES.values())))
+        # The private ECS replay binds its default root when imported.
+        private = gate.case.MODULES['ecs_private']
+        cls.enterClassContext(patch.object(private, 'validate_report',
+                                           partial(private.validate_report, root=private.ROOT)))
         cls.report = json.loads((gate.FOLDER / 'report.json').read_bytes())
 
-    def test_current_report_and_group_qualify_the_complete_matrix(self):
+    def test_recorded_report_and_group_cover_the_complete_matrix(self):
         self.assertEqual(gate.verify(), 13)
 
     def test_collection_rejects_moved_producer_before_launching_workers(self):

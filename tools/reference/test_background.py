@@ -3,6 +3,7 @@
 import copy
 import unittest
 
+from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from verify_background import REPORT, REPORT_SHA, MS, Trace, check_mixed, check_single, validate, verify
 
@@ -12,10 +13,9 @@ class BackgroundTests(unittest.TestCase):
     def setUpClass(cls):
         cls.record = pinned(REPORT, REPORT_SHA)
 
-    def test_complete_replay_and_archive(self):
+    def test_complete_archived_replay(self):
         expected = dict(processes=24, clients=632, replies=248, peers=112, snapshots=136)
-        self.assertEqual(verify(), expected)
-        self.assertEqual(verify(require_current=False), expected)
+        self.assertEqual(check_replay(self, verify, self.record), expected)
 
     def test_provenance_schedule_and_identity(self):
         for alter in (

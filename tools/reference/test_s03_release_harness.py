@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import runtime_source
+from runtime_test_fixture import CACHE, recorded_runtime
 import verify_s03_release_harness as gate
 from verify_s03_followup import validate_release_pairs, verify as verify_followup
 
@@ -74,6 +75,7 @@ class ReleaseHarnessSourceTests(unittest.TestCase):
 class ReleaseHarnessEvidenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(recorded_runtime(CACHE, 'verify_s03_release_harness'))
         cls.reports = [json.loads((gate.FOLDER / name).read_bytes()) for name in ('a.json', 'b.json')]
 
     def test_pinned_current_group_and_independent_repetition(self):
@@ -144,7 +146,7 @@ class ReleaseHarnessEvidenceTests(unittest.TestCase):
     def test_followup_cannot_archive_old_hash_without_current_qualification(self):
         with patch.object(gate, 'verify', side_effect=ValueError('current qualification missing')):
             with self.assertRaisesRegex(ValueError, 'current qualification missing'):
-                verify_followup(ROOT, refresh_release_harness=True)
+                verify_followup(gate.ROOT, refresh_release_harness=True)
 
 
 if __name__ == '__main__':

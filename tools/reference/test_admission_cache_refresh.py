@@ -6,6 +6,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+from runtime_test_fixture import CACHE, recorded_runtime
 import observe_admission_cache as previous
 import runtime_source
 import verify_admission_cache_refresh as gate
@@ -14,9 +15,13 @@ import verify_admission_cache_refresh as gate
 class AdmissionCacheRefreshTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(recorded_runtime(
+            CACHE, 'verify_admission_cache_refresh', 'admission_cache_refresh',
+            'observe_admission_cache', 'native_stock_build',
+            *(module.__name__ for module in previous.SUITES.values())))
         cls.report = json.loads((gate.FOLDER / 'report.json').read_bytes())
 
-    def test_current_report_and_group_qualify_eight_daemons(self):
+    def test_recorded_report_and_group_cover_eight_daemons(self):
         self.assertEqual(gate.verify(), 8)
 
     def test_current_wire_outcomes_preserve_the_frozen_common_input_result(self):

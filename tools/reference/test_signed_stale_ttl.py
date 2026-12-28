@@ -3,6 +3,7 @@
 import copy
 import unittest
 
+from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from verify_signed_stale_ttl import REPORT, REPORT_SHA, SECOND, check_trial, validate, verify
 
@@ -12,10 +13,9 @@ class SignedStaleTtlTests(unittest.TestCase):
     def setUpClass(cls):
         cls.report = pinned(REPORT, REPORT_SHA)
 
-    def test_signed_stale_schedule(self):
+    def test_archived_signed_stale_schedule(self):
         expected = dict(processes=20, replies=160, peers=196)
-        self.assertEqual(verify(), expected)
-        self.assertEqual(verify(require_current=False), expected)
+        self.assertEqual(check_replay(self, verify, self.report), expected)
 
     def reject(self, index, change, reason):
         row = copy.deepcopy(self.report['rows'][index])

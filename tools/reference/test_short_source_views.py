@@ -5,6 +5,7 @@ import hashlib
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from short_source_views_case import load_spec, workload
 from verify_short_source_views import (FOLDER, validate, validate_cache, validate_events,
                                        validate_original_cache, validate_queries, validate_replies, verify)
@@ -26,7 +27,7 @@ class ShortSourceViewTests(unittest.TestCase):
 
     def test_complete_source_bound_matrix_and_plain_core_controls(self):
         self.assertEqual(verify(require_current=False), 584)
-        self.assertEqual(verify(), 584)
+        self.assertEqual(verify_routes(verify), 584)
 
     def test_right_global_answer_cannot_replace_the_left_narrow_answer(self):
         for kind in ('live', 'expired'):

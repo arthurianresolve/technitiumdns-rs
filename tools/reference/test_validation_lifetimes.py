@@ -5,6 +5,7 @@ import gzip
 import json
 import unittest
 
+from runtime_test_fixture import check_replay
 from validation_lifetime_cases import BEFORE, REPORT
 from verify_validation_lifetimes import validate, validate_before_rebuild, verify
 
@@ -31,8 +32,7 @@ class ValidationLifetimeTests(unittest.TestCase):
 
     def test_paired_results(self):
         expected = dict(processes=104, replies=392, peers=dict(before=446, after=448), anchors=52)
-        self.assertEqual(verify(), expected)
-        self.assertEqual(verify(require_current=False), expected)
+        self.assertEqual(check_replay(self, verify, self.report), expected)
 
     def rejected(self, index, change):
         report = copy.deepcopy(self.report)

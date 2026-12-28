@@ -1,8 +1,11 @@
 """Offline cross-checks for the encrypted peer diagnostics and their direct cache reads."""
 
 import copy
+from functools import cache
+from hashlib import sha256
 import json
 import re
+import subprocess
 import unittest
 
 from capture_encrypted_options import CASES, CASE_ID, MODES, REPEATS, ROOT, expected_assemblies, inputs, sha
@@ -10,6 +13,16 @@ from compare_policy_lists import require
 
 
 REPORT = CASES.with_name('original.json')
+CAPTURE = '8e06f9e6c250509d7b20ce0a3859f0d5ba1829f2'
+
+
+@cache
+def capture_sources():
+    def blob(path):
+        return subprocess.check_output(['git', 'show', f'{CAPTURE}:{path}'], cwd=ROOT)
+
+    manifest = json.loads(blob(REPORT.relative_to(ROOT)))['sources']
+    return {path: sha256(blob(path)).hexdigest() for path in manifest}
 
 
 def validate(record):
@@ -19,7 +32,7 @@ def validate(record):
             and re.fullmatch('[a-f0-9]{64}', record['runner_sha256']), 'reference identity differs')
     sources = record['sources']
     require(sources.get(str(CASES.relative_to(ROOT))) == sha(CASES)
-            and all(sha(ROOT / name) == digest for name, digest in sources.items()),
+            and sources == capture_sources(),
             'capture input changed')
     schedule = [(mode, repeat, case['id']) for mode in MODES for repeat in REPEATS for case in inputs()]
     rows = record['results']
@@ -66,6 +79,7 @@ class EncryptedOptionTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 validate(record)
 
+        corrupt(['sources', 'tools/reference/ResolverViews/Program.cs'], '0' * 64)
         corrupt(['assemblies', 'DnsServerCore'], '0' * 64)
         corrupt(['results', 0, 'process'], self.report['results'][1]['process'])
         corrupt(['results', 1, 'peer_work'], [1, 0])
@@ -82,7 +96,7 @@ def validate_candidate(record):
     from observe_encrypted_options import NAMES, TESTS
     from runtime_source import validate_runtime_source
 
-    require(record['commit'] == '8e06f9e6c250509d7b20ce0a3859f0d5ba1829f2'
+    require(record['commit'] == CAPTURE
             and record['schema'] == 1 and record['rustc'].startswith('rustc 1.99.1 ')
             and record['features'] == 'default', 'wrong Rust source or profile')
     validate_runtime_source(record['runtime'], ROOT, record['commit'], require_current=False)

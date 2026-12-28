@@ -3,9 +3,10 @@
 import copy
 import json
 import unittest
-from unittest.mock import patch
 import zlib
+from unittest.mock import patch
 
+from runtime_test_fixture import TRANSPORT, recorded_runtime
 import runtime_source
 import s03_mapping_dispositions as evidence
 from s03_mapping_payload import (
@@ -152,12 +153,13 @@ class MappingPayloadControls(unittest.TestCase):
 class MappingDispositionControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(recorded_runtime(TRANSPORT, 's03_mapping_dispositions'))
         cls.report = json.loads(evidence.REPORT.read_bytes())
 
-    def test_all_five_names_reconcile_without_physical_copy_or_coverage_transfer(self):
-        self.assertEqual(evidence.validate(self.report), dict(duplicate_mapping_names=5,
-            explained_zero_counter_placeholders=5, exported_branches=14,
-            unique_physical_symbols=2, duplicate_physical_symbols=3, counterless_functions_retained=122))
+    def test_all_six_names_reconcile_without_physical_copy_or_coverage_transfer(self):
+        self.assertEqual(evidence.validate(self.report), dict(duplicate_mapping_names=6,
+            explained_zero_counter_placeholders=6, exported_branches=15,
+            unique_physical_symbols=2, duplicate_physical_symbols=4, counterless_functions_retained=126))
         self.assertEqual(evidence.controls(self.report), 13)
 
     def test_connection_budget_quiescence_has_no_observation_credit(self):

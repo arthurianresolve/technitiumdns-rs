@@ -11,7 +11,10 @@ import unittest
 from unittest.mock import patch
 
 import s03_ecs_pattern_observer as proof
-from verify_current_transport import ROOT
+from archived_s03_fixture import archived_root
+
+
+ROOT = archived_root()
 
 
 def capture_tool():

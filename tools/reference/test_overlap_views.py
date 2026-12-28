@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from overlap_views_case import load_spec, workload
 from verify_overlap_views import (
     FOLDER, compare_parents, validate, validate_main_cache, validate_main_controls,
@@ -31,7 +32,7 @@ class OverlapViewTests(unittest.TestCase):
 
     def test_complete_matrix_and_independent_common_original(self):
         self.assertEqual(verify(require_current=False), 2320)
-        self.assertEqual(verify(), 2320)
+        self.assertEqual(verify_routes(verify), 2320)
         self.assertEqual(compare_parents(self.legacy)['compared_client_replies'], 40)
 
     def test_original_first_scope_bounds_include_measured_nonvalidating_marker(self):

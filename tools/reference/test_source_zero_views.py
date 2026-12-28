@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 import verify_source_zero_views as evidence
 
 
@@ -25,7 +26,7 @@ class SourceZeroViewControls(unittest.TestCase):
 
     def test_complete_source_bound_matrix_and_both_independent_original_primitives(self):
         self.assertEqual(evidence.verify(require_current=False), 2344)
-        self.assertEqual(evidence.verify(), 2344)
+        self.assertEqual(verify_routes(evidence.verify), 2344)
         result = evidence.parent_comparison(self.controls)['comparisons']
         self.assertEqual((result['view']['replies'], result['core']['replies']), (40, 128))
 

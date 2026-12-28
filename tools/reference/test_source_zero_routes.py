@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from source_zero_routes_case import load_spec, workload
 from verify_source_zero_routes import (FOLDER, compare_parent, validate, validate_cache, validate_original_cache,
                                         validate_queries, validate_replies, verify)
@@ -26,7 +27,7 @@ class SourceZeroRoutesTests(unittest.TestCase):
 
     def test_complete_source_bound_route_matrix_and_parent_controls(self):
         self.assertEqual(verify(require_current=False), 290)
-        self.assertEqual(verify(), 290)
+        self.assertEqual(verify_routes(verify), 290)
         self.assertEqual(compare_parent(self.legacy)['compared_replies'], 8)
 
     def test_parent_cache_enumeration_is_unordered_but_multiplicity_is_preserved(self):

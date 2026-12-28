@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 import unittest
 
-from reply_expiry_requalification import SCHEDULES, qualify_report_runtime
+from runtime_test_fixture import checkout
+from reply_expiry_requalification import CORRECTION_COMMIT, SCHEDULES, qualify_report_runtime
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,29 +24,29 @@ class ReplyExpiryRequalificationTests(unittest.TestCase):
 
     def test_stale_report_requalifies_against_its_bound_fixture_and_capture(self):
         report = self.report('broad-expiry-routes', 'd91aae8d')
-        self.assertIsNone(qualify_report_runtime(report, ROOT))
+        self.assertIsNone(qualify_report_runtime(report, checkout(CORRECTION_COMMIT)))
 
     def test_current_report_still_uses_strict_current_source_check(self):
         report = self.report('native-zero-coexistence', '937718fd')
-        self.assertIsNone(qualify_report_runtime(report, ROOT))
+        self.assertIsNone(qualify_report_runtime(report, checkout(CORRECTION_COMMIT)))
 
     def test_stale_unlisted_schedule_is_rejected(self):
         report = self.report('broad-expiry-routes', 'd91aae8d')
         report['schedule'] = 'unlisted-schedule-v1'
         with self.assertRaisesRegex(ValueError, 'not eligible for reply-expiry requalification'):
-            qualify_report_runtime(report, ROOT)
+            qualify_report_runtime(report, checkout(CORRECTION_COMMIT))
 
     def test_stale_capture_source_digest_is_rejected(self):
         report = self.report('broad-expiry-routes', 'd91aae8d')
         report['source_sha256'][SCHEDULES[report['schedule']]] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'source binding differs'):
-            qualify_report_runtime(report, ROOT)
+            qualify_report_runtime(report, checkout(CORRECTION_COMMIT))
 
     def test_unrelated_capture_revision_is_rejected(self):
         report = self.report('broad-expiry-routes', 'd91aae8d')
         report['source_commit'] = '51b5e338'
         with self.assertRaisesRegex(ValueError, 'requires the pinned d91aae8d capture'):
-            qualify_report_runtime(report, ROOT)
+            qualify_report_runtime(report, checkout(CORRECTION_COMMIT))
 
 
 if __name__ == '__main__':

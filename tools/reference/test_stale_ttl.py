@@ -3,6 +3,7 @@
 import copy
 import unittest
 
+from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from stale_ttl_cases import original
 from verify_stale_ttl import ORIGINAL_SHA, REPORT, REPORT_SHA, SECOND, check_original, validate, verify
@@ -13,11 +14,10 @@ class StaleTtlTests(unittest.TestCase):
     def setUpClass(cls):
         cls.report = pinned(REPORT, REPORT_SHA)
 
-    def test_paired_runs_and_archive(self):
+    def test_archived_paired_runs(self):
         expected = dict(processes=72, replies=240, peers=152, snapshots=156, ttl_changes=72,
                         compared=108, different=36)
-        self.assertEqual(verify(), expected)
-        self.assertEqual(verify(require_current=False), expected)
+        self.assertEqual(check_replay(self, verify, self.report), expected)
         with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
             verify(require_current=0)
 

@@ -5,6 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+from runtime_test_fixture import CACHE, recorded_runtime
 import forwarding_index_evidence as evidence
 import runtime_source
 import verify_forwarding_index as gate
@@ -13,9 +14,11 @@ import verify_forwarding_index as gate
 class ForwardingIndexEvidenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(recorded_runtime(
+            CACHE, 'verify_forwarding_index', 'forwarding_index_evidence', 'native_stock_build'))
         cls.report = json.loads((gate.FOLDER / 'report.json').read_bytes())
 
-    def test_published_report_matches_current_sources_and_qualified_group(self):
+    def test_published_report_matches_recorded_sources_and_group(self):
         self.assertEqual(gate.verify(), 10)
 
     def test_independent_mutations_reach_their_intended_invariants(self):

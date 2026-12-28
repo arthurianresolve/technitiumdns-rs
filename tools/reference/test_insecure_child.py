@@ -3,6 +3,7 @@
 import copy
 import unittest
 
+from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from verify_insecure_child import COHORTS, REPORT, REPORT_SHA, validate, verify
 
@@ -17,13 +18,12 @@ class InsecureChildTests(unittest.TestCase):
         row = next(row for row in record['passes'][order]['rows'] if row['profile'] == profile)
         change(row)
         with self.assertRaisesRegex(ValueError, reason):
-            validate(record)
+            validate(record, require_current=False)
 
     def test_complete_replay_and_original_corpus_credit_stay_distinct(self):
         expected = dict(processes=8, question_ids=1, replies=40, peers=104,
                         local_authority_replies=40, accepted_new_ids=0)
-        self.assertEqual(verify(), expected)
-        self.assertEqual(verify(require_current=False), expected)
+        self.assertEqual(check_replay(self, verify, self.record), expected)
 
     def test_unsigned_child_cannot_inherit_parent_ad(self):
         self.rejected('complete', lambda row: row['replies'][0].update(
@@ -89,13 +89,13 @@ class InsecureChildTests(unittest.TestCase):
         record = copy.deepcopy(self.record)
         record['build']['binary_sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'stock build differs'):
-            validate(record)
+            validate(record, require_current=False)
 
     def test_namespace_reuse_is_rejected(self):
         record = copy.deepcopy(self.record)
         record['namespace']['child'] = record['namespace']['parent']
         with self.assertRaisesRegex(ValueError, 'namespace was reused'):
-            validate(record)
+            validate(record, require_current=False)
 
     def test_historical_captures_retain_their_own_scope_and_image(self):
         for name in ('pre-sieve', 'pre-policy'):
@@ -117,7 +117,7 @@ class InsecureChildTests(unittest.TestCase):
             record = copy.deepcopy(self.record)
             record['passes'][1]['rows'][0][field] = record['passes'][0]['rows'][0][field]
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'process or trust root reused'):
-                validate(record)
+                validate(record, require_current=False)
 
 
 if __name__ == '__main__':

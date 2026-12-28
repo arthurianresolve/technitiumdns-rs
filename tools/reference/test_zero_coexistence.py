@@ -4,6 +4,7 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import verify_routes
 from verify_zero_coexistence import FOLDER, load_spec, validate, validate_cache, validate_replies, verify
 
 
@@ -16,7 +17,7 @@ class ZeroCoexistenceEvidenceTests(unittest.TestCase):
 
     def test_complete_paired_matrix(self):
         self.assertEqual(verify(require_current=False), 128)
-        self.assertEqual(verify(), 128)
+        self.assertEqual(verify_routes(verify), 128)
 
     def test_profile_and_control_coverage(self):
         def missing_repeat(record):

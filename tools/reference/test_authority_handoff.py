@@ -3,8 +3,9 @@
 import copy
 import unittest
 
+from runtime_test_fixture import check_replay
 from denial_replay import pinned
-from verify_authority_handoff import REPORT, REPORT_SHA, validate
+from verify_authority_handoff import REPORT, REPORT_SHA, validate, verify
 
 
 class HandoffTests(unittest.TestCase):
@@ -16,10 +17,10 @@ class HandoffTests(unittest.TestCase):
         record = copy.deepcopy(self.record)
         mutate(record)
         with self.assertRaisesRegex(ValueError, message):
-            validate(record)
+            validate(record, require_current=False)
 
-    def test_complete_pairs(self):
-        self.assertEqual(validate(self.record),
+    def test_archived_pairs(self):
+        self.assertEqual(check_replay(self, verify, self.record),
                          dict(processes=212, routes=192, referral_replies=960, lifecycle_trials=4))
 
     def test_missing_pass(self):

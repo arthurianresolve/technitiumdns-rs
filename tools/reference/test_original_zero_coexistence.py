@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
+from runtime_test_fixture import verify_routes
 from verify_original_zero_coexistence import (
     FOLDER, comparison, load_spec, validate, validate_trial, verify,
 )
@@ -23,7 +24,7 @@ class OriginalZeroCoexistenceTests(unittest.TestCase):
 
     def test_paired_original_lifecycle(self):
         self.assertEqual(verify(require_current=False), 64)
-        self.assertEqual(verify(), 64)
+        self.assertEqual(verify_routes(verify), 64)
 
     def test_build_uses_committed_runner_files(self):
         scratch = ROOT / '.reference'
