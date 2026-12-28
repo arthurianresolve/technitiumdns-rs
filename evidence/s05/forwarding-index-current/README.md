@@ -60,14 +60,14 @@ integrated-forwarder freshness rejection at `68700e9`. Reload races, policy
 reload cost, representative load, daemon latency/memory, other routing and
 lifecycle schedules, measured coverage and independent acceptance remain open.
 
-## Forwarding reload lifecycle gap
+## Forwarding reload lifecycle update
 
 Verification at `ca4957ea` rejected the older report for runtime drift.
 The [new comparison](../forwarding-index-1ae0e49c/README.md) passed the
 source check and raw audit for ten candidate runs. Reload under traffic
 remains unmeasured.
 
-At `ca4957ea`, `tdnsd` calls
+At `ca4957ea`, `tdnsd` called
 [`forwarding::Prepared::load`](../../../crates/tdnsd/src/main.rs) once while
 assembling the startup configuration. The resulting
 [`ForwardingPolicy`](../../../crates/tdns-policy/src/forwarding.rs) owns its
@@ -77,15 +77,23 @@ and publishes this policy. The daemon's SIGHUP loop is in
 [`authority::load`](../../../crates/tdnsd/src/authority.rs) and reloads the
 authority snapshot; it does not reload forwarding policy.
 
-Therefore `S05-MULTI-CAP`'s requested overlapping-rule reload under traffic is
-not supported by the current runtime. Fresh-daemon trials establish route
-selection behavior but do not measure reload races, peak reload memory or
-query latency during publication. These are implementation/lifecycle gaps,
-not missing repetitions of the existing fresh-daemon UDP workload. Before
-claiming closure, either establish and review a supported forwarding reload
-lifecycle with regressions, or revise the recommendation's scope. Then
-measure overlapping-rule publication under load and cover encrypted and
-validating routes. Until then, keep MI-067 and S05 acceptance open.
+The follow-up at [`cd22bae4`](../forwarding-reload-cd22bae4/README.md)
+implements SIGHUP forwarding reload with bounded input reads, validation
+before publication, generation-scoped resolver cache namespaces and immutable
+dispatcher snapshots. Two daemon regressions cover overlapping 1,000-rule
+replacement under traffic and an in-flight query that spans publication.
+Invalid and oversized updates leave the last published route live.
+
+The follow-up's four real-daemon regressions cover UDP replacement, in-flight
+snapshot retention, first-peer creation and an authenticated DoT-to-UDP route change. Its 12-trial
+shared-host diagnostic compares baseline steady,
+candidate steady and candidate reload traffic, retaining 38,448 valid replies,
+RSS samples and all publication timings. It is descriptive only: the workload
+is loopback and no margin was declared. DoH/2 and DoQ reload, validating
+routes, live authority/forwarder-zone integration, target-load qualification,
+MC/DC and independent review remain open. Fresh-daemon original comparisons
+still establish the prior UDP selector scope; this implementation change does
+not replace that pinned-original evidence or close S05 acceptance.
 
 ## Retained failed attempts and corrections
 

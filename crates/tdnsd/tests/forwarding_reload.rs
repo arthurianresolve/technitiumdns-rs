@@ -10,9 +10,12 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use base64::Engine;
 use hickory_proto::op::{Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::{Name, RData, Record, RecordType, rdata::A};
+use rustls::pki_types::PrivateKeyDer;
 use serde_json::{Value, json};
+use tdns_transport::{IngressLimits, TlsIdentity, serve_dot};
 
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
 const QUERY_NAME: &str = "switch.reload.example.";
@@ -58,6 +61,101 @@ struct HeldPeer {
     received: mpsc::Receiver<()>,
     release: Option<mpsc::Sender<()>>,
     worker: Option<thread::JoinHandle<()>>,
+}
+
+struct DotPeer {
+    addr: SocketAddr,
+    requests: Arc<AtomicUsize>,
+    shutdown: Option<tokio::sync::oneshot::Sender<()>>,
+    worker: Option<thread::JoinHandle<()>>,
+}
+
+impl DotPeer {
+    fn new(answer: A) -> (Self, Vec<u8>) {
+        let pair =
+            rcgen::generate_simple_self_signed(vec!["peer.reload.example".to_owned()]).unwrap();
+        let ca_pem = format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            base64::engine::general_purpose::STANDARD.encode(pair.cert.der().as_ref()),
+        )
+        .into_bytes();
+        let identity = TlsIdentity::from_der(
+            vec![pair.cert.der().clone()],
+            PrivateKeyDer::try_from(pair.signing_key.serialize_der()).unwrap(),
+        )
+        .unwrap();
+        let requests = Arc::new(AtomicUsize::new(0));
+        let count = Arc::clone(&requests);
+        let (ready_tx, ready_rx) = mpsc::channel();
+        let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel();
+        let worker = thread::spawn(move || {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            runtime.block_on(async move {
+                let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+                ready_tx.send(listener.local_addr().unwrap()).unwrap();
+                serve_dot(
+                    listener,
+                    &identity,
+                    IngressLimits::default(),
+                    move |request| {
+                        let count = Arc::clone(&count);
+                        async move {
+                            count.fetch_add(1, Ordering::Relaxed);
+                            let query = Message::from_vec(&request.payload).ok()?;
+                            if query.queries.len() != 1 {
+                                return None;
+                            }
+                            let mut reply = Message::new(
+                                query.metadata.id,
+                                MessageType::Response,
+                                query.metadata.op_code,
+                            );
+                            reply.queries.clone_from(&query.queries);
+                            reply.add_answer(Record::from_rdata(
+                                query.queries[0].name.clone(),
+                                60,
+                                RData::A(answer),
+                            ));
+                            Some(reply.to_vec().ok()?)
+                        }
+                    },
+                    async move {
+                        let _ = shutdown_rx.await;
+                    },
+                )
+                .await
+                .unwrap();
+            });
+        });
+        let addr = ready_rx.recv_timeout(WAIT).unwrap();
+        (
+            Self {
+                addr,
+                requests,
+                shutdown: Some(shutdown_tx),
+                worker: Some(worker),
+            },
+            ca_pem,
+        )
+    }
+
+    fn count(&self) -> usize {
+        self.requests.load(Ordering::Acquire)
+    }
+}
+
+impl Drop for DotPeer {
+    fn drop(&mut self) {
+        if let Some(shutdown) = self.shutdown.take() {
+            let _ = shutdown.send(());
+        }
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
 }
 
 impl HeldPeer {
@@ -165,6 +263,7 @@ impl Peer {
                 {
                     continue;
                 }
+                count.fetch_add(1, Ordering::Relaxed);
                 let mut reply = Message::new(
                     request.metadata.id,
                     MessageType::Response,
@@ -176,9 +275,7 @@ impl Peer {
                     60,
                     RData::A(answer),
                 ));
-                if socket.send_to(&reply.to_vec().unwrap(), client).is_ok() {
-                    count.fetch_add(1, Ordering::Relaxed);
-                }
+                let _ = socket.send_to(&reply.to_vec().unwrap(), client);
             }
         });
         Self {
@@ -211,19 +308,24 @@ struct Daemon {
 
 impl Daemon {
     fn start(config: &Path) -> Self {
-        let mut child = Command::new(DAEMON)
-            .args([
-                "--admin-listen",
-                "127.0.0.1:0",
-                "--dns-listen",
-                "127.0.0.1:0",
-                "--forwarding-config",
-            ])
-            .arg(config)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
+        Self::start_with_ca(config, None)
+    }
+
+    fn start_with_ca(config: &Path, ca: Option<&Path>) -> Self {
+        let mut command = Command::new(DAEMON);
+        command.args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--forwarding-config",
+        ]);
+        command.arg(config);
+        if let Some(ca) = ca {
+            command.args(["--forwarding-ca"]).arg(ca);
+        }
+        command.stdout(Stdio::piped()).stderr(Stdio::piped());
+        let mut child = command.spawn().unwrap();
         let output = child.stdout.take().unwrap();
         let errors = child.stderr.take().unwrap();
         let (ready_tx, ready_rx) = mpsc::channel();
@@ -278,6 +380,14 @@ impl Daemon {
             }
         }
     }
+}
+
+fn forwarding_config_with_dot(dot: SocketAddr, udp: SocketAddr, exact_dot: bool) -> Value {
+    let mut config = forwarding_config(dot, udp, exact_dot);
+    config["forwarders"][0]["forwarderProtocol"] = json!("Tls");
+    config["forwarders"][0]["forwarderAddresses"] =
+        json!([format!("tls://peer.reload.example:{} ({dot})", dot.port())]);
+    config
 }
 
 impl Drop for Daemon {
@@ -385,6 +495,67 @@ fn s05_multi_cap_002_in_flight_query_keeps_its_published_route() {
         exchange(&client, daemon.addr, 54001).unwrap(),
         PEER_B_ANSWER
     );
+}
+
+#[test]
+fn s05_multi_cap_003_dot_route_is_rebuilt_and_published_with_new_generation() {
+    let scratch = Scratch::new();
+    let (dot_peer, ca_pem) = DotPeer::new(PEER_A_ANSWER);
+    let udp_peer = Peer::new(PEER_B_ANSWER);
+    let ca = scratch.0.join("upstream-ca.pem");
+    fs::write(&ca, ca_pem).unwrap();
+    let config = scratch.0.join("forwarding.json");
+    replace_config(
+        &config,
+        &forwarding_config_with_dot(dot_peer.addr, udp_peer.addr, true),
+    );
+    let daemon = Daemon::start_with_ca(&config, Some(&ca));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client.set_read_timeout(Some(WAIT)).unwrap();
+    assert_eq!(
+        exchange(&client, daemon.addr, 55000).unwrap(),
+        PEER_A_ANSWER
+    );
+    assert_eq!(dot_peer.count(), 1);
+
+    replace_config(
+        &config,
+        &forwarding_config(dot_peer.addr, udp_peer.addr, false),
+    );
+    daemon.reload();
+    daemon.event("tdnsd: forwarding published generation=2");
+    assert_eq!(
+        exchange(&client, daemon.addr, 55001).unwrap(),
+        PEER_B_ANSWER
+    );
+    assert_eq!(dot_peer.count(), 1);
+    assert_eq!(udp_peer.count(), 1);
+}
+
+#[test]
+fn s05_multi_cap_004_reload_can_create_the_first_forwarder() {
+    let scratch = Scratch::new();
+    let peer_a = Peer::new(PEER_A_ANSWER);
+    let peer_b = Peer::new(PEER_B_ANSWER);
+    let config = scratch.0.join("forwarding.json");
+    let mut disabled = forwarding_config(peer_a.addr, peer_b.addr, false);
+    disabled["enableForwarding"] = json!(false);
+    replace_config(&config, &disabled);
+    let daemon = Daemon::start(&config);
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client.set_read_timeout(Some(WAIT)).unwrap();
+    let no_resolver = exchange_message(&client, daemon.addr, 56000).unwrap();
+    assert_eq!(no_resolver.metadata.response_code, ResponseCode::Refused);
+
+    replace_config(&config, &forwarding_config(peer_a.addr, peer_b.addr, false));
+    daemon.reload();
+    daemon.event("tdnsd: forwarding published generation=2");
+    assert_eq!(
+        exchange(&client, daemon.addr, 56001).unwrap(),
+        PEER_B_ANSWER
+    );
+    assert_eq!(peer_a.count(), 0);
+    assert_eq!(peer_b.count(), 1);
 }
 
 #[test]
@@ -515,6 +686,22 @@ fn s05_multi_cap_001_reloads_overlapping_large_rule_group_under_traffic() {
         peer_b.count(),
         peer_b_after_warm,
         "oversized reload replaced live policy"
+    );
+
+    let mut validating = forwarding_config(peer_a.addr, peer_b.addr, false);
+    validating["forwarders"][1]["dnssecValidation"] = json!(true);
+    replace_config(&config, &validating);
+    daemon.reload();
+    let event = daemon.event("tdnsd: forwarding reload failed:");
+    assert!(event.contains("route requires DNSSEC validation that is not available"));
+    assert_eq!(
+        exchange(&client, daemon.addr, 53006).unwrap(),
+        PEER_B_ANSWER
+    );
+    assert_eq!(
+        peer_b.count(),
+        peer_b_after_warm,
+        "unsupported validation route replaced live policy"
     );
 
     let mut disabled = forwarding_config(peer_a.addr, peer_b.addr, false);
