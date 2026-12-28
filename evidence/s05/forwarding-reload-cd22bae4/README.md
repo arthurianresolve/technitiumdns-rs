@@ -10,7 +10,7 @@ lockfile and binary identities are recorded in
 ## Runtime regressions
 
 [`forwarding_reload.rs`](../../../crates/tdnsd/tests/forwarding_reload.rs)
-adds two real-daemon tests using synthetic loopback peers:
+adds four real-daemon tests using synthetic loopback peers:
 
 - `s05_multi_cap_001_reloads_overlapping_large_rule_group_under_traffic`
   serves four query workers while replacing 1,000 filler rules and overlapping
@@ -48,12 +48,13 @@ has 1,002 rules; the exact-rule variant has 1,003.
 
 | Workload | Replies | P50 | P95 | P99 | Max observed RSS |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Baseline steady | 12,816 | 263.6 µs | 995.0 µs | 2.81 ms | 10,216 KiB |
+| Baseline steady | 12,816 | 263.6 µs | 995.2 µs | 2.80 ms | 10,216 KiB |
 | Candidate steady | 12,816 | 311.2 µs | 873.5 µs | 1.27 ms | 10,232 KiB |
-| Candidate with reloads | 12,816 | 294.9 µs | 868.9 µs | 1.49 ms | 11,788 KiB |
+| Candidate with reloads | 12,816 | 294.9 µs | 869.0 µs | 1.49 ms | 11,788 KiB |
 
-The table pools samples and is descriptive. Per-trial percentiles and raw
-samples remain in the JSON. The 12 successful publications took 1.66–2.57 ms.
+The table pools samples and uses linearly interpolated percentiles; it is
+descriptive. Per-trial percentiles and raw samples remain in the JSON. The 12
+successful publications took 1.66–2.57 ms.
 Each reload trial returned 3,204 valid answers, and peer counts were exactly
 two requests at each peer: one cold request for each selected generation plus
 the initial configuration, with subsequent traffic served from that
