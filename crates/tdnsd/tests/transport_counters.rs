@@ -417,10 +417,7 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
     assert!(daemon.0.wait().unwrap().success());
 }
 
-#[test]
-fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
-    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
-    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+fn native_resource_daemon(peer: &UdpSocket) -> (Daemon, SocketAddr, impl Fn(&str) -> String) {
     let path = std::env::temp_dir().join(format!(
         "tdns-s01-native-resource-{}-{}.json",
         std::process::id(),
@@ -474,7 +471,7 @@ fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
         }
     };
     std::fs::remove_file(path).unwrap();
-    let read_report = |phase: &str| {
+    let read_report = move |phase: &str| {
         loop {
             let line = lines.recv_timeout(Duration::from_secs(3)).unwrap();
             if line.starts_with("resource_budget version=3 ") {
@@ -512,7 +509,14 @@ fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
         );
         native
     };
+    (daemon, address, read_report)
+}
 
+#[test]
+fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let (mut daemon, address, read_report) = native_resource_daemon(&peer);
     let first = UdpSocket::bind("127.0.0.1:0").unwrap();
     let second = UdpSocket::bind("127.0.0.1:0").unwrap();
     for client in [&first, &second] {
@@ -572,10 +576,88 @@ fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
     assert!(report.contains("quiescent=true"));
     assert!(report.contains("flights=0"));
     assert!(report.contains("cache_entries=1"));
+    assert!(report.contains("cache_plain_signature_misses=0 cache_plain_ttl_misses=0 "));
     assert!(report.contains("cache_reserved_bytes=") && !report.contains("cache_reserved_bytes=0"));
     signal(&daemon, "-TERM");
     let report = read_report("shutdown");
     assert!(report.contains("quiescent=true"));
+    assert!(daemon.0.wait().unwrap().success());
+}
+
+#[test]
+fn s05_failure_001_native_report_counts_plain_retry_miss_once() {
+    use hickory_proto::op::{Edns, Message, OpCode};
+    use hickory_proto::rr::{RData, Record, rdata::A};
+
+    let peer = UdpSocket::bind("127.0.0.1:0").unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let (mut daemon, address, read_report) = native_resource_daemon(&peer);
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client.connect(address).unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let mut buffer = [0; 2048];
+    let mut question = Message::from_vec(&query_wire(1, "retry.resource.example")).unwrap();
+    // Let the first EDNS exchange time out. The retry has no OPT. Only the
+    // first DO=1 read should need another upstream exchange.
+    for (id, do_bit, expect_peer, value, misses) in [
+        (1, false, true, 29, 0),
+        (2, true, true, 31, 1),
+        (3, true, false, 31, 1),
+    ] {
+        question.metadata.id = id;
+        let mut edns = Edns::new();
+        edns.set_dnssec_ok(do_bit);
+        question.set_edns(edns);
+        client.send(&question.to_vec().unwrap()).unwrap();
+        if !do_bit {
+            let (size, _) = peer.recv_from(&mut buffer).unwrap();
+            let silent = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(silent.queries, question.queries);
+            assert!(silent.edns.unwrap().flags().dnssec_ok);
+        }
+        let data = RData::A(A::new(192, 0, 2, value));
+        if expect_peer {
+            let (size, source) = peer.recv_from(&mut buffer).unwrap();
+            let request = Message::from_vec(&buffer[..size]).unwrap();
+            assert_eq!(request.queries, question.queries);
+            assert_eq!(
+                request.edns.map(|edns| edns.flags().dnssec_ok),
+                do_bit.then_some(true)
+            );
+            let mut reply = Message::response(request.metadata.id, OpCode::Query);
+            reply.metadata.recursion_available = true;
+            reply.metadata.recursion_desired = true;
+            reply.add_query(question.queries[0].clone());
+            reply.add_answer(Record::from_rdata(
+                question.queries[0].name().clone(),
+                60,
+                data.clone(),
+            ));
+            peer.send_to(&reply.to_vec().unwrap(), source).unwrap();
+        }
+        let size = client.recv(&mut buffer).unwrap();
+        let reply = Message::from_vec(&buffer[..size]).unwrap();
+        assert_eq!(reply.metadata.id, id);
+        assert_eq!(reply.queries, question.queries);
+        assert_eq!(reply.edns.unwrap().flags().dnssec_ok, do_bit);
+        assert_eq!(reply.answers.len(), 1);
+        assert_eq!(reply.answers[0].data, data);
+        signal(&daemon, "-USR1");
+        let report = read_report("running");
+        assert!(report.contains(&format!(
+            "cache_plain_signature_misses={misses} cache_plain_ttl_misses=0 "
+        )));
+    }
+    peer.set_nonblocking(true).unwrap();
+    assert_eq!(
+        peer.recv_from(&mut buffer).unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+    signal(&daemon, "-TERM");
+    let report = read_report("shutdown");
+    assert!(report.contains("cache_plain_signature_misses=1 cache_plain_ttl_misses=0 "));
     assert!(daemon.0.wait().unwrap().success());
 }
 

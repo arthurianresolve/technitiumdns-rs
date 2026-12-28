@@ -2,6 +2,8 @@
 mod background;
 #[path = "tests/native_admission.rs"]
 mod native_admission;
+#[path = "tests/retry.rs"]
+mod retry;
 
 use super::super::reply::Diagnostic;
 use super::*;
@@ -1122,6 +1124,15 @@ async fn s01_resource_001_native_busy_collection_is_unavailable_without_blocking
     assert_eq!(snapshot.cache_reserved_bytes, None);
     assert_eq!(snapshot.cache_expiry_reclaims, None);
     assert_eq!(snapshot.cache_fifo_evictions, None);
+    assert_eq!(snapshot.cache_plain_signature_misses, None);
+    assert_eq!(snapshot.cache_plain_ttl_misses, None);
+    let mut report = Vec::new();
+    snapshot.write(&mut report).unwrap();
+    assert!(
+        String::from_utf8(report).unwrap().contains(
+            "cache_plain_signature_misses=unavailable cache_plain_ttl_misses=unavailable"
+        )
+    );
     assert_eq!(snapshot.failure_entries, None);
     assert_eq!(snapshot.failure_expiry_records, None);
     assert!(!snapshot.quiescent());

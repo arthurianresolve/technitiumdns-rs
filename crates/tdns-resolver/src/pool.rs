@@ -94,6 +94,8 @@ struct State {
     bytes: usize,
     cache_expiry_reclaims: u64,
     cache_fifo_evictions: u64,
+    cache_plain_signature_misses: u64,
+    cache_plain_ttl_misses: u64,
 }
 
 impl State {
@@ -171,6 +173,28 @@ impl State {
             },
         )
         .map(|entry| entry.value.clone())
+    }
+
+    /// Classify a DO=1 miss without promoting the plain retry to a usable hit.
+    /// Only nonvalidating UDP routes without ECS can publish this sibling key.
+    /// The caller has already ruled out an eligible complete answer and failure.
+    fn observe_plain_miss(&mut self, key: &Key) {
+        if self.cache.is_empty() {
+            return;
+        }
+        let mut plain = key.clone();
+        plain.need_signatures = false;
+        let Some(entry) = self.cache.get(&plain) else {
+            return;
+        };
+        let counter = if !entry.fresh() {
+            &mut self.cache_plain_ttl_misses
+        } else if entry.answer.live() {
+            &mut self.cache_plain_signature_misses
+        } else {
+            return;
+        };
+        *counter = counter.saturating_add(1);
     }
 
     fn charge(key: &Key, answer: &Answer) -> usize {
@@ -618,6 +642,12 @@ pub struct ResourceSnapshot {
     pub cache_reserved_bytes: Option<usize>,
     pub cache_expiry_reclaims: Option<u64>,
     pub cache_fifo_evictions: Option<u64>,
+    /// DO=1 lookups that missed a fresh, otherwise reusable plain UDP retry.
+    /// Each caller counts once, even when several share one upstream fetch.
+    pub cache_plain_signature_misses: Option<u64>,
+    /// DO=1 lookups that found the matching plain retry past its TTL instead.
+    /// Entries already reclaimed before the lookup cannot be classified.
+    pub cache_plain_ttl_misses: Option<u64>,
     pub failure_entry_limit: usize,
     pub failure_entries: Option<usize>,
     pub failure_expiry_records: Option<usize>,
@@ -648,6 +678,8 @@ impl ResourceSnapshot {
             && self.cache_reserved_bytes.is_some()
             && self.cache_expiry_reclaims.is_some()
             && self.cache_fifo_evictions.is_some()
+            && self.cache_plain_signature_misses.is_some()
+            && self.cache_plain_ttl_misses.is_some()
             && self.failure_entries.is_some()
             && self.failure_expiry_records.is_some()
             && self.validation_reuse_entries.is_some()
@@ -667,7 +699,7 @@ impl ResourceSnapshot {
 
         writeln!(
             out,
-            "native_resource_budget version=4 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} foreground_queue_allowance={} foreground_flight_limit={} worker_acquisition_waiters={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} cache_expiry_reclaims={} cache_fifo_evictions={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit=unconfigured validation_reuse_routes={} validation_reuse_entry_limit={} validation_reuse_byte_limit={} validation_reuse_entries={} validation_reuse_reserved_bytes={} hickory_validation_cache=unavailable other_upstream_connections=unavailable {}",
+            "native_resource_budget version=4 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} foreground_queue_allowance={} foreground_flight_limit={} worker_acquisition_waiters={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} cache_expiry_reclaims={} cache_fifo_evictions={} cache_plain_signature_misses={} cache_plain_ttl_misses={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit=unconfigured validation_reuse_routes={} validation_reuse_entry_limit={} validation_reuse_byte_limit={} validation_reuse_entries={} validation_reuse_reserved_bytes={} hickory_validation_cache=unavailable other_upstream_connections=unavailable {}",
             self.quiescent(),
             self.worker_limit,
             self.workers_in_use,
@@ -689,6 +721,8 @@ impl ResourceSnapshot {
             sampled(self.cache_reserved_bytes),
             sampled_u64(self.cache_expiry_reclaims),
             sampled_u64(self.cache_fifo_evictions),
+            sampled_u64(self.cache_plain_signature_misses),
+            sampled_u64(self.cache_plain_ttl_misses),
             self.failure_entry_limit,
             sampled(self.failure_entries),
             sampled(self.failure_expiry_records),
@@ -754,6 +788,10 @@ impl ResourceMonitor {
             cache_reserved_bytes: state.as_ref().map(|state| state.bytes),
             cache_expiry_reclaims: state.as_ref().map(|state| state.cache_expiry_reclaims),
             cache_fifo_evictions: state.as_ref().map(|state| state.cache_fifo_evictions),
+            cache_plain_signature_misses: state
+                .as_ref()
+                .map(|state| state.cache_plain_signature_misses),
+            cache_plain_ttl_misses: state.as_ref().map(|state| state.cache_plain_ttl_misses),
             failure_entry_limit: self.limits.entries.clamp(1, 1024),
             failure_entries: state.as_ref().map(|state| state.failures.len()),
             failure_expiry_records: state.as_ref().map(|state| state.failure_order.len()),
@@ -1048,6 +1086,9 @@ impl Pool {
                 return Err(reason);
             }
             let stale = stale.map(|entry| entry.hit(limits));
+            if stale.is_none() && key.need_signatures && self.has_plain_fallback(key.route) {
+                state.observe_plain_miss(&key);
+            }
             let client_waiter = match tdns_transport::acquire_client_waiter() {
                 Ok(permit) => permit,
                 Err(_) => {
