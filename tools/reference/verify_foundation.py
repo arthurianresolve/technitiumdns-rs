@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 
+from archived_s03_fixture import archived_root
 from compare_policy_lists import require
 from check_config_header import compare as compare_header
 from observe_feed_status import validate as validate_feed_status
@@ -55,9 +56,13 @@ def expected_decisions(root):
     results = root / 'evidence/s00/review-2026-12-15/ttl-expected.jsonl'
     inputs = {r['id']: r['input'] for r in map(json.loads, seeds.read_text().splitlines())}
     outputs = {r['id']: r.get('text') for r in map(json.loads, results.read_text().splitlines())}
+    # Resolve each guard in the source under test. The report cannot choose its lines.
+    ttl = (root / 'crates/tdns-wire/src/ttl.rs').read_text().splitlines()
+    zero_line, = (i for i, line in enumerate(ttl, 1) if line.strip() == 'if seconds == 0 {')
+    unit_line, = (i for i, line in enumerate(ttl, 1) if line.strip() == 'if seconds >= size {')
     for number, zero, unit in [('015', (1, 0), (0, 0)), ('018', (0, 1), (1, 4)), ('019', (0, 1), (2, 3))]:
         case = f'S02-TTL-{number}'
-        yield case, 'format', str(inputs[case]), outputs[case], dict(zero=branch(85, zero), unit=branch(91, unit))
+        yield case, 'format', str(inputs[case]), outputs[case], dict(zero=branch(zero_line, zero), unit=branch(unit_line, unit))
     envelopes = [
         ('445a0201000000', 'v2', 'F-TF'), ('445a0202000000', 'budget-2', 'F-TT'),
         ('445a0200000000', 'count-0', 'F-F-'), ('445a02', 'truncated', 'F---'),
@@ -177,11 +182,16 @@ def verify_rebuild(root, report, package, status):
 def verify_foundation(root):
     verify_group(root, [root / name for name in ARTIFACTS], '54b9245122b80d6a8f80cd072f707388f03287577dfc1b3c18d3b23ea9a4678e', 'S01 and S02 reviewed inputs')
     verify_probe(root, json.loads((root / 'evidence/s01/decision-probe.json').read_bytes()))
-    verify_decisions(root, json.loads((root / 'evidence/s02/decisions.json').read_bytes()))
+    # Both original reports predate the cached-TTL rounding helper.
+    for name in ('decisions.json', 'current/decisions.json'):
+        verify_decisions(archived_root(), json.loads((root / 'evidence/s02' / name).read_bytes()))
     verify_fixtures(root)
     verify_config(root, json.loads((root / 'evidence/s02/config-header/decisions.json').read_bytes()))
     verify_probe(root, json.loads((root / 'evidence/s01/current/decision-probe.json').read_bytes()))
-    verify_decisions(root, json.loads((root / 'evidence/s02/current/decisions.json').read_bytes()))
+    current = root / 'evidence/s02/decisions-856e2d6f.json'
+    verify_group(root, [current], 'b884d3a3db805f51891605e3c9a12c3d6e989a20d27fe1c2508bc2374e7fca53',
+                 'S02 TTL and envelope refresh')
+    verify_decisions(root, json.loads(current.read_bytes()))
     verify_rebuild(root, json.loads((root / 'evidence/s00/current/rebuild.json').read_bytes()),
                    json.loads((root / 'evidence/s01/current/linux-package.json').read_bytes()),
                    json.loads((root / 'evidence/s04/feed-status/daemon.json').read_bytes()))

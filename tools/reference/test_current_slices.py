@@ -4,7 +4,7 @@ from copy import deepcopy
 import json
 import unittest
 
-from archived_s03_fixture import archived_root
+from archived_s03_fixture import LIVE_ROOT, archived_root
 
 from observe_feed_status import validate as validate_feed
 from verify_current_transport import (
@@ -40,6 +40,15 @@ class FoundationTests(unittest.TestCase):
         report['cases']['pattern-000']['verified_branch_path'] = 'F'
         with self.assertRaisesRegex(ValueError, 'probe paths'):
             verify_probe(ROOT, report)
+
+    def test_s02_ttl_refresh_checks_live_source_and_guard_locations(self):
+        report = json.loads((LIVE_ROOT / 'evidence/s02/decisions-856e2d6f.json').read_bytes())
+        verify_decisions(LIVE_ROOT, report)
+        with self.assertRaisesRegex(ValueError, 'measurement inputs changed'):
+            verify_decisions(LIVE_ROOT, read('s02/current/decisions'))
+        report['cases']['S02-TTL-015']['branches']['zero']['line'] = 85
+        with self.assertRaisesRegex(ValueError, 'S02-TTL-015'):
+            verify_decisions(LIVE_ROOT, report)
 
     def test_s02_counts_outputs_calls_and_identity(self):
         for mutation in ('false-zero', 'missing', 'wrong-input', 'reused', 'wrong-verdict', 'wrong-call'):
