@@ -15,13 +15,21 @@ const MAX_TARGETS: usize = 1024;
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct HealthSettings {
+    /// Smallest delay, in milliseconds, before a competing route is hedged.
     pub hedge_min_ms: u64,
+    /// Largest delay, in milliseconds, before a competing route is hedged.
     pub hedge_max_ms: u64,
+    /// Initial hedge delay, in milliseconds, used before a route has an RTT sample.
     pub hedge_initial_ms: u64,
+    /// Base delay, in milliseconds, between retries after an endpoint failure.
     pub retry_min_ms: u64,
+    /// Maximum delay, in milliseconds, reached by exponential retry backoff.
     pub retry_max_ms: u64,
+    /// Number of recorded I/O or timeout failures required to mark a route impaired.
     pub failure_threshold: u8,
+    /// Maximum number of concurrent demand-driven recovery probes for this shared forwarder.
     pub max_recovery_probes: usize,
+    /// Age, in seconds, after which latency and failure observations are no longer used.
     pub history_secs: u64,
 }
 impl Default for HealthSettings {
@@ -39,6 +47,7 @@ impl Default for HealthSettings {
     }
 }
 impl HealthSettings {
+    /// Parse and validate an adaptive-health JSON configuration, capped at 4 KiB.
     pub fn read(reader: impl Read) -> io::Result<Self> {
         let mut bytes = Vec::new();
         reader.take(4097).read_to_end(&mut bytes)?;

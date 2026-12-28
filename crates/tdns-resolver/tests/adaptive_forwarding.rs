@@ -121,6 +121,12 @@ async fn s05_failure_001_recovery_waits_for_due_time_and_limits_live_probes() {
             .is_err()
     );
     tokio::time::sleep(Duration::from_millis(110)).await;
+    assert!(
+        timeout(Duration::from_millis(20), recovered.recv_from(&mut buffer))
+            .await
+            .is_err(),
+        "adaptive recovery must not send probes while the route is idle"
+    );
     let first = ask(forwarder.clone(), "probe.example.", 1);
     let packet = held(&recovered).await;
     assert!(matches!(
@@ -140,6 +146,120 @@ async fn s05_failure_001_recovery_waits_for_due_time_and_limits_live_probes() {
     answer(&recovered, held(&recovered).await).await;
     healthy.await.unwrap().unwrap();
 }
+
+#[tokio::test]
+async fn s05_failure_001_success_between_failures_resets_recovery_state() {
+    let endpoint = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let address = endpoint.local_addr().unwrap();
+    drop(endpoint);
+    let forwarder = UdpForwarder::new(address, OutboundSources::default(), limits())
+        .unwrap()
+        .with_adaptive_endpoint_health(HealthSettings {
+            failure_threshold: 2,
+            retry_min_ms: 250,
+            retry_max_ms: 250,
+            max_recovery_probes: 1,
+            ..HealthSettings::default()
+        })
+        .unwrap();
+
+    assert!(
+        ask(forwarder.clone(), "before-success.example.", 1)
+            .await
+            .unwrap()
+            .is_err()
+    );
+    let recovered = UdpSocket::bind(address).await.unwrap();
+    let success = ask(forwarder.clone(), "success.example.", 1);
+    answer(&recovered, held(&recovered).await).await;
+    success.await.unwrap().unwrap();
+
+    drop(recovered);
+    assert!(
+        ask(forwarder.clone(), "after-success.example.", 1)
+            .await
+            .unwrap()
+            .is_err()
+    );
+    let available = UdpSocket::bind(address).await.unwrap();
+    let next = ask(forwarder, "intermittent-recovery.example.", 1);
+    answer(&available, held(&available).await).await;
+    next.await.unwrap().unwrap();
+}
+
+#[tokio::test]
+async fn s05_failure_001_all_impaired_routes_allow_only_one_recovery_probe() {
+    let first_socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let first_address = first_socket.local_addr().unwrap();
+    drop(first_socket);
+    let second_socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let second_address = second_socket.local_addr().unwrap();
+    drop(second_socket);
+
+    let first = UdpForwarder::new(first_address, OutboundSources::default(), limits())
+        .unwrap()
+        .with_adaptive_endpoint_health(HealthSettings {
+            failure_threshold: 1,
+            retry_min_ms: 100,
+            retry_max_ms: 1000,
+            max_recovery_probes: 1,
+            ..HealthSettings::default()
+        })
+        .unwrap();
+    let second = first.for_peer(second_address, PeerProtocol::Udp).unwrap();
+    assert!(
+        ask(first.clone(), "first-failure.example.", 1)
+            .await
+            .unwrap()
+            .is_err()
+    );
+    assert!(
+        ask(second.clone(), "second-failure.example.", 2)
+            .await
+            .unwrap()
+            .is_err()
+    );
+
+    let first_ready = UdpSocket::bind(first_address).await.unwrap();
+    let second_ready = UdpSocket::bind(second_address).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(110)).await;
+    let candidates = vec![(first, namespace(1)), (second, namespace(2))];
+    let request = query("all-impaired.example.");
+    let exchange = tokio::spawn(async move {
+        resolve_first_success(
+            candidates,
+            &request,
+            IpAddr::V4(Ipv4Addr::LOCALHOST),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .await
+    });
+
+    tokio::select! {
+        packet = held(&first_ready) => answer(&first_ready, packet).await,
+        packet = held(&second_ready) => answer(&second_ready, packet).await,
+    }
+    exchange.await.unwrap().unwrap();
+
+    let mut buffer = [0; 2048];
+    assert!(
+        timeout(
+            Duration::from_millis(20),
+            first_ready.recv_from(&mut buffer)
+        )
+        .await
+        .is_err()
+    );
+    assert!(
+        timeout(
+            Duration::from_millis(20),
+            second_ready.recv_from(&mut buffer)
+        )
+        .await
+        .is_err()
+    );
+}
+
 #[tokio::test]
 async fn s05_forward_002_latency_preference_retains_delayed_failover() {
     let fast = UdpSocket::bind("127.0.0.1:0").await.unwrap();
