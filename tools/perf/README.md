@@ -102,6 +102,13 @@ The [Q042 rehearsal](Q042.md) prepares a private paired schedule and
 screens phase summaries without sending traffic. It keeps target approval
 open even when all numerical thresholds pass.
 
+The [three qualification levels](Q042.md#which-result-answers-which-question)
+separate regression evidence, the proposed dedicated platform and local
+deployment limits. The [Q042 receiver replay](../../evidence/s15/q042-fd337d68/README.md)
+runs experimental binaries in disposable copies. CI replays the two-cache
+Rust regression on isolated loopback. Full Technitium comparisons are
+development-only.
+
 ## Cache recency decision
 
 The `S05-CACHE-ADMISSION-001` trial compares insertion-order eviction with

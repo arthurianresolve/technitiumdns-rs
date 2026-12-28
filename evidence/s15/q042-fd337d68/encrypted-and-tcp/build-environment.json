@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "case": "S15-IO-001",
+  "candidate_commit": "a6f57f7d970612a439667887b707ef55b3a433e7",
+  "environment_id": "b3dbb4412085ad6be1ac950297876097fa7a53ff216c0b9d08e44671ca3e01ae",
+  "daemon_sha256": "c33746a9958b4ba4369e4a42473e5a62c907b4a60860d638eb1947e199ae1564",
+  "checker_sha256": "dd1cf659ebd5310ae205a5dd19a34bd3eab4286695b4c3eacdddbf1e8df91be2",
+  "certificate_sha256": {
+    "run_a": "b176f41fe94a5bd8f2779312f073b78013ab5ebf3d6a1ff6d2c69b5d93350ba8",
+    "run_b": "3f04fbbcb2f2ed54f1e49ded1e879a647c5f5d331928b0d7ee6f18c6caf22f62"
+  }
+}

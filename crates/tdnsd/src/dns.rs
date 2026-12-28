@@ -665,7 +665,7 @@ fn base_forwarder(peer: Peer, tuning: &ResolverTuning) -> io::Result<PeerForward
     let forwarder = PeerForwarder::with_protocol_and_eviction(
         peer.address,
         protocol,
-        tuning.outbound_sources.clone(),
+        tuning.outbound_sources,
         ForwarderLimits {
             cache: CacheLimits {
                 entries: tuning.cache_entries,
@@ -773,81 +773,92 @@ fn build_dispatcher(
     Ok((dispatcher, base))
 }
 
-async fn reload_forwarding(
-    mut reload: Signal,
+/// State owned by the single reload task. Readers keep their original
+/// dispatcher until the request finishes, even when a new one is published.
+struct ForwardingReload {
     path: PathBuf,
     ca: Option<PathBuf>,
     require_hybrid: bool,
     build: DispatchBuild,
     published: watch::Sender<Arc<RequestDispatcher>>,
-    mut base: Option<PeerForwarder>,
-    mut generation: u64,
-    mut identity: Option<[u8; 32]>,
+    base: Option<PeerForwarder>,
+    generation: u64,
+    identity: Option<[u8; 32]>,
     resources: Option<Arc<StdMutex<Option<tdns_resolver::ForwarderResourceMonitor>>>>,
-    stop: watch::Receiver<bool>,
-) -> io::Result<()> {
-    loop {
-        tokio::select! {
-            biased;
-            _ = wait_for_shutdown(stop.clone()) => return Ok(()),
-            event = reload.recv() => {
-                if event.is_none() {
-                    return Err(io::Error::other("lost forwarding reload signal"));
+}
+
+impl ForwardingReload {
+    async fn run(mut self, mut reload: Signal, stop: watch::Receiver<bool>) -> io::Result<()> {
+        loop {
+            tokio::select! {
+                biased;
+                _ = wait_for_shutdown(stop.clone()) => return Ok(()),
+                event = reload.recv() => {
+                    if event.is_none() {
+                        return Err(io::Error::other("lost forwarding reload signal"));
+                    }
                 }
             }
-        }
 
-        let candidate_path = path.clone();
-        let candidate_ca = ca.clone();
-        let prepared = tokio::task::spawn_blocking(move || {
-            Prepared::load(&candidate_path, candidate_ca.as_deref(), require_hybrid)
-        })
-        .await
-        .map_err(io::Error::other)?;
-        if *stop.borrow() {
-            return Ok(());
-        }
-        let prepared = match prepared {
-            Ok(prepared) => prepared,
-            Err(error) => {
-                eprintln!(
-                    "tdnsd: forwarding reload failed: {error} (serving generation {generation})"
-                );
+            let candidate_path = self.path.clone();
+            let candidate_ca = self.ca.clone();
+            let require_hybrid = self.require_hybrid;
+            let generation = self.generation;
+            let prepared = tokio::task::spawn_blocking(move || {
+                Prepared::load(&candidate_path, candidate_ca.as_deref(), require_hybrid)
+            })
+            .await
+            .map_err(io::Error::other)?;
+            if *stop.borrow() {
+                return Ok(());
+            }
+            let prepared = match prepared {
+                Ok(prepared) => prepared,
+                Err(error) => {
+                    eprintln!(
+                        "tdnsd: forwarding reload failed: {error} (serving generation {generation})"
+                    );
+                    continue;
+                }
+            };
+            if self.identity == Some(prepared.identity) {
+                eprintln!("tdnsd: forwarding unchanged generation={generation}");
                 continue;
             }
-        };
-        if identity == Some(prepared.identity) {
-            eprintln!("tdnsd: forwarding unchanged generation={generation}");
-            continue;
-        }
-        let Some(next_generation) = generation.checked_add(1) else {
-            eprintln!(
-                "tdnsd: forwarding reload failed: generation counter exhausted (serving generation {generation})"
-            );
-            continue;
-        };
-        let next_identity = prepared.identity;
-        let had_base = base.is_some();
-        match build_dispatcher(&build, base.clone(), Some(prepared), next_generation) {
-            Ok((candidate, candidate_base)) => {
-                if *stop.borrow() {
-                    return Ok(());
+            let Some(next_generation) = generation.checked_add(1) else {
+                eprintln!(
+                    "tdnsd: forwarding reload failed: generation counter exhausted (serving generation {generation})"
+                );
+                continue;
+            };
+            let next_identity = prepared.identity;
+            let had_base = self.base.is_some();
+            match build_dispatcher(
+                &self.build,
+                self.base.clone(),
+                Some(prepared),
+                next_generation,
+            ) {
+                Ok((candidate, candidate_base)) => {
+                    if *stop.borrow() {
+                        return Ok(());
+                    }
+                    self.published.send_replace(Arc::new(candidate));
+                    if !had_base
+                        && let (Some(slot), Some(base)) = (&self.resources, &candidate_base)
+                        && let Ok(mut monitor) = slot.lock()
+                    {
+                        *monitor = Some(base.resource_monitor());
+                    }
+                    self.base = candidate_base;
+                    self.generation = next_generation;
+                    self.identity = Some(next_identity);
+                    eprintln!("tdnsd: forwarding published generation={next_generation}");
                 }
-                published.send_replace(Arc::new(candidate));
-                if !had_base
-                    && let (Some(slot), Some(base)) = (&resources, &candidate_base)
-                    && let Ok(mut monitor) = slot.lock()
-                {
-                    *monitor = Some(base.resource_monitor());
-                }
-                base = candidate_base;
-                generation = next_generation;
-                identity = Some(next_identity);
-                eprintln!("tdnsd: forwarding published generation={generation}");
+                Err(error) => eprintln!(
+                    "tdnsd: forwarding reload failed: {error} (serving generation {generation})"
+                ),
             }
-            Err(error) => eprintln!(
-                "tdnsd: forwarding reload failed: {error} (serving generation {generation})"
-            ),
         }
     }
 }
@@ -974,7 +985,8 @@ pub(crate) fn start(
         .map(|peer| base_forwarder(peer, &build.tuning))
         .transpose()?;
     let initial_identity = forwarding.as_ref().map(|prepared| prepared.identity);
-    let (dispatcher, base) = build_dispatcher(&build, initial_base, forwarding, 1)?;
+    let generation = 1;
+    let (dispatcher, base) = build_dispatcher(&build, initial_base, forwarding, generation)?;
     let resources = report_resources.then(|| {
         Arc::new(StdMutex::new(
             base.as_ref().map(PeerForwarder::resource_monitor),
@@ -987,19 +999,18 @@ pub(crate) fn start(
     };
     if let Some(path) = forwarding_path {
         let reload = signal(SignalKind::hangup())?;
-        services.spawn(reload_forwarding(
-            reload,
+        let state = ForwardingReload {
             path,
-            forwarding_ca,
+            ca: forwarding_ca,
             require_hybrid,
             build,
             published,
             base,
-            1,
-            initial_identity,
-            resources.clone(),
-            stop.clone(),
-        ));
+            generation,
+            identity: initial_identity,
+            resources: resources.clone(),
+        };
+        services.spawn(state.run(reload, stop.clone()));
     }
     for listener in listeners {
         listener.spawn(

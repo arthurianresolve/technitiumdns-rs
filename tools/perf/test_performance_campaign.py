@@ -21,6 +21,19 @@ class PerformanceCampaignTests(unittest.TestCase):
         self.assertEqual(result['target_qualification_credit'], 0)
         self.assertEqual(result['missing_target_inputs'], 6)
         self.assertEqual(result['warm_cache_replies'], 4000)
+        self.assertEqual(result['repeated_warm_cache_replies'], 4000)
+        self.assertEqual(result['q042_loopback_replies'], 195210)
+
+    def test_reference_proposal_and_loopback_records_are_pinned(self):
+        changed = copy.deepcopy(self.plan)
+        changed['reference_profile']['limits']['warm_qps'] -= 1
+        with self.assertRaisesRegex(ValueError, 'reference proposal changed'):
+            verify(changed)
+        for label in ('refactor.json', 'held-a.json', 'controls.json', 'udp/build-environment.json'):
+            changed = copy.deepcopy(self.plan)
+            changed['historical_shared_host_campaign']['evidence'].remove(f'evidence/s15/q042-fd337d68/{label}')
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, 'missing from plan'):
+                verify(changed)
 
     def test_all_receiver_trials_must_remain_visible(self):
         for receiver in ('shards', 'compact', 'grouped64'):

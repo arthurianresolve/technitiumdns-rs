@@ -99,7 +99,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "ee70d5d3308328d0322e3a9306192ad3732a6504",
+      "baseline": "7468c77d0b4ab4425a5b676bb153f4edc9769d4a",
       "inputs": [
         "crates",
         "vendor",
@@ -124,7 +124,11 @@
         "evidence/s05/native-waiter-lifecycle/inputs.json",
         "evidence/s05/waiter-deadlines-68dc24e0/inputs.json",
         "evidence/s05/waiter-deadlines-fc809037/report.json",
-        "evidence/s05/waiter-deadlines-fc809037/inputs.json"
+        "evidence/s05/waiter-deadlines-fc809037/inputs.json",
+        "evidence/s05/waiter-deadlines-c18680fe/inputs.json",
+        "evidence/s05/waiter-deadlines-c18680fe/report.json",
+        "evidence/s05/waiter-deadlines-9600a22b/inputs.json",
+        "evidence/s05/waiter-deadlines-9600a22b/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py"
     },
@@ -939,9 +943,10 @@
         "S03-UDP-BATCH-006",
         "S03-UDP-BATCH-007",
         "S03-UDP-BATCH-008",
-        "S15-IO-001"
+        "S15-IO-001",
+        "S15-IO-002"
       ],
-      "baseline": "5de7c7374075e34c9ed2a74b38fe33f11f070771",
+      "baseline": "7468c77d0b4ab4425a5b676bb153f4edc9769d4a",
       "inputs": [
         "tools/perf",
         ".github/workflows/performance-report.yml",
@@ -977,7 +982,8 @@
         "tools/transport/check_udp_waitone.py",
         "evidence/s03/udp-grouped64-evaluation",
         "tools/transport/build_udp_grouped64.sh",
-        "tools/transport/udp_grouped64_trial.py"
+        "tools/transport/udp_grouped64_trial.py",
+        "evidence/s15/q042-fd337d68"
       ],
       "checker": "tools/perf/verify_performance_campaign.py"
     },
@@ -994,7 +1000,8 @@
         "S03-UDP-BATCH-006",
         "S03-UDP-BATCH-007",
         "S03-UDP-BATCH-008",
-        "S15-IO-001"
+        "S15-IO-001",
+        "S15-IO-002"
       ],
       "baseline": "8712a96ed13d5e62486d610c16c2f48db6b06434",
       "inputs": [
@@ -1008,7 +1015,9 @@
         "tools/perf/test_prepare_q042.py",
         ".github/workflows/performance-report.yml",
         "technitiumdns-rs/Technitium-Rust-Authority-Checks.md",
-        "evidence/performance/q042-qualification-plan.json"
+        "evidence/performance/q042-qualification-plan.json",
+        "tools/perf/q042_profile.py",
+        "tools/perf/test_q042_profile.py"
       ],
       "checker": "tools/perf/verify_performance_campaign.py"
     },

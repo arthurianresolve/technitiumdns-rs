@@ -50,6 +50,15 @@ jobs:
             --build-command 'rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/cache_trial.rs -L dependency=target/release/deps --extern tdns_cache=target/release/libtdns_cache.rlib -o <runner-temp>/cache-trial' \
             --rustflags 'Cargo release profile; cache-trial -O -D warnings' \
             | tee .reference/perf/environment-result.json
+      - name: Replay Q027 stale referrals through two scoped Rust caches
+        run: |
+          # shellcheck disable=SC2016
+          timeout 100 sudo unshare --net -- sh -ec '
+            ip link set lo up
+            export TDNS_STALE_PARENT_NETNS="$3"
+            exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+              python3 -Bu tools/perf/q042/referral.py target/release/tdnsd
+          ' sh "$(id -u)" "$(id -g)" "$(readlink /proc/self/ns/net)" > .reference/perf/referral.jsonl
       - name: Run diagnostics on isolated loopback
         run: |
           # shellcheck disable=SC2016

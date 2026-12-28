@@ -2,10 +2,27 @@
 
 ## Current replay
 
-The current runtime matches `0ffdc971`. Of 28 registered campaigns, 25
-passed their individual checks again. All 43 checks in the additional
-S05 campaign passed, and the shared-host Q042 campaign passed as a
-diagnostic. The Q042 target-host campaign remains unqualified.
+At `ed621192`, the committed and working-tree checks agreed. Two of
+28 registered campaigns had unchanged inputs and 26 required fresh
+evidence. The [caller deadline refresh](../s05/waiter-deadlines-9600a22b/README.md)
+verified 32 processes against the refactored runtime. The [Q042 loopback
+series](../s15/q042-fd337d68/README.md) verified 65,070 replies each
+before forwarding reload, after reload and after the refactor. The
+[Q046 resource pair](q046-ownership-follow-up.md#current-candidate-replay-at-9600a22b)
+is checked separately from the registry.
+
+The forwarding reload changed the runtime after the `0ffdc971` replay.
+The full offline comparison stops at the integrated forwarder because
+its archived source differs. The quiescence comparison also rejected the
+source change. Of 43 S05 follow-ups, only the original waiter lifecycle
+passed at both `4e603328` and `7468c77d`. The other 42 rejected the runtime
+change before comparing behavior. Fresh runs against the chosen release
+source are required. The 62 passing forwarding configuration tests and
+four passing reload tests do not replace the integrated daemon captures.
+
+At `0ffdc971`, 25 campaigns passed their individual checks. All 43 checks
+in the additional S05 campaign passed, and the shared-host Q042 campaign
+passed as a diagnostic. The Q042 target-host campaign remains unqualified.
 
 Use `python3 -B tools/reference/evidence_freshness.py --committed-only`
 to compare inputs with the [recorded baselines](../campaign-inputs.json).
@@ -57,7 +74,7 @@ The [signed reference](../s05/signed-original-36937aa4/README.md) measured
 both halves of the expiration second. The [PQ suite](../s05/DNSSEC-REPLAY-0FFDC971.md)
 includes a new cross-zone pair after one attempt differed in peer work.
 
-The current [default cache](../s05/cache-default-0ffdc971/schedules.json.gz)
+The [default cache at `0ffdc971`](../s05/cache-default-0ffdc971/schedules.json.gz)
 covers 13 schedules and 72 processes. The [stale TTL](../s05/stale-ttl-502ece5a/report.json.gz)
 and [background](../s05/background-502ece5a/report.json.gz) captures use
 the current native budget format. Earlier attempts with the previous
@@ -78,6 +95,12 @@ the candidate refetched it zero times. The [UDP pair](../s15/warm-cache-bb474db3
 and [four-transport pair](../s15/warm-cache-multitransport-915263b8/README.md)
 checked 4,000 timed replies across two views. Both peer-injection controls
 failed at sample 50 as intended.
+
+The [three-level plan](../../tools/perf/Q042.md) now defines proposed
+reference limits and separate Technitium and Rust acceleration comparisons.
+The [two-cache Q027 control](../s05/RESOLVER-STALE-REFERRAL.md#downstream-cache-after-recovery)
+measured reuse after upstream recovery. Both stale-answer decisions still
+need independent review.
 
 **Q042 target qualification remains open.** No target hardware, independent
 traffic generator or absolute limits for throughput, loss, low-load p99,

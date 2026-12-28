@@ -119,7 +119,7 @@ impl DotPeer {
                                 60,
                                 RData::A(answer),
                             ));
-                            Some(reply.to_vec().ok()?)
+                            reply.to_vec().ok()
                         }
                     },
                     async move {

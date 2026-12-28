@@ -10,7 +10,8 @@
     "S03-UDP-BATCH-006",
     "S03-UDP-BATCH-007",
     "S03-UDP-BATCH-008",
-    "S15-IO-001"
+    "S15-IO-001",
+    "S15-IO-002"
   ],
   "historical_shared_host_campaign": {
     "status": "diagnostic-only",
@@ -30,7 +31,17 @@
       "evidence/s15/vm108-cache-a7330b6f/README.md",
       "evidence/s15/vm108-cache-0ffdc971/REPLAY-PLAN.md",
       "evidence/s15/warm-cache-bb474db3/README.md",
-      "evidence/s15/warm-cache-multitransport-915263b8/README.md"
+      "evidence/s15/warm-cache-multitransport-915263b8/README.md",
+      "evidence/s15/q042-fd337d68/summary.json",
+      "evidence/s15/q042-fd337d68/README.md",
+      "evidence/s15/q042-fd337d68/reload.json",
+      "evidence/s15/q042-fd337d68/controls.json",
+      "evidence/s15/q042-fd337d68/held-a.json",
+      "evidence/s15/q042-fd337d68/held-b.json",
+      "evidence/s15/q042-fd337d68/refactor.json",
+      "evidence/s15/q042-fd337d68/refactor-controls.json",
+      "evidence/s15/q042-fd337d68/udp/build-environment.json",
+      "evidence/s15/q042-fd337d68/encrypted-and-tcp/build-environment.json"
     ],
     "environment_identity": "Historical records do not consistently contain a complete build-environment identity. Missing host details are not reconstructed or inferred. New loopback diagnostic artifacts record a content-addressed build environment."
   },
@@ -172,5 +183,35 @@
       ],
       "maximum_observer_loss": 0
     }
+  },
+  "levels": [
+    "regression",
+    "reference",
+    "deployment"
+  ],
+  "reference_profile": {
+    "status": "proposed",
+    "minimum_hardware": {
+      "physical_cores": 6,
+      "logical_cpus": 12,
+      "memory_mib": 16384,
+      "link_mbps": 1000
+    },
+    "limits": {
+      "warm_qps": 100000,
+      "mixed_qps": 5000,
+      "low_p99_us": 2000,
+      "max_cpu_percent": 80,
+      "peak_rss_mib": 2048,
+      "recovery_ms": 5000,
+      "max_loss_ppm": 0,
+      "cache_entries": 100000,
+      "sustained_seconds": 3600
+    },
+    "minimum_pairs": 5,
+    "comparison_cases": [
+      "S15-IO-001",
+      "S15-IO-002"
+    ]
   }
 }
