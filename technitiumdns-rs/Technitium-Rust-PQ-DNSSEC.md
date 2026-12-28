@@ -10,13 +10,13 @@ algorithm 18. The [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDA
 implements draft-07 verification with bounded, resolver-owned ladder caches
 and response-wide ladder selection. Rust deduplicates authenticated ladders in outgoing responses. A downstream MTL-Unbound resolver accepted both denial reads and a standalone A. [Live fork comparison](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication)
 
-The [replay after the signature-expiry correction](../evidence/s05/DNSSEC-REPLAY-A7330B6F.md) at `a7330b6f` passed the
-[42-workload algorithm suite](../evidence/s05/pq-dnssec-algorithms-a7330b6.json)
+The [Rust replay at `efba5055`](../evidence/s05/PQ-DNSSEC-REFRESH-EFBA5055.md) passed the
+[42-workload algorithm suite](../evidence/s05/pq-dnssec-algorithms-efba5055.json)
 twice. The suite covers algorithms 14–19, valid
 and bogus chains, DNSKEY and leaf expiry, signed denial, mixed classical/PQ
 signatures and large-answer TCP fallback.
 
-The fixture-root daemon completed [64 encrypted BIND trials](../evidence/s05/pq-dnssec-bind-ipv6-a7330b6.json)
+In the [earlier interoperability replay](../evidence/s05/DNSSEC-REPLAY-A7330B6F.md) at `a7330b6f`, the fixture-root daemon completed [64 encrypted BIND trials](../evidence/s05/pq-dnssec-bind-ipv6-a7330b6.json)
 and [14 iterative trials](../evidence/s05/pq-dnssec-bind-iterative-a7330b6.json).
 [PowerDNS Authoritative](../evidence/s05/pq-dnssec-powerdns-authority-a7330b6.json)
 served online and presigned zones in 18 trials. The [MTL fork replay](../evidence/s05/pq-dnssec-mtl-forks-a7330b6.json)
@@ -57,8 +57,8 @@ ordinary behavior. The policy does not assert PQ protection above the
 triggering delegation. Default any-valid validation remains unchanged;
 explicit CD permits unchecked data without AD for failed validation.
 
-The [55-scenario policy suite](../evidence/s05/pq-dnssec-policy-a7330b6.json)
-passed twice at `a7330b6f` across forwarding, conditional forwarding,
+The [55-scenario policy suite](../evidence/s05/pq-dnssec-policy-efba5055.json)
+passed twice at `efba5055` across forwarding, conditional forwarding,
 iteration, DoT and conditional DoT. It includes ordinary and strict cold/warm
 views, CD, hybrid TLS and capped ECS. Both repetitions produced identical typed summaries. The [request-local DS signal reuse](../evidence/s05/PQ-DNSSEC-DS-SIGNAL-999407E.md) preserved earlier client outcomes and reduced cold peer queries in all 55 scenarios.
 The adapter tests cover algorithms 18 and 19 below authenticated DS suffixes
