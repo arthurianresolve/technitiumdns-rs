@@ -53,3 +53,18 @@ per-view check has not yet been run for TCP, DoT, DoH/2 or DoQ. Existing
 transport-specific S15 observations exercise other workloads and do not
 replace these per-sample peer checks. The transport extension, independent
 review and S15 acceptance remain open.
+
+## Current-source two-view UDP refresh at `bb474db3`
+
+The [current-source evidence](warm-cache-bb474db3/README.md) rebuilds the
+locked release daemon on `bb474db3a5db6d624380aeb921e84fd0033071db` and runs
+the two-view UDP gate twice in fresh loopback-only namespaces. Each run
+verified 100 positive and 100 NXDOMAIN answers in each view, for 400 timed
+reads. Per-sample TTL, query ID, executable identity and both peer snapshots
+were retained; peer counts did not change during any timed row. The injected
+peer query was rejected at sample 50 when the `view-a` positive peer count
+rose from one to two.
+
+This refresh makes the UDP portion current for the reconciled runtime. It does
+not cover TCP, DoT, DoH/2 or DoQ clients, and it makes no latency or capacity
+claim. Independent review and `S15-IO-001` acceptance remain open.

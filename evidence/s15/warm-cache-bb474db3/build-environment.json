@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "case": "S15-IO-001",
+  "candidate_commit": "bb474db3a5db6d624380aeb921e84fd0033071db",
+  "branch": "dev",
+  "tracked_status": "",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "command": "cargo +1.99.1 build --release --locked -p tdnsd",
+  "binary_sha256": "13283300e4b10825c6a60465b7d807c424b798e19349061daf6f88b9e2d77c5d",
+  "lockfile_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+  "kernel": "6.12.122+deb13-cloud-amd64",
+  "architecture": "x86_64",
+  "processor": "",
+  "logical_cpus": 8,
+  "python": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+  "shared_host": true,
+  "namespace": "fresh user-mapped loopback-only Linux network namespace per invocation",
+  "positive_command": "unshare --user --map-root-user --net -- sh -ec \"ip link set lo up; python3 -B tools/perf/check_warm_cache.py target/release/tdnsd --queries 100\"",
+  "negative_command": "unshare --user --map-root-user --net -- sh -ec \"ip link set lo up; python3 -B tools/perf/check_warm_cache.py target/release/tdnsd --queries 100 --inject-peer-query\"",
+  "harness_sha256": "44603cf773bfdbba5a9118a4ce2f8ec8196120edb24801178d5d5db426c80697",
+  "source_status": "tracked worktree clean; pre-existing untracked evidence files were not included"
+}
