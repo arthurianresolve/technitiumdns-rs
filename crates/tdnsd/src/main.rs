@@ -1221,6 +1221,39 @@ mod tests {
         );
     }
 
+    #[test]
+    fn native_resolver_and_authority_modes_reject_legacy_forwarding_config() {
+        let cases: &[&[&str]] = &[
+            &[
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--forwarding-config",
+                "legacy.json",
+                "--resolver-config",
+                "native.json",
+            ],
+            &[
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--forwarding-config",
+                "legacy.json",
+                "--authority-config",
+                "native.json",
+                "--authority-state",
+                "state",
+            ],
+        ];
+
+        for options in cases {
+            assert_eq!(
+                arguments(options.iter().copied().map(str::to_owned))
+                    .err()
+                    .as_deref(),
+                Some("native resolver/authority configuration cannot use legacy resolver flags")
+            );
+        }
+    }
+
     struct OperatorFixture {
         root: PathBuf,
         state: PathBuf,

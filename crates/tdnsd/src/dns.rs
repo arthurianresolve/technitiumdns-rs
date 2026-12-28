@@ -1174,6 +1174,7 @@ mod tests {
                 trust: None,
                 doh_trust: None,
                 quic_trust: None,
+                generation: 1,
                 ids: Mutex::new(RouteIds::default()),
             }),
         });
