@@ -8,7 +8,7 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-At merged source tip `0ffdc971`, the
+At merged source tip `d88a15b5`, the
 [current Q046 pair](material-improvements/q046-ownership-follow-up.md) matched
 all 13 mapped fields across two current-source Rust captures and
 retained pinned-original observations from source `68857437`. The Q046
@@ -19,10 +19,11 @@ aborts a recorded worker after flight-registry poisoning. The broader evidence
 verifier passes Q046, then stops at the older
 [integrated-forwarder replay](s05/integrated-forwarder-68857437/README.md)
 because its runtime source no longer matches the current candidate. The
-current 62-test `forwarding_config` release run passed at this source tip; the
-[checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-forwarding-release-suite-at-0ffdc971)
+62-test `forwarding_config` release run passed at `0ffdc971`; later commits
+changed only evidence and capture tooling, not the daemon or integration-test
+sources. The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-forwarding-release-suite-at-0ffdc971)
 records its executable digests and limits. The
-[freshness report](material-improvements/campaign-freshness-0ffdc971.json)
+[freshness report](material-improvements/campaign-freshness-d88a15b5.json)
 flags all 28 registered campaigns for requalification; Q046 is an unregistered
 paired comparison. Independent review, unmeasured resource owners, decision
 coverage and S01 acceptance remain open.

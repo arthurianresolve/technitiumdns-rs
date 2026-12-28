@@ -1,6 +1,6 @@
 # Technitium DNS in Rust · Comparative matrix
 
-**28 December 2026** · Reviewed [`dev` at `0ffdc971`](https://github.com/arthurianresolve/technitiumdns-rs/commit/0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee). All 28 [registered campaigns](Technitium-Material-Improvements.md#campaign-freshness) have changed inputs. Each result below applies to its recorded build, role and workload.
+**28 December 2026** · Reviewed [`dev` at `d88a15b5`](https://github.com/arthurianresolve/technitiumdns-rs/commit/d88a15b5fec99f23aa63a4d6ea0df498d56dcb9d). All 28 [registered campaigns](Technitium-Material-Improvements.md#campaign-freshness) have changed inputs. Each result below applies to its recorded build, role and workload.
 
 The [S03 review](../evidence/s03/OPERATIONAL-FOLLOWUP-2026-12-24.md) covers all [six recommendations](../evidence/s03/OPERATIONAL-IMPROVEMENTS.md). Rust implements [transport counters](../evidence/s03/TRANSPORT-COUNTERS.md), configurable connection limits and encrypted-client admission. The [two-interface UDP replay](../evidence/s03/current-refresh-68dc24e0/README.md) verified all 16 replies on four Linux daemons. The TLS first-flight change awaits upstream support. UDP batching remains experimental.
 
