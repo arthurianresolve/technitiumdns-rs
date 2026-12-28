@@ -22,12 +22,13 @@ python3 -B tools/reference/replay_native_stale_referral.py --compare \
   evidence/s05/resolver-stale-referral-daemon-current-a60e9b9-b.json
 ```
 
-The failure established stale provenance. The [original comparison](s05/RESOLVER-STALE-REFERRAL.md)
-and the `a60e9b9` pair remain historical. The [updated verifier](../tools/reference/verify_evidence.py)
-checked two fresh daemon runs at `5cc9549`, the [cache observations](s05/resolver-stale-referral-cache-5cc9549.json)
-and [both recovery orders](s05/resolver-stale-referral-recovery-5cc9549.json).
-The focused command above passes with `5cc9549` in both filenames.
-Review of the response difference remains open.
+The same command failed at `83c70a12` with the archived pair. Replacing
+`a60e9b9` in both filenames with either `5cc9549` or `83c70a1` passes the
+source check. The [updated verifier](../tools/reference/verify_evidence.py)
+retains the earlier pair as historical evidence and checks [both fresh
+captures](s05/RESOLVER-STALE-REFERRAL.md#repeated-native-udp-observations),
+including cache publication, reads and recovery. The difference from the
+pinned original still needs independent review.
 
 ## Resolver and authority comparisons
 

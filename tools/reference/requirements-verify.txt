@@ -1,0 +1,3 @@
+# The lifetime snapshot tests import the signed fixture capture helpers.
+dnspython==2.9.2
+cryptography==51.0.1

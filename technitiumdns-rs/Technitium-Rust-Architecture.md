@@ -281,9 +281,11 @@ matched 56 reply hashes and retained 18 upstream DO differences. Review
 
 The [Q027 source check](../evidence/PLAN-HISTORY.md#q027-source-check)
 rejected the `a60e9b9` stale-referral pair after the resolver changed.
-The verifier now checks that pair as historical evidence. The `5cc9549`
-pair passed the current source check, including cache publication and
-both recovery deadline orders.
+[Two new captures](../evidence/s05/RESOLVER-STALE-REFERRAL.md#repeated-native-udp-observations)
+at `5cc9549` and `83c70a1` passed the source check and agreed on the
+client replies, peer queries, retained cache entry and both recovery orders.
+The original returned empty NOERROR where Rust served a stale A.
+Independent review of this difference remains open.
 
 **Q044 validation.** At `0ffdc971`, the [daemon algorithm and policy suites](../evidence/s05/DNSSEC-REPLAY-0FFDC971.md)
 passed twice. The [algorithm guide](Technitium-Rust-PQ-DNSSEC.md#current-status)
