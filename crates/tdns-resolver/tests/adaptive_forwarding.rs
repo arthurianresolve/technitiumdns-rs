@@ -1,10 +1,13 @@
 //! S05-C: controlled physical peers, held recovery and explicit retry limits.
 use hickory_proto::{
     op::{Message, OpCode, Query},
-    rr::{Name, RData, Record, RecordType, rdata::A},
+    rr::{
+        Name, RData, Record, RecordType,
+        rdata::{A, AAAA},
+    },
 };
 use std::{
-    net::{IpAddr, Ipv4Addr},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
     num::NonZeroUsize,
     time::Duration,
 };
@@ -43,9 +46,12 @@ fn limits() -> ForwarderLimits {
     }
 }
 fn query(name: &str) -> Datagram {
+    query_type(name, RecordType::A)
+}
+fn query_type(name: &str, record_type: RecordType) -> Datagram {
     let mut m = Message::query();
     m.metadata.recursion_desired = true;
-    m.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+    m.add_query(Query::query(Name::from_ascii(name).unwrap(), record_type));
     Datagram::decode(&m.to_vec().unwrap()).unwrap()
 }
 async fn held(peer: &UdpSocket) -> (Message, std::net::SocketAddr) {
@@ -60,10 +66,15 @@ async fn answer(peer: &UdpSocket, held: (Message, std::net::SocketAddr)) {
     let (request, source) = held;
     let mut reply = Message::response(request.metadata.id, OpCode::Query);
     reply.add_query(request.queries[0].clone());
+    let data = match request.queries[0].query_type() {
+        RecordType::A => RData::A(A([192, 0, 2, 1].into())),
+        RecordType::AAAA => RData::AAAA(AAAA(Ipv6Addr::LOCALHOST)),
+        record_type => panic!("unsupported test answer type {record_type}"),
+    };
     reply.add_answer(Record::from_rdata(
         request.queries[0].name().clone(),
         0,
-        RData::A(A([192, 0, 2, 1].into())),
+        data,
     ));
     peer.send_to(&reply.to_vec().unwrap(), source)
         .await
@@ -75,6 +86,13 @@ fn ask(
     route: u64,
 ) -> tokio::task::JoinHandle<Result<Datagram, ResolveError>> {
     let query = query(name);
+    ask_query(peer, query, route)
+}
+fn ask_query(
+    peer: UdpForwarder,
+    query: Datagram,
+    route: u64,
+) -> tokio::task::JoinHandle<Result<Datagram, ResolveError>> {
     tokio::spawn(async move {
         peer.resolve(
             &query,
@@ -145,6 +163,70 @@ async fn s05_failure_001_recovery_waits_for_due_time_and_limits_live_probes() {
     let healthy = ask(forwarder, "healthy.example.", 1);
     answer(&recovered, held(&recovered).await).await;
     healthy.await.unwrap().unwrap();
+}
+
+/// Cancellation must release a probe lease for an exchange owned by this caller.
+/// AAAA avoids the shared unsigned-A worker, which intentionally outlives waiters.
+#[tokio::test]
+async fn s05_failure_001_cancelled_recovery_probe_releases_lease_and_keeps_spacing() {
+    let endpoint = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let address = endpoint.local_addr().unwrap();
+    drop(endpoint);
+    let forwarder = UdpForwarder::new(address, OutboundSources::default(), limits())
+        .unwrap()
+        .with_adaptive_endpoint_health(HealthSettings {
+            failure_threshold: 1,
+            retry_min_ms: 200,
+            retry_max_ms: 1000,
+            max_recovery_probes: 1,
+            ..HealthSettings::default()
+        })
+        .unwrap();
+
+    assert!(
+        ask(forwarder.clone(), "failed-before-cancel.example.", 1)
+            .await
+            .unwrap()
+            .is_err()
+    );
+    let recovered = UdpSocket::bind(address).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(220)).await;
+
+    let cancelled = ask_query(
+        forwarder.clone(),
+        query_type("cancelled-recovery.example.", RecordType::AAAA),
+        1,
+    );
+    let _probe = held(&recovered).await;
+    cancelled.abort();
+    assert!(cancelled.await.unwrap_err().is_cancelled());
+
+    assert!(matches!(
+        ask_query(
+            forwarder.clone(),
+            query_type("too-soon-after-cancel.example.", RecordType::AAAA),
+            1,
+        )
+        .await
+        .unwrap(),
+        Err(ResolveError::Busy)
+    ));
+    let mut buffer = [0; 2048];
+    assert!(
+        timeout(Duration::from_millis(20), recovered.recv_from(&mut buffer))
+            .await
+            .is_err(),
+        "cancellation must not trigger an immediate replacement probe"
+    );
+
+    tokio::time::sleep(Duration::from_millis(220)).await;
+    let retry = ask_query(
+        forwarder,
+        query_type("recovery-after-cancel.example.", RecordType::AAAA),
+        1,
+    );
+    answer(&recovered, held(&recovered).await).await;
+    retry.await.unwrap().unwrap();
 }
 
 #[tokio::test]
