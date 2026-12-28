@@ -112,6 +112,8 @@ def report(record):
     reference = trials(first)
     repeated = trials(second)
     rust_capture = load(record / "rust.jsonl")
+    from compare_udp_boundaries import capture
+    capture(record, first, second, rust_capture)
     rust = trials(rust_capture)
     service = compare_service((first, second), rust_capture)
     soa = compare_soa((first, second), rust_capture)

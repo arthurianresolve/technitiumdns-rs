@@ -8,6 +8,9 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="DnsServerCore.ApplicationCommon">
+      <HintPath>$(ReferenceBin)/DnsServerCore.ApplicationCommon.dll</HintPath>
+    </Reference>
     <Reference Include="DnsServerCore">
       <HintPath>$(ReferenceBin)/DnsServerCore.dll</HintPath>
     </Reference>

@@ -5,6 +5,7 @@ using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text.Json;
 using DnsServerCore;
+using DnsServerCore.ApplicationCommon;
 using DnsServerCore.Dns;
 using TechnitiumLibrary.Net.Dns;
 using TechnitiumLibrary.Net.Dns.ResourceRecords;
@@ -126,6 +127,7 @@ static async Task RunAsync(string[] args)
     }
 
     ObserveSoaLayouts();
+    await ReplayBoundaries(server, udp, transfer, args[3], args[4], timeout.Token);
     await server.StopAsync();
 }
 
@@ -247,4 +249,82 @@ static byte[] Wire(DnsDatagram datagram)
     using var bytes = new MemoryStream();
     datagram.WriteTo(bytes);
     return bytes.ToArray();
+}
+
+// S03-UDP-002. Install only the synthetic response provider. The original
+// server still parses queries, chooses its send budget and writes both sockets.
+static async Task ReplayBoundaries(DnsServer server, UdpClient udp, NetworkStream tcp,
+    string corpus, string identities, CancellationToken token)
+{
+    using var core = JsonDocument.Parse(File.ReadAllText(identities));
+    var assembly = typeof(IDnsPostProcessor).Assembly;
+    var identity = core.RootElement.GetProperty("provenance").GetProperty("assemblies")
+        .EnumerateArray().Single(row => row.GetProperty("identity").GetString() == assembly.FullName);
+    var digest = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(assembly.Location)));
+    if (identity.GetProperty("sha256").GetString() != digest)
+        throw new InvalidDataException("Unexpected application interface assembly");
+    Console.WriteLine(JsonSerializer.Serialize(new { assembly = assembly.FullName, digest }));
+
+    var manager = server.DnsApplicationManager;
+    var field = manager.GetType().GetField("_dnsPostProcessors",
+        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+        ?? throw new InvalidOperationException("Missing pinned application hook");
+    if (manager.DnsPostProcessors.Count != 0)
+        throw new InvalidOperationException("Unexpected installed post-processor");
+    var provider = new BoundaryResponse();
+    field.SetValue(manager, new IDnsPostProcessor[] { provider });
+    foreach (var row in File.ReadLines(corpus))
+    {
+        var fields = row.Split('\t');
+        var seed = Convert.FromBase64String(fields[1]);
+        var offered = BinaryPrimitives.ReadUInt16BigEndian(seed.AsSpan(1));
+        var cap = BinaryPrimitives.ReadUInt16BigEndian(seed.AsSpan(3));
+        // With EDNS absent both implementations always use 512.
+        server.UdpPayloadSize = seed[0] == 0 ? (ushort)1232 : cap;
+        var full = provider.Select(seed[5..]);
+        var query = new DnsDatagram(full.Identifier, false, DnsOpcode.StandardQuery, false, false,
+            false, false, false, false, DnsResponseCode.NoError, full.Question,
+            udpPayloadSize: seed[0] == 0 ? (ushort)0 : (ushort)Math.Max(512, (int)offered));
+        var request = Wire(query);
+        if (seed[0] != 0)
+            BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(request.Length - 8), offered);
+        var (datagram, stream, udpDns, tcpDns) = await ExchangeAsync(udp, tcp, request, token);
+        if (udpDns.Identifier != full.Identifier || tcpDns.Identifier != full.Identifier ||
+            provider.Calls != 2 || udpDns.ParsingException != null || tcpDns.ParsingException != null)
+            throw new InvalidDataException($"Boundary replay failed for {fields[0]}");
+        Console.WriteLine(JsonSerializer.Serialize(new {
+            boundary = fields[0], udp_hex = Convert.ToHexStringLower(datagram),
+            tcp_hex = Convert.ToHexStringLower(stream)
+        }));
+    }
+}
+
+sealed class BoundaryResponse : IDnsPostProcessor
+{
+    private byte[] wire = [];
+    private int calls;
+    public int Calls => Volatile.Read(ref calls);
+
+    public DnsDatagram Select(byte[] bytes)
+    {
+        wire = bytes;
+        Volatile.Write(ref calls, 0);
+        using var buffer = new MemoryStream(bytes);
+        var full = DnsDatagram.ReadFrom(buffer);
+        if (buffer.Position != buffer.Length || full.ParsingException != null)
+            throw new InvalidDataException("Malformed boundary fixture", full.ParsingException);
+        return full;
+    }
+
+    public Task<DnsDatagram?> PostProcessAsync(DnsDatagram request, IPEndPoint remote,
+        DnsTransportProtocol protocol, DnsDatagram response)
+    {
+        using var buffer = new MemoryStream(wire);
+        var selected = DnsDatagram.ReadFrom(buffer);
+        if (request.Identifier != selected.Identifier || !request.Question.SequenceEqual(selected.Question))
+            return Task.FromResult<DnsDatagram?>(null);
+        selected.Tag = response.Tag;
+        Interlocked.Increment(ref calls);
+        return Task.FromResult<DnsDatagram?>(selected);
+    }
 }
