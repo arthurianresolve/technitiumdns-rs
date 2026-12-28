@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::opt::{ClientSubnet, EdnsCode, EdnsOption};
-use hickory_proto::rr::rdata::{A, SOA};
+use hickory_proto::rr::rdata::{A, SOA, TSIG, tsig::TsigAlgorithm};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_resolver::{
@@ -467,6 +467,285 @@ fn query(id: u16) -> Datagram {
         RecordType::A,
     ));
     Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn query_with_unknown_option(id: u16, code: u16) -> Datagram {
+    let mut message = Message::from_vec(&query(id).encode_internal().unwrap()).unwrap();
+    let mut edns = Edns::new();
+    edns.set_max_payload(1232);
+    edns.options_mut()
+        .insert(EdnsOption::Unknown(code, vec![code as u8]));
+    message.set_edns(edns);
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+fn signed_query(id: u16) -> Datagram {
+    let mut message = Message::from_vec(&query(id).encode_internal().unwrap()).unwrap();
+    let signature = TSIG::new(
+        TsigAlgorithm::HmacSha256,
+        1,
+        300,
+        vec![0; 32],
+        id,
+        None,
+        Vec::new(),
+    );
+    let mut record = Record::from_rdata(
+        Name::from_ascii("fixture-key.example.").unwrap(),
+        0,
+        RData::TSIG(signature),
+    );
+    record.dns_class = hickory_proto::rr::DNSClass::ANY;
+    message.add_additional(record);
+    Datagram::decode(&message.to_vec().unwrap()).unwrap()
+}
+
+#[tokio::test]
+async fn s05_sharing_001_signed_multi_target_query_is_rejected_before_fanout() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let first = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let second = first
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let route = vec![(first, namespace(1)), (second, namespace(2))];
+
+    let result = resolve_first_success(
+        route,
+        &signed_query(51000),
+        IpAddr::V4(Ipv4Addr::LOCALHOST),
+        Instant::now() + Duration::from_secs(1),
+    )
+    .await;
+    assert!(matches!(result, Err(ResolveError::InvalidQuery)));
+
+    for peer in &peers {
+        let mut buffer = [0; 512];
+        assert!(
+            timeout(Duration::from_millis(30), peer.recv_from(&mut buffer))
+                .await
+                .is_err(),
+            "a signed request must not enter the unsigned shared-worker path"
+        );
+    }
+}
+
+#[tokio::test]
+async fn s05_sharing_001_distinct_edns_options_keep_separate_multi_target_workers() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let mut forwarding_limits = limits();
+    forwarding_limits.active = NonZeroUsize::new(4).unwrap();
+    let first = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        forwarding_limits,
+    )
+    .unwrap();
+    let second = first
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let route = vec![(first, namespace(1)), (second, namespace(1))];
+    let client = IpAddr::V4(Ipv4Addr::LOCALHOST);
+    let first_query = query_with_unknown_option(51001, 65001);
+    let second_query = query_with_unknown_option(51002, 65002);
+    let first_task = tokio::spawn({
+        let route = route.clone();
+        async move {
+            resolve_first_success(
+                route,
+                &first_query,
+                client,
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+        }
+    });
+    let second_task = tokio::spawn({
+        let route = route.clone();
+        async move {
+            resolve_first_success(
+                route,
+                &second_query,
+                client,
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+        }
+    });
+
+    let mut observed = [Vec::new(), Vec::new()];
+    for (index, peer) in peers.iter().enumerate() {
+        for _ in 0..2 {
+            let mut buffer = [0; 4096];
+            let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+                .await
+                .unwrap()
+                .unwrap();
+            observed[index].push((buffer[..size].to_vec(), source));
+        }
+    }
+
+    let mut ids = Vec::new();
+    let mut option_codes = Vec::new();
+    for (wire, _) in &observed[0] {
+        let upstream = Message::from_vec(wire).unwrap();
+        ids.push(upstream.metadata.id);
+        option_codes.push(
+            upstream
+                .edns
+                .as_ref()
+                .unwrap()
+                .options()
+                .as_ref()
+                .iter()
+                .find_map(|(code, _)| match code {
+                    EdnsCode::Unknown(code) => Some(*code),
+                    _ => None,
+                })
+                .unwrap(),
+        );
+    }
+    ids.sort_unstable();
+    option_codes.sort_unstable();
+    assert_eq!(ids, [51001, 51002]);
+    assert_eq!(option_codes, [65001, 65002]);
+
+    for (wire, source) in &observed[0] {
+        let address = match Message::from_vec(wire).unwrap().metadata.id {
+            51001 => Ipv4Addr::new(192, 0, 2, 61),
+            51002 => Ipv4Addr::new(192, 0, 2, 62),
+            id => panic!("unexpected upstream transaction ID {id}"),
+        };
+        peers[0]
+            .send_to(&answer(wire, address), *source)
+            .await
+            .unwrap();
+    }
+
+    let first_answer =
+        Message::from_vec(&first_task.await.unwrap().unwrap().encode_public().unwrap()).unwrap();
+    let second_answer =
+        Message::from_vec(&second_task.await.unwrap().unwrap().encode_public().unwrap()).unwrap();
+    assert_eq!(first_answer.metadata.id, 51001);
+    assert_eq!(
+        first_answer.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 61)))
+    );
+    assert_eq!(second_answer.metadata.id, 51002);
+    assert_eq!(
+        second_answer.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 62)))
+    );
+}
+
+#[tokio::test]
+async fn s05_sharing_001_distinct_policy_views_keep_separate_multi_target_workers() {
+    let peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let mut forwarding_limits = limits();
+    forwarding_limits.active = NonZeroUsize::new(4).unwrap();
+    let first = UdpForwarder::new(
+        peers[0].local_addr().unwrap(),
+        OutboundSources::default(),
+        forwarding_limits,
+    )
+    .unwrap();
+    let second = first
+        .for_peer(peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let view_one = namespace(1);
+    let view_two = Namespace {
+        policy_view: 2,
+        ..view_one
+    };
+    let routes = [
+        vec![(first.clone(), view_one), (second.clone(), view_one)],
+        vec![(first, view_two), (second, view_two)],
+    ];
+    let client = IpAddr::V4(Ipv4Addr::LOCALHOST);
+    let first_query = query(51101);
+    let second_query = query(51102);
+    let first_task = tokio::spawn({
+        let route = routes[0].clone();
+        async move {
+            resolve_first_success(
+                route,
+                &first_query,
+                client,
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+        }
+    });
+    let second_task = tokio::spawn({
+        let route = routes[1].clone();
+        async move {
+            resolve_first_success(
+                route,
+                &second_query,
+                client,
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+        }
+    });
+
+    let mut observed = [Vec::new(), Vec::new()];
+    for (index, peer) in peers.iter().enumerate() {
+        for _ in 0..2 {
+            let mut buffer = [0; 4096];
+            let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+                .await
+                .unwrap()
+                .unwrap();
+            observed[index].push((buffer[..size].to_vec(), source));
+        }
+    }
+
+    let mut ids = observed[0]
+        .iter()
+        .map(|(wire, _)| Message::from_vec(wire).unwrap().metadata.id)
+        .collect::<Vec<_>>();
+    ids.sort_unstable();
+    assert_eq!(ids, [51101, 51102]);
+    for (wire, source) in &observed[0] {
+        let address = match Message::from_vec(wire).unwrap().metadata.id {
+            51101 => Ipv4Addr::new(192, 0, 2, 71),
+            51102 => Ipv4Addr::new(192, 0, 2, 72),
+            id => panic!("unexpected upstream transaction ID {id}"),
+        };
+        peers[0]
+            .send_to(&answer(wire, address), *source)
+            .await
+            .unwrap();
+    }
+
+    let first_answer =
+        Message::from_vec(&first_task.await.unwrap().unwrap().encode_public().unwrap()).unwrap();
+    let second_answer =
+        Message::from_vec(&second_task.await.unwrap().unwrap().encode_public().unwrap()).unwrap();
+    assert_eq!(first_answer.metadata.id, 51101);
+    assert_eq!(
+        first_answer.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 71)))
+    );
+    assert_eq!(second_answer.metadata.id, 51102);
+    assert_eq!(
+        second_answer.answers[0].data,
+        RData::A(A(Ipv4Addr::new(192, 0, 2, 72)))
+    );
 }
 
 fn stale_query(id: u16) -> Datagram {

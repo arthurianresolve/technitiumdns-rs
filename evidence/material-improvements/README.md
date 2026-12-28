@@ -386,10 +386,12 @@ candidate.
 
 The [checkpoint](REQUALIFICATION-CHECKPOINT.md) distinguishes historical
 qualification from the [current Q046 pair](candidate-resource-comparison.json)
-at `0b2a9628`. Two current-source candidate captures match the retained pinned
+at `14b1cc7a`. Two current-source candidate captures match the retained pinned
 original for 13 mapped fields. The original observer revision remains `68857437`
 and is separately recorded from the Rust candidate. The
 [ownership follow-up](q046-ownership-follow-up.md) records both identities,
 the 25/14 rejected controls, paired routes, TTL correction and scope limits.
+The [committed-input freshness report](campaign-freshness-14b1cc7a.json) records
+that all 28 registered campaigns need requalification at this candidate.
 Independent review, unmeasured owners, decision coverage and S01 acceptance
 remain open.

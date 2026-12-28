@@ -43,3 +43,20 @@ paired run remain pending independent compatibility review. The paired signed
 cases close this MI-006 comparison gap for these two fixtures and three UDP
 budgets; they do not close broader S07 transfer coverage, S03 acceptance or
 the independent review.
+
+
+## Focused TSIG preservation regression at `14b1cc7a`
+
+After the test-fixture correction in commit `c0c951ab`, the focused
+`S03-UDP-002` regression passed on candidate
+`14b1cc7aa9244baf7498d4831168d51ba8771c29` with Rust 1.99.1:
+
+```sh
+cargo +1.99.1 test --locked -p tdns-transport --test udp_budget \
+  s03_udp_002_transaction_signed_reply_is_not_rewritten -- --exact
+```
+
+This pass covers the transaction-signed reply preservation regression. It does
+not refresh the paired 109 unsigned boundary seeds, six signed UDP/TCP pairs,
+or the fuzz run above; those remain bound to `d023ef45`. Independent
+compatibility review and S03 acceptance remain open.

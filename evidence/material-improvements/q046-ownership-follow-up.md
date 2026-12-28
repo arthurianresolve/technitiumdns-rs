@@ -1,15 +1,14 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `d023ef45`
+## Current candidate replay at `14b1cc7a`
 
-The paired [candidate captures](candidate-resource-comparison.json) now bind
-to `d023ef45652352b1754b0d7faed0edb5b4c28c2b`. The exact locked Rust 1.99.1
-Q046 lifecycle test passed twice on this candidate, covering native and
-explicit UDP/DoT routes and the deadline rejoin schedule. Both fresh captures
-matched the retained pinned-original observations on all 13 mapped fields.
-The comparator rejected 25 candidate and 14 original-observation controls.
-The daemon digest is
-`a0ffeaad9a99c841f88f06785f4180f8cacd066ae812dfa90572bea7c74e1e43`.
+The [candidate captures](candidate-resource-comparison.json) bind two fresh
+Rust runs to `14b1cc7aa9244baf7498d4831168d51ba8771c29`. The exact locked
+Rust 1.99.1 Q046 lifecycle test passed twice, covering native and explicit
+UDP/DoT routes and the deadline rejoin schedule. Both captures matched the
+retained pinned-original observations on all 13 mapped fields. The comparator
+rejected 25 candidate and 14 original-observation controls. The daemon digest
+is `a4bb3f758a4ee4bc8f13aa5b4251014e37da486d9297366096662f1d3605e556`.
 
 The original captures remain bound to observer checkout
 `6885743720174d169420d662dce85334cba6ae47` and the pinned Technitium server
