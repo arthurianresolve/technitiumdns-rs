@@ -36,7 +36,7 @@ def scope(wire, subnet, response=False):
     return wire[:-2] + struct.pack('!H', len(option)) + option
 
 
-def exchange(client, peer, spec, ident, subnet, answer):
+def exchange(client, peer, spec, ident, subnet, answer, *, hold_until_reply=False):
     request = scope(wire_packets(spec)['query'](ident), subnet)
     client.send(request)
     attempts = 0
@@ -49,14 +49,19 @@ def exchange(client, peer, spec, ident, subnet, answer):
             expected = query[:2] + request[2:]
             require(query in (expected, expected[:-17] + b'\x00\x00\x80\x00' + expected[-13:]),
                     f'changed peer query {query.hex()}')
-            peer.sendto(scope(answer(int.from_bytes(query[:2], 'big')), subnet, True), remote)
+            response = scope(answer(int.from_bytes(query[:2], 'big')), subnet, True)
+            if not hold_until_reply:
+                peer.sendto(response, remote)
             attempts += 1
         if client in ready:
             reply = client.recv(4096)
             break
+    require(attempts == int(answer is not None), 'missing peer query')
+    if hold_until_reply:
+        require(attempts == 1, 'no held refresh')
+        peer.sendto(response, remote)
     quiet(peer)
     quiet(client)
-    require(attempts == int(answer is not None), 'missing peer query')
     require(reply[:2] == request[:2] and reply[2:6] == b'\x81\x80\x00\x01'
             and reply[12:len(request)-22] == request[12:-22], 'client query changed')
     answers, auth, opt = record_sections(reply)

@@ -38,6 +38,15 @@ def check_reference(inputs, plan, machine):
     for key, value in reference_limits(profile).items():
         require(value is None or value == limits[key], f'reference limit differs: {key}')
     require(limits['overload_qps'] > limits['warm_qps'], 'overload must exceed warm target')
+    cgroup = machine['cgroup_limits']
+    memory = cgroup.get('memory_max_bytes')
+    if memory and memory != 'max':
+        require(int(memory) >= profile['minimum_hardware']['memory_mib'] * 2**20, 'memory quota too low')
+    quota = cgroup.get('cpu_max')
+    if quota:
+        budget, period = quota.split()
+        require(int(period) > 0 and (budget == 'max' or int(budget) >= len(cpus) * int(period)),
+                'CPU quota below declared affinity')
 
 
 def protocol(plan, comparison):
@@ -65,7 +74,7 @@ def original_identity(directory):
                 files={p.relative_to(directory).as_posix(): recorder.digest_file(p) for p in files if p.is_file()})
 
 
-def reference_phase(row, phase, seconds, cpus, label):
+def reference_phase(row, phase, seconds, cpus, capacity, label):
     """Reconstruct exact percentiles from an independent histogram and reconcile counts."""
     hist = row['latency_histogram_us']
     require(isinstance(hist, list) and hist, f'{label} empty histogram')
@@ -88,8 +97,10 @@ def reference_phase(row, phase, seconds, cpus, label):
     cold = row['workload'] in ('mixed', 'cold-distinct')
     require(type(row['peer_delta']) is int and (row['peer_delta'] > 0 if cold else row['peer_delta'] == 0),
             f'{label} unexpected upstream work')
-    require(type(row['cache_entries']) is int and 0 <= row['cache_entries'] <= 100_000,
+    require(type(row['cache_entries']) is int and 0 <= row['cache_entries'] <= capacity,
             f'{label} cache occupancy differs')
+    if phase == 'target' and row['workload'].startswith('warm-'):
+        require(row['cache_entries'] == capacity, f'{label} warm cache occupancy below budget')
     if phase == 'recovery':
         require(row['cleanup_complete'] is True, f'{label} missing zero-load cleanup')
     allocated = cpus * seconds * 1_000_000_000

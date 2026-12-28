@@ -2,7 +2,17 @@
 
 ## Current replay
 
-The current runtime matches `0ffdc971`. Of 28 registered campaigns, 25
+The forwarding reload changed the runtime after the `0ffdc971` replay.
+At `4e603328`, the integrated forwarder and quiescence checks rejected
+the earlier runtime identity. Of 43 S05 follow-ups, only the original
+waiter lifecycle passed. The other 42 rejected the runtime change before
+making a behavioral comparison. Keep their original records and repeat
+them on the chosen release source. The [caller deadline refresh](../s05/waiter-deadlines-c18680fe/README.md)
+verified 32 processes against the updated runtime. The [Q042 loopback
+repeat](../s15/q042-fd337d68/README.md) verified 65,070 replies after
+the change. Neither check grants credit to another campaign.
+
+On the earlier `0ffdc971` runtime, of 28 registered campaigns, 25
 passed their individual checks again. All 43 checks in the additional
 S05 campaign passed, and the shared-host Q042 campaign passed as a
 diagnostic. The Q042 target-host campaign remains unqualified.
@@ -57,7 +67,7 @@ The [signed reference](../s05/signed-original-36937aa4/README.md) measured
 both halves of the expiration second. The [PQ suite](../s05/DNSSEC-REPLAY-0FFDC971.md)
 includes a new cross-zone pair after one attempt differed in peer work.
 
-The current [default cache](../s05/cache-default-0ffdc971/schedules.json.gz)
+The [default cache at `0ffdc971`](../s05/cache-default-0ffdc971/schedules.json.gz)
 covers 13 schedules and 72 processes. The [stale TTL](../s05/stale-ttl-502ece5a/report.json.gz)
 and [background](../s05/background-502ece5a/report.json.gz) captures use
 the current native budget format. Earlier attempts with the previous
@@ -78,6 +88,12 @@ the candidate refetched it zero times. The [UDP pair](../s15/warm-cache-bb474db3
 and [four-transport pair](../s15/warm-cache-multitransport-915263b8/README.md)
 checked 4,000 timed replies across two views. Both peer-injection controls
 failed at sample 50 as intended.
+
+The [three-level plan](../../tools/perf/Q042.md) now defines proposed
+reference limits and separate Technitium and Rust acceleration comparisons.
+The [two-cache Q027 control](../s05/RESOLVER-STALE-REFERRAL.md#downstream-cache-after-recovery)
+measured reuse after upstream recovery. Both stale-answer decisions still
+need independent review.
 
 **Q042 target qualification remains open.** No target hardware, independent
 traffic generator or absolute limits for throughput, loss, low-load p99,

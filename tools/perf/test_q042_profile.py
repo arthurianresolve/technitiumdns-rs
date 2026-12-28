@@ -61,6 +61,15 @@ class ReferenceTests(unittest.TestCase):
         (self.folder / 'approval').write_text('changed')
         self.cli('check', 2, '--plan-id', self.plan['plan_id'])
 
+    def test_quotas_must_support_the_allocated_machine(self):
+        for limits in (dict(cpu_max='100000 100000'), dict(memory_max_bytes='4096')):
+            for role in ('baseline', 'candidate'):
+                record = q.read(self.folder / (role + '.json'))
+                record['environment']['cgroup_limits'] = limits
+                self.seal(role, record)
+            with self.assertRaisesRegex(ValueError, 'quota'):
+                q.prepare(self.folder)
+
     def test_malformed_input_and_nonfinite_numbers(self):
         for text in ['null', '{"a":1,"a":2}', '{"a":NaN}', '{"a":Infinity}']:
             (self.folder / 'inputs.json').write_text(text)
@@ -157,6 +166,9 @@ class ReferenceTests(unittest.TestCase):
                            ('latency_histogram_us', [[2000, 1], [2000, 2999]]), ('cache_entries', 100001)]:
             with self.subTest(key=key), patch.dict(row, {key: value}), self.assertRaises(ValueError):
                 q.summarize(self.plan, results)
+        with patch.dict(results['runs'][1]['rows'][12], cache_entries=99999), self.assertRaisesRegex(
+                ValueError, 'warm cache occupancy'):
+            q.summarize(self.plan, results)
         row.update(nic_drops=1, cpu_ns=row['cpu_ns']+1, rss_bytes=2**31+1, p99_us=2001,
                    latency_histogram_us=[[2001, row['matched']]])
         report = q.summarize(self.plan, results)

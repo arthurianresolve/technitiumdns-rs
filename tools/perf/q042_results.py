@@ -69,7 +69,7 @@ def summarize(plan, results):
                 failures.append(f'{label} observer loss')
             if reference:
                 cpus = len(plan['inputs']['target_hardware']['cpu_affinity'])
-                observed = reference_phase(row, name, phase['seconds'], cpus, label)
+                observed = reference_phase(row, name, phase['seconds'], cpus, limits['cache_entries'], label)
                 observations.append(dict(label=label, **observed))
                 if row['nic_drops'] and name in ('low', 'target', 'recovery'):
                     failures.append(f'{label} NIC drops')

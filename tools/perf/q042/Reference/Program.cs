@@ -28,14 +28,14 @@ server.Forwarders = [new NameServerAddress(peer)];
 server.ForwarderRetries = 1;
 server.ForwarderTimeout = 2000;
 server.UdpPayloadSize = 1232;
-if (args[4] == "referral")
+if (args[4] is "referral" or "held-7")
 {
     server.EDnsClientSubnet = true;
     server.EDnsClientSubnetIPv4PrefixLength = 24;
     server.ServeStale = true;
     server.ServeStaleMaxWaitTime = 600;
     server.CacheZoneManager.ServeStaleTtl = 20;
-    server.CacheZoneManager.ServeStaleAnswerTtl = 30;
+    server.CacheZoneManager.ServeStaleAnswerTtl = args[4] == "held-7" ? (uint)7 : 30;
     server.CacheZoneManager.ServeStaleResetTtl = 10;
     server.ForwarderTimeout = 1000;
     server.ClientTimeout = 2500;

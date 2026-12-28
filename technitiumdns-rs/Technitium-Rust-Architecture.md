@@ -257,6 +257,12 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 
 **Native stale replies.** Set `limits.stale_reply_ttl` to 0–86,400 seconds to control the advertised TTL independently of `stale_secs`, `stale_wait_ms` and `stale_retry_secs`. If omitted, the [pool](../crates/tdns-resolver/src/pool.rs) uses the remaining retry interval rounded up to seconds, or 30 seconds outside backoff. The [renderer](../crates/tdns-resolver/src/reply.rs#L532-L557) caps secure stale replies at the remaining signature lifetime and rejects expired cached signatures.
 
+A downstream cache can keep the old address after a successful refresh.
+In the [two-cache replay](../evidence/s05/RESOLVER-STALE-REFERRAL.md#downstream-cache-after-recovery),
+TTL 30 still allowed an old answer at 29 seconds on both servers.
+Use zero for revalidation on the next downstream query or a short value
+within the acceptable recovery delay. The upstream retry timer is separate.
+
 **Native validation reuse.** In [`limits`](../crates/tdns-resolver/src/config.rs), `validation_reuse_entries` defaults to zero. Set it to 1–256 to reuse authenticated positive DS and DNSKEY answers in [validating forwarding and iterative routes](../crates/tdns-resolver/src/backend.rs). Each route has a separate `validation_reuse_bytes` budget of 1 KiB–4 MiB, default 256 KiB. ECS variants of one route share the budget. The [cache](../vendor/hickory-net/src/dnssec/authenticated_cache.rs) requires the same trust anchors and policy and isolates views, routes and configuration generations. Unchecked lookups and live authority child bindings bypass it. New data and signature TTLs, remaining proof lifetime and signature validity all constrain reuse. The cache excludes denials, aliases and failures.
 
 **Cached wire TTLs.** The [shared calculation](../crates/tdns-wire/src/ttl.rs) rounds each record's remaining lifetime to the nearest second, breaking exact ties toward the even integer. Apply the SOA minimum and signature limits where required. Keep expiry checks at the original deadline. A live answer can advertise zero during its final half second. The [Q046 comparison](../evidence/material-improvements/q046-ownership-follow-up.md#cached-reply-ttls) requires the full warm response, including TTL 59, after a 500 ms quiet window and a sample.
@@ -266,10 +272,14 @@ Without an enabled resolver path, recursion stays disabled. The native [default 
 ### S05 verification and S06 handoff
 
 **S05 and S06 remain open.** The [requalification checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
-records 25 individual campaign passes, all 43 S05 follow-up checks and
+records 25 individual campaign passes on the earlier runtime, its 43 S05 follow-up checks and
 the shared-host Q042 diagnostic. The [route replay](../evidence/s05/ROUTE-REPLAY-0FFDC971.md)
 covers the twelve ECS schedules and the earlier incomplete view profiles.
-Q042 target-host qualification remains open. Check [campaign freshness](Technitium-Material-Improvements.md#campaign-freshness)
+Q042 separates [regression, dedicated reference and deployment checks](../tools/perf/Q042.md).
+The [full-daemon trials](../evidence/s15/q042-fd337d68/README.md) preserve
+ordinary sockets. No acceleration or target-host qualification was granted.
+The forwarding reload changed the runtime after the earlier campaign
+passes. Check [campaign freshness](Technitium-Material-Improvements.md#campaign-freshness)
 again when inputs change.
 
 **Forwarding and authority.** The [integrated forwarding replay](../evidence/s05/integrated-forwarder-0ffdc971/README.md)

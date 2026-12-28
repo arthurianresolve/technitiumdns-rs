@@ -1,0 +1,1 @@
+{"binary": "79562eafdc40e0eb8637d2e2a83a3623bba59cf35fe8f194ffe0fd961cd28f46", "startup_rejected": true, "shutdown": ["control", "queue", "pool", "workers", "single", "single-queue", "shared", "reuseport", "batch", "batch-queue"], "restart": "control"}

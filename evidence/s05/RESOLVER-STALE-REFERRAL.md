@@ -5,6 +5,58 @@ NS-only refresh. Rust kept the stale A and applied failed-refresh backoff.
 The [deviation](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
 still needs independent review.
 
+## Downstream cache after recovery
+
+For `S05-STALE-002` and MI-031, distinguish a referral during refresh
+from a successful answer that arrives after serving stale data. The
+[scoped replay](../../tools/perf/q042/referral.py) used two disjoint
+IPv4 /24 client scopes, primed with different addresses. Only the first
+expired. The synthetic authority returned an NS-only response without
+an address or covering SOA. The original returned empty NOERROR twice.
+Rust returned the stale address with EDE 3 and suppressed further peer
+queries during the ten-second retry interval. Both kept the second
+scope warm. These are externally visible observations. Internal cache
+publication remains a separate check.
+
+A second Rust resolver cached the stale response during that interval.
+After 10.1 seconds the first resolver obtained the replacement and served
+it again without peer traffic. The downstream resolver behaved as follows
+in two runs at each of [`fd337d68`](../s15/q042-fd337d68/summary.json)
+and [`4e603328`](../s15/q042-fd337d68/reload.json).
+
+| Configured stale reply TTL | Next downstream address | Remaining TTL |
+|---:|---|---:|
+| 0 | New | 60 |
+| 7 | New | 60 |
+| 30 | Old | 19 |
+| 86,400 | Old | 86,389 |
+
+The downstream cache returned the old address without the original EDE.
+The last row measures remaining lifetime at the observation point. It
+does not represent a day-long run.
+
+The [late-success control](../../tools/perf/q042/downstream.py) put the
+same Rust caching client in front of each server. It withheld the fresh
+answer until the stale reply had reached that client. Both servers then
+returned the replacement directly. In [run A](../s15/q042-fd337d68/held-a.json)
+and [run B](../s15/q042-fd337d68/held-b.json), the downstream client
+still had the old address at 6 and 29 seconds for advertised TTLs 7 and
+30 respectively. It returned the new address at the next sampled reads
+near 7.3 and 30.3 seconds. Times are relative to completion of the
+exchange, including two short quiet checks. The controlled authority
+saw only the prime and refresh in each profile. The Rust TTL-zero
+control returned the new address at its first downstream read. The
+[earlier zero-TTL comparison](stale-ttl-d465cf5e/README.md) records
+the different Technitium behavior when zero disables stale delivery.
+
+**Operational guidance.** Use `limits.stale_reply_ttl = 0` when a
+compliant downstream cache must recheck on its next request. This can
+increase downstream requests during an outage. A short positive value
+allows reuse and can delay visibility of a replacement. Size it from the
+acceptable delay at clients. Changing `stale_retry_secs` alone cannot
+invalidate answers already cached downstream. Neither default settings
+nor the two pending deviations change with this evidence.
+
 ## Repeated native UDP observations
 
 The [source check](../PLAN-HISTORY.md#q027-source-check) rejected the
