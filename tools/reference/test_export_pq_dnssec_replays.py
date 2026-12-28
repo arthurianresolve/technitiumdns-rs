@@ -96,7 +96,7 @@ class PqReplayExportTests(unittest.TestCase):
             verify_algorithm_record(path, checksum, commit, require_current=True)
 
     def test_offline_algorithm_record_rechecks_run_and_workload_identity(self):
-        source = ROOT / 'evidence/s05/pq-dnssec-algorithms-4849ae67.json'
+        source = ROOT / 'evidence/s05/pq-dnssec-algorithms-efba5055.json'
         path = self.root / 'report.json'
         for change in ('case', 'boolean-pid', 'negative-pid', 'digest', 'duplicate-workload'):
             with self.subTest(change=change):
