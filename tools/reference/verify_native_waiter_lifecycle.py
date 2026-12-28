@@ -90,7 +90,7 @@ def validate(record, *, require_current=True):
     pool = subprocess.check_output(['git', 'show', f'{commit}:{case.POOL}'], cwd=case.ROOT)
     require(set(build['variants']) == {'stock', 'observer'}, 'native waiter build variant missing')
     for role, variant in build['variants'].items():
-        require(variant['test_source_sha256'] == hashlib.sha256(original + (b'\n' + probe if role == 'observer' else b'')).hexdigest() and
+        require(variant['test_source_sha256'] == hashlib.sha256(case.overlay_tests(original, probe) if role == 'observer' else original).hexdigest() and
                 variant['pool_source_sha256'] == hashlib.sha256(case.overlay_pool(pool.decode()).encode() if role == 'observer' else pool).hexdigest(),
                 'native waiter overlay source differs')
         for key in ('binary_sha256', 'build_log_sha256', 'build_artifacts_sha256'):

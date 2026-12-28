@@ -57,6 +57,15 @@ def overlay_pool(text):
     return text
 
 
+def overlay_tests(original, probe):
+    """Supply the observer-only sender in the synthetic poisoned-flight test."""
+    if b'fn q046_pool_drop_aborts_flights_after_state_poison()' in original:
+        anchor = b'        Flight {\n            result,\n            task: task.abort_handle(),'
+        require(original.count(anchor) == 1, 'poisoned-flight test observer anchor changed')
+        original = original.replace(anchor, anchor + b'\n            lifecycle_sender: _sender,')
+    return original + b'\n' + probe
+
+
 def source(commit, require_current=True):
     hashes = {}
     for path in SOURCES:
@@ -81,7 +90,7 @@ def prepare(work, target):
     variants = {}
     for role in ('stock', 'observer'):
         if role == 'observer':
-            (checkout / TESTS).write_bytes((checkout / TESTS).read_bytes() + b'\n' + (ROOT / PROBE).read_bytes())
+            (checkout / TESTS).write_bytes(overlay_tests((checkout / TESTS).read_bytes(), (ROOT / PROBE).read_bytes()))
             (checkout / POOL).write_text(overlay_pool((checkout / POOL).read_text()))
         changed = subprocess.check_output(['git', 'diff', '--name-only'], cwd=checkout, text=True).splitlines()
         require(changed == ([] if role == 'stock' else [POOL, TESTS]), 'native waiter build overlay scope differs')

@@ -15,6 +15,16 @@ class NativeWaiterLifecycleControls(unittest.TestCase):
     def setUpClass(cls):
         cls.record = json.loads((evidence.FOLDER / 'report.json').read_bytes())
 
+    def test_observer_supplies_the_synthetic_flight_sender_only_once(self):
+        case = evidence.case
+        original = (case.ROOT / case.TESTS).read_bytes()
+        observed = case.overlay_tests(original, b'probe')
+        sender = b'\n            lifecycle_sender: _sender,'
+        self.assertEqual(observed.count(sender), 1)
+        self.assertEqual(observed.replace(sender, b''), original + b'\nprobe')
+        with self.assertRaisesRegex(ValueError, 'observer anchor changed'):
+            case.overlay_tests(original.replace(b'task: task.abort_handle(),', b'task,'), b'probe')
+
     def row(self, mode='capacity-2'):
         return copy.deepcopy(next(row for row in self.record['results'] if row['mode'] == mode))
 
