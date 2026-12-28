@@ -92,10 +92,14 @@ impl Datagram {
 
     /// Encode an unsigned UDP reply within the request's negotiated payload size.
     ///
-    /// Drop all extended errors first and set TC per RFC 8914. For MX, SRV,
-    /// SVCB and HTTPS, retry without glue before discarding any answers.
-    /// Removing glue alone leaves TC unchanged. Each attempt starts with a
-    /// fresh compression table and reuses the same output buffer.
+    /// If the response exceeds budget, remove EDE diagnostics before reducing
+    /// DNS record sections and mark the UDP response TC. For MX, SRV, SVCB and
+    /// HTTPS, retry without glue before discarding answers. Removing glue alone
+    /// leaves TC unchanged. Each attempt starts with a fresh compression table
+    /// and reuses the same output buffer. A request without EDNS has the
+    /// 512-byte DNS/UDP limit, and its reply never gains an OPT record. Every
+    /// retry is sized after compression so complete answers and authority
+    /// records can be retained when they fit.
     pub fn encode_public_udp(
         &self,
         request: &Self,

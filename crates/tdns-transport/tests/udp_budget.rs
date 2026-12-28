@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query};
+use hickory_proto::rr::rdata::opt::EdnsCode;
 use hickory_proto::rr::rdata::{A, HTTPS, MX, SRV, SVCB, TXT};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use tdns_transport::{ClientRequest, IngressLimits, Transport, bind_dns, serve_tcp, serve_udp};
@@ -726,7 +727,34 @@ async fn s03_udp_002_public_fuzz_corpus_over_both_sockets() {
             let wire = &buffer[..n];
             assert!(within_udp_budget(wire, limit), "{name}");
             assert_eq!(wire, expected, "UDP {name}");
-            Message::from_vec(wire).unwrap();
+            let parsed = Message::from_vec(wire).unwrap();
+            if name.ends_with("-ede-513")
+                || name.contains("-after-ede-")
+                || name.contains("-after-both-")
+            {
+                let has_ede = parsed
+                    .edns
+                    .as_ref()
+                    .is_some_and(|edns| !edns.options().get_all(EdnsCode::Unknown(15)).is_empty());
+                assert!(!has_ede, "oversized supplemental EDE survived: {name}");
+                assert!(parsed.metadata.truncation, "TC was not retained: {name}");
+            }
+            if name.starts_with("compressed-retry-")
+                && (name.ends_with("-511") || name.ends_with("-512"))
+            {
+                assert!(
+                    !parsed.metadata.truncation,
+                    "complete retry was truncated: {name}"
+                );
+                assert!(parsed.edns.is_none(), "EDNS was invented for {name}");
+                assert_eq!(parsed.answers.len(), 1, "service answer was lost: {name}");
+                assert_eq!(
+                    parsed.authorities.len(),
+                    2,
+                    "authority RRset was lost: {name}"
+                );
+                assert!(parsed.additionals.is_empty(), "glue was retained: {name}");
+            }
             let retry = tcp_exchange(&mut stream, &query).await;
             assert_eq!(retry, full, "TCP {name}");
             Message::from_vec(&retry).unwrap();
