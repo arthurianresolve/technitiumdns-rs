@@ -54,6 +54,8 @@ Keep the existing daemon path. Bounded polling with a larger queue passed all li
 
 The [288-process queue follow-up](../evidence/s03/udp-shards-evaluation/README.md) recorded zero listener drops with 64 queues and 26 MiB of aggregate receive capacity. Nine observer ports dropped 9,839 replies in one schedule. With 63 ports during overload, all 393,216 candidate burst replies matched. Saturation throughput fell 8.63% and 7.23% against doubled copy.
 
+The [48-queue follow-up](../evidence/s03/udp-compact-evaluation/README.md) grouped replies in place and reduced listener receive capacity from 26 to 19.5 MiB. All 795,648 candidate replies matched. Against 64 queues, paired throughput rose 5.95% and 10.20% and CPU ticks fell 9.09% and 10%. Low-load p99 rose 6.91% in schedule B. Neither schedule met the throughput threshold against doubled copy. Keep batching experimental.
+
 The [concurrent-receive follow-up](../evidence/s03/udp-reply-evaluation/CONCURRENT.md) added 120 processes to `S03-UDP-BATCH-002`. In the replication, clients dropped no replies. In-place echo with reusable metadata and single sends gained 12.07% in paired median throughput. Grouped sends gained 10.96%. Both increased listener loss in individual pairs, so neither qualified. Keep the original thresholds. For [Q042](Technitium-Rust-Authority-Checks.md#q042-socket-performance-and-optional-acceleration), the [target host, independent generator and absolute service limits](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#local-diagnostics-and-open-decisions) remain undecided. The 4,000 timed warm-cache replies establish cache reuse on loopback. Target capacity and socket acceleration remain unqualified.
 
 ## Resolution and cache

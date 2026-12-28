@@ -3,6 +3,7 @@
 import json
 from statistics import median
 
+import udp_compact_trial as compact
 import udp_shards_trial as capture
 import udp_shards_observer as observer
 from evaluate_udp_replies import FLAGS, MODES, ROOT, RULE, digest
@@ -18,6 +19,13 @@ HASHES = (
     '5e4fca418f58ccf2b245f1ee909d266359964acb6a944c462e3912167e0f124b',
 )
 
+COMPACT_COMMIT = '7c56848bb18385a9267a3a16738b87f9c6c609f0'
+COMPACT_FOLDER = ROOT/'evidence/s03/udp-compact-evaluation'
+COMPACT_HASHES = (
+    'cd80da4cd71c6a5e5244853a5d44b57d8d1c0d096778ada5477c1ea7e06a0aac',
+    '64ecc555da2d93f9dcaf64ca0c60611adabdcc9b49d6418ae51822cc77df5818',
+)
+
 
 def validate(row, policy, index, expanded):
     counts = row['counters'].copy()
@@ -25,7 +33,7 @@ def validate(row, policy, index, expanded):
     polls, hits = counts.pop('polls'), counts.pop('hits')
     singles, timeouts = counts.pop('singletons'), counts.pop('timeouts')
     listeners = row['listeners']
-    queues = capture.COUNT if policy == 'shards' else 1
+    queues = {'compact': compact.COUNT, 'shards': capture.COUNT}.get(policy, 1)
     require(set(listeners) == set(SENT), 'listener phases differ')
     for phase, values in listeners.items():
         require(len(values) == queues and all(integer(n) for n in values)
@@ -37,12 +45,23 @@ def validate(row, policy, index, expanded):
                 'observer port losses differ')
     else:
         require('overload_ports' not in row, 'unexpected additional client sockets')
-    if policy == 'shards':
+    if queues > 1:
         received = [counts.pop(f'rx{i}') for i in range(queues)]
         # The truncated probe and stop marker are outside the received count.
         require(min(received) > 0 and sum(received) == counts['received']+2,
                 'per-queue receipt differs')
-    mode = MODES[int(policy != 'double-copy')]
+    if policy == 'compact':
+        rounds = counts.pop('rounds')
+        width = counts.pop('max_read')
+        packets = counts['received'] + 2
+        # A round can read several queues but must finish before the next epoll wait.
+        require(0 < singles < rounds <= counts['calls'] and 0 < width <= counts['max_batch']
+                and packets <= counts['calls']*width and counts['send_attempts'] <= counts['replied']
+                and 2*(rounds-singles) <= packets-singles <= (rounds-singles)*counts['max_batch'],
+                'grouped receive or send bounds differ')
+        mode = MODES[4]
+    else:
+        mode = MODES[int(policy != 'double-copy')]
     validate_row(dict(row, counters=counts), 'double', mode, index)
     if policy == 'double-copy':
         require(polls == hits == singles == timeouts == 0, 'copy reported dedicated counters')
@@ -54,20 +73,28 @@ def validate(row, policy, index, expanded):
                 'batch, polling or timeout counts differ')
 
 
-def summarize(record, run):
+def summarize(record, run, *, grouped=False):
     expanded, repetition = divmod(run, 2)
-    sources = observer.sources if expanded else capture.sources
+    if grouped:
+        require(run in (0, 1), 'unexpected grouped schedule')
+        expanded = True
+        sources, commit, schedule = compact.sources, COMPACT_COMMIT, compact.schedule
+        candidate, controls = 'compact', ('double-copy', 'shards')
+    else:
+        sources = observer.sources if expanded else capture.sources
+        commit, schedule = COMMITS[expanded], capture.schedule
+        candidate, controls = 'shards', ('double-copy', 'poll')
     require(set(record) == {'case', 'repetition', 'rule', 'commit', 'sources', 'artifacts', 'compiler',
                             'flags', 'kernel', 'machine', 'python', 'cpus', 'namespace', 'parent_namespace',
                             'load', 'samples'} and record['case'] == 'S03-UDP-BATCH-008'
-            and record['commit'] == COMMITS[expanded] and record['sources'] == sources()
+            and record['commit'] == commit and record['sources'] == sources()
             and record['rule'] == RULE and record['flags'] == FLAGS and record['compiler'].startswith('rustc 1.99.1 ')
             and record['cpus'] == [0, 1, 2] and record['namespace'] != record['parent_namespace']
             and integer(record['repetition']) and record['repetition'] == repetition, 'trial provenance differs')
     rows = record['samples']
     require(len(rows) == 72, 'incomplete schedule')
-    groups = {'double-copy': [], 'poll': [], 'shards': []}
-    for index, (row, policy) in enumerate(zip(rows, capture.schedule(repetition), strict=True)):
+    groups = {policy: [] for policy in (*controls, candidate)}
+    for index, (row, policy) in enumerate(zip(rows, schedule(repetition), strict=True)):
         validate(row, policy, index, expanded)
         groups[policy].append(row)
     result = {}
@@ -78,22 +105,33 @@ def summarize(record, run):
             median_cpu_ticks=median(r['cpu_ticks'] for r in samples),
             listener_loss={p: sum(r['drops'][p][0] for r in samples) for p in SENT},
             client_loss={p: sum(sum(r['drops'][p][1:]) for r in samples) for p in SENT})
-        if policy != 'shards':
-            result['shards_vs_'+policy] = compare(samples, groups['shards'])
+        if grouped:
+            for field in ('calls', 'send_attempts', 'copied_bytes'):
+                result[policy]['median_'+field] = median(r['counters'][field] for r in samples)
+        if policy != candidate:
+            result[candidate+'_vs_'+policy] = compare(samples, groups[candidate])
     result['cpu_pressure_percent'] = 100*sum(r['some_us'] for r in rows)/sum(r['elapsed_us'] for r in rows)
     return result
 
 
-def reports():
-    for index, expected in enumerate(HASHES):
-        path = FOLDER/f'run-{index}.json'
+def reports(folder=FOLDER, hashes=HASHES):
+    for index, expected in enumerate(hashes):
+        path = folder/f'run-{index}.json'
         require(digest(path) == expected, 'UDP capture changed')
         yield json.loads(path.read_bytes())
 
 
+def replay(folder, hashes, *, grouped=False):
+    runs = list(reports(folder, hashes))
+    artifacts = runs[0]['artifacts']
+    require(all(r['artifacts'] == artifacts for r in runs), 'adapter changed between schedules')
+    results = [summarize(record, i, grouped=grouped) for i, record in enumerate(runs)]
+    require(results == json.loads((folder/'summary.json').read_bytes()), 'UDP comparison differs')
+    return artifacts
+
+
 if __name__ == '__main__':
-    runs = list(reports())
-    require(all(r['artifacts'] == runs[0]['artifacts'] for r in runs), 'adapter changed between schedules')
-    results = [summarize(record, i) for i, record in enumerate(runs)]
-    require(results == json.loads((FOLDER/'summary.json').read_bytes()), 'UDP comparison differs')
-    print('S03-UDP-BATCH-008 verified 288 multi-queue trial processes. No target credit.')
+    controls = replay(FOLDER, HASHES)
+    tuned = replay(COMPACT_FOLDER, COMPACT_HASHES, grouped=True)
+    require(all(tuned[name] == files for name, files in controls.items()), 'historical controls changed')
+    print('S03-UDP-BATCH-008 verified 288 multi-queue and 144 grouped trial processes. No target credit.')

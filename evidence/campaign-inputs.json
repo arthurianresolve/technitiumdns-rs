@@ -968,7 +968,13 @@
         "tools/transport/udp_shards_observer.py",
         "tools/transport/verify_udp_shards.py",
         "tools/transport/test_udp_shards.py",
-        "tools/transport/check_udp_shards.py"
+        "tools/transport/check_udp_shards.py",
+        "evidence/s03/udp-compact-evaluation",
+        "tools/transport/build_udp_compact.sh",
+        "tools/transport/udp_compact.patch",
+        "tools/transport/udp_compact.rs",
+        "tools/transport/udp_compact_trial.py",
+        "tools/transport/check_udp_waitone.py"
       ],
       "checker": "tools/perf/verify_performance_campaign.py"
     },
