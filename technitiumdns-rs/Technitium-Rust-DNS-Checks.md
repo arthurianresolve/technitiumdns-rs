@@ -150,6 +150,8 @@ Repeat with a disconnected TCP caller, additional expiry orders and representati
 
 ## S05 minimized NS negative results
 
+The [adjacent cache replay](../evidence/s05/minimized-cache/README.md) at `f9919b53` checks signed A and AAAA denials at the same owner, then NS, A and AAAA at the existing NSEC endpoint. Require the exact signed address after NS NODATA. All 32 warm reads preserved the records with zero peer queries. Keep the original forwarded A observation separate from these iterative checks.
+
 - `S05-NEG-MINIMIZED-001` (Q044). Preserve same-owner, same-class NS NXDOMAIN for the original question during QNAME minimization. Keep NS NODATA, different owners and different classes distinct. Cover both recursor negative-result variants, valid and invalid signatures and denials, validation off/on, cold/warm reads, CD, checked after CD and DO clear. Require a terminal NS lookup without a terminal A lookup, retained SOA/proofs and bounded warm peer work. The [original failure and fix](../evidence/s05/RESOLVER-MINIMIZED-NXDOMAIN.md) were checked again at `68700e9`. The [pre-fix daemon](../evidence/s05/resolver-iterative-nxdomain-before-eca6ffa-peer-68700e9.json) reproduced SERVFAIL. The [first run](../evidence/s05/resolver-iterative-nxdomain-68700e9-a.json) and [repeat](../evidence/s05/resolver-iterative-nxdomain-68700e9-b.json) passed 36 scenarios each, with 360 replies in total. Functional evidence grants no MC/DC credit.
 
 ## Q027 · Stale answer followed by recovery

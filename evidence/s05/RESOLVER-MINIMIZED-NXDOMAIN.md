@@ -11,6 +11,11 @@ different owners and different classes retain their existing handling. Both
 Hickory negative-result representations pass through the existing SOA,
 referral and proof checks. Forwarded-result translation is unchanged.
 
+The [adjacent cache replay and decision profiles](minimized-cache/README.md)
+at `f9919b53` extend the historical runs below. All 32 warm reads retained
+the signed data without peer queries. A sibling still resolved after NS
+NODATA. Seven proposed pairs await independent review.
+
 ## Reproduction and corrected runs
 
 The [pre-correction observation](resolver-iterative-nxdomain-before-eca6ffa.json)
@@ -94,6 +99,6 @@ refreshed source bindings. Final verification passed:
 - `python3 tools/check_api_plan.py`: 287 method/path pairs consistent; optional client and upstream-source comparisons were not requested for this resolver change.
 
 Q027, Q043 and Q044 remain open for their outstanding integrated evidence and
-independent reviews. The added negative-result decisions remain unmeasured
+independent reviews. The historical runs did not measure negative-result decisions
 for MC/DC. This functional correction establishes neither complete S05/S06
 acceptance nor a new performance or general superiority claim.
