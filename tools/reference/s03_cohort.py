@@ -2,7 +2,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PREVIOUS = ROOT/'evidence/s03/current-refresh-e87610a0'
-CURRENT = ROOT/'evidence/s03/current-refresh-26504c2d'
+PREVIOUS = ROOT/'evidence/s03/current-refresh-68dc24e0'
+CURRENT = ROOT/'evidence/s03/current-refresh-0ffdc971'
 INVENTORY = CURRENT/'inventory.json.gz'
 ORDINARY = CURRENT/'multi-interface-udp.json'

@@ -15,8 +15,8 @@ from runtime_source import validate_runtime_source
 
 REPORT = CURRENT / 'quiescence-copies.json'
 REPORT_SHA = '0b69e7ad451455d900efc3f639163a263795b8fd51bcfac0d8dbb39b8c64ff46'
-IMAGE = 'ccc7547cde8479510d3dd93613aed7d47a75113501f56f0f9715e8783084694b'
-RECORDS = dict(explicit=14198, native=20728)
+IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
+RECORDS = dict(explicit=14269, native=19241)
 
 
 def expected_schedule():
