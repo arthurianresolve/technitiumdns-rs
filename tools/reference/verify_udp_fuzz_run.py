@@ -7,17 +7,19 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / 'evidence/s03/udp-boundaries/requalification-32c54850/fuzz-runs.json'
+DEFAULT_REPORT = ROOT / 'evidence/s03/udp-boundaries/requalification-5f8a1039/fuzz-runs.json'
 INPUTS = (
     'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'fuzz/Cargo.toml',
     'fuzz/Cargo.lock', 'fuzz/fuzz_targets/udp_response_budget.rs',
     'fuzz/udp-budget.tsv', 'fuzz/seed_corpus.py', 'fuzz/udp_budget_cases.py',
 )
+REGRESSION_INPUT = 'fuzz/udp-response-budget-regressions.tsv'
 RUNS = (
     ('msrv', '1.99.1', 'none', 10000,
      'CARGO_BUILD_JOBS=1 cargo +1.99.1 fuzz run --fuzz-dir fuzz --sanitizer none udp_response_budget <synthetic-corpus> -- -runs=10000 -max_len=8192 -seed=20261221'),
@@ -43,6 +45,17 @@ def git_blob(root, commit, path):
         raise ValueError(f'input is missing from source commit: {path}') from error
 
 
+def optional_git_blob(root, commit, path):
+    result = subprocess.run(
+        ['git', 'cat-file', '-e', f'{commit}:{path}'], cwd=root,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+    )
+    if result.returncode == 128:
+        return None
+    require(result.returncode == 0, f'cannot inspect source input: {path}')
+    return git_blob(root, commit, path)
+
+
 def corpus_summary(data):
     names = set()
     sizes = []
@@ -61,6 +74,42 @@ def corpus_summary(data):
     }
 
 
+def regression_corpus_summary(data):
+    names = set()
+    sizes = []
+    for line in data.decode('ascii').splitlines():
+        fields = line.split('\t')
+        require(len(fields) == 2, 'retained regression seed row shape differs')
+        name, encoded = fields
+        seed = base64.b64decode(encoded, validate=True)
+        require(name and name not in names and len(seed) >= 17,
+                'retained regression seed identity differs')
+        names.add(name)
+        prefix, wire = seed[:5], seed[5:]
+        require(prefix == b'\x01\x02\x00\x04\xd0' and len(wire) >= 12,
+                'retained regression budget differs')
+        counts = struct.unpack_from('!4H', wire, 4)
+        require(counts == (1, 1, 0, 26),
+                'retained regression response shape differs')
+        offset = 12
+        while offset < len(wire) and wire[offset] != 0:
+            length = wire[offset]
+            require(length <= 63 and offset + length < len(wire),
+                    'retained regression question name differs')
+            offset += length + 1
+        require(offset + 5 <= len(wire), 'retained regression question is truncated')
+        offset += 1
+        kind = struct.unpack_from('!H', wire, offset)[0]
+        require(kind in (64, 65), 'retained regression is not SVCB or HTTPS')
+        sizes.append(len(seed))
+    require(len(sizes) == 3, 'retained regression corpus does not contain three seeds')
+    return {
+        'cases': len(sizes), 'bytes': sum(sizes),
+        'minimum_case_bytes': min(sizes), 'maximum_case_bytes': max(sizes),
+        'fixture_sha256': sha(data),
+    }
+
+
 def verify(report, *, root=ROOT, artifacts=None):
     require(type(report) is dict and
             report.get('schema') == 'technitiumdns-rs.s03-udp-fuzz-run.v2' and
@@ -72,6 +121,9 @@ def verify(report, *, root=ROOT, artifacts=None):
     subprocess.check_output(['git', 'rev-parse', '--verify', f'{commit}^{{commit}}'], cwd=root)
 
     expected_inputs = {path: sha(git_blob(root, commit, path)) for path in INPUTS}
+    regression_data = optional_git_blob(root, commit, REGRESSION_INPUT)
+    if regression_data is not None:
+        expected_inputs[REGRESSION_INPUT] = sha(regression_data)
     require(report.get('inputs_sha256') == expected_inputs,
             'fuzz inputs or one of the Cargo lockfiles differs from the recorded source')
     expected_runtime = {
@@ -84,6 +136,14 @@ def verify(report, *, root=ROOT, artifacts=None):
     summary = corpus_summary(git_blob(root, commit, 'fuzz/udp-budget.tsv'))
     require(report.get('seed_corpus') == summary,
             'fuzz seed corpus identity or size differs')
+    if regression_data is None:
+        require('regression_corpus' not in report,
+                'report names retained regression seeds absent from its source commit')
+        regressions = {'cases': 0}
+    else:
+        regressions = regression_corpus_summary(regression_data)
+        require(report.get('regression_corpus') == regressions,
+                'retained regression seed corpus identity or size differs')
     require(report.get('host') == 'x86_64-unknown-linux-gnu' and
             report.get('cargo_fuzz') == 'cargo-fuzz 0.13.2' and
             report.get('build_jobs') == 1 and
@@ -143,6 +203,7 @@ def verify(report, *, root=ROOT, artifacts=None):
     return {
         'case': 'S03-UDP-002', 'source_commit': commit,
         'seed_cases': summary['cases'],
+        'regression_seed_cases': regressions['cases'],
         'executions': sum(row['executions'] for row in runs),
         'artifact_files_verified': len(artifacts) if artifacts is not None else 0,
         'qualification_credit': 0,

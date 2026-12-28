@@ -818,6 +818,9 @@ fn s03_udp_002_retained_fuzzer_regressions_keep_compressible_service_glue() {
         assert!(!parsed.metadata.truncation, "{name}");
         assert_eq!(parsed.answers, answer_message.answers, "{name}");
         assert_eq!(parsed.additionals, answer_message.additionals, "{name}");
-        assert_eq!(parsed.edns.as_ref().map(Edns::max_payload), Some(SERVER_CAP));
+        assert_eq!(
+            parsed.edns.as_ref().map(Edns::max_payload),
+            Some(SERVER_CAP)
+        );
     }
 }

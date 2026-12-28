@@ -22,6 +22,7 @@ SOURCES = (
     'tools/reference/compare_udp_budget.py', 'tools/reference/policy_report_wire.py',
     'crates/tdns-transport/tests/udp_budget.rs', 'crates/tdns-wire/src/datagram/encode.rs',
 )
+OPTIONAL_SOURCES = ('fuzz/udp-response-budget-regressions.tsv',)
 
 
 def digest(data):
@@ -31,7 +32,14 @@ def digest(data):
 def sources(commit, *, current=True):
     """Return pinned source digests; optionally require matching working files."""
     result = {}
-    for path in SOURCES:
+    for path in (*SOURCES, *OPTIONAL_SOURCES):
+        present = subprocess.run(
+            ['git', 'cat-file', '-e', f'{commit}:{path}'], cwd=ROOT,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        )
+        if present.returncode == 128 and path in OPTIONAL_SOURCES:
+            continue
+        require(present.returncode == 0, f'UDP boundary source is missing: {path}')
         blob = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
         require(not current or blob == (ROOT / path).read_bytes(),
                 f'UDP boundary source changed: {path}')

@@ -4,10 +4,21 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
-from verify_udp_fuzz_run import DEFAULT_REPORT, verify
+from verify_udp_fuzz_run import (
+    DEFAULT_REPORT,
+    INPUTS,
+    REGRESSION_INPUT,
+    ROOT,
+    corpus_summary,
+    git_blob,
+    regression_corpus_summary,
+    sha,
+    verify,
+)
 
 
 class UdpFuzzRunTests(unittest.TestCase):
@@ -18,6 +29,7 @@ class UdpFuzzRunTests(unittest.TestCase):
         result = verify(self.report)
         self.assertEqual(result['case'], 'S03-UDP-002')
         self.assertEqual(result['seed_cases'], 109)
+        self.assertEqual(result['regression_seed_cases'], 3)
         self.assertEqual(result['executions'], 110000)
         self.assertEqual(result['qualification_credit'], 0)
 
@@ -41,6 +53,27 @@ class UdpFuzzRunTests(unittest.TestCase):
         changed = copy.deepcopy(self.report)
         changed['seed_corpus']['cases'] -= 1
         with self.assertRaisesRegex(ValueError, 'seed corpus identity'):
+            verify(changed)
+
+    def test_missing_retained_fuzzer_regression_is_rejected(self):
+        changed = copy.deepcopy(self.report)
+        commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        changed['source_commit'] = commit
+        changed['inputs_sha256'] = {
+            path: sha(git_blob(ROOT, commit, path)) for path in (*INPUTS, REGRESSION_INPUT)
+        }
+        changed['runtime_source'] = {
+            name: subprocess.check_output(['git', 'rev-parse', f'{commit}:{name}'], cwd=ROOT,
+                                          text=True).strip()
+            for name in ('crates', 'vendor')
+        }
+        changed['seed_corpus'] = corpus_summary(git_blob(ROOT, commit, 'fuzz/udp-budget.tsv'))
+        changed['regression_corpus'] = regression_corpus_summary(
+            git_blob(ROOT, commit, REGRESSION_INPUT)
+        )
+        self.assertEqual(verify(changed)['regression_seed_cases'], 3)
+        changed['regression_corpus']['cases'] -= 1
+        with self.assertRaisesRegex(ValueError, 'regression seed corpus identity'):
             verify(changed)
 
     def test_nonzero_native_exit_is_rejected(self):

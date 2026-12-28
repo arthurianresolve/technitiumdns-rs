@@ -3,7 +3,7 @@
 import unittest
 from copy import deepcopy
 
-from compare_udp_boundaries import compare, fixtures, observations
+from compare_udp_boundaries import compare, fixtures, observations, sources
 
 
 class BoundaryTests(unittest.TestCase):
@@ -15,6 +15,11 @@ class BoundaryTests(unittest.TestCase):
 
     def test_exact_matrix(self):
         self.assertEqual(compare(self.runs)['exact_tcp'], 109)
+
+    def test_retained_fuzzer_fixture_is_source_bound_when_available(self):
+        fixture = 'fuzz/udp-response-budget-regressions.tsv'
+        self.assertNotIn(fixture, sources('32c54850f895853cfb0eb3c15c54a74017d6d552', current=False))
+        self.assertIn(fixture, sources('5f8a10399979f4c80bf2077dbfe6a3b2a56ce33c', current=False))
 
     def test_missing_duplicate_and_reordered_cases(self):
         with self.assertRaisesRegex(ValueError, 'incomplete'):
