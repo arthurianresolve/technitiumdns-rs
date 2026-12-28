@@ -86,3 +86,12 @@ fell from 36,864 to 2,304. Each validation still reconstructs its inputs.
 The [scope checks](../../tools/reference/test_ecs_route_reports.py) reject
 noncanonical retained networks and the [query control](../../tools/reference/test_source_zero_views.py)
 rejects altered wire inputs on a subsequent validation.
+
+A separate local diagnostic used the `0ffdc971` builds and the launch
+guard from `02618939` to repeat the [seven overlap profiles](overlap-views/README.md#capture-failures-and-isolated-repeats)
+and [30 source-zero profiles](source-zero-views/README.md#replacement-of-the-incomplete-attempt)
+that lacked reports in earlier attempts. All 37 distinct daemon processes
+completed within the original trial limits. The raw wire audits and
+per-profile reply, peer, route and observer checks passed. The diagnostic
+kept the original worker counts, ran one build and position at a time
+and left the full-matrix evidence above unchanged.
