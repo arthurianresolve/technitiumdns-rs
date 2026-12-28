@@ -1,0 +1,55 @@
+"""Reject ECS physical evidence that merges copies or promotes open review."""
+
+import copy
+import json
+from pathlib import Path
+import unittest
+
+import ecs_maximum_copies as evidence
+
+
+class EcsMaximumPhysicalCopies(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = json.loads(evidence.REPORT.read_bytes())
+
+    def reject(self, mutate):
+        altered = copy.deepcopy(self.report)
+        mutate(altered)
+        with self.assertRaises((ValueError, KeyError)):
+            evidence.validate(altered)
+
+    def test_candidate_report_keeps_second_copy_uncredited(self):
+        result = evidence.validate(self.report)
+        self.assertEqual(result['processes'], 8)
+        self.assertEqual(result['instrumented_profiles'], 4)
+        self.assertEqual(result['active_record'], 4888)
+        self.assertEqual(result['zero_in_observed_profiles'], 5591)
+        self.assertEqual(result['pair_credit'], 0)
+        self.assertFalse(result['global_exclusion'])
+
+    def test_swapping_physical_blocks_is_rejected(self):
+        row = next(item for item in self.report['observations']
+                   if item['role'] == 'instrumented' and item['case'] == 'ipv4')
+        self.reject(lambda report: report['observations'][report['observations'].index(row)]
+                    ['blocks'].reverse())
+
+    def test_merged_counter_values_are_rejected(self):
+        index = next(i for i, row in enumerate(self.report['observations'])
+                     if row['role'] == 'instrumented' and row['case'] == 'ipv4')
+        self.reject(lambda report: report['observations'][index]['blocks'][1].update(
+            counters=report['observations'][index]['blocks'][0]['counters']))
+
+    def test_inactive_copy_is_not_a_global_exclusion(self):
+        self.reject(lambda report: report.update(
+            measured_zero_scope='record 5591 is unreachable and excluded'))
+
+    def test_pair_credit_cannot_be_added(self):
+        self.reject(lambda report: report.update(pair_credit=1))
+
+    def test_missing_observation_is_rejected(self):
+        self.reject(lambda report: report['observations'].pop())
+
+
+if __name__ == '__main__':
+    unittest.main()
