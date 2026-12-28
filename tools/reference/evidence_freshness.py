@@ -41,16 +41,25 @@ def only_self_baseline_changed(root, baseline, candidate, campaign):
     """
     before = git(root, 'show', f'{baseline}:{REGISTRY_PATH}')
     after = git(root, 'show', f'{candidate}:{REGISTRY_PATH}')
-    rows = [row for row in json.loads(before)['campaigns'] if row['id'] == campaign['id']]
+    original = json.loads(before)
+    rows = [row for row in original['campaigns'] if row['id'] == campaign['id']]
     if len(rows) != 1 or campaign['baseline'] != baseline:
         return False
     old = rows[0].get('baseline')
     if not isinstance(old, str) or old == baseline:
         return False
     rows[0]['baseline'] = baseline
-    # Compare bytes as well as the row so unrelated edits cannot disappear.
-    return (rows[0] == campaign and campaign in json.loads(after)['campaigns']
-            and before.replace(json.dumps(old).encode(), json.dumps(baseline).encode(), 1) == after)
+    # Other campaigns may share the old baseline. Match the exact row first,
+    # then require the two files to differ only in that one string.
+    if rows[0] != campaign or original != json.loads(after):
+        return False
+    old_token, new_token = json.dumps(old).encode(), json.dumps(baseline).encode()
+    offset = before.find(old_token)
+    while offset >= 0:
+        if before[:offset] + new_token + before[offset + len(old_token):] == after:
+            return True
+        offset = before.find(old_token, offset + len(old_token))
+    return False
 
 
 

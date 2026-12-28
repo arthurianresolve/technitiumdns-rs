@@ -60,6 +60,25 @@ class FreshnessTests(unittest.TestCase):
         self.commit()
         self.assertIn(evidence_freshness.REGISTRY_PATH, self.result()['changed'])
 
+    def test_self_update_cannot_hide_a_second_campaign_change(self):
+        path = self.root / evidence_freshness.REGISTRY_PATH
+        path.parent.mkdir()
+        first = self.registry['campaigns'][0]
+        second = dict(first, id='other', inputs=['evidence'])
+        self.registry['campaigns'].append(second)
+        path.write_text(json.dumps(self.registry))
+        self.commit()
+        second['baseline'] = self.git('rev-parse', 'HEAD').strip()
+        path.write_text(json.dumps(self.registry))
+        self.commit()
+        self.assertEqual(assess(self.root, self.registry)['campaigns'][1]['status'], 'unchanged_inputs')
+        first['baseline'] = second['baseline']
+        path.write_text(json.dumps(self.registry))
+        self.commit()
+        result = assess(self.root, self.registry)['campaigns'][1]
+        self.assertEqual(result['changed'], [evidence_freshness.REGISTRY_PATH])
+        self.assertEqual(result['status'], 'requalification_required')
+
     def test_equal_commits_and_unrelated_document_changes(self):
         self.assertEqual(self.result()['status'], 'unchanged_inputs')
         (self.root / 'notes.md').write_text('unrelated')

@@ -1,13 +1,13 @@
 """Frozen default-worker retries with independently observed original outcomes."""
 
 import json
-from committed_sources import source_digests
 from pathlib import Path
 import re
 import struct
 import subprocess
 
 import capture_waiter_deadlines as parent
+from committed_sources import source_digests
 from compare_policy_lists import require
 
 ROOT = parent.ROOT
