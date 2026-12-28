@@ -71,6 +71,15 @@ generation. This combines the [stale](resolver-stale-reference.json) and
 [sharing](resolver-sharing-reference.json) observations as a Rust integration
 control. It is not a new original capture.
 
+The [source-pinned refresh at `c18680fe`](waiter-deadlines-c18680fe/README.md)
+repeats the paired caller schedule over all four UDP/TCP combinations. Its 32
+original-versus-stock reply pairs match with zero measured TTL delta, and the
+observer snapshots retain the shared worker after the first caller expires.
+The offline verifier accepted all 32 current-source profiles and the frozen
+prior matrix. It adds no performance, structural-coverage or acceptance
+credit; the exact upstream-DO difference and broader Q025/Q026 follow-up
+remain separate.
+
 ## Q027 stale service
 
 **Revision 3, S05-STALE-001 and 002.** The eight [unsigned scenarios](RESOLVER-STALE.md)
