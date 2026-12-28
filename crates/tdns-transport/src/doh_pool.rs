@@ -21,6 +21,7 @@ pub struct DohEndpoint<'a> {
 /// Shared by clones of a forwarder; leases retain endpoint and view isolation.
 pub struct DohPool<K> {
     inner: Arc<ExclusivePool<K, H2Connection>>,
+    track_sends: bool,
 }
 
 impl<K: Eq + Send + 'static> Default for DohPool<K> {
@@ -31,8 +32,15 @@ impl<K: Eq + Send + 'static> Default for DohPool<K> {
 
 impl<K: Eq + Send + 'static> DohPool<K> {
     pub fn with_budget(budget: Arc<ConnectionBudget>) -> Self {
+        Self::with_budget_and_send_tracking(budget, false)
+    }
+
+    /// Track full POST flushes on this pool for per-question timeout attribution.
+    /// The receipt belongs to one connection and cannot follow a replacement.
+    pub fn with_budget_and_send_tracking(budget: Arc<ConnectionBudget>, track_sends: bool) -> Self {
         Self {
             inner: ExclusivePool::new(Transport::Doh2, budget),
+            track_sends,
         }
     }
 
@@ -99,15 +107,20 @@ impl<K: Eq + Send + 'static> DohPool<K> {
                             query,
                             deadline,
                             Some(reservation.permit()),
+                            self.track_sends,
                         )
                         .await?;
                         let result = finish(wire, age).0;
                         drop(reservation);
                         return Ok(result);
                     }
-                    let connection =
-                        H2Connection::with_permit(stream, deadline, Some(reservation.permit()))
-                            .await?;
+                    let connection = H2Connection::with_permit(
+                        stream,
+                        deadline,
+                        Some(reservation.permit()),
+                        self.track_sends,
+                    )
+                    .await?;
                     break reservation.connected(connection);
                 }
             }
@@ -133,6 +146,121 @@ mod tests {
     use tokio::time::timeout_at;
 
     use super::*;
+
+    #[tokio::test]
+    async fn s05_failure_001_h2_flow_control_does_not_confirm_a_queued_query() {
+        let (client, server) = duplex(4096);
+        let (partial, observed) = oneshot::channel();
+        let driver = tokio::spawn(async move {
+            let mut connection = h2::server::Builder::new()
+                .initial_window_size(1)
+                .handshake::<_, bytes::Bytes>(server)
+                .await
+                .unwrap();
+            // The first complete exchange also establishes the one-byte
+            // stream window before the next request can be submitted.
+            let (_, mut reply) = connection.accept().await.unwrap().unwrap();
+            let headers = http::Response::builder()
+                .header("content-type", "application/dns-message")
+                .body(())
+                .unwrap();
+            reply
+                .send_response(headers, false)
+                .unwrap()
+                .send_data(bytes::Bytes::from_static(b"x"), true)
+                .unwrap();
+            let (request, _reply) = connection.accept().await.unwrap().unwrap();
+            let mut body = request.into_body();
+            tokio::select! {
+                chunk = body.data() => assert_eq!(&chunk.unwrap().unwrap()[..], b"q"),
+                _ = connection.accept() => panic!("unexpected third exchange"),
+            }
+            assert!(!body.is_end_stream());
+            partial.send(()).unwrap();
+            let _ = connection.accept().await;
+        });
+        let uri = "https://localhost/dns-query".parse().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut h2 = H2Connection::with_permit(client, deadline, None, true)
+            .await
+            .unwrap();
+        assert_eq!(h2.exchange(&uri, b"a", deadline).await.unwrap().0, b"x");
+        let deadline = Instant::now() + Duration::from_millis(250);
+        let error = h2.exchange(&uri, b"query", deadline).await.unwrap_err();
+        observed.await.unwrap();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        assert!(!crate::is_confirmed_send_timeout(&error));
+        drop(h2);
+        timeout_at(Instant::now() + Duration::from_secs(2), driver)
+            .await
+            .unwrap()
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn s05_failure_001_h1_distinguishes_tls_setup_from_a_held_response_body() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+        use tokio_rustls::TlsAcceptor;
+
+        let pair = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        let pem = format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            base64::engine::general_purpose::STANDARD.encode(pair.cert.der())
+        );
+        let trust = TlsTrust::from_doh_pem(pem.as_bytes()).unwrap();
+        let identity = crate::TlsIdentity::from_der(
+            vec![pair.cert.der().clone()],
+            pair.signing_key.serialize_der().try_into().unwrap(),
+        )
+        .unwrap();
+        let accept = TlsAcceptor::from(Arc::new(
+            identity.server_config(b"http/1.1", false).unwrap(),
+        ));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let peer = listener.local_addr().unwrap();
+        let uri = format!("https://localhost:{}/dns-query", peer.port())
+            .parse()
+            .unwrap();
+        let pool = DohPool::with_budget_and_send_tracking(Arc::default(), true);
+        for finish_setup in [false, true] {
+            let endpoint = DohEndpoint {
+                sources: OutboundSources::default(),
+                peer,
+                name: "localhost",
+                uri: &uri,
+                trust: &trust,
+            };
+            let deadline = Instant::now() + Duration::from_millis(500);
+            let held = async {
+                let (stream, _) = listener.accept().await.unwrap();
+                if !finish_setup {
+                    return (Some(stream), None);
+                }
+                let mut stream = accept.accept(stream).await.unwrap();
+                let mut headers = Vec::new();
+                while !headers.ends_with(b"\r\n\r\n") {
+                    headers.push(stream.read_u8().await.unwrap());
+                    assert!(headers.len() <= 4096);
+                }
+                let mut body = [0; 5];
+                stream.read_exact(&mut body).await.unwrap();
+                assert_eq!(&body, b"query");
+                stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nContent-Length: 2\r\n\r\nx").await.unwrap();
+                stream.flush().await.unwrap();
+                (None, Some(stream))
+            };
+            let exchange = pool.exchange((), endpoint, b"query", deadline, |_, _| ((), false));
+            let (result, _held) = timeout_at(deadline + Duration::from_secs(2), async {
+                tokio::join!(exchange, held)
+            })
+            .await
+            .unwrap();
+            let error = result.unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+            assert_eq!(crate::is_confirmed_send_timeout(&error), finish_setup);
+        }
+    }
 
     #[tokio::test]
     async fn s05_forward_003_cancelled_exchange_discards_the_reused_session() {

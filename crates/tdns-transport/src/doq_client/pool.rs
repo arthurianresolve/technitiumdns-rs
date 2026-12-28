@@ -7,7 +7,7 @@ use quinn::{Connection, Endpoint};
 use tokio::sync::{Mutex as AsyncMutex, Notify};
 use tokio::time::{Instant, sleep_until, timeout_at};
 
-use super::{DoqEndpoint, check_query, exchange};
+use super::{DoqEndpoint, check_query, exchange, timed_out};
 use crate::connection_pool::UpstreamBudget;
 use crate::{
     ConnectionBudget, ConnectionPermit, ConnectionPoolSettings, OutboundSources, Transport,
@@ -201,7 +201,9 @@ impl<K: Eq + Send + Sync + 'static> DoqPool<K> {
             trust: endpoint.trust.digest(),
         };
         let slot = self.inner.slot(key, settings, reuse)?;
-        timeout_at(deadline, async {
+        // Keep the session leased until the response deadline has sampled
+        // the stream. Retiring a one-shot endpoint first would close it.
+        let (_lease, streams) = timeout_at(deadline, async {
             let (lease, reused) = self
                 .inner
                 .acquire(slot.slot.as_ref().unwrap(), endpoint, deadline)
@@ -222,17 +224,15 @@ impl<K: Eq + Send + Sync + 'static> DoqPool<K> {
                         .open_bi()
                         .await
                         .map_err(io::Error::other)?;
-                    return exchange(streams, query).await;
+                    return Ok((replacement, streams));
                 }
                 Err(error) => return Err(io::Error::other(error)),
             };
-            exchange(streams, query).await
+            Ok((lease, streams))
         })
         .await
-        .map_err(|_| {
-            crate::counters::record(Transport::Doq, crate::TransportEvent::UpstreamTimeout);
-            io::Error::from(io::ErrorKind::TimedOut)
-        })?
+        .map_err(|_| timed_out(false))??;
+        exchange(streams, query, deadline).await
     }
 
     #[cfg(test)]

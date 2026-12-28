@@ -9,7 +9,7 @@ use quinn::{ClientConfig, Endpoint, ReadToEndError};
 use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject;
 use rustls::{RootCertStore, version};
-use tokio::time::Instant;
+use tokio::time::{Instant, timeout_at};
 
 use crate::{ConnectionPermit, ConnectionPoolSettings, OutboundSources};
 
@@ -139,19 +139,47 @@ fn check_query(query: &[u8], deadline: Instant) -> io::Result<()> {
     Ok(())
 }
 
+/// Quinn's finish only queues the FIN. Sample acknowledgement at the deadline
+/// without delaying a successful reply or adding a second timeout. Pending,
+/// STOP_SENDING and connection failures do not confirm a complete request.
+fn acknowledged(stream: &quinn::SendStream) -> bool {
+    use std::task::{Context, Poll, Waker};
+    let mut cx = Context::from_waker(Waker::noop());
+    matches!(
+        std::pin::pin!(stream.stopped()).poll(&mut cx),
+        Poll::Ready(Ok(None))
+    )
+}
+
+fn timed_out(acknowledged: bool) -> io::Error {
+    crate::counters::record(
+        crate::Transport::Doq,
+        crate::TransportEvent::UpstreamTimeout,
+    );
+    if acknowledged {
+        crate::confirmed_send_timeout()
+    } else {
+        io::ErrorKind::TimedOut.into()
+    }
+}
+
 async fn exchange(
     (mut send, mut receive): (quinn::SendStream, quinn::RecvStream),
     query: &[u8],
+    deadline: Instant,
 ) -> io::Result<Vec<u8>> {
     let size = u16::try_from(query.len()).map_err(|_| invalid("DoQ query exceeds frame limit"))?;
     let mut frame = Vec::with_capacity(query.len() + 2);
     frame.extend_from_slice(&size.to_be_bytes());
     frame.extend_from_slice(query);
-    send.write_all(&frame).await.map_err(io::Error::other)?;
-    send.finish().map_err(io::Error::other)?;
-    let frame = receive
-        .read_to_end(MAX_DNS_MESSAGE + 2)
+    timeout_at(deadline, send.write_all(&frame))
         .await
+        .map_err(|_| timed_out(false))?
+        .map_err(io::Error::other)?;
+    send.finish().map_err(io::Error::other)?;
+    let frame = timeout_at(deadline, receive.read_to_end(MAX_DNS_MESSAGE + 2))
+        .await
+        .map_err(|_| timed_out(acknowledged(&send)))?
         .map_err(|error| match error {
             ReadToEndError::TooLong => invalid("DoQ response exceeds frame limit"),
             ReadToEndError::Read(error) => io::Error::other(error),
@@ -187,10 +215,8 @@ mod tests {
     use quinn::crypto::rustls::QuicServerConfig;
     use std::time::Duration;
     use tokio::sync::oneshot;
-    use tokio::time::timeout_at;
 
-    #[tokio::test]
-    async fn concurrent_doq_streams_survive_sibling_cancellation_and_peer_restart() {
+    fn test_endpoint(window: Option<u32>) -> (DoqTrust, Endpoint) {
         let cert = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
         let pem = format!(
             "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
@@ -203,11 +229,49 @@ mod tests {
         )
         .unwrap();
         let tls = identity.server_config(b"doq", true).unwrap();
-        let peer = Endpoint::server(
-            quinn::ServerConfig::with_crypto(Arc::new(QuicServerConfig::try_from(tls).unwrap())),
-            "127.0.0.1:0".parse().unwrap(),
-        )
+        let mut server =
+            quinn::ServerConfig::with_crypto(Arc::new(QuicServerConfig::try_from(tls).unwrap()));
+        if let Some(window) = window {
+            let mut transport = quinn::TransportConfig::default();
+            transport.stream_receive_window(window.into());
+            server.transport_config(Arc::new(transport));
+        }
+        let peer = Endpoint::server(server, "127.0.0.1:0".parse().unwrap()).unwrap();
+        (trust, peer)
+    }
+
+    #[tokio::test]
+    async fn s05_failure_001_doq_partial_stream_cannot_confirm_a_send() {
+        let (trust, peer) = test_endpoint(Some(1));
+        let target = DoqEndpoint {
+            trust: &trust,
+            sources: OutboundSources::default(),
+            peer: peer.local_addr().unwrap(),
+            name: "localhost",
+        };
+        let pool = DoqPool::default();
+        let server = async {
+            let connection = peer.accept().await.unwrap().await.unwrap();
+            // The one-byte receive window allows only part of the length
+            // prefix. Keep the stream open without issuing any more credit.
+            let streams = connection.accept_bi().await.unwrap();
+            (connection, streams)
+        };
+        let deadline = Instant::now() + Duration::from_millis(500);
+        let client = pool.exchange((), target, &[0; 12], deadline);
+        let (result, _held) = timeout_at(deadline + Duration::from_secs(2), async {
+            tokio::join!(client, server)
+        })
+        .await
         .unwrap();
+        let error = result.unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+        assert!(!crate::is_confirmed_send_timeout(&error));
+    }
+
+    #[tokio::test]
+    async fn concurrent_doq_streams_survive_sibling_cancellation_and_peer_restart() {
+        let (trust, peer) = test_endpoint(None);
         let target = DoqEndpoint {
             trust: &trust,
             sources: OutboundSources::default(),
@@ -276,13 +340,12 @@ mod tests {
             // sibling streams are active, even after its maximum age expires.
             let blocked = make_query(4);
             let blocked_deadline = Instant::now() + Duration::from_millis(600);
-            assert_eq!(
-                pool.exchange_with_settings(1, target, settings, &blocked, blocked_deadline, true)
-                    .await
-                    .unwrap_err()
-                    .kind(),
-                io::ErrorKind::TimedOut
-            );
+            let error = pool
+                .exchange_with_settings(1, target, settings, &blocked, blocked_deadline, true)
+                .await
+                .unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+            assert!(!crate::is_confirmed_send_timeout(&error));
             assert_eq!(upstream.reserved(), 1);
             drop(one);
             assert_eq!(two.await.unwrap(), second);

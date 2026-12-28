@@ -14,6 +14,9 @@ use tokio_rustls::client::TlsStream;
 
 use crate::{OutboundSources, TlsTrust};
 
+mod writes;
+use writes::{PostStream, Receipt};
+
 const DNS_MEDIA_TYPE: &str = "application/dns-message";
 const MAX_DNS_MESSAGE: usize = u16::MAX as usize;
 
@@ -69,6 +72,7 @@ pub(super) fn check_endpoint(peer: SocketAddr, name: &str, uri: &Uri) -> io::Res
 pub(super) struct H2Connection {
     sender: h2::client::SendRequest<Bytes>,
     driver: JoinSet<Result<(), h2::Error>>,
+    receipt: Receipt,
 }
 
 impl H2Connection {
@@ -76,14 +80,16 @@ impl H2Connection {
         stream: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
         deadline: Instant,
     ) -> io::Result<Self> {
-        Self::with_permit(stream, deadline, None).await
+        Self::with_permit(stream, deadline, None, false).await
     }
 
     pub(super) async fn with_permit(
         stream: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
         deadline: Instant,
         permit: Option<crate::ConnectionPermit>,
+        track: bool,
     ) -> io::Result<Self> {
+        let (stream, receipt) = PostStream::http2(stream, track);
         let (sender, connection) = timeout_at(deadline, h2::client::handshake(stream))
             .await?
             .map_err(io::Error::other)?;
@@ -96,7 +102,11 @@ impl H2Connection {
                 driver.spawn(connection);
             }
         }
-        Ok(Self { sender, driver })
+        Ok(Self {
+            sender,
+            driver,
+            receipt,
+        })
     }
 
     pub(super) async fn available(&mut self, deadline: Instant) -> io::Result<bool> {
@@ -128,13 +138,18 @@ impl H2Connection {
             .map_err(io::Error::other)?;
         body.send_data(Bytes::copy_from_slice(query), true)
             .map_err(io::Error::other)?;
+        let id = body.stream_id().as_u32();
         let response = timeout_at(deadline, response)
-            .await?
+            .await
+            .map_err(|elapsed| self.receipt.timeout(id, elapsed))?
             .map_err(io::Error::other)?;
         let age_seconds = validate_response(response.status(), response.headers())?;
         let mut response_body = response.into_body();
         let mut wire = Vec::new();
-        while let Some(chunk) = timeout_at(deadline, response_body.data()).await? {
+        while let Some(chunk) = timeout_at(deadline, response_body.data())
+            .await
+            .map_err(|elapsed| self.receipt.timeout(id, elapsed))?
+        {
             let chunk = chunk.map_err(io::Error::other)?;
             append_wire(&mut wire, &chunk)?;
             response_body
@@ -152,7 +167,7 @@ pub(super) async fn exchange_h1(
     query: &[u8],
     deadline: Instant,
 ) -> io::Result<(Vec<u8>, u64)> {
-    exchange_h1_with_permit(stream, uri, query, deadline, None).await
+    exchange_h1_with_permit(stream, uri, query, deadline, None, false).await
 }
 
 pub(super) async fn exchange_h1_with_permit(
@@ -161,7 +176,9 @@ pub(super) async fn exchange_h1_with_permit(
     query: &[u8],
     deadline: Instant,
     permit: Option<crate::ConnectionPermit>,
+    track: bool,
 ) -> io::Result<(Vec<u8>, u64)> {
+    let (stream, receipt) = PostStream::http1(stream, track, query.len());
     let (mut sender, connection) = timeout_at(
         deadline,
         http1::handshake::<_, Full<Bytes>>(TokioIo::new(stream)),
@@ -191,12 +208,16 @@ pub(super) async fn exchange_h1_with_permit(
             .body(Full::new(Bytes::copy_from_slice(query)))
             .map_err(io::Error::other)?;
         let response = timeout_at(deadline, sender.send_request(request))
-            .await?
+            .await
+            .map_err(|elapsed| receipt.timeout(1, elapsed))?
             .map_err(io::Error::other)?;
         let age_seconds = validate_response(response.status(), response.headers())?;
         let mut body = response.into_body();
         let mut wire = Vec::new();
-        while let Some(frame) = timeout_at(deadline, body.frame()).await? {
+        while let Some(frame) = timeout_at(deadline, body.frame())
+            .await
+            .map_err(|elapsed| receipt.timeout(1, elapsed))?
+        {
             let frame = frame.map_err(io::Error::other)?;
             if let Ok(data) = frame.into_data() {
                 append_wire(&mut wire, &data)?;

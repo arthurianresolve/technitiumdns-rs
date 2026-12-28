@@ -47,3 +47,27 @@ pub use quic::{QuicListener, QuicProtocol};
 pub use tdns_config::connection_pool::ConnectionPoolSettings;
 pub use tls::{TlsIdentity, serve_dot, serve_dot_with_admission};
 pub type DotStream = tokio_rustls::client::TlsStream<tokio::net::TcpStream>;
+
+#[derive(Debug)]
+struct SentQueryTimeout;
+
+impl std::fmt::Display for SentQueryTimeout {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("DNS response timed out after sending the complete query")
+    }
+}
+
+impl std::error::Error for SentQueryTimeout {}
+
+fn confirmed_send_timeout() -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::TimedOut, SentQueryTimeout)
+}
+
+/// Reports a response deadline after a complete DoH POST was flushed through
+/// TLS or a finished DoQ request stream was acknowledged. A connection or
+/// admission deadline alone cannot establish that the query was sent.
+pub fn is_confirmed_send_timeout(error: &std::io::Error) -> bool {
+    error
+        .get_ref()
+        .is_some_and(|cause| cause.is::<SentQueryTimeout>())
+}

@@ -794,10 +794,17 @@ impl PeerForwarder {
         })
     }
 
+    fn reset_doh_pool(&mut self) {
+        self.doh = Arc::new(DohPool::with_budget_and_send_tracking(
+            self.connections.clone(),
+            self.question_backoff.is_some(),
+        ));
+    }
+
     /// Opt in to bounded HTTP/2 reuse for explicit HTTPS peers on this forwarder.
     pub fn with_doh_reuse(mut self, enabled: bool) -> Self {
         if self.doh_reuse != enabled {
-            self.doh = Arc::new(DohPool::with_budget(self.connections.clone()));
+            self.reset_doh_pool();
             self.doh_reuse = enabled;
         }
         self
@@ -1862,10 +1869,13 @@ impl PeerForwarder {
                     .await
             }
             PeerProtocol::Https => {
-                self.doh_exchange(query, query_bytes, namespace, deadline)
+                self.doh_exchange(query, query_bytes, namespace, deadline, sent)
                     .await
             }
-            PeerProtocol::Quic => self.doq_exchange(query_bytes, namespace, deadline).await,
+            PeerProtocol::Quic => {
+                self.doq_exchange(query_bytes, namespace, deadline, sent)
+                    .await
+            }
         }
     }
 
@@ -1923,6 +1933,7 @@ impl PeerForwarder {
         query_bytes: &[u8],
         namespace: Namespace,
         deadline: Instant,
+        sent: &mut bool,
     ) -> Result<(Datagram, usize), ResolveError> {
         let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
         let EncryptedTrust::Stream(trust) = &route.trust else {
@@ -1959,7 +1970,10 @@ impl PeerForwarder {
                 },
             )
             .await
-            .map_err(map_io)?
+            .map_err(|error| {
+                *sent = tdns_transport::is_confirmed_send_timeout(&error);
+                map_io(error)
+            })?
     }
 
     async fn doq_exchange(
@@ -1967,6 +1981,7 @@ impl PeerForwarder {
         query_bytes: &[u8],
         namespace: Namespace,
         deadline: Instant,
+        sent: &mut bool,
     ) -> Result<(Datagram, usize), ResolveError> {
         let route = self.tls.as_ref().ok_or(ResolveError::Unsupported)?;
         let EncryptedTrust::Quic(trust) = &route.trust else {
@@ -1995,6 +2010,7 @@ impl PeerForwarder {
             )
             .await
             .map_err(|error| {
+                *sent = tdns_transport::is_confirmed_send_timeout(&error);
                 if error.kind() == io::ErrorKind::InvalidData {
                     ResolveError::InvalidResponse
                 } else {

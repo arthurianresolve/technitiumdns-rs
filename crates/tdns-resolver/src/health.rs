@@ -173,8 +173,15 @@ impl PeerForwarder {
     }
 
     /// Delay an explicit racing peer after this question received SERVFAIL or a confirmed read timeout.
+    ///
+    /// For DoH the complete POST must flush through TLS. For DoQ the peer must
+    /// acknowledge the finished request stream. Setup deadlines, queued writes
+    /// and cancellation by another winner leave this history unchanged.
     pub fn with_question_backoff(mut self, enabled: bool) -> Self {
-        self.question_backoff = enabled.then(Default::default);
+        if enabled != self.question_backoff.is_some() {
+            self.question_backoff = enabled.then(Default::default);
+            self.reset_doh_pool();
+        }
         self
     }
 
@@ -422,3 +429,7 @@ mod tests {
         assert!(!state.impaired(&key, now));
     }
 }
+
+#[cfg(test)]
+#[path = "health/encrypted.rs"]
+mod encrypted;
