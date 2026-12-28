@@ -23,7 +23,7 @@ def sent():
     return int(values[keys.index('OutDatagrams')])
 
 
-def burst(binary, queues, ports, *, grouped=False):
+def burst(binary, queues, ports, *, grouped=False, padded=False):
     """Stall both drains in sequence, attributing loss at each bounded queue."""
     before = affinity.udp_stats()
     with ExitStack() as stack:
@@ -54,8 +54,15 @@ def burst(binary, queues, ports, *, grouped=False):
                 require(time.monotonic() < deadline, 'receiver did not stop')
                 time.sleep(0.001)
             for i in range(8192):
-                key = i+1  # Same mixed sizes as the unpaced overload phase.
+                key = i+1
                 query, reply = wire(key)
+                if padded and key % 2 == 0:
+                    # Preserve ID, client and destination. Use the odd query's
+                    # EDNS padding for both halves of the workload.
+                    request, response = wire(key-1)
+                    query, reply = query[:2]+request[2:], reply[:2]+response[2:]
+                if padded:
+                    require(len(query) == len(reply) == 1232, 'padded query or reply size differs')
                 index = key % len(clients)
                 endpoint = (host if key % 2 else '127.0.0.11', port)
                 expected[key] = index, endpoint, reply, time.monotonic_ns()
