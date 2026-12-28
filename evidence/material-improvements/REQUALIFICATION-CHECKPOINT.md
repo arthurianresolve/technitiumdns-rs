@@ -1,17 +1,17 @@
 # Requalification checkpoint
 
-## Current Q046 pair at `14b1cc7a`
+## Current Q046 pair at `20f4cbc8`
 
 The [paired Q046 comparison](candidate-resource-comparison.json) binds two
-fresh Rust captures to source `14b1cc7aa9244baf7498d4831168d51ba8771c29`.
+fresh Rust captures to source `20f4cbc8bad15396242fa91e66c03dd91770f9ea`.
 The locked Rust 1.99.1 lifecycle regression passed twice. All 13 mapped fields
 matched the retained pinned-original observations; the comparator rejected 25
 candidate and 14 original controls. This refresh follows the MI-007 recovery
-fix and TSIG test correction and applies to Q046 only.
+fix and MI-071 regression additions and applies to Q046 only.
 
-The [committed-input freshness report](campaign-freshness-14b1cc7a.json)
+The [committed-input freshness report](campaign-freshness-20f4cbc8.json)
 records that all 28 separately registered campaigns require requalification
-at `14b1cc7a`; Q046 is not separately registered. The broad offline evidence
+at `20f4cbc8`; Q046 is not separately registered. The broad offline evidence
 verifier passes Q045 and stops at an older integrated-forwarder capture whose
 runtime binding differs. Independent review, unmeasured resource owners,
 decision coverage and S01 acceptance remain open.
