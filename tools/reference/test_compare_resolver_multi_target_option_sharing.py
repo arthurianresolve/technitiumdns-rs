@@ -26,7 +26,14 @@ class MultiTargetOptionSharingReferenceTests(unittest.TestCase):
     def test_rejects_second_original_worker(self):
         changed = copy.deepcopy(self.report)
         changed["trial"]["pending_workers_at_first_reply"] = 2
-        with self.assertRaisesRegex(ValueError, "original observation differs"):
+        changed["trial"]["peer_requests_before_release"] = [2, 2]
+        with self.assertRaisesRegex(ValueError, "worker or peer counts differ"):
+            validate_reference(changed, self.inputs, self.input_bytes)
+
+    def test_rejects_option_leakage_to_either_peer(self):
+        changed = copy.deepcopy(self.report)
+        changed["trial"]["upstream_options_by_peer"][1] = [[[65002, "02"]]]
+        with self.assertRaisesRegex(ValueError, "original identity differs"):
             validate_reference(changed, self.inputs, self.input_bytes)
 
     def test_rejects_changed_capture_source(self):

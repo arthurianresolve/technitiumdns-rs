@@ -130,6 +130,7 @@ def independent(left, right):
 
 
 def validate(row, inputs):
+    """Validate one process's complete two-client, two-peer schedule."""
     trial = inputs["trials"][0]
     require(row["case_id"] == trial["case_id"] == inputs["case_id"] == "S05-SHARING-001"
             and row["route_case_id"] == inputs["route_case_id"] == "S05-FORWARD-002"
@@ -153,13 +154,12 @@ def validate(row, inputs):
     require(row["second_pending_at_first_reply"] is True,
             "option-sharing second caller did not remain pending")
     workers = row["pending_workers_at_first_reply"]
-    require(type(workers) is int and workers in (1, 2), "option-sharing worker count is invalid")
-    require(len(row["peer_queries"]) == 2 and all(len(items) == workers for items in row["peer_queries"])
-            and row["peer_requests_before_release"] == [workers, workers]
+    require(type(workers) is int and workers == 1,
+            "pinned original did not share one option-independent worker")
+    require(len(row["peer_queries"]) == 2 and all(len(items) == 1 for items in row["peer_queries"])
+            and row["peer_requests_before_release"] == [1, 1]
             and row["peer_requests_after_release"] is None,
             "option-sharing peer request count differs")
-    allowed_options = {tuple(tuple(option) for option in value) for value in options}
-    upstream_options = []
     for index, peer_rows in enumerate(row["peer_queries"]):
         for observed in peer_rows:
             query = parse_query(bytes.fromhex(observed["query_hex"]), inputs["name"])
@@ -168,9 +168,8 @@ def validate(row, inputs):
                     and port.isdecimal() and 0 < int(port) <= 65535
                     and query["payload"] == inputs["udp_limit"],
                     "option-sharing upstream query attribution differs")
-            require(tuple(tuple(option) for option in query["options"]) in allowed_options | {()},
-                    "option-sharing upstream EDNS option changed")
-            upstream_options.append(query["options"])
+            require(query["options"] == [],
+                    "pinned original forwarded an opaque client EDNS option")
     first_ms, second_ms = row["first"]["elapsed_ms"], row["second"]["elapsed_ms"]
     require(type(first_ms) is int and type(second_ms) is int
             and inputs["client_timeout_ms"] - 100 <= first_ms < inputs["client_timeout_ms"] + 1000
@@ -215,13 +214,14 @@ def compare(run, inputs, input_bytes):
     require(first == second, "independent option-sharing original observations differ")
     for label, reason, mutate in (
         (CONTROLS[0], "peer request count differs", lambda row: row["peer_queries"][0].pop()),
-        (CONTROLS[1], "upstream EDNS option changed", lambda row: row["peer_queries"][0][0].update(
+        (CONTROLS[1], "pinned original forwarded an opaque client EDNS option", lambda row: row["peer_queries"][0][0].update(
             query_hex=query_wire(parse_query(bytes.fromhex(row["peer_queries"][0][0]["query_hex"]),
                                              inputs["name"])["id"], inputs["name"], inputs["udp_limit"],
                                  [(65003, "03")]).hex())),
         (CONTROLS[2], "client reply is uncorrelated", lambda row: row["second"].update(
             response_hex=row["first"]["response_hex"])),
-        (CONTROLS[3], "worker count is invalid", lambda row: row.update(pending_workers_at_first_reply=3)),
+        (CONTROLS[3], "pinned original did not share one option-independent worker",
+         lambda row: row.update(pending_workers_at_first_reply=3)),
         (CONTROLS[4], "assembly digest differs", lambda row: row["assemblies"][0].update(sha256="0" * 64)),
     ):
         changed = copy.deepcopy(left)
@@ -258,6 +258,7 @@ def validate_reference(report, inputs, input_bytes):
             and report["provenance"]["runtime"] == "10.0.16"
             and report["provenance"]["culture"] == "en-US"
             and report["trial"]["case_id"] == inputs["case_id"]
+            and report["trial"]["route_case_id"] == inputs["route_case_id"]
             and report["trial"]["scenario"] == inputs["scenario"]
             and report["trial"]["client_options"] == [[[65001, "01"]], [[65002, "02"]]]
             and report["trial"]["upstream_options_by_peer"] == [[[]], [[]]]
@@ -272,12 +273,11 @@ def validate_reference(report, inputs, input_bytes):
                 "response_option_codes": [],
             },
             "option-sharing submitted original identity differs")
-    require(report["trial"]["pending_workers_at_first_reply"] in (1, 2)
-            and report["trial"]["peer_requests_before_release"] == [
-                report["trial"]["pending_workers_at_first_reply"]] * 2
+    require(report["trial"]["pending_workers_at_first_reply"] == 1
+            and report["trial"]["peer_requests_before_release"] == [1, 1]
             and report["trial"]["first"]["rcode"] == 2
             and report["trial"]["second"]["rcode"] == 0,
-            "option-sharing submitted original observation differs")
+            "option-sharing submitted original worker or peer counts differ")
 
 
 if __name__ == "__main__":

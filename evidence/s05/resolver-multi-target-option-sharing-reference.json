@@ -29,8 +29,8 @@
   "observer_source_sha256": {
     "tools/reference/capture_resolver_views.sh": "688ab1790dc8f9a5ae13677b2ab608c4305ae4f4b55ddf6c49d908f454533e24",
     "tools/reference/ResolverViews/Program.cs": "4426138984cd394cdb9af0db90f9634ddfd65bd43946e223671d4f07b3b0bdfb",
-    "tools/reference/ResolverViews/ResolverMultiTargetSharing.cs": "377f5dc7d583396c151b2b7e02dcfdaf9293ebf66d7cb067aa53e03dd93ffa50",
-    "tools/reference/compare_resolver_multi_target_option_sharing.py": "eede6a5bb409f1fffcd18b3fa1e4247407eee012af546b4fdc4cd7bcd6b40961"
+    "tools/reference/ResolverViews/ResolverMultiTargetSharing.cs": "00f1bf27fe661e8fe28a9c6595802044c67f09c4a7b72065862898fddaec3bcb",
+    "tools/reference/compare_resolver_multi_target_option_sharing.py": "8698a2dbcab21fb334343151eac00e3b226f5789882d122d72759cba6672195b"
   },
   "trial": {
     "case_id": "S05-SHARING-001",

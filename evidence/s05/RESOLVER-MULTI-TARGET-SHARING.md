@@ -127,7 +127,10 @@ compatibility difference: Rust preserves opaque client EDNS state and keeps
 it outside the shared-work boundary. The original observation shows that the
 pinned server strips those options before upstream dispatch and shares this
 schedule. Independent compatibility review, signed-request parity and an
-original-server same-client policy-view comparison remain open.
+original-server same-client policy-view comparison remain open. The
+[candidate record](resolver-multi-target-option-sharing-candidate.json)
+binds the passing Rust 1.99.1 regression to source commit `a36d83c3` and the
+exact original input and report digests.
 
 ```sh
 bash tools/reference/capture_resolver_views.sh --multi-target-option-sharing
@@ -135,6 +138,7 @@ python3 -B tools/reference/test_compare_resolver_multi_target_option_sharing.py
 cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config \
   s05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate \
   -- --exact --test-threads=1
+python3 -B tools/reference/verify_evidence.py
 ```
 
 The full offline evidence verifier currently stops earlier at the integrated

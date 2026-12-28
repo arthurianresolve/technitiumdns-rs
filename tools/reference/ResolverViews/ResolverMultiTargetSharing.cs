@@ -15,6 +15,17 @@ using TechnitiumLibrary.Net.Dns.ResourceRecords;
 
 internal static class ResolverMultiTargetSharing
 {
+    /// <summary>
+    /// Captures the pinned server's shared-work behavior for two controlled UDP clients.
+    /// </summary>
+    /// <param name="spec">The source-bound trial and isolated loopback endpoints.</param>
+    /// <param name="trialIndex">The trial to run from the input document.</param>
+    /// <param name="directory">The disposable server configuration and log directory.</param>
+    /// <param name="assemblies">The loaded reference assembly identities and digests.</param>
+    /// <remarks>
+    /// The first client is left waiting on both peers while the second joins. The first
+    /// deadline and controlled peer release make worker sharing and reply ownership observable.
+    /// </remarks>
     public static async Task CaptureAsync(JsonElement spec, int trialIndex, string directory, object assemblies)
     {
         var trial = spec.GetProperty("trials")[trialIndex];
