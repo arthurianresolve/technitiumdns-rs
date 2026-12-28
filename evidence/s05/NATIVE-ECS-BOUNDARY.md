@@ -113,6 +113,11 @@ native replay exercises the same admission boundary on the Rust daemon.
 
 ### Native iterative unsolicited-ECS control
 
+The [recovery follow-up](iterative-recovery/README.md) returns a new signed
+unscoped A after failure expiry. Both validation modes admitted it and
+served it warm across clients. The original observations cover only the
+first two reads. The repeated invalid-response schedule follows below.
+
 The [synthetic four-authority peer](../../tools/resolver-spike/src/validation_trials/reference_peer.rs)
 first returns an ordinary leaf A through the private root, com, parent and
 child topology. A separate run attaches an unsolicited `198.51.100.0/24`
