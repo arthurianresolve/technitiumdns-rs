@@ -13,5 +13,8 @@ serde.workspace = true
 serde_json.workspace = true
 tdns-wire = { path = "../tdns-wire" }
 
+[dev-dependencies]
+critical-section = { version = "1.2.0", features = ["std"] }
+
 [lints]
 workspace = true
