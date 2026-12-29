@@ -8,6 +8,17 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 POST-reset and trust-rotation schedules](s05/DOH-CONNECTION-PROFILE.md#post-resets-and-same-endpoint-trust-rotation)
+at `4dfe8d36` passed 80 fixed-artifact schedule executions across 20 independent
+test processes. They verify retirement after full-POST and incomplete-body
+resets, same-endpoint CA reload, and queued reauthentication while old work
+holds the endpoint slot. All 1,220 default workspace tests passed, with 16
+ignored checks, alongside build, all-target Clippy and formatting. Q046's
+scoped source check and five regressions pass. The [execution record](s05/doh-session-retirement-4dfe8d36.json)
+preserves the source and artifact identities. Original counts, earlier
+request-write/reset boundaries, TLS resumption/native variants, matched load
+and independent review remain open; no campaign baseline advances.
+
 The [MI-003 daemon DoH schedules](s05/DOH-CONNECTION-PROFILE.md#live-daemon-disconnect-reconnect-and-reload)
 at `9ca2dcd5` passed 80 fixed-artifact schedule executions across 20 independent
 test processes. They cover disconnect sharing, peer idle close, held route

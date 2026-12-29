@@ -135,3 +135,59 @@ remain open under `S05-DOH-REUSE`, Q033 and the shared-waiter timing decision.
 ```sh
 python3 -B tools/run_workspace_tests.py -- -p tdnsd --test forwarding_config doh_lifecycle
 ```
+
+## POST resets and same-endpoint trust rotation
+
+The [session regressions](../../crates/tdnsd/tests/forwarding_config/doh_sessions.rs)
+use a [controlled HTTP/2 peer](../../crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs)
+at a stable loopback endpoint. The fixture can reset a received POST, hold a
+valid DNS response before HTTP completion, and rotate the certificate used by
+future TLS connections. It counts TCP accepts, successful handshakes, failed
+handshakes and live connection owners independently of the daemon's managed
+reservation report.
+
+| Schedule | Required observation |
+|---|---|
+| Reset after the complete POST, before response headers | The reused session is retired, the caller receives SERVFAIL, and no automatic POST follows. An explicit new caller retries on the second connection, succeeds, and supplies a silent warm read. Three POSTs use two authenticated connections. |
+| Reset after a valid DNS payload without END_STREAM | A byte observer first witnesses DATA accepted by TLS; a subsequent PING/PONG proves that DATA preceded the acknowledgement. The caller and flight remain pending, and a 50 ms UDP window contains no reply. Reset then yields SERVFAIL. The explicit retry and warm answer use the declared OLD address, so the valid-looking NEW payload cannot have entered cache. |
+| Replace the client CA at an unchanged endpoint | CA-only reload publishes a new generation; the next lookup retires the idle old lease before reauthentication. With the peer still presenting the old certificate, the next attempt fails before any POST with SERVFAIL and EDE 23. Rotating the peer to the new certificate permits recovery and a fresh lookup of an old-generation name. Three TCP attempts comprise two successful and one rejected handshake; three POSTs are accepted. |
+| Rotate trust while old work owns the only connection slot | Two worker seats permit both generations to exist, but the new worker waits for the one endpoint reservation. No new handshake or POST occurs before release. The old TCP caller receives its old-policy answer, then the new generation authenticates a fresh session and publishes its own answer. A warm read retains the new answer. |
+
+The DATA witness observes actual writes below HTTP/2 scheduling. A queued
+PING alone could overtake queued DATA, so it is sent only after the observer
+has counted the entire DNS payload. Its fragmented-frame self-test excludes
+SETTINGS, PING and all frame headers, counting only five declared DATA bytes.
+Peer receipts, pending daemon ownership and the UDP quiet window provide
+additional controls before the reset is released.
+
+Every schedule retains the one-connection endpoint ceiling and requires a
+labelled, quiescent daemon shutdown and zero peer connection owners. The
+[shared fixture module](../../crates/tdnsd/tests/forwarding_config/doh_peer.rs)
+now owns daemon startup, sampling, configuration and reply assertions for both
+the existing lifecycle and new session schedules.
+
+These observations qualify the specified reset boundaries and CA-reload
+paths. Earlier request-write/reset boundaries, TLS resumption and native-route
+permutations, pinned-original connection counts, matched-load evidence,
+integrated replay and independent review remain open under `S05-DOH-REUSE`.
+They grant no independent compatibility, performance, MC/DC or slice acceptance.
+
+```sh
+python3 -B tools/run_workspace_tests.py -- -p tdnsd --test forwarding_config doh_sessions
+python3 -B tools/run_workspace_tests.py -- -p tdnsd --test forwarding_config doh_
+```
+
+At committed candidate `4dfe8d36`, all four schedules passed 20 independent
+executions of fixed daemon/test artifacts: 80 passing schedule executions,
+with unchanged executable hashes checked after every run. The broader `doh_`
+filter passed 12 tests, including the four earlier daemon schedules and the
+DATA-witness control. All 1,220 default workspace tests passed with zero
+failures and 16 ignored checks; locked/offline workspace build, all-target
+Clippy and formatting passed on Rust 1.99.1. Q046's scoped-source verifier and
+its five scope regressions also pass without recapture. The
+[normalized execution record](doh-session-retirement-4dfe8d36.json) binds the
+source, runtime snapshot, executable and log digests to these results. Raw
+logs and temporary keys remain outside Git. No campaign baseline advances;
+28 of 29 campaign inputs still require requalification. These candidate
+regressions grant no original parity, performance, MC/DC, independent-review
+or slice-acceptance credit.
