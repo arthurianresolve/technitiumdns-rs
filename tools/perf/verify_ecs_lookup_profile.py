@@ -21,6 +21,15 @@ EXPECTED_SOURCE = (
     'crates/tdns-cache/src/lib.rs',
     'crates/tdns-cache/src/ecs_cache.rs',
 )
+EXPECTED_BENCHMARK = 'tools/perf/ecs_lookup.rs'
+EXPECTED_ARTIFACT = 'target/release/ecs-lookup-profile'
+EXPECTED_BUILD_COMMAND = (
+    'cargo +1.99.1 build --release --locked --offline -p tdns-cache && '
+    'rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/ecs_lookup.rs '
+    '-L dependency=target/release/deps '
+    '--extern tdns_cache=target/release/libtdns_cache.rlib '
+    '-o target/release/ecs-lookup-profile'
+)
 EXPECTED_HEADER = (
     'schema=1,tool=std::time::Instant,views,scopes_per_view,entries,iterations,'
     'samples,sample_ns_per_lookup,median_ns_per_lookup'
@@ -125,7 +134,8 @@ def validate(root, report_path):
 
     benchmark = build['benchmark_source']
     manifest = build['manifest']
-    require(sha256(file_bytes(root, benchmark['path'])) == benchmark['sha256'],
+    require(benchmark['path'] == EXPECTED_BENCHMARK
+            and sha256(file_bytes(root, benchmark['path'])) == benchmark['sha256'],
             'benchmark source digest differs')
     require(sha256(file_bytes(root, manifest['path'])) == manifest['sha256'],
             'Cargo manifest digest differs')
@@ -133,8 +143,9 @@ def validate(root, report_path):
             'Cargo.lock digest differs')
     require(build['runtime_source_sha256'] == source_digests,
             'build and report source bindings differ')
-    require(build['command'] == 'cargo +1.99.1 run --release -p tdns-cache --example ecs_lookup --locked --offline'
-            and build['profile'] == 'optimized release profile', 'profile build settings differ')
+    require(build['command'] == EXPECTED_BUILD_COMMAND
+            and build['profile'] == 'optimized release: Cargo --release and standalone rustc -O',
+            'profile build settings differ')
 
     method = report['method']
     require(method['view_counts'] == list(EXPECTED_VIEWS)
@@ -154,7 +165,8 @@ def validate(root, report_path):
     results = {name: validate_run(root, name, runs[name], expected) for name in ('run-a', 'run-b')}
     require(runs['run-a']['binary_sha256'] == runs['run-b']['binary_sha256']
             == build['artifact']['sha256'], 'runs do not use the same release binary')
-    require(build['artifact']['path'] == 'target/release/examples/ecs_lookup',
+    require(build['artifact']['path'] == EXPECTED_ARTIFACT
+            and re.fullmatch(r'[0-9a-f]{64}', build['artifact']['sha256']) is not None,
             'release artifact path differs')
 
     summary = report['summary']

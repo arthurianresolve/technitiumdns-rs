@@ -3,16 +3,16 @@
   "case_id": "S05-ECS-001",
   "material_improvement": "MI-028",
   "scope": "synthetic current-implementation microbenchmark; ECS cache lookup only",
-  "base_commit": "aae20e436daf20fdd7158087e89ba0e5b1a346a2",
+  "base_commit": "fdd32ac80033c0c577e4ea55132ce4fa28a5ea0d",
   "candidate_state": "benchmark-only example and evidence run from a dirty worktree; resolver/cache source, Cargo manifest and Cargo.lock match the published base commit",
   "dirty_worktree_scope": {
     "runtime_source_clean": true,
-    "benchmark_source": "crates/tdns-cache/examples/ecs_lookup.rs",
+    "benchmark_source": "tools/perf/ecs_lookup.rs",
     "unrelated_dirty_paths_present": true,
     "note": "The benchmark does not include unrelated documentation or reference-checker edits; all workload and runtime source inputs are hash-bound below."
   },
   "runtime_source_sha256": {
-    "crates/tdns-cache/src/lib.rs": "f687b6bec46cd51f2170197ec8a8f3ccaa2b46b17aff6841225a70b372dbfbfe",
+    "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
     "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb"
   },
   "host": {
@@ -28,11 +28,11 @@
   },
   "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
   "build": {
-    "command": "cargo +1.99.1 run --release -p tdns-cache --example ecs_lookup --locked --offline",
-    "profile": "optimized release profile",
+    "command": "cargo +1.99.1 build --release --locked --offline -p tdns-cache && rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/ecs_lookup.rs -L dependency=target/release/deps --extern tdns_cache=target/release/libtdns_cache.rlib -o target/release/ecs-lookup-profile",
+    "profile": "optimized release: Cargo --release and standalone rustc -O",
     "lockfile_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
     "benchmark_source": {
-      "path": "crates/tdns-cache/examples/ecs_lookup.rs",
+      "path": "tools/perf/ecs_lookup.rs",
       "sha256": "3f3dcc796418e076c0a41b54d2b1c6c69ce810298571a87f6a4116442499137f"
     },
     "manifest": {
@@ -40,12 +40,12 @@
       "sha256": "e60ad509ba771fa452a95ec126f78e6e596ade26f25a037a3341e4cd4ff2e50a"
     },
     "runtime_source_sha256": {
-      "crates/tdns-cache/src/lib.rs": "f687b6bec46cd51f2170197ec8a8f3ccaa2b46b17aff6841225a70b372dbfbfe",
+      "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
       "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb"
     },
     "artifact": {
-      "path": "target/release/examples/ecs_lookup",
-      "sha256": "41feb599752cb5ffc1294487a0179a61be27a2aefaddfa5bcdf8057fc2fa3031"
+      "path": "target/release/ecs-lookup-profile",
+      "sha256": "046ced4e8be577844aed7f58bc3a32fe768ac093612b096d7e9f2f07490f97e9"
     }
   },
   "method": {
@@ -79,11 +79,11 @@
   "runs": {
     "run-a": {
       "raw_csv": "evidence/s05/ecs-lookup-profile/run-a.csv",
-      "raw_csv_sha256": "0284ffdb7f3ac226cdb90eb9a9bedca4080dc7e777b07714c758a45d5655315c",
+      "raw_csv_sha256": "8a01d20d594ae0c7d1d3e6f08a9d003f2a2e0118e243b5cafd841994056ceca7",
       "stderr": "evidence/s05/ecs-lookup-profile/run-a.stderr",
-      "stderr_sha256": "81b833d0f848e0c024adb40726d54f3f7a696635b2a2e34cd5361daba83567b0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "native_exit_code": 0,
-      "binary_sha256": "41feb599752cb5ffc1294487a0179a61be27a2aefaddfa5bcdf8057fc2fa3031",
+      "binary_sha256": "046ced4e8be577844aed7f58bc3a32fe768ac093612b096d7e9f2f07490f97e9",
       "workloads": [
         {
           "views": 1,
@@ -92,15 +92,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            71.04,
-            71.049,
-            71.357,
-            71.824,
-            72.06,
-            72.569,
-            73.519
+            69.423,
+            69.571,
+            69.587,
+            70.022,
+            70.137,
+            70.293,
+            79.8
           ],
-          "median_ns_per_lookup": 71.824
+          "median_ns_per_lookup": 70.022
         },
         {
           "views": 1,
@@ -109,15 +109,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            78.043,
-            78.104,
-            78.249,
-            78.361,
-            78.647,
-            78.653,
-            78.948
+            77.502,
+            77.853,
+            77.872,
+            79.728,
+            80.796,
+            80.934,
+            81.281
           ],
-          "median_ns_per_lookup": 78.361
+          "median_ns_per_lookup": 79.728
         },
         {
           "views": 1,
@@ -126,15 +126,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            94.838,
-            95.332,
-            96.783,
-            97.909,
-            98.1,
-            100.999,
-            102.003
+            89.508,
+            89.744,
+            89.883,
+            89.924,
+            90.033,
+            90.277,
+            92.131
           ],
-          "median_ns_per_lookup": 97.909
+          "median_ns_per_lookup": 89.924
         },
         {
           "views": 1,
@@ -143,15 +143,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            169.463,
-            171.551,
-            174.094,
-            174.617,
-            175.181,
-            179.856,
-            180.232
+            160.787,
+            161.776,
+            165.951,
+            171.005,
+            171.556,
+            172.844,
+            174.069
           ],
-          "median_ns_per_lookup": 174.617
+          "median_ns_per_lookup": 171.005
         },
         {
           "views": 1,
@@ -160,15 +160,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            433.855,
-            435.922,
-            439.326,
-            442.996,
-            446.565,
-            457.244,
-            664.83
+            515.248,
+            515.269,
+            519.106,
+            525.501,
+            540.919,
+            556.366,
+            556.42
           ],
-          "median_ns_per_lookup": 442.996
+          "median_ns_per_lookup": 525.501
         },
         {
           "views": 4,
@@ -177,15 +177,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            71.649,
-            72.197,
-            74.339,
-            76.913,
-            77.17,
-            77.177,
-            77.211
+            74.392,
+            74.631,
+            75.724,
+            80.101,
+            87.13,
+            91.022,
+            91.258
           ],
-          "median_ns_per_lookup": 76.913
+          "median_ns_per_lookup": 80.101
         },
         {
           "views": 4,
@@ -194,15 +194,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            78.941,
-            80.241,
-            80.488,
-            81.365,
-            82.82,
-            83.181,
-            84.537
+            83.016,
+            91.648,
+            97.413,
+            97.467,
+            98.489,
+            98.702,
+            99.345
           ],
-          "median_ns_per_lookup": 81.365
+          "median_ns_per_lookup": 97.467
         },
         {
           "views": 4,
@@ -211,15 +211,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            89.937,
-            91.661,
-            93.774,
-            95.104,
-            95.38,
-            96.88,
-            98.842
+            101.996,
+            105.97,
+            107.358,
+            107.996,
+            113.665,
+            114.152,
+            114.594
           ],
-          "median_ns_per_lookup": 95.104
+          "median_ns_per_lookup": 107.996
         },
         {
           "views": 4,
@@ -228,15 +228,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            158.723,
-            159.581,
-            163.115,
-            163.857,
-            171.969,
-            173.603,
-            174.968
+            169.901,
+            169.984,
+            171.07,
+            193.998,
+            197.704,
+            204.566,
+            205.308
           ],
-          "median_ns_per_lookup": 163.857
+          "median_ns_per_lookup": 193.998
         },
         {
           "views": 4,
@@ -245,15 +245,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            471.642,
-            473.349,
-            489.654,
-            494.523,
-            504.812,
-            533.43,
-            553.496
+            481.812,
+            488.0,
+            489.643,
+            519.335,
+            520.981,
+            529.37,
+            573.269
           ],
-          "median_ns_per_lookup": 494.523
+          "median_ns_per_lookup": 519.335
         },
         {
           "views": 16,
@@ -262,15 +262,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            76.786,
-            77.071,
-            77.09,
-            77.767,
-            77.909,
-            78.608,
-            78.695
+            79.589,
+            79.786,
+            79.955,
+            80.135,
+            80.294,
+            80.451,
+            80.494
           ],
-          "median_ns_per_lookup": 77.767
+          "median_ns_per_lookup": 80.135
         },
         {
           "views": 16,
@@ -279,15 +279,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            89.482,
-            90.51,
-            90.55,
-            92.035,
-            96.058,
-            97.541,
-            97.868
+            82.905,
+            82.963,
+            83.188,
+            83.318,
+            83.621,
+            87.862,
+            88.833
           ],
-          "median_ns_per_lookup": 92.035
+          "median_ns_per_lookup": 83.318
         },
         {
           "views": 16,
@@ -296,15 +296,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            100.077,
-            100.307,
-            100.417,
-            100.53,
-            103.102,
-            105.569,
-            105.869
+            94.341,
+            95.066,
+            95.392,
+            95.483,
+            96.126,
+            96.23,
+            96.402
           ],
-          "median_ns_per_lookup": 100.53
+          "median_ns_per_lookup": 95.483
         },
         {
           "views": 16,
@@ -313,15 +313,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            155.396,
-            157.047,
-            157.238,
-            158.432,
-            158.513,
-            165.231,
-            195.274
+            183.604,
+            200.841,
+            202.512,
+            202.527,
+            206.259,
+            211.43,
+            213.517
           ],
-          "median_ns_per_lookup": 158.432
+          "median_ns_per_lookup": 202.527
         },
         {
           "views": 16,
@@ -330,15 +330,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            436.393,
-            436.988,
-            451.629,
-            484.147,
-            484.902,
-            508.669,
-            536.018
+            490.996,
+            491.03,
+            495.318,
+            495.389,
+            496.03,
+            500.077,
+            577.036
           ],
-          "median_ns_per_lookup": 484.147
+          "median_ns_per_lookup": 495.389
         },
         {
           "views": 64,
@@ -347,15 +347,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            70.253,
-            70.503,
-            78.688,
-            86.989,
-            87.094,
-            89.068,
-            89.235
+            87.234,
+            89.332,
+            89.915,
+            92.275,
+            92.484,
+            94.048,
+            112.153
           ],
-          "median_ns_per_lookup": 86.989
+          "median_ns_per_lookup": 92.275
         },
         {
           "views": 64,
@@ -364,15 +364,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            85.486,
-            86.459,
-            86.607,
-            86.669,
-            86.883,
-            86.943,
-            87.394
+            82.964,
+            85.141,
+            85.724,
+            87.259,
+            89.626,
+            89.87,
+            89.874
           ],
-          "median_ns_per_lookup": 86.669
+          "median_ns_per_lookup": 87.259
         },
         {
           "views": 64,
@@ -381,15 +381,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            87.474,
-            88.332,
-            90.468,
-            90.543,
-            90.722,
-            90.792,
-            92.715
+            94.655,
+            95.862,
+            96.782,
+            97.887,
+            99.431,
+            101.369,
+            105.454
           ],
-          "median_ns_per_lookup": 90.543
+          "median_ns_per_lookup": 97.887
         },
         {
           "views": 64,
@@ -398,15 +398,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            159.558,
-            159.745,
-            171.475,
-            175.464,
-            175.873,
-            184.792,
-            191.283
+            187.58,
+            188.778,
+            190.574,
+            190.6,
+            191.296,
+            200.984,
+            201.41
           ],
-          "median_ns_per_lookup": 175.464
+          "median_ns_per_lookup": 190.6
         },
         {
           "views": 64,
@@ -415,25 +415,25 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            458.45,
-            488.713,
-            505.557,
-            528.29,
-            528.772,
-            531.446,
-            537.536
+            541.787,
+            554.978,
+            576.661,
+            585.187,
+            586.506,
+            822.743,
+            864.655
           ],
-          "median_ns_per_lookup": 528.29
+          "median_ns_per_lookup": 585.187
         }
       ]
     },
     "run-b": {
       "raw_csv": "evidence/s05/ecs-lookup-profile/run-b.csv",
-      "raw_csv_sha256": "9452b4ce20b75a7fee6c71a1bb7a743f3fb05c4f991934b74c079ff69f7d3cea",
+      "raw_csv_sha256": "f67d0d14385db5a3ffd478b5802682402bdb30fbb1cd1fe3dcc165a2ba11a790",
       "stderr": "evidence/s05/ecs-lookup-profile/run-b.stderr",
-      "stderr_sha256": "81b833d0f848e0c024adb40726d54f3f7a696635b2a2e34cd5361daba83567b0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "native_exit_code": 0,
-      "binary_sha256": "41feb599752cb5ffc1294487a0179a61be27a2aefaddfa5bcdf8057fc2fa3031",
+      "binary_sha256": "046ced4e8be577844aed7f58bc3a32fe768ac093612b096d7e9f2f07490f97e9",
       "workloads": [
         {
           "views": 1,
@@ -442,15 +442,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            74.662,
-            75.711,
-            82.896,
-            91.273,
-            91.919,
-            92.745,
-            93.222
+            78.82,
+            78.862,
+            78.897,
+            79.093,
+            79.258,
+            79.945,
+            80.077
           ],
-          "median_ns_per_lookup": 91.273
+          "median_ns_per_lookup": 79.093
         },
         {
           "views": 1,
@@ -459,15 +459,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            78.162,
-            78.309,
-            78.362,
-            78.545,
-            79.137,
-            79.787,
-            80.111
+            85.923,
+            85.93,
+            86.1,
+            86.153,
+            86.164,
+            86.191,
+            86.397
           ],
-          "median_ns_per_lookup": 78.545
+          "median_ns_per_lookup": 86.153
         },
         {
           "views": 1,
@@ -476,15 +476,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            90.058,
-            90.177,
-            90.839,
-            90.935,
-            91.585,
-            95.087,
-            98.708
+            101.075,
+            107.266,
+            108.595,
+            109.193,
+            109.945,
+            110.982,
+            116.162
           ],
-          "median_ns_per_lookup": 90.935
+          "median_ns_per_lookup": 109.193
         },
         {
           "views": 1,
@@ -493,15 +493,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            158.992,
-            166.005,
-            166.029,
-            166.065,
-            167.844,
-            170.268,
-            176.773
+            167.63,
+            184.925,
+            198.28,
+            198.571,
+            200.98,
+            203.127,
+            203.342
           ],
-          "median_ns_per_lookup": 166.065
+          "median_ns_per_lookup": 198.571
         },
         {
           "views": 1,
@@ -510,15 +510,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            434.772,
-            441.4,
-            447.55,
-            460.881,
-            461.133,
-            533.413,
-            538.882
+            452.493,
+            455.82,
+            458.477,
+            491.246,
+            491.699,
+            509.468,
+            552.944
           ],
-          "median_ns_per_lookup": 460.881
+          "median_ns_per_lookup": 491.246
         },
         {
           "views": 4,
@@ -527,15 +527,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            70.318,
-            72.218,
-            72.871,
-            74.106,
-            76.068,
-            77.247,
-            78.879
+            79.776,
+            82.544,
+            91.334,
+            93.079,
+            95.28,
+            95.522,
+            95.59
           ],
-          "median_ns_per_lookup": 74.106
+          "median_ns_per_lookup": 93.079
         },
         {
           "views": 4,
@@ -544,15 +544,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            77.166,
-            80.128,
-            81.87,
-            85.418,
-            88.363,
-            91.237,
-            93.042
+            85.836,
+            85.939,
+            86.232,
+            86.238,
+            86.318,
+            86.619,
+            87.487
           ],
-          "median_ns_per_lookup": 85.418
+          "median_ns_per_lookup": 86.238
         },
         {
           "views": 4,
@@ -561,15 +561,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            104.501,
-            106.75,
-            108.123,
-            108.445,
-            108.455,
-            108.5,
-            110.756
+            96.383,
+            96.962,
+            97.033,
+            97.161,
+            97.187,
+            97.55,
+            97.921
           ],
-          "median_ns_per_lookup": 108.445
+          "median_ns_per_lookup": 97.161
         },
         {
           "views": 4,
@@ -578,15 +578,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            157.095,
-            157.208,
-            161.756,
-            162.691,
-            167.547,
-            169.329,
-            191.075
+            165.494,
+            166.12,
+            166.59,
+            166.747,
+            168.11,
+            168.641,
+            171.876
           ],
-          "median_ns_per_lookup": 162.691
+          "median_ns_per_lookup": 166.747
         },
         {
           "views": 4,
@@ -595,15 +595,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            434.041,
-            437.455,
-            439.676,
-            482.087,
-            493.42,
-            500.987,
-            502.779
+            454.169,
+            462.642,
+            463.276,
+            494.223,
+            557.505,
+            563.48,
+            587.799
           ],
-          "median_ns_per_lookup": 482.087
+          "median_ns_per_lookup": 494.223
         },
         {
           "views": 16,
@@ -612,15 +612,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            71.304,
-            71.412,
-            71.768,
-            71.848,
-            72.049,
-            72.182,
-            72.452
+            74.682,
+            74.763,
+            75.218,
+            75.275,
+            75.411,
+            75.412,
+            75.746
           ],
-          "median_ns_per_lookup": 71.848
+          "median_ns_per_lookup": 75.275
         },
         {
           "views": 16,
@@ -629,15 +629,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            83.341,
-            83.628,
-            84.359,
-            86.468,
-            86.759,
-            91.679,
-            97.377
+            82.242,
+            85.215,
+            86.479,
+            86.926,
+            87.912,
+            88.144,
+            88.658
           ],
-          "median_ns_per_lookup": 86.468
+          "median_ns_per_lookup": 86.926
         },
         {
           "views": 16,
@@ -646,15 +646,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            90.534,
-            90.808,
-            90.844,
-            90.938,
-            91.09,
-            91.144,
-            92.727
+            99.991,
+            100.116,
+            101.322,
+            104.82,
+            107.947,
+            111.241,
+            112.885
           ],
-          "median_ns_per_lookup": 90.938
+          "median_ns_per_lookup": 104.82
         },
         {
           "views": 16,
@@ -663,15 +663,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            152.849,
-            153.889,
-            155.601,
-            157.703,
-            173.402,
-            174.799,
-            178.144
+            164.458,
+            169.928,
+            170.081,
+            191.711,
+            192.205,
+            192.908,
+            196.487
           ],
-          "median_ns_per_lookup": 157.703
+          "median_ns_per_lookup": 191.711
         },
         {
           "views": 16,
@@ -680,15 +680,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            424.67,
-            432.102,
-            440.347,
-            461.332,
-            465.934,
-            473.965,
-            499.325
+            468.155,
+            475.649,
+            494.452,
+            497.507,
+            512.495,
+            601.989,
+            740.823
           ],
-          "median_ns_per_lookup": 461.332
+          "median_ns_per_lookup": 497.507
         },
         {
           "views": 64,
@@ -697,15 +697,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            72.425,
-            73.363,
-            74.585,
-            80.306,
-            80.717,
-            81.442,
-            83.409
+            69.749,
+            71.686,
+            74.067,
+            74.452,
+            78.592,
+            80.478,
+            81.049
           ],
-          "median_ns_per_lookup": 80.306
+          "median_ns_per_lookup": 74.452
         },
         {
           "views": 64,
@@ -714,15 +714,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            88.404,
-            88.523,
-            89.053,
-            89.525,
-            89.812,
-            90.358,
-            93.291
+            76.389,
+            78.754,
+            79.852,
+            80.436,
+            80.505,
+            82.455,
+            83.437
           ],
-          "median_ns_per_lookup": 89.525
+          "median_ns_per_lookup": 80.436
         },
         {
           "views": 64,
@@ -731,15 +731,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            92.159,
-            97.25,
-            109.043,
-            113.426,
-            118.744,
-            120.653,
-            123.609
+            87.836,
+            88.273,
+            89.715,
+            91.343,
+            91.72,
+            93.999,
+            95.056
           ],
-          "median_ns_per_lookup": 113.426
+          "median_ns_per_lookup": 91.343
         },
         {
           "views": 64,
@@ -748,15 +748,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            151.299,
-            151.668,
-            152.482,
-            155.66,
-            158.287,
-            160.746,
-            163.091
+            153.876,
+            155.647,
+            157.59,
+            157.642,
+            162.548,
+            177.922,
+            185.001
           ],
-          "median_ns_per_lookup": 155.66
+          "median_ns_per_lookup": 157.642
         },
         {
           "views": 64,
@@ -765,15 +765,15 @@
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            424.441,
-            424.913,
-            429.158,
-            440.346,
-            498.992,
-            508.607,
-            510.236
+            480.463,
+            489.794,
+            496.514,
+            503.13,
+            513.357,
+            523.383,
+            526.355
           ],
-          "median_ns_per_lookup": 440.346
+          "median_ns_per_lookup": 503.13
         }
       ]
     }
@@ -784,12 +784,12 @@
       "scopes_per_view": 1,
       "total_entries": 1,
       "process_medians_ns_per_lookup": [
-        71.824,
-        91.273
+        70.022,
+        79.093
       ],
       "process_median_range_ns_per_lookup": [
-        71.824,
-        91.273
+        70.022,
+        79.093
       ]
     },
     {
@@ -797,12 +797,12 @@
       "scopes_per_view": 2,
       "total_entries": 2,
       "process_medians_ns_per_lookup": [
-        78.361,
-        78.545
+        79.728,
+        86.153
       ],
       "process_median_range_ns_per_lookup": [
-        78.361,
-        78.545
+        79.728,
+        86.153
       ]
     },
     {
@@ -810,12 +810,12 @@
       "scopes_per_view": 4,
       "total_entries": 4,
       "process_medians_ns_per_lookup": [
-        97.909,
-        90.935
+        89.924,
+        109.193
       ],
       "process_median_range_ns_per_lookup": [
-        90.935,
-        97.909
+        89.924,
+        109.193
       ]
     },
     {
@@ -823,12 +823,12 @@
       "scopes_per_view": 16,
       "total_entries": 16,
       "process_medians_ns_per_lookup": [
-        174.617,
-        166.065
+        171.005,
+        198.571
       ],
       "process_median_range_ns_per_lookup": [
-        166.065,
-        174.617
+        171.005,
+        198.571
       ]
     },
     {
@@ -836,12 +836,12 @@
       "scopes_per_view": 64,
       "total_entries": 64,
       "process_medians_ns_per_lookup": [
-        442.996,
-        460.881
+        525.501,
+        491.246
       ],
       "process_median_range_ns_per_lookup": [
-        442.996,
-        460.881
+        491.246,
+        525.501
       ]
     },
     {
@@ -849,12 +849,12 @@
       "scopes_per_view": 1,
       "total_entries": 4,
       "process_medians_ns_per_lookup": [
-        76.913,
-        74.106
+        80.101,
+        93.079
       ],
       "process_median_range_ns_per_lookup": [
-        74.106,
-        76.913
+        80.101,
+        93.079
       ]
     },
     {
@@ -862,12 +862,12 @@
       "scopes_per_view": 2,
       "total_entries": 8,
       "process_medians_ns_per_lookup": [
-        81.365,
-        85.418
+        97.467,
+        86.238
       ],
       "process_median_range_ns_per_lookup": [
-        81.365,
-        85.418
+        86.238,
+        97.467
       ]
     },
     {
@@ -875,12 +875,12 @@
       "scopes_per_view": 4,
       "total_entries": 16,
       "process_medians_ns_per_lookup": [
-        95.104,
-        108.445
+        107.996,
+        97.161
       ],
       "process_median_range_ns_per_lookup": [
-        95.104,
-        108.445
+        97.161,
+        107.996
       ]
     },
     {
@@ -888,12 +888,12 @@
       "scopes_per_view": 16,
       "total_entries": 64,
       "process_medians_ns_per_lookup": [
-        163.857,
-        162.691
+        193.998,
+        166.747
       ],
       "process_median_range_ns_per_lookup": [
-        162.691,
-        163.857
+        166.747,
+        193.998
       ]
     },
     {
@@ -901,12 +901,12 @@
       "scopes_per_view": 64,
       "total_entries": 256,
       "process_medians_ns_per_lookup": [
-        494.523,
-        482.087
+        519.335,
+        494.223
       ],
       "process_median_range_ns_per_lookup": [
-        482.087,
-        494.523
+        494.223,
+        519.335
       ]
     },
     {
@@ -914,12 +914,12 @@
       "scopes_per_view": 1,
       "total_entries": 16,
       "process_medians_ns_per_lookup": [
-        77.767,
-        71.848
+        80.135,
+        75.275
       ],
       "process_median_range_ns_per_lookup": [
-        71.848,
-        77.767
+        75.275,
+        80.135
       ]
     },
     {
@@ -927,12 +927,12 @@
       "scopes_per_view": 2,
       "total_entries": 32,
       "process_medians_ns_per_lookup": [
-        92.035,
-        86.468
+        83.318,
+        86.926
       ],
       "process_median_range_ns_per_lookup": [
-        86.468,
-        92.035
+        83.318,
+        86.926
       ]
     },
     {
@@ -940,12 +940,12 @@
       "scopes_per_view": 4,
       "total_entries": 64,
       "process_medians_ns_per_lookup": [
-        100.53,
-        90.938
+        95.483,
+        104.82
       ],
       "process_median_range_ns_per_lookup": [
-        90.938,
-        100.53
+        95.483,
+        104.82
       ]
     },
     {
@@ -953,12 +953,12 @@
       "scopes_per_view": 16,
       "total_entries": 256,
       "process_medians_ns_per_lookup": [
-        158.432,
-        157.703
+        202.527,
+        191.711
       ],
       "process_median_range_ns_per_lookup": [
-        157.703,
-        158.432
+        191.711,
+        202.527
       ]
     },
     {
@@ -966,12 +966,12 @@
       "scopes_per_view": 64,
       "total_entries": 1024,
       "process_medians_ns_per_lookup": [
-        484.147,
-        461.332
+        495.389,
+        497.507
       ],
       "process_median_range_ns_per_lookup": [
-        461.332,
-        484.147
+        495.389,
+        497.507
       ]
     },
     {
@@ -979,12 +979,12 @@
       "scopes_per_view": 1,
       "total_entries": 64,
       "process_medians_ns_per_lookup": [
-        86.989,
-        80.306
+        92.275,
+        74.452
       ],
       "process_median_range_ns_per_lookup": [
-        80.306,
-        86.989
+        74.452,
+        92.275
       ]
     },
     {
@@ -992,12 +992,12 @@
       "scopes_per_view": 2,
       "total_entries": 128,
       "process_medians_ns_per_lookup": [
-        86.669,
-        89.525
+        87.259,
+        80.436
       ],
       "process_median_range_ns_per_lookup": [
-        86.669,
-        89.525
+        80.436,
+        87.259
       ]
     },
     {
@@ -1005,12 +1005,12 @@
       "scopes_per_view": 4,
       "total_entries": 256,
       "process_medians_ns_per_lookup": [
-        90.543,
-        113.426
+        97.887,
+        91.343
       ],
       "process_median_range_ns_per_lookup": [
-        90.543,
-        113.426
+        91.343,
+        97.887
       ]
     },
     {
@@ -1018,12 +1018,12 @@
       "scopes_per_view": 16,
       "total_entries": 1024,
       "process_medians_ns_per_lookup": [
-        175.464,
-        155.66
+        190.6,
+        157.642
       ],
       "process_median_range_ns_per_lookup": [
-        155.66,
-        175.464
+        157.642,
+        190.6
       ]
     },
     {
@@ -1031,12 +1031,12 @@
       "scopes_per_view": 64,
       "total_entries": 4096,
       "process_medians_ns_per_lookup": [
-        528.29,
-        440.346
+        585.187,
+        503.13
       ],
       "process_median_range_ns_per_lookup": [
-        440.346,
-        528.29
+        503.13,
+        585.187
       ]
     }
   ],
