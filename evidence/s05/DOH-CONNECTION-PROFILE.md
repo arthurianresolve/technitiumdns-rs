@@ -191,3 +191,13 @@ logs and temporary keys remain outside Git. No campaign baseline advances;
 28 of 29 campaign inputs still require requalification. These candidate
 regressions grant no original parity, performance, MC/DC, independent-review
 or slice-acceptance credit.
+
+After merging the incoming shared-NAT fairness regression, integration source
+`e69252ba` also passed all 1,220 workspace tests, with 16 ignored checks, and
+all-target Clippy. The first merged run at `fe6ef0f6` failed when an unrelated
+transport-counter fixture's UDP read returned `Interrupted`. Its unchanged
+focused rerun passed. The fixture now retries interruptions within its
+original timeout; all seven counter tests and the final full suite pass.
+The execution record preserves both runs and the lack of a deterministic
+signal reproduction. Production source did not change after the fixed-artifact
+DoH candidate; Q046 still passes and no campaign baseline advances.

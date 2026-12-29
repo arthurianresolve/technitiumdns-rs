@@ -347,5 +347,91 @@
       "unchanged_inputs": 1
     }
   },
-  "scope": "Candidate functional regressions only. No production defect found. No original DoH connection-count parity, earlier request-write/reset boundary, TLS resumption/native-route qualification, matched-load performance, independently accepted MC/DC, deviation approval or slice acceptance. No registered campaign baseline advances. Raw logs and ephemeral keys remain outside Git."
+  "scope": "Candidate functional regressions only. No production defect found. No original DoH connection-count parity, earlier request-write/reset boundary, TLS resumption/native-route qualification, matched-load performance, independently accepted MC/DC, deviation approval or slice acceptance. No registered campaign baseline advances. Raw logs and ephemeral keys remain outside Git.",
+  "integration_follow_up": {
+    "source_commit": "e69252baa59231dcaba9ad140b6bfc54fe273720",
+    "runtime_source": {
+      "schema": 1,
+      "objects": {
+        "crates": "b3a9e7b188ecf725c4b69c700113d2104e138f13",
+        "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+        "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+        "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+        "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+        ".cargo": null,
+        "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+      }
+    },
+    "changes_since_fixed_artifact_candidate": [
+      "Incoming shared-NAT fairness regression",
+      "Bounded EINTR retries for the plain-retry transport-counter fixture"
+    ],
+    "production_source_changed": false,
+    "fixture_sha256": {
+      "crates/tdnsd/tests/client_fairness.rs": "12c3ad87de2c96b8bd2d808bb302ae5bb0fc0cd6fa749bccd2d9ffbf3c4c32eb",
+      "crates/tdnsd/tests/transport_counters.rs": "e96cbd8abe7046c78c658fbd4be167f0c9b16730ad3fc5c1e86d0db299e8fdb7"
+    },
+    "workspace_validation": {
+      "command": [
+        "python3",
+        "-B",
+        "tools/run_workspace_tests.py"
+      ],
+      "exit_code": 0,
+      "passed": 1220,
+      "failed": 0,
+      "ignored": 16,
+      "log_sha256": "292606f2611f024ebbdf58bb9d1cd81bac5b0705defc652e2662ef4ad0692391"
+    },
+    "clippy": {
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "log_sha256": "b24d2875a439b22ba12b2a7197b23e68f958e10f00d7403229d584f7814aa65e"
+    },
+    "q046_current": {
+      "candidate_source_commit": "2254d3c60c6ce16c9a50c41b43dafe9b88799bd3",
+      "field_mappings": 13,
+      "candidate_captures": 2,
+      "candidate_controls_rejected": 43,
+      "original_controls_rejected": 14,
+      "independent_review": "pending"
+    },
+    "freshness": {
+      "candidate": "e69252baa59231dcaba9ad140b6bfc54fe273720",
+      "campaign_status_counts": {
+        "requalification_required": 28,
+        "unchanged_inputs": 1
+      }
+    },
+    "interrupted_receive": {
+      "failing_commit": "fe6ef0f6a1ba1688c1cad3dbdc96f070bb9f0025",
+      "test": "s05_failure_001_native_report_counts_plain_retry_miss_once",
+      "observation": "Workspace run failed at peer.recv_from().unwrap() with OS error 4 / Interrupted; all other completed suites passed.",
+      "failed_workspace_exit_code": 101,
+      "failed_log_sha256": "2da8eb39bb1f9a5772bb893b74b7e58ecc7639552189a4770864b5385d681ce2",
+      "unchanged_focused_rerun": {
+        "exit_code": 0,
+        "passed": 1,
+        "log_sha256": "c1eeb5f0565df7d10ec39fbc2334b0e6f8bc16ef211c33e8ba5e3485ef833ae0"
+      },
+      "correction": "Retry only Interrupted reads within the original socket timeout budget; restore that timeout after the read. Keep other errors visible.",
+      "corrected_fixture_suite": {
+        "exit_code": 0,
+        "passed": 7,
+        "log_sha256": "1c93610676a5ae3351f6c2685315c706d8e253f7613a8fc67300c462bf79c0ec"
+      },
+      "reproduction_gap": "No deterministic forced-signal reproduction was retained. The isolated unchanged test passed, while the initial workspace log preserves the EINTR observation. The final full suite passes after the bounded retry correction."
+    }
+  }
 }
