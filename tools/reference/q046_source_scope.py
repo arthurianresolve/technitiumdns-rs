@@ -353,10 +353,50 @@ def _native_scan_bound(source: str, opening: int, stack: list[tuple[int, str]]) 
     return None
 
 
-def _project_runtime_items(path: str, source: str, four_entry_cache: bool) -> str:
-    """Keep reviewed test anchors and the code around the native scan bound."""
+_MAIN = "crates/tdnsd/src/main.rs"
+_DNSSEC = "vendor/hickory-net/src/dnssec/mod.rs"
+_VALIDATOR = "impl<H: DnsHandle> DnssecDnsHandle<H> {"
+
+# Only the daemon run path and non-validating Resolver/Recursor are selected
+# by the frozen observer. Keep constructors, cache implementations and snapshots.
+_INACTIVE_FUNCTIONS = {
+    _MAIN: {"authority_command": None},
+    _DNSSEC: {
+        "verify_response": _VALIDATOR,
+        "verify_rrsets": _VALIDATOR,
+        "verify_dnskey_rrset": _VALIDATOR,
+        "find_ds_records": _VALIDATOR,
+        "fetch_ds_records": _VALIDATOR,
+        "verify_default_rrset": _VALIDATOR,
+        "verify_rrsig_with_keys": None,
+        "verify_dnskey": None,
+        "verify_rrset_with_dnskey": None,
+        "authenticated_ds_alias": None,
+        "negative_alias_target": None,
+        "verify_nsec": None,
+        "no_closer_matches": None,
+        "find_nsec_covering_record": None,
+    },
+}
+_PRIVATE_FN = re.compile(r"""\bfn (\w+)(?:<'a>)?\([^;{}"]*\)(?: -> [^;{}"]+)? \{""")
+# Local declarations can have effects outside their enclosing function.
+_NONLOCAL_ITEM = re.compile(r"#\s*!?\s*\[|\b(?:impl|static|extern|mod|macro_rules|include)\b")
+_MACRO_CALL = re.compile(r"\b(\w+(?:\s*::\s*\w+)*)\s*!\s*[({\[]")
+_LOCAL_MACROS = {
+    "debug", "error", "format", "matches", "panic", "println", "trace", "unreachable", "vec", "warn",
+}
+
+
+def _project_runtime_items(path: str, source: str, four_entry_cache: bool, unsigned: bool) -> str:
+    """Keep reviewed headers and the code around the native scan bound."""
     expected = EXTERNAL_TEST_MODULES.get(path, INLINE_TEST_MODULES.get(path, ()))
     bodies = TEST_BODIES.get(path, ())
+    inactive = _INACTIVE_FUNCTIONS.get(path, {}) if unsigned else {}
+    openings = {}
+    if inactive:
+        openings = {m.end() - 1: m[1] for m in _PRIVATE_FN.finditer(source) if m[1] in inactive}
+    observed: set[str] = set()
+    inactive_start = None
     body_index = 0
     parts: list[str] = []
     found: list[str] = []
@@ -419,6 +459,18 @@ def _project_runtime_items(path: str, source: str, four_entry_cache: bool) -> st
             omit_depth = len(stack)
             stack.append((header_end - 1, "}"))
         elif symbol in _CLOSE:
+            # A test module can have helpers with the same names.
+            if (name := openings.get(pos)) and (omit_depth is None or inactive_start is not None):
+                parent = inactive[name]
+                in_context = not stack if parent is None else (
+                    len(stack) == 1 and source.endswith(parent, 0, stack[0][0] + 1)
+                )
+                if not in_context or name in observed or omit_depth is not None:
+                    raise SourceScopeError(f"duplicate or misplaced Q046 function in {path}: {name}")
+                observed.add(name)
+                parts.append(source[start:pos + 1])
+                inactive_start = pos + 1
+                omit_depth = len(stack)
             if four_entry_cache and symbol == "{" and (scan := _native_scan_bound(source, pos, stack)):
                 parts.append(source[start:scan.start(1)] + "4")
                 start = scan.end(1)
@@ -427,11 +479,19 @@ def _project_runtime_items(path: str, source: str, four_entry_cache: bool) -> st
             raise SourceScopeError(f"unbalanced Rust delimiters in {path}")
         elif omit_depth == len(stack):
             start = pos + 1 if omit_braces else pos
+            if inactive_start is not None and (
+                _NONLOCAL_ITEM.search(source, inactive_start, pos)
+                or set(_MACRO_CALL.findall(source, inactive_start, pos)) - _LOCAL_MACROS
+            ):
+                start = inactive_start
+            inactive_start = None
             omit_depth = None
             omit_braces = False
 
     if stack:
         raise SourceScopeError(f"unterminated Rust item in {path}")
+    if missing := inactive.keys() - observed:
+        raise SourceScopeError(f"missing Q046 function in {path}: {sorted(missing)}")
     if body_index != len(bodies):
         raise SourceScopeError(f"missing test item in {path}: {bodies[body_index].header}")
     if tuple(found) != expected:
@@ -454,8 +514,24 @@ _DEFAULT_DAEMON = {
     "tools/reference/capture_q046_candidate_resource.sh":
         "53c77913a26c14dc5d7129fa44434c7a3f6ae725d1e037bd7fd5edf62c86a297",
 }
-_MAIN = "crates/tdnsd/src/main.rs"
 _DNS = "crates/tdnsd/src/dns.rs"
+# Raw dab34453 dispatch, configuration and validator inputs at capture.
+# The ordinary comparison still checks their current projections separately.
+_UNSIGNED_ROUTES = {
+    _MAIN: "7d8cb337a0a3506bd2d8092d507e75df42ac46dbfe73a6e1680e1a4108ed6f77",
+    _DNS: "4c505db20f4a7470bdce0925a41d25a3d1fa4dd9af251c916ca0219d9a0156c0",
+    "crates/tdnsd/src/forwarding.rs": "e4164886071163a628cc3577a17f31395463f403e3baee54652c4ceaab2f77cd",
+    "crates/tdns-config/src/forwarding.rs": "daab17e01d4b23a84fab7333d2f19e3ba5276faf4fc77f86c330c7c0925710a6",
+    "crates/tdns-policy/src/forwarding/config.rs": "0a745dfe0f54500fa2325cddbac6ab7372a02ec79eb53e5e207c5e03354973ff",
+    "crates/tdns-resolver/src/lib.rs": "b11fa4c518453d4394a0a4a294f9ce887b4397180d060af8b34369ed59c6aa7a",
+    "crates/tdns-resolver/src/config.rs": "58f0019923d0c9734c15a1d34262e6b973fd8ae0d742739b3cec9e77c95542e2",
+    "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+    "crates/tdns-resolver/src/pool.rs": "5dbc03ae31a8ac1e8a7c815b93661769f7a7f1a3e9811119d0c767f75484a0ec",
+    "crates/tdns-resolver/src/backend.rs": "272671ecef4e39730c1a69798bc10aa682f4111c52917c1e2baf89fc5a59f196",
+    "vendor/hickory-resolver/src/recursor/mod.rs": "a9824fcccb661ba6ea4e4a3be877e6d3f636c23282fbc8db4d6ad7236c40593b",
+    "vendor/hickory-resolver/src/resolver.rs": "68352f7b12fc6174afdd362973f1d61dd3b176a8db245f5237368da5d7192808",
+    _DNSSEC: "4c39cc1ab7f86705171fbdece1543be49f075cdc25090b76b8b6ad82514d4fb0",
+}
 _DNSCRYPT = '#[cfg(feature = "dnscrypt")] '
 _FUNCTION = re.compile(r'(?:pub(?:\(crate\))? )?(?:async )?fn \w+\([^;{}"]*\)(?: -> [^;{}"]+)? \{')
 _BINDING = re.compile(r'let (?:mut )?\w+ = [\w.:?(), &]+;')
@@ -548,6 +624,7 @@ def _project_default_daemon(path: str, source: str, observer: bytes) -> str:
 
 def project_source(
     path: str, content: bytes, *, observer: bytes = b"", default_daemon: bool = False,
+    unsigned: bool = False,
 ) -> bytes:
     """Keep non-Rust inputs byte-exact and compare Rust outside comments."""
     if not path.endswith(".rs"):
@@ -565,7 +642,7 @@ def project_source(
         four_entry_cache = (
             path == _NATIVE_POOL and observer.count(b'"entries":') == 1 and _NATIVE_LIMITS in observer
         )
-        source = _project_runtime_items(path, source, four_entry_cache)
+        source = _project_runtime_items(path, source, four_entry_cache, unsigned)
         if default_daemon and path in (_MAIN, _DNS):
             source = _project_default_daemon(path, source, observer)
     projected = source.encode("utf-8")
@@ -614,9 +691,15 @@ def check_source_freshness(
         hashlib.sha256(committed.get(path, b"")).hexdigest() == digest
         for path, digest in _DEFAULT_DAEMON.items()
     )
+    unsigned = (
+        default_daemon and hashlib.sha256(observer).hexdigest() == _SAMPLE_OBSERVER
+        and all(hashlib.sha256(captured.get(path, b"")).hexdigest() == digest
+                for path, digest in _UNSIGNED_ROUTES.items())
+    )
 
     def project(path: str, content: bytes) -> bytes:
-        return project_source(path, content, observer=observer, default_daemon=default_daemon)
+        return project_source(path, content, observer=observer, default_daemon=default_daemon,
+                              unsigned=unsigned)
 
     for path in paths:
         if path in REPLAY_PATHS:

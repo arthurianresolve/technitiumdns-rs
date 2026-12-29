@@ -457,6 +457,59 @@ bytes describe residency, not RSS, sockets, or distinct upstream endpoints.
 The original resource report exposes no matching internal cache gauges, so
 these remain candidate-only observations.
 
+### Unsigned daemon schedule at `dab34453`
+
+For `S01-RESOURCE-001`, the [scope checker](../../tools/reference/q046_source_scope.py)
+requires the reviewed default build recipe, the normalized [observer](../../crates/tdnsd/tests/q046_resource_comparison.rs#L112-L194)
+and the captured file hashes in `_UNSIGNED_ROUTES`. These pins establish which
+code the observer can call. The checker still compares every current capture
+input with the recorded source and the working tree.
+
+- The observer starts every daemon with `--admin-listen`. The [CLI dispatch](../../crates/tdnsd/src/main.rs#L500-L540)
+  calls `authority_command` only for an initial `authority` argument. The
+  offline preview and approval body cannot run. Dispatch, argument parsing,
+  shared error helpers and startup remain in scope.
+- Explicit UDP uses `--upstream-udp`. Explicit DoT sets `dnssecValidation` to
+  false. The [config importer](../../crates/tdns-config/src/forwarding.rs#L246)
+  and [policy builder](../../crates/tdns-policy/src/forwarding/config.rs#L46)
+  carry this flag into the selected target. Both [route setup](../../crates/tdnsd/src/forwarding.rs#L97)
+  and [peer selection](../../crates/tdnsd/src/dns.rs#L485-L500) reject validating
+  targets. The [base forwarder](../../crates/tdnsd/src/dns.rs#L691-L719) uses
+  [direct UDP or TLS peers](../../crates/tdns-resolver/src/lib.rs#L964-L1004).
+  TLS certificate verification remains active.
+- Native UDP, DoT and iterative targets all set `validate` to false.
+  [View setup](../../crates/tdns-resolver/src/config.rs#L363-L377) builds the
+  default backend. [Native lookup](../../crates/tdns-resolver/src/native.rs#L175-L195)
+  selects that index in the [backend pool](../../crates/tdns-resolver/src/pool.rs#L1113-L1161).
+  The [backend](../../crates/tdns-resolver/src/backend.rs#L758-L895) passes
+  `ValidationDisabled` to the [Recursor](../../vendor/hickory-resolver/src/recursor/mod.rs#L234-L239)
+  or sets the [Resolver](../../vendor/hickory-resolver/src/resolver.rs#L646-L655)
+  to use the retry client. Neither path constructs the validating handle
+  that [calls the proof routines](../../vendor/hickory-net/src/dnssec/mod.rs#L1665).
+
+The checker requires one top-level command, six methods on
+`DnssecDnsHandle<H>` and eight top-level proof helpers, each exactly once in
+its original context. It omits only their bodies, preserving signatures,
+balanced delimiters and surrounding code. Bodies with attributes, item
+declarations or macro invocations outside the reviewed local-expression
+allowlist stay in scope. Cache constructors, occupancy and ladder snapshots,
+socket owners and report writers stay bound. A different capture profile
+keeps all 15 bodies.
+
+The [regressions](../../tools/reference/test_verify_q046_current.py) mutate
+each body, reject missing, duplicate and misplaced definitions, allow a
+same-name helper inside an excluded test-only module, and check working-tree
+and committed edits. They also reject unknown or qualified macros and changes
+to the observer, validator selection or measured owners. Signed validation
+and authority evidence keep their own replay requirements.
+
+At candidate `7f64fe9ea9c743bb520e600302d27940f790458f`, the source-policy
+suite passed all 28 tests and the current pair replay passed with 13 mapped
+fields, two captures, 63 rejected candidate controls and 14 rejected original
+controls. The [retained run record](q046-unsigned-scope-7f64fe9e/README.md)
+binds both outputs to this candidate. This validates reuse of the unsigned
+resource schedule; it does not close the independent review or S01 obligations.
+
 ## Historical schema-5 Hickory capture at `6786ae5a`
 
 <a name="hickory-cache-capture-at-6786ae5a"></a>

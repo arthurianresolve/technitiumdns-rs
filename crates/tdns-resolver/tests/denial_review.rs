@@ -323,6 +323,83 @@ fn configured_with_foreign_nsec(
         Arc::new(anchors),
     )
 }
+
+fn configured_with_parent_and_child_nsec3(
+    query: &Query,
+    parent_zone: Name,
+    child_zone: Name,
+    parent_proofs: Vec<Record>,
+    child_proofs: Vec<Record>,
+) -> DnssecDnsHandle<Peer> {
+    let parent_key = signer(&parent_zone);
+    let child_key = signer(&child_zone);
+    let mut anchors = TrustAnchors::empty();
+    anchors.insert_with_name(
+        &parent_key.key().to_public_key().unwrap(),
+        LowerName::from(&parent_zone),
+    );
+    anchors.insert_with_name(
+        &child_key.key().to_public_key().unwrap(),
+        LowerName::from(&child_zone),
+    );
+
+    let dnskeys = |key: &DnssecSigner| {
+        let mut message = Message::response(0, OpCode::Query);
+        message.add_answers(sign(
+            vec![Record::from_rdata(
+                key.signer_name().clone(),
+                60,
+                RData::DNSSEC(DNSSECRData::DNSKEY(key.to_dnskey())),
+            )],
+            key,
+        ));
+        message
+    };
+
+    let mut denial = Message::response(0, OpCode::Query);
+    denial.metadata.response_code = ResponseCode::NoError;
+    denial.metadata.authentic_data = true;
+    denial.add_authorities(sign(
+        vec![Record::from_rdata(
+            parent_zone.clone(),
+            60,
+            RData::SOA(SOA::new(
+                parent_zone.prepend_label("ns").unwrap(),
+                parent_zone.prepend_label("hostmaster").unwrap(),
+                1,
+                60,
+                60,
+                60,
+                60,
+            )),
+        )],
+        &parent_key,
+    ));
+    for proof in parent_proofs {
+        denial.add_authorities(sign(vec![proof], &parent_key));
+    }
+    for proof in child_proofs {
+        denial.add_authorities(sign(vec![proof], &child_key));
+    }
+
+    DnssecDnsHandle::with_trust_anchor(
+        Peer {
+            messages: Arc::new(HashMap::from([
+                (
+                    (parent_zone.clone(), RecordType::DNSKEY),
+                    dnskeys(&parent_key),
+                ),
+                (
+                    (child_zone.clone(), RecordType::DNSKEY),
+                    dnskeys(&child_key),
+                ),
+                ((query.name().clone(), query.query_type()), denial),
+            ])),
+        },
+        Arc::new(anchors),
+    )
+}
+
 async fn denial(
     query: Query,
     rcode: ResponseCode,
@@ -465,6 +542,92 @@ async fn s05_validation_002_ds_coverage_requires_a_complete_parent_proof() {
         .await
         .unwrap();
     assert!(!complete.metadata.authentic_data);
+}
+
+#[tokio::test]
+async fn s05_validation_002_ds_proof_rejects_child_apex_and_mixed_zones() {
+    let query = Query::query(name("c.example."), RecordType::DS);
+    let parent_zone = name("example.");
+    let child_zone = name("c.example.");
+    let parent_proof = nsec3_in_zone(
+        "c.example.",
+        "x.example.",
+        false,
+        &[RecordType::NS],
+        "example.",
+    );
+    let parent_only = denial(
+        query.clone(),
+        ResponseCode::NoError,
+        vec![parent_proof.clone()],
+    )
+    .await
+    .unwrap();
+    assert!(parent_only.metadata.authentic_data);
+
+    // S05-VALIDATION-002/R8198-DS-CUT/child-apex-no-ds: a child-signed apex
+    // NSEC3 cannot prove DS absence on the parent side of this direct cut.
+    let child_apex = nsec3_in_zone(
+        "c.example.",
+        "x.example.",
+        false,
+        &[RecordType::NS, RecordType::SOA],
+        "c.example.",
+    );
+    assert!(
+        configured_with_parent_and_child_nsec3(
+            &query,
+            parent_zone.clone(),
+            child_zone.clone(),
+            vec![],
+            vec![child_apex],
+        )
+        .lookup(query.clone(), DnsRequestOptions::default())
+        .first_answer()
+        .await
+        .is_err(),
+        "a child-apex NSEC3 cannot authenticate the parent's DS denial"
+    );
+
+    // Keep the parent-side closest-encloser match, but make its next hash the
+    // exclusive endpoint at H(c.example.). The child-zone interval covers
+    // that hash. Combining across zones would incorrectly admit opt-out DS
+    // denial for c.example.
+    let incomplete_parent = nsec3_in_zone(
+        "example.",
+        "c.example.",
+        false,
+        &[RecordType::NS, RecordType::SOA],
+        "example.",
+    );
+    let next_closer_hash = hash_label("c.example.").to_ascii_lowercase();
+    let child_cover_start = hash_label("n761.c.example.").to_ascii_lowercase();
+    let child_cover_end = hash_label("n4222.c.example.").to_ascii_lowercase();
+    assert!(child_cover_start < next_closer_hash);
+    assert!(next_closer_hash < child_cover_end);
+    let child_cover = nsec3_in_zone(
+        "n761.c.example.",
+        "n4222.c.example.",
+        true,
+        &[RecordType::A],
+        "c.example.",
+    );
+    // S05-VALIDATION-002/R8198-DS-CUT/mixed-parent-child: even validly
+    // signed parent and child components cannot form one parent-side DS proof.
+    assert!(
+        configured_with_parent_and_child_nsec3(
+            &query,
+            parent_zone,
+            child_zone,
+            vec![incomplete_parent],
+            vec![child_cover],
+        )
+        .lookup(query, DnsRequestOptions::default())
+        .first_answer()
+        .await
+        .is_err(),
+        "closest-encloser and next-closer roles cannot be combined across zones"
+    );
 }
 
 #[tokio::test]
