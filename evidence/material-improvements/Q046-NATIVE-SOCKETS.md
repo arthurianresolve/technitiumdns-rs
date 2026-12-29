@@ -106,14 +106,23 @@ the iterative Hickory UDP/recursor owners, the Q046 test and peer, and its
 capture, comparison and original-input files. It no longer fingerprints all of
 `crates/` or `vendor/`.
 
+The recorded `candidate_source_commit` is capture provenance, not a whole-tree
+freshness digest. The verifier compares only the listed files and their
+explicit projections. In particular, S05 cache and multi-target cap regressions
+in `crates/tdns-resolver/src/pool/tests.rs` and
+`crates/tdns-resolver/tests/multi_target.rs` are outside the Q046 workload and
+do not reopen its pair; `crates/tdns-resolver/src/pool.rs` remains in scope as
+the measured resource owner.
+
 The recorded Q046 schedule uses one configured target and does not enable
 adaptive target health. Accordingly, unrelated health and multi-target tests
 are outside this resource-counter comparison. The source projection omits
 only tagged multi-target cap and error-only rejection regions in the two
 shared route files; it still checks their remaining resource and route code.
 Marker counts are validated, so a moved or missing boundary fails closed.
-Regression controls prove that health and cap-only edits stay fresh while a
-native resource-owner edit invalidates the pair. Changes to any listed build,
+Regression controls prove that health, S05 test-only cap changes, and the
+explicitly excluded multi-target cap regions stay fresh while a native
+resource-owner edit invalidates the pair. Changes to any listed build,
 observer or measured owner input still require current-source requalification.
 
 This boundary describes the one-target resource observations in Q046. It does

@@ -30,7 +30,8 @@ def source_fixture(root: Path) -> str:
         "// Q046-SCOPE-EXCLUDE-END multi-target-mask-cap\n"
         for index in range(5)
     )
-    files = {
+    files = {path: "resource input v1\n" for path in SOURCE_PATHS}
+    files.update({
         "crates/tdns-resolver/src/lib.rs": (
             "owner-before\n" + excluded + "owner-after\n"
         ),
@@ -49,8 +50,10 @@ def source_fixture(root: Path) -> str:
             "forwarding-after\n"
         ),
         "crates/tdns-resolver/src/pool.rs": "resource owner v1\n",
+        "crates/tdns-resolver/src/pool/tests.rs": "S05 cache cap test v1\n",
+        "crates/tdns-resolver/tests/multi_target.rs": "S05 target cap test v1\n",
         "crates/tdns-resolver/src/health.rs": "unmeasured health v1\n",
-    }
+    })
     for path, content in files.items():
         full_path = root / path
         full_path.parent.mkdir(parents=True, exist_ok=True)
@@ -68,9 +71,12 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         self.assertNotIn("crates", SOURCE_PATHS)
         self.assertNotIn("vendor", SOURCE_PATHS)
         self.assertNotIn("crates/tdns-resolver/src/health.rs", SOURCE_PATHS)
+        self.assertNotIn("crates/tdns-resolver/src/pool/tests.rs", SOURCE_PATHS)
+        self.assertNotIn("crates/tdns-resolver/tests/multi_target.rs", SOURCE_PATHS)
         self.assertIn("crates/tdns-resolver/src/pool.rs", SOURCE_PATHS)
         self.assertIn("crates/tdns-resolver/src/native_sockets.rs", SOURCE_PATHS)
         self.assertIn("crates/tdnsd/src/main.rs", SOURCE_PATHS)
+        self.assertIn("crates/tdnsd/tests/q046_resource_comparison.rs", SOURCE_PATHS)
         self.assertEqual(
             SCOPED_PATHS,
             {
@@ -90,6 +96,10 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             source_commit = source_fixture(root)
             health = root / "crates/tdns-resolver/src/health.rs"
             health.write_text("unrelated health change\n")
+            cache_tests = root / "crates/tdns-resolver/src/pool/tests.rs"
+            cache_tests.write_text("S05 cache cap test changed\n")
+            multi_target_tests = root / "crates/tdns-resolver/tests/multi_target.rs"
+            multi_target_tests.write_text("S05 target cap test changed\n")
             lib = root / "crates/tdns-resolver/src/lib.rs"
             lib.write_text(
                 lib.read_text().replace("target cap v0", "target cap edited")
@@ -101,15 +111,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 .replace("target count v1", "target count edited")
                 .replace("invalid config error v1", "invalid config error edited")
             )
-            check_source_freshness(
-                root,
-                source_commit,
-                paths=(
-                    "crates/tdns-resolver/src/lib.rs",
-                    "crates/tdnsd/src/forwarding.rs",
-                    "crates/tdns-resolver/src/pool.rs",
-                ),
-            )
+            check_source_freshness(root, source_commit)
 
     def test_resource_owner_edits_still_stale(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -118,15 +120,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             pool = root / "crates/tdns-resolver/src/pool.rs"
             pool.write_text("resource owner changed\n")
             with self.assertRaisesRegex(SourceScopeError, "pool.rs"):
-                check_source_freshness(
-                    root,
-                    source_commit,
-                    paths=(
-                        "crates/tdns-resolver/src/lib.rs",
-                        "crates/tdnsd/src/forwarding.rs",
-                        "crates/tdns-resolver/src/pool.rs",
-                    ),
-                )
+                check_source_freshness(root, source_commit)
 
     def test_legacy_schema_cannot_omit_current_native_socket_obligations(self):
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
