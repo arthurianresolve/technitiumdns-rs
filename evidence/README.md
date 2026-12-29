@@ -25,16 +25,28 @@ suites over IPv4 and IPv6 twice. DNSCrypt decision evidence retains its
 separate scope; its ordinary CI replay passed.
 
 The [native socket extension](material-improvements/Q046-NATIVE-SOCKETS.md)
-was checked on the `efee20a1` Rust tree, with Q046 capture and current-scope
-verification repeated at `fe9cc279`. The fresh schema-4 pair retains 13 original field
-mappings and rejects 43 candidate plus 14 original controls. Native non-pool
-UDP/TCP ownership is reported separately from managed reservations. Earlier
-runtime qualifications below retain their recorded source scope and require
-requalification for this production change. The [default workspace suite](material-improvements/CI-VERIFY-FE9CC279.md)
-passed at `fe9cc279`; remaining workflow steps and independent review are open.
-The current-input check marks 28 of 29 registered campaigns for requalification
-and one unchanged. No full campaign replay is recorded at this source; input
-drift does not establish a behavioral failure.
+has a fresh schema-4 pair at `f78dac80`. It retains 13 original field mappings,
+checks 42 native-owner checkpoints, and rejects 43 candidate plus 14 original
+controls. The iterative resolver and DNS listener deadlines both match the
+pinned original at 10,000 ms; the held flight is released after 3,200 ms and
+the rejoin wire matches. Candidate bootstrap work and warm-read observations
+remain separately reported. The Q046 current-source verifier passes. Focused
+Q046 and resolver deadline tests pass; the full local workspace test attempt
+stopped at linking because the filesystem ran out of space. Independent review
+and broader Q046 ownership remain open. The committed-input check marks 28 of
+29 registered campaigns for requalification and one unchanged. No full
+current-source campaign replay is recorded; input drift alone does not
+establish a behavioral failure.
+
+At the preceding remote tip `27f3905a`, the hosted [native-cache capture]
+(https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52458628093)
+passed and retained its normalized admission and cache-state reports. The
+hosted [Verify runtime job]
+(https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52458627976)
+passed its locked workspace tests and runtime checks, while its separate
+evidence job stopped at the stale integrated-forwarder source binding. Q045
+and Q046 passed before that stop. Neither hosted result advances the 28
+campaign baselines requiring requalification.
 
 
 Three of 29 campaigns passed the [replay at `143fba4d`](material-improvements/replay-143fba4d.json).
