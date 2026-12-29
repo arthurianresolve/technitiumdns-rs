@@ -17,10 +17,11 @@ import verify_waiter_retry_deadlines as evidence
 class RetryCollectorTests(unittest.TestCase):
     def setUp(self):
         self.work = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        (self.work / 'build-record.json').write_text(json.dumps(dict(source_commit='test', source_sha256={})))
+        (self.work / 'build-record.json').write_text(json.dumps(dict(source_commit='test', source_sha256={}, runtime_source={})))
         self.enterContext(patch.object(capture.os, 'sched_getaffinity', return_value={2, 4}))
         self.enterContext(patch.object(capture.case, 'source', return_value={}))
         self.enterContext(patch.object(capture, 'check_binaries'))
+        self.runtime = self.enterContext(patch.object(capture, 'validate_runtime_source'))
         self.profiles = [(role, 'common', 'control', ['udp', 'udp'], repeat)
                          for role in ('original', 'stock') for repeat in ('a', 'b')]
         self.enterContext(patch.object(capture.case, 'profiles', return_value=self.profiles))
@@ -63,6 +64,25 @@ class RetryCollectorTests(unittest.TestCase):
             capture.collect(self.work)
         self.run_trial.assert_not_called()
         self.assertEqual(path.read_text(), 'retained')
+
+    def test_stale_runtime_rejected_before_first_original(self):
+        self.runtime.side_effect = ValueError('runtime changed')
+        with self.assertRaisesRegex(ValueError, 'runtime changed'):
+            capture.collect(self.work)
+        self.runtime.assert_called_once_with({}, capture.ROOT, 'test')
+        self.run_trial.assert_not_called()
+
+    def test_candidate_failure_keeps_originals_without_a_completed_report(self):
+        def run(command, *, log, **kwargs):
+            if log.name.startswith('stock-'):
+                raise RuntimeError('candidate failed')
+            log.touch()
+
+        self.run_trial.side_effect = run
+        with self.assertRaisesRegex(RuntimeError, 'candidate failed'):
+            capture.collect(self.work)
+        self.assertEqual(len(json.loads((self.work / 'original-results.json').read_bytes())), 2)
+        self.assertFalse((self.work / 'report.json').exists())
 
     def test_worker_limit_respects_affinity_before_launch(self):
         for count in (True, 0, 3, 9):

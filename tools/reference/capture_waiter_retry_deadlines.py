@@ -15,7 +15,7 @@ import time
 
 from capture_process import collect_profiles, run_trial
 from compare_policy_lists import require
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, validate_runtime_source
 import waiter_retry_case as case
 
 parent = case.parent
@@ -200,6 +200,7 @@ def collect(work, workers=1):
     for cpu in cpus[:workers]:
         slots.put(cpu)
     build = json.loads((work / 'build-record.json').read_bytes())
+    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'])
     require(case.source(build['source_commit'], current=True, native_parent=build.get('native_parent')) ==
             build['source_sha256'], 'retry producer changed')
     check_binaries(work, build)
