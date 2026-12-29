@@ -1,6 +1,9 @@
 name: Native candidate source refresh
 on:
   workflow_dispatch:
+concurrency:
+  group: native-source-refresh-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -17,12 +20,44 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Prepare the reference test environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/native-refresh-venv"
+          "$RUNNER_TEMP/native-refresh-venv/bin/python" -m pip install --only-binary=:all: -r tools/reference/requirements-verify.txt
+          echo "$RUNNER_TEMP/native-refresh-venv/bin" >> "$GITHUB_PATH"
+      - name: Record source and check isolated loopback before building
+        run: |
+          mkdir -p .reference/native-source-refresh
+          {
+            git rev-parse HEAD HEAD:crates HEAD:vendor
+            git status --porcelain
+            rustc +1.99.1 -vV
+            sha256sum Cargo.lock tools/resolver-spike/Cargo.lock tools/reference/refresh_native_pairs.sh
+          } > .reference/native-source-refresh/source.txt
+          if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          outer=$(readlink /proc/self/ns/net)
+          # shellcheck disable=SC2016
+          unshare -Urn sh -ec 'ip link set lo up; test "$(readlink /proc/self/ns/net)" != "$1"' sh "$outer"
       - run: cargo +1.99.1 fetch --locked
       - run: cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml
       - run: cargo +1.99.1 build --locked --offline -p tdnsd
-      - run: bash tools/reference/refresh_native_pairs.sh native
+      - name: Repeat native schedules and retain normalized publications
+        run: bash tools/reference/refresh_native_pairs.sh native 2>&1 | tee .reference/native-source-refresh/native.log
       - if: success() || failure()
         run: |
           cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
           cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
-          bash tools/reference/refresh_native_pairs.sh signed
+          bash tools/reference/refresh_native_pairs.sh signed 2>&1 | tee .reference/native-source-refresh/signed.log
+      - name: Check that capture preserved runtime and tooling inputs
+        if: success() || failure()
+        run: git diff --exit-code -- crates vendor Cargo.toml Cargo.lock rust-toolchain.toml tools
+      - name: Retain publications and diagnostics, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-source-refresh-${{ github.sha }}
+          path: .reference/native-source-refresh/
+          include-hidden-files: true
+          if-no-files-found: warn
