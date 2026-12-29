@@ -154,6 +154,45 @@ this separate scope. Inactive native mode stays unavailable. The new gauges
 are candidate-only observations: the pinned original does not expose an
 equivalent native socket-ownership sample.
 
+## Native UDP-to-TCP timeout and cancellation regressions
+
+The focused [`S01-RESOURCE-001` regressions](../../crates/tdns-resolver/src/backend/udp.rs#L338)
+hold a truncated UDP reply's TCP retry through native request-budget expiry
+and explicit future cancellation. Both check the owner transition from one
+UDP socket to one TCP stream, zero remaining owners, and peer-observed EOF
+after the terminal event. The Rust-only runs passed with:
+
+```sh
+cargo +1.99.1 test -p tdns-resolver --lib \
+  s01_resource_001_native_tc_retry_timeout_releases_tcp_ownership \
+  --locked --offline
+cargo +1.99.1 test -p tdns-resolver --lib \
+  s01_resource_001_cancelled_native_tc_retry_releases_tcp_ownership \
+  --locked --offline
+cargo +1.99.1 test -p tdns-resolver --lib --locked --offline
+```
+
+Each focused run reported one passed test and zero failures. The
+complete resolver library run passed 165 tests with one existing ignored
+profiling test. The
+Q046 boundary regression suite passed all seven tests, and
+`verify_q046_current.py` retained 13 field mappings, two captures, 43 rejected
+candidate controls and 14 rejected original controls. No candidate recapture
+was needed: the added code is test-only and the production runtime projection
+remained identical.
+
+The Q046 source projection removes only the `#[cfg(test)] mod tests` body from
+`crates/tdns-resolver/src/backend/udp.rs`; a brace-aware lexer skips Rust
+comments and literals while finding its end. Scope regression tests prove that
+test-only edits remain outside the release-runtime fingerprint, production
+owner edits remain in scope, and a missing or duplicated test module fails
+closed. The existing Q046 pair still passes its current-source verifier.
+This regression is candidate-only evidence: it does not establish
+original-server parity. Together with the existing direct-UDP and pending-connect
+tests, cancellation now has candidate regressions at all three transport phases.
+Unmeasured owners, compiled MC/DC, independent review, and S01 acceptance remain
+open.
+
 ## Current-source input boundary
 
 `tools/reference/q046_source_scope.py` is the canonical source list used by
@@ -174,10 +213,12 @@ the measured resource owner.
 The recorded Q046 schedule uses one configured target and does not enable
 adaptive target health. Accordingly, unrelated health and multi-target tests
 are outside this resource-counter comparison. The Rust projection removes
-comments and normalizes whitespace, then omits only tagged multi-target cap and
-error-only rejection regions in the two shared route files; it still checks
-their remaining resource and route code. Marker counts are validated, so a
-moved or missing boundary fails closed.
+comments and normalizes whitespace, omits only tagged multi-target cap and
+error-only rejection regions in the two shared route files, and removes the
+single test-only module in `crates/tdns-resolver/src/backend/udp.rs`. It still
+checks the shared route files' remaining resource and route code and all UDP
+production tokens. Marker counts and the test-module boundary are validated,
+so a moved, missing or duplicated boundary fails closed.
 Regression controls prove that health, S05 test-only cap changes, and the
 explicitly excluded multi-target cap regions stay fresh while a native
 resource-owner edit invalidates the pair. Changes to listed non-Rust build or

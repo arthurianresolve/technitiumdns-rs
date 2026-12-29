@@ -108,6 +108,7 @@ SCOPED_PATHS = frozenset(
         "crates/tdnsd/src/forwarding.rs",
     }
 )
+TEST_MODULE_PATHS = frozenset({"crates/tdns-resolver/src/backend/udp.rs"})
 
 
 class SourceScopeError(ValueError):
@@ -188,6 +189,58 @@ def _block_end(path: str, source: str, start: int) -> int:
     raise SourceScopeError(f"unterminated Rust block comment in {path}")
 
 
+_TEST_MODULE = re.compile(
+    r"(?m)^[ \t]*#\[cfg\(test\)\][ \t]*\r?\n"
+    r"[ \t]*mod[ \t]+tests[ \t]*\{"
+)
+
+
+def _rust_block_end(path: str, source: str, start: int) -> int:
+    """Find a Rust block's end while ignoring braces in comments and literals."""
+    depth = 0
+    pos = start
+    while pos < len(source):
+        match = _RUST_PART.search(source, pos)
+        plain_end = match.start() if match else len(source)
+        for index in range(pos, plain_end):
+            if source[index] == "{":
+                depth += 1
+            elif source[index] == "}":
+                depth -= 1
+                if depth == 0:
+                    return index + 1
+                if depth < 0:
+                    raise SourceScopeError(f"unbalanced Rust block in {path}")
+
+        if match is None:
+            break
+        pos = match.end()
+        if match["block"]:
+            pos = _block_end(path, source, pos)
+        elif match["hashes"] is not None:
+            terminator = '"' + match["hashes"]
+            end = source.find(terminator, pos)
+            if end < 0:
+                raise SourceScopeError(f"unterminated Rust raw string in {path}")
+            pos = end + len(terminator)
+        elif match["unclosed"]:
+            raise SourceScopeError(f"unterminated Rust string in {path}")
+
+    raise SourceScopeError(f"unterminated Rust item in {path}")
+
+
+def _exclude_test_module(path: str, source: str) -> str:
+    """Remove one test-only module from the runtime-source projection."""
+    matches = list(_TEST_MODULE.finditer(source))
+    if len(matches) != 1:
+        raise SourceScopeError(
+            f"expected one #[cfg(test)] mod tests in {path}, found {len(matches)}"
+        )
+    match = matches[0]
+    end = _rust_block_end(path, source, match.end() - 1)
+    return source[:match.start()] + source[end:]
+
+
 def project_source(path: str, content: bytes) -> bytes:
     """Keep non-Rust inputs byte-exact and compare Rust outside comments."""
     if not path.endswith(".rs"):
@@ -196,6 +249,8 @@ def project_source(path: str, content: bytes) -> bytes:
         source = content.decode("utf-8")
     except UnicodeDecodeError as error:
         raise SourceScopeError(f"{path} is not UTF-8") from error
+    if path in TEST_MODULE_PATHS:
+        source = _exclude_test_module(path, source)
     if path in SCOPED_PATHS:
         source = _exclude_regions(path, source)
 

@@ -10,6 +10,7 @@ from q046_source_scope import (
     ROOT,
     SOURCE_PATHS,
     SCOPED_PATHS,
+    TEST_MODULE_PATHS,
     SourceScopeError,
     check_source_freshness,
     project_source,
@@ -53,6 +54,14 @@ def source_fixture(root: Path) -> str:
         "crates/tdns-resolver/src/pool/tests.rs": "S05 cache cap test v1\n",
         "crates/tdns-resolver/tests/multi_target.rs": "S05 target cap test v1\n",
         "crates/tdns-resolver/src/health.rs": "unmeasured health v1\n",
+        "crates/tdns-resolver/src/backend/udp.rs": (
+            "fn runtime_owner() {}\n"
+            "#[cfg(test)]\n"
+            "mod tests {\n"
+            "    fn timeout_fixture() { let _ = \"}\"; /* { ignored */ }\n"
+            "}\n"
+            "fn runtime_after_tests() {}\n"
+        ),
     })
     for path, content in files.items():
         full_path = root / path
@@ -84,11 +93,37 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 "crates/tdnsd/src/forwarding.rs",
             },
         )
+        self.assertEqual(
+            TEST_MODULE_PATHS,
+            {"crates/tdns-resolver/src/backend/udp.rs"},
+        )
         for path in SCOPED_PATHS:
             self.assertNotIn(
                 b"Q046-SCOPE-EXCLUDE",
                 project_source(path, (ROOT / path).read_bytes()),
             )
+
+    def test_udp_test_module_is_outside_runtime_projection(self):
+        path = "crates/tdns-resolver/src/backend/udp.rs"
+        source = (
+            "fn runtime_owner() {}\n"
+            "#[cfg(test)]\n"
+            "mod tests {\n"
+            "    fn timeout_fixture() { let _ = \"}\"; /* { ignored */ }\n"
+            "}\n"
+            "fn runtime_after_tests() {}\n"
+        )
+        baseline = project_source(path, source.encode())
+        changed_test = source.replace("timeout_fixture", "timeout_fixture_changed")
+        self.assertEqual(baseline, project_source(path, changed_test.encode()))
+
+        changed_runtime = source.replace("runtime_owner", "runtime_owner_changed")
+        self.assertNotEqual(baseline, project_source(path, changed_runtime.encode()))
+
+        with self.assertRaisesRegex(SourceScopeError, "expected one"):
+            project_source(path, b"fn runtime_owner() {}\n")
+        with self.assertRaisesRegex(SourceScopeError, "found 2"):
+            project_source(path, (source + source).encode())
 
     def test_unrelated_health_and_cap_edits_do_not_stale_after_commit(self):
         with tempfile.TemporaryDirectory() as temporary:

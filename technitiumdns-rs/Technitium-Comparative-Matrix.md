@@ -182,7 +182,7 @@ The [EtchDNS source review](Technitium-Rust-Source-Audit.md#etchdns-source-suppl
 
 ## Resource ownership observation
 
-<a name="mi-073"></a>**[MI-073 · Native sockets](Technitium-Material-Improvements.md#resource-reports)**. Both [Q046 captures](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#shared-cache-replies-at-7581a177) measured one native UDP socket while a flight was held and zero after release and shutdown. Technitium exposed no equivalent owner gauge. The [next check](Technitium-Material-Improvements.md#check-073) concerns ownership through cancellation and fallback.
+<a name="mi-073"></a>**[MI-073 · Native sockets](Technitium-Material-Improvements.md#resource-reports)**. Both [Q046 captures](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#shared-cache-replies-at-7581a177) measured one native UDP socket while a flight was held and zero after release and shutdown. Candidate regressions cover direct-UDP and pending-connect cancellation plus TCP-retry timeout and cancellation, checking owner release and peer EOF on TCP. Technitium exposed no equivalent owner gauge; unmeasured owners, compiled decision coverage, and independent review remain open.
 
 ## How to use the recommendations
 
