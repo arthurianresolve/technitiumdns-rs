@@ -56,6 +56,17 @@ def paired_candidate_source_commit(first: dict, second: dict) -> str:
     return revisions[0]
 
 
+def paired_candidate_namespaces(first: dict, second: dict) -> list[str]:
+    """Require distinct Linux namespace identities for the isolated iterative trials."""
+    namespaces = [capture.get("network_namespace") for capture in (first, second)]
+    if any(not isinstance(namespace, str) or re.fullmatch(r"net:\[[1-9][0-9]*\]", namespace) is None
+           for namespace in namespaces):
+        fail("isolated candidate network namespace is missing or malformed")
+    if namespaces[0] == namespaces[1]:
+        fail("iterative candidate captures reused a network namespace")
+    return namespaces
+
+
 def original_records(trial: dict) -> list[dict]:
     """Restore record boundaries from the published original-only observations."""
     return [
@@ -132,6 +143,7 @@ def parse_report(lines: list[str]) -> dict:
 
 
 def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held: bool) -> dict:
+    """Check ownership without treating an unavailable descriptor sample as a measurement."""
     label = f"{route}/{phase}"
     shutdown = phase == "after_shutdown"
     native = not route.startswith("explicit_")
@@ -159,15 +171,14 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
            encrypted_pool_residency="unavailable", hickory_validation_cache="unavailable",
            non_quic_connection_retirement="unavailable")
     descriptors = reports["process_descriptors"]
-    expect(descriptors, label, version=1, sampling="best_effort", ownership="process_total",
-           sampler_fd_included=1)
+    expect(descriptors, label, version=1, sampling="best_effort", ownership="process_total")
     open_fds = descriptors.get("open_fds")
     socket_fds = descriptors.get("socket_fds")
     if open_fds == socket_fds == "unavailable":
-        pass
+        expect(descriptors, label, sampler_fd_included="unavailable")
     elif (type(open_fds) is int and open_fds >= 1 and type(socket_fds) is int
           and 0 <= socket_fds <= open_fds):
-        pass
+        expect(descriptors, label, sampler_fd_included=1)
     else:
         fail(f"invalid process descriptor sample at {label}")
     expect(reports["client_admission"], label, version=1, registered_clients=0)
@@ -321,13 +332,17 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
         lines = data["native_udp"]["samples"]["after_shutdown"]
         lines[:] = [line for line in lines if not line.startswith("process_descriptors ")]
 
-    def corrupt_descriptor_counts(data):
-        lines = data["native_udp"]["samples"]["after_shutdown"]
-        index = next(i for i, line in enumerate(lines) if line.startswith("process_descriptors "))
-        fields = lines[index].split()
-        fields = ["open_fds=0" if field.startswith("open_fds=") else
-                  "socket_fds=1" if field.startswith("socket_fds=") else field for field in fields]
-        lines[index] = " ".join(fields)
+    def descriptor_fields(**updates):
+        def mutate(data):
+            lines = data["native_udp"]["samples"]["after_shutdown"]
+            index = next(i for i, line in enumerate(lines) if line.startswith("process_descriptors "))
+            fields = lines[index].split()
+            for position, field in enumerate(fields):
+                key = field.partition("=")[0]
+                if key in updates:
+                    fields[position] = f"{key}={updates[key]}"
+            lines[index] = " ".join(fields)
+        return mutate
 
     for route in ROUTES:
         reject(f"{route} post-release repeat", lambda c: c[route].update(post_release_peer_queries=1))
@@ -361,7 +376,13 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
     reject("unavailable represented as zero", replace("native_dot", "after_shutdown",
         "other_upstream_connections=unavailable", "other_upstream_connections=0"))
     reject("missing process descriptor sample", remove_descriptor_sample)
-    reject("inconsistent process descriptor counts", corrupt_descriptor_counts)
+    reject("inconsistent process descriptor counts", descriptor_fields(open_fds=0, socket_fds=1))
+    reject("unavailable descriptor sample claims sampler inclusion", descriptor_fields(
+        open_fds="unavailable", socket_fds="unavailable", sampler_fd_included=1))
+    reject("measured descriptor sample loses sampler inclusion", descriptor_fields(
+        open_fds=3, socket_fds=1, sampler_fd_included="unavailable"))
+    reject("boolean descriptor sampler inclusion", descriptor_fields(
+        open_fds=3, socket_fds=1, sampler_fd_included="true"))
     return rejected
 
 
@@ -536,10 +557,8 @@ def main() -> None:
         digest(capture["lockfile_sha256"])
         if type(capture.get("capture_process_id")) is not int or capture["capture_process_id"] <= 0:
             fail("missing candidate process identity")
-        if schema.endswith("v3") and not isinstance(capture.get("network_namespace"), str):
-            fail("isolated candidate network namespace is missing")
-    if schema.endswith("v3") and first["network_namespace"] == second["network_namespace"]:
-        fail("iterative candidate captures reused a network namespace")
+    if schema.endswith("v3"):
+        paired_candidate_namespaces(first, second)
     budgets = validate_candidate(first, trials["a"])
     validate_candidate(second, trials["b"])
     if first["capture_process_id"] == second["capture_process_id"]:
