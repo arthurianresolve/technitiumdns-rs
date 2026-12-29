@@ -27,8 +27,12 @@ Before the reserve, the process-level `S05-SHARING-001` test failed with
 `client wait timeout lost EDE` when the listener and waiter used the same
 three-second deadline. The listener reached its absolute deadline before the
 resolver’s EDE could be written. After the reserve, the same test passed. The
-five multi-target sharing regressions also passed with their one-second input
-window, covering EDE, surviving answers, peer counts, and warm silence. The
+five multi-target sharing regressions passed with an explicitly configured
+three-second listener window, covering EDE, surviving answers, peer counts
+and warm silence. Their retained original inputs declare a one-second client
+window and 400 ms stagger. The candidate mixed-case schedule retains a
+one-second stagger; the EDNS schedules use their frozen staggers. These
+regressions check behavior and ordering, not equal timing with the original. The
 one-second UDP/TCP admission schedule passed, along with the response-margin
 two encrypted sharing tests, response-margin unit test, and seven
 transport-counter tests.

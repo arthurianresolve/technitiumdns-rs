@@ -2,6 +2,19 @@
 
 ## Current replay
 
+The later runtime change `6cc28344`, reconciled through `3deec1bc`, adds
+the [configured-forwarder response reserve](../s05/SHARED-WAITER-RESPONSE-MARGIN.md).
+The cache, route and DNSCrypt captures at `c2b04fd5` retain that earlier
+runtime's scope and require fresh current-source qualification again. Their
+new reports preserve successful independent execution and the original
+expectations. Seven route-checker tests and all twelve admission/cache
+checker tests passed against their source-bound fixture snapshots; the
+cache tests completed in 201.551 seconds after relocating their private
+checkout from full shared memory. The current Q046 pair supplied by the
+other session binds to `6cc28344` and passes locally. No registry baseline
+has been advanced for an invalidated current-source report.
+
+
 After merging `origin/dev` at `2afd3329`, the local candidate is
 `c804cb28`. The current-source Q046 verifier passes against this merge using
 the paired captures bound to `6cc28344`: all 13 mappings remain, with 42
