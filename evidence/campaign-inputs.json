@@ -715,7 +715,8 @@
         "evidence/s03/current-refresh-d08ea0f9",
         "evidence/s03/current-refresh-d91aae8d",
         "evidence/s03/current-refresh-f698fba4",
-        "evidence/s03/current-refresh-c1ee97d7"
+        "evidence/s03/current-refresh-c1ee97d7",
+        "evidence/s03/current-refresh-d6f56980"
       ],
       "checker": "tools/reference/verify_s03_refresh_inventory.py"
     },
@@ -741,7 +742,8 @@
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
-        "evidence/s03/current-refresh-c1ee97d7"
+        "evidence/s03/current-refresh-c1ee97d7",
+        "evidence/s03/current-refresh-d6f56980"
       ],
       "checker": "tools/reference/s03_mapping_dispositions.py"
     },
@@ -768,7 +770,8 @@
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
-        "evidence/s03/current-refresh-c1ee97d7"
+        "evidence/s03/current-refresh-c1ee97d7",
+        "evidence/s03/current-refresh-d6f56980"
       ],
       "checker": "tools/reference/verify_s03_client_admission_cli.py"
     },
@@ -795,7 +798,8 @@
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
-        "evidence/s03/current-refresh-c1ee97d7"
+        "evidence/s03/current-refresh-c1ee97d7",
+        "evidence/s03/current-refresh-d6f56980"
       ],
       "checker": "tools/reference/verify_s03_listener_socket.py"
     },
@@ -823,7 +827,8 @@
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
-        "evidence/s03/current-refresh-c1ee97d7"
+        "evidence/s03/current-refresh-c1ee97d7",
+        "evidence/s03/current-refresh-d6f56980"
       ],
       "checker": "tools/reference/verify_s03_http_physical.py"
     },
@@ -1604,7 +1609,8 @@
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
-        "evidence/s03/current-refresh-c1ee97d7"
+        "evidence/s03/current-refresh-c1ee97d7",
+        "evidence/s03/current-refresh-d6f56980"
       ],
       "checker": "tools/reference/verify_quiescence_copies.py"
     },
@@ -1654,7 +1660,8 @@
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
-        "evidence/s03/current-refresh-c1ee97d7"
+        "evidence/s03/current-refresh-c1ee97d7",
+        "evidence/s03/current-refresh-d6f56980"
       ],
       "checker": "tools/reference/verify_current_policy.py"
     },
@@ -1819,7 +1826,8 @@
         "evidence/s03/udp-boundaries/requalification-7212323b",
         "evidence/s03/udp-boundaries/requalification-2cb17e64",
         "evidence/s04/core-wire-reference.json",
-        "evidence/s03/udp-boundaries/requalification-c1ee97d7"
+        "evidence/s03/udp-boundaries/requalification-c1ee97d7",
+        "evidence/s03/udp-boundaries/requalification-d6f56980"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     },
