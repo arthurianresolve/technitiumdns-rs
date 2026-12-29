@@ -84,10 +84,34 @@ impl PublishedFeed {
             &["obsolete.lab.example.com"],
         );
     }
+
+    async fn publish_current(&self) {
+        let serve = async {
+            reply(
+                request(&self.listener, "/rules", Some(OLD)).await,
+                "200 OK",
+                Some(NEW),
+                "current.lab.example.com\n",
+            )
+            .await;
+        };
+        let (refresh, ()) = tokio::join!(self.feed.refresh(&self.downloader), serve);
+        assert_eq!(refresh.unwrap().outcome, RefreshOutcome::Published);
+        assert_rules(
+            &self.rules,
+            &["current.lab.example.com"],
+            &["old.lab.example.com", "obsolete.lab.example.com"],
+        );
+        assert_rules(
+            &self.reopen(FORMAT).subscribe(),
+            &["current.lab.example.com"],
+            &["old.lab.example.com", "obsolete.lab.example.com"],
+        );
+    }
 }
 
 #[tokio::test]
-async fn s04_lists_001_parser_edit_during_refresh_preserves_both_cache_identities() {
+async fn s04_lists_001_parser_replacement_supersedes_a_held_download() {
     timeout(Duration::from_secs(8), async {
         let fixture = PublishedFeed::new().await;
         let accepted = fixture.feed.status().await;
@@ -127,6 +151,22 @@ async fn s04_lists_001_parser_edit_during_refresh_preserves_both_cache_identitie
                 .unwrap()
                 .outcome,
             RefreshOutcome::Published
+        );
+        let current = fixture.rules.current().expect("new parser publication");
+        assert!(
+            current
+                .find("current.lab.example.com", Action::Allow)
+                .is_some()
+        );
+        assert!(
+            current
+                .find("obsolete.lab.example.com", Action::Allow)
+                .is_none()
+        );
+        assert!(
+            current
+                .find("current.lab.example.com", Action::Block)
+                .is_none()
         );
         let restored = fixture.reopen(allow);
         let rules = restored.subscribe().current().unwrap();
@@ -192,56 +232,64 @@ async fn s04_lists_001_parser_aba_does_not_revive_a_held_response() {
     .unwrap();
 }
 
-#[tokio::test]
-async fn s04_lists_001_enable_edits_during_refresh_discard_obsolete_publication() {
-    for reenable_while_held in [false, true] {
-        timeout(Duration::from_secs(8), async {
-            let fixture = PublishedFeed::new().await;
-            let accepted = fixture.feed.status().await;
-            let pending = fixture.feed.refresh(&fixture.downloader);
-            tokio::pin!(pending);
-            let held = tokio::select! {
-                held = request(&fixture.listener, "/rules", Some(OLD)) => held,
-                _ = &mut pending => panic!("refresh completed before the enable edit"),
-            };
-            assert_eq!(fixture.reconfigure(FORMAT, false).await, 2);
+async fn enable_edit_trial(reenable_while_held: bool) {
+    timeout(Duration::from_secs(8), async {
+        let fixture = PublishedFeed::new().await;
+        let accepted = fixture.feed.status().await;
+        let pending = fixture.feed.refresh(&fixture.downloader);
+        tokio::pin!(pending);
+        let held = tokio::select! {
+            held = request(&fixture.listener, "/rules", Some(OLD)) => held,
+            _ = &mut pending => panic!("refresh completed before the enable edit"),
+        };
+        assert_eq!(fixture.reconfigure(FORMAT, false).await, 2);
+        assert!(fixture.rules.current().is_none());
+        if reenable_while_held {
+            assert_eq!(fixture.reconfigure(FORMAT, true).await, 3);
+        }
+        reply(held, "200 OK", Some(NEW), "obsolete.lab.example.com\n").await;
+        assert_eq!(pending.await.unwrap().outcome, RefreshOutcome::Superseded);
+        assert_eq!(
+            fixture.feed.status().await.active_digest,
+            accepted.active_digest
+        );
+        if !reenable_while_held {
             assert!(fixture.rules.current().is_none());
-            if reenable_while_held {
-                assert_eq!(fixture.reconfigure(FORMAT, true).await, 3);
-            }
-            reply(held, "200 OK", Some(NEW), "obsolete.lab.example.com\n").await;
-            assert_eq!(pending.await.unwrap().outcome, RefreshOutcome::Superseded);
             assert_eq!(
-                fixture.feed.status().await.active_digest,
-                accepted.active_digest
+                fixture
+                    .feed
+                    .refresh(&fixture.downloader)
+                    .await
+                    .unwrap()
+                    .outcome,
+                RefreshOutcome::Disabled
             );
-            if !reenable_while_held {
-                assert!(fixture.rules.current().is_none());
-                assert_eq!(
-                    fixture
-                        .feed
-                        .refresh(&fixture.downloader)
-                        .await
-                        .unwrap()
-                        .outcome,
-                    RefreshOutcome::Disabled
-                );
-                assert!(
-                    timeout(Duration::from_millis(50), fixture.listener.accept())
-                        .await
-                        .is_err()
-                );
-                assert_eq!(fixture.reconfigure(FORMAT, true).await, 3);
-            }
-            fixture.verify_old_validator().await;
-            assert_eq!(
-                fixture.reopen(FORMAT).status().await.active_digest,
-                accepted.active_digest
+            assert!(
+                timeout(Duration::from_millis(50), fixture.listener.accept())
+                    .await
+                    .is_err()
             );
-        })
-        .await
-        .unwrap();
-    }
+            assert_eq!(fixture.reconfigure(FORMAT, true).await, 3);
+        }
+        fixture.verify_old_validator().await;
+        assert_eq!(
+            fixture.reopen(FORMAT).status().await.active_digest,
+            accepted.active_digest
+        );
+        fixture.publish_current().await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn s04_lists_001_disable_supersedes_a_held_download_and_reenable_restores_accepted_rules() {
+    enable_edit_trial(false).await;
+}
+
+#[tokio::test]
+async fn s04_lists_001_enable_aba_does_not_revive_a_held_response() {
+    enable_edit_trial(true).await;
 }
 
 #[tokio::test]
