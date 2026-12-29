@@ -147,12 +147,12 @@ Use the [implementation evidence](../evidence/material-improvements/README.md) a
 
 ## Implementation status of all recommendations
 
-**56 implemented to the cited scope · 10 partial · 7 planned.** These labels describe implementation. The ledger lists the remaining comparisons, reviews and decisions.
+**57 implemented to the cited scope · 9 partial · 7 planned.** These labels describe implementation. The ledger lists the remaining comparisons, reviews and decisions.
 
 | Status | Recommendations | Meaning |
 |---|---|---|
-| Implemented to the cited scope | MI-001–027, MI-029–036, MI-038, MI-040, MI-042–049, MI-051–052, MI-056, MI-066–073 | The linked implementation or regression covers the stated behaviour. |
-| Partial | MI-028, MI-037, MI-039, MI-041, MI-050, MI-057–059, MI-061, MI-063 | The implementation covers a subset or exists only in a development trial. |
+| Implemented to the cited scope | MI-001–036, MI-038, MI-040, MI-042–049, MI-051–052, MI-056, MI-066–073 | The linked implementation or regression covers the stated behaviour. |
+| Partial | MI-037, MI-039, MI-041, MI-050, MI-057–059, MI-061, MI-063 | The implementation covers a subset or exists only in a development trial. |
 | Planned | MI-053–055, MI-060, MI-062, MI-064–065 | The capability remains unimplemented. |
 
 ## Exhaustive comparative-matrix recommendation ledger
@@ -200,7 +200,7 @@ Select a task for its evidence in the [comparative matrix](Technitium-Comparativ
 | `MI-025` | <a name="check-025"></a>[Ordered EDE options](Technitium-Comparative-Matrix.md#mi-025) | [`S03-EDE-OPTIONS-COMPACT-VALID`](../evidence/s03/current/EDE-OPTIONS.md) | Refresh the compiled decision mapping for both option orders. |
 | `MI-026` | <a name="check-026"></a>[Oversized diagnostics](Technitium-Comparative-Matrix.md#mi-026) | `S05-FORWARD-002`<br>`S05-MULTI-EDE-BOUND` | Reverse peer order at and around the message limit. |
 | `MI-027` | <a name="check-027"></a>[SOA ownership](Technitium-Comparative-Matrix.md#mi-027) | `S05-STALE-001`<br>`S05-NEG-ADMISSION` | Repeat competing negative publications on other routes. |
-| `MI-028` | <a name="check-028"></a>[ECS lookup cost](Technitium-Comparative-Matrix.md#mi-028) | `S05-ECS-001` | The [source-bound repeat trial](../evidence/s05/ecs-hybrid-trial/README.md) shows near-parity lookup at 1–4 scopes and faster synthetic lookup at 16/64, with unchanged tested vector reservation. Keep qualification open pending representative deployment scope counts, hit rates and churn, target-load peak memory and tail latency, and independent review. |
+| `MI-028` | <a name="check-028"></a>[ECS lookup cost](Technitium-Comparative-Matrix.md#mi-028) | `S05-ECS-001` | The production cache uses a hybrid selector with a linear path below 16 scopes and an indexed path at or above 16; locked cache regressions compare it with the linear precedence oracle and cover promotion, replacement, expiry and capacity release. Two source-bound paired trials show near-parity lookup at 1–4 scopes and faster synthetic lookup at 16/64, with unchanged tested vector reservation. A current-candidate release-daemon profile checks 80 dual-stack view/scope cells, exact peer work, raw latency and process RSS. Keep deployment qualification open pending representative scope, hit and churn distributions, target-load memory and tail latency, and independent review. |
 | `MI-029` | <a name="check-029"></a>[Expired entry reclamation](Technitium-Comparative-Matrix.md#mi-029) | `S05-CACHE-MAINTENANCE-001`<br>`S05-NATIVE-EXPIRED-EVICTION` | Repeat under sustained production-scale byte pressure. Measure CPU, memory, expiry reclamations and FIFO evictions. Review decision coverage. |
 | `MI-030` | <a name="check-030"></a>[Hot answers](Technitium-Comparative-Matrix.md#mi-030) | `S05-CACHE-ADMISSION-001` | Measure churn and contention before changing FIFO. |
 | `MI-031` | <a name="check-031"></a>[Stale TTL](Technitium-Comparative-Matrix.md#mi-031) | `S05-STALE-REPLY-TTL`<br>`Q027` | Review the default, upper bound and downstream recovery. |
