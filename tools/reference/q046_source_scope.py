@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 from pathlib import Path
 import re
 import subprocess
@@ -156,6 +157,77 @@ EXTERNAL_TEST_MODULES = {
 }
 
 
+@dataclass(frozen=True)
+class TestBody:
+    """Exact normalized Rust header and enclosing blocks, outermost first."""
+
+    header: str
+    parents: tuple[str, ...] = ()
+
+
+# Keep the signatures and enclosing owners in the fingerprint. These literal
+# gates and built-in test functions require the test harness. In contrast,
+# cfg(any(test, feature = "tokio")) can also select production code.
+_TOKIO_TESTS = TestBody('#[cfg(all(test, feature = "tokio"))] mod tests {')
+_NAME_SERVER = ("impl<P: ConnectionProvider> NameServer<P> {",)
+_TRANSPORT_STATE = ("impl NameServerTransportState {",)
+TEST_BODIES = {
+    "crates/tdns-engine/src/waiters.rs": (
+        TestBody("#[test] fn s05_admission_001_client_budget_reclaims_slots_and_merges_mapped_addresses() {"),
+    ),
+    "crates/tdns-resolver/src/backend/child.rs": (
+        TestBody("#[cfg(test)] fn keep_verified(records: &mut Vec<Record>) -> Result<(), Failure> {"),
+    ),
+    "crates/tdns-resolver/src/config.rs": (
+        TestBody('#[cfg(feature = "dnscrypt")] #[test] fn dnscrypt_route_requires_one_pinned_endpoint() {'),
+    ),
+    "crates/tdns-resolver/src/pool.rs": (
+        TestBody("#[cfg(test)] pub async fn lookup(&self, key: Key, ingress_deadline: Instant) "
+                 "-> Result<Hit, Failure> {", ("impl Pool {",)),
+    ),
+    "crates/tdns-transport/src/connection_pool/exclusive.rs": (
+        TestBody("#[cfg(test)] pub(crate) fn idle_count(&self) -> usize {",
+                 ("impl<K: Eq + Send + 'static, C: Send + 'static> ExclusivePool<K, C> {",)),
+    ),
+    "vendor/hickory-net/src/udp/udp_client_stream.rs": (_TOKIO_TESTS,),
+    "vendor/hickory-net/src/xfer/dns_exchange.rs": (_TOKIO_TESTS,),
+    "vendor/hickory-net/src/xfer/retry_dns_handle.rs": (
+        TestBody('#[cfg(all(test, feature = "tokio"))] mod test {'),
+    ),
+    "vendor/hickory-resolver/src/cache.rs": (
+        TestBody("#[cfg(test)] {", (
+            "impl ResponseCache {",
+            '#[cfg(feature = "metrics")] pub(crate) fn entry_count(&self) -> u64 {',
+        )),
+    ),
+    "vendor/hickory-resolver/src/connection_provider.rs": (
+        TestBody('#[cfg(all( test, feature = "tokio", '
+                 'any(feature = "webpki-roots", feature = "rustls-platform-verifier"), '
+                 'any( feature = "__tls", feature = "__https", feature = "__quic", '
+                 'feature = "__h3" ) ))] mod tests {'),
+    ),
+    "vendor/hickory-resolver/src/name_server.rs": (
+        TestBody("#[cfg(test)] use tokio::time::{"),
+        TestBody("#[cfg(test)] pub(crate) fn test_record_failure(&self) {", _NAME_SERVER),
+        TestBody("#[cfg(test)] #[allow(dead_code)] pub(crate) fn is_connected(&self) -> bool {",
+                 _NAME_SERVER),
+        TestBody('#[cfg(all(test, feature = "tokio"))] fn as_duration(&self) -> Duration {',
+                 ("impl DecayingSrtt {",)),
+        _TOKIO_TESTS,
+        TestBody('#[cfg(all(test, feature = "__tls"))] mod opportunistic_enc_tests {'),
+        TestBody('#[cfg(all(test, feature = "metrics"))] mod resolver_metrics_tests {'),
+        TestBody('#[cfg(all(test, any(feature = "metrics", feature = "__tls")))] mod reconnect_tests {'),
+        TestBody('#[cfg(all(test, any(feature = "metrics", feature = "__tls")))] mod mock_provider {'),
+    ),
+    "vendor/hickory-resolver/src/name_server_pool.rs": (
+        TestBody('#[cfg(all(test, feature = "__tls"))] pub(crate) fn set_last_response('
+                 '&mut self, ip: IpAddr, protocol: Protocol, when: SystemTime) {', _TRANSPORT_STATE),
+        TestBody('#[cfg(all(test, feature = "__tls"))] pub(crate) fn set_failure_time('
+                 '&mut self, ip: IpAddr, protocol: Protocol, when: SystemTime) {', _TRANSPORT_STATE),
+    ),
+}
+
+
 def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["git", *args],
@@ -219,22 +291,27 @@ _EXTERNAL_TEST_MODULE = re.compile(
     r'(?:#\[path\s*=\s*"[a-zA-Z_0-9./-]+\.rs"\]\s*)?'
     r'mod\s+([a-zA-Z_][a-zA-Z_0-9]*)\s*;'
 )
+_IMPORT_NAMES = re.compile(r"\s*[a-zA-Z_]\w*(?:\s*,\s*[a-zA-Z_]\w*)*\s*,?\s*\}\s*;")
 
 
-def _exclude_test_modules(path: str, source: str) -> str:
-    """Omit reviewed top-level unit test bodies and external test wiring."""
+def _exclude_test_items(path: str, source: str) -> str:
+    """Omit only the reviewed test bodies and external test wiring."""
     external = path in EXTERNAL_TEST_MODULES
     pattern = _EXTERNAL_TEST_MODULE if external else _INLINE_TEST_MODULE
-    expected = EXTERNAL_TEST_MODULES[path] if external else INLINE_TEST_MODULES[path]
+    expected = EXTERNAL_TEST_MODULES[path] if external else INLINE_TEST_MODULES.get(path, ())
+    bodies = TEST_BODIES.get(path, ())
+    body_index = 0
     parts: list[str] = []
     found: list[str] = []
-    stack: list[str] = []
-    in_tests = False
+    stack: list[tuple[int, str]] = []
+    omit_depth: int | None = None
     start = header_end = 0
     for pos, symbol in rust_symbols(path, source):
         if pos < header_end:
             continue
         if symbol == "#":
+            if omit_depth is not None:
+                continue
             # A matching attribute inside a macro argument is arbitrary input.
             if not stack and (module := pattern.match(source, pos)):
                 found.append(module[1])
@@ -243,19 +320,36 @@ def _exclude_test_modules(path: str, source: str) -> str:
                     parts.append(source[start:pos])
                     start = header_end
                     continue
-                parts.append(source[start:header_end])
-                stack.append("}")
-                in_tests = True
+            else:
+                body = next((item for item in bodies if source.startswith(item.header, pos)), None)
+                if body is None:
+                    continue
+                if body_index == len(bodies) or body != bodies[body_index]:
+                    raise SourceScopeError(f"duplicate or reordered test item in {path}: {body.header}")
+                if len(stack) != len(body.parents) or any(
+                    not source.endswith(parent, 0, opening + 1)
+                    for parent, (opening, _) in zip(body.parents, stack, strict=True)
+                ):
+                    raise SourceScopeError(f"unexpected test item context in {path}: {body.header}")
+                body_index += 1
+                header_end = pos + len(body.header)
+                if body.header.endswith("::{") and not _IMPORT_NAMES.match(source, header_end):
+                    raise SourceScopeError(f"malformed test import in {path}")
+            parts.append(source[start:header_end])
+            omit_depth = len(stack)
+            stack.append((header_end - 1, "}"))
         elif symbol in _CLOSE:
-            stack.append(_CLOSE[symbol])
-        elif not stack or stack.pop() != symbol:
+            stack.append((pos, _CLOSE[symbol]))
+        elif not stack or stack.pop()[1] != symbol:
             raise SourceScopeError(f"unbalanced Rust delimiters in {path}")
-        elif in_tests and not stack:
+        elif omit_depth == len(stack):
             start = pos
-            in_tests = False
+            omit_depth = None
 
     if stack:
         raise SourceScopeError(f"unterminated Rust item in {path}")
+    if body_index != len(bodies):
+        raise SourceScopeError(f"missing test item in {path}: {bodies[body_index].header}")
     if tuple(found) != expected:
         raise SourceScopeError(
             f"Q046 #[cfg(test)] modules changed in {path}: expected {expected}, found {found}"
@@ -275,8 +369,8 @@ def project_source(path: str, content: bytes) -> bytes:
     if path in SCOPED_PATHS:
         source = _exclude_regions(path, source)
     source = normalize_rust(path, source)
-    if path in INLINE_TEST_MODULES or path in EXTERNAL_TEST_MODULES:
-        source = _exclude_test_modules(path, source)
+    if path in INLINE_TEST_MODULES or path in EXTERNAL_TEST_MODULES or path in TEST_BODIES:
+        source = _exclude_test_items(path, source)
     return source.encode("utf-8")
 
 
