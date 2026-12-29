@@ -8,15 +8,13 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-After the [UDP admission fix](s15/UDP-ADMISSION-RECHECK.md) at
-`e3326582`, the [signed reference and denial comparisons](s05/signed-original-444c2cfe/README.md)
-and [integrated forwarding](s05/integrated-forwarder-444c2cfe/README.md)
-passed on the corrected runtime. The denial handoff, insecure-child
-control and forwarder have new baselines. Adaptive health retained
-unchanged inputs. [24 of 28 campaigns](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
-still require requalification. The separate
-[Q046 comparison](material-improvements/q046-ownership-follow-up.md) matched
-all 13 mapped fields in two release captures. Independent review remains open.
+The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
+distinguishes captures after the UDP admission fix from those after
+process descriptor reporting changed the runtime. Use the [campaign
+registry](campaign-inputs.json) for input dependencies. The [independent
+replay command](../tools/reference/replay_campaigns.py) runs the selected
+checks through completion and preserves each failure. The [Q046 pair](material-improvements/q046-ownership-follow-up.md)
+matched all 13 mapped fields. Independent review remains open.
 
 ## Post-reload evidence before the admission fix
 

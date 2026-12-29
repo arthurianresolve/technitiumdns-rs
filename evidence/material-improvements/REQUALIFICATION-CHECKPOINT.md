@@ -2,27 +2,41 @@
 
 ## Current replay
 
-The UDP admission correction at `e3326582` changed the inputs of 25 campaigns
-that were current at `22f5589d`; S05 follow-ups and Q042 deployment were already
-open. At candidate `7212323b`, the integrated forwarder, denial handoff and
-insecure-child control passed again, and the nine signed comparisons passed
-against the `7212323b` stock build. Adaptive health and the original waiter
-lifecycle retained unchanged inputs. The checker reported 24 of 28 campaigns
-still needing requalification. The other 33 of 43 S05 checks stopped at runtime
-identity checks before comparing behavior; the full verifier passed Q046,
-Q045 and integrated forwarding, then stopped at the historical S03 inventory.
-
-At current candidate `0d270f58`, Q046 runtime and observer inputs changed. The
-committed-input freshness check now reports **28 of 28 campaigns require
-requalification**. This indicates stale inputs, not behavioral failures. The
-previous campaign results remain scoped to their recorded candidates.
+The [Q046 descriptor change](q046-ownership-follow-up.md#current-candidate-replay-at-0d270f58)
+at `0d270f58` changed the daemon and the resource observer. Two release
+captures matched all 13 paired fields and rejected 27 candidate and 14
+original controls. Process descriptor totals are candidate-only samples.
+They establish neither resolver ownership nor a deployment budget. The
+[14 adaptive-health regressions](../s05/adaptive-health-regressions-2cb17e64.json)
+also passed on this runtime.
 
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
-for the affected files and checker for each campaign. The current [Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-0d270f58)
-matched all 13 mapped fields at candidate `0d270f58` and rejected 27 candidate
-plus 14 pinned-original controls. Process FD/socket totals are best-effort
-candidate-only samples; they are not paired or owner-attributed. Independent
-review, remaining owners, decision coverage and S01 acceptance remain open.
+for the affected files and checker for each campaign. Run
+`python3 -B tools/reference/replay_campaigns.py` from a clean checkout
+with the reference test dependencies installed to run the checkers
+independently. Repeat `--only ID` to select campaigns. The JSON report
+separates changed inputs from replay results and names the exact commit.
+A failed check leaves subsequent results visible. Exit 1 means at least
+one selected check failed, lacks inputs or remains unqualified. Exit 2
+means the replay could not produce a consistent report. The command
+never updates baselines or grants release credit.
+
+## After UDP admission and before process descriptor reporting
+
+At `b2bc163b`, **27 of 29** registered campaigns had unchanged inputs
+after individual checks. The [native route pairs](../s05/native-route-pairs-7212323b/README.md)
+became the 29th campaign. The combined S05 follow-ups and Q042 deployment
+remained open. Use the records below only for the daemon containing the
+[UDP admission correction](../s15/UDP-ADMISSION-RECHECK.md) at `e3326582`
+before the later descriptor change.
+
+| Campaign | Observations on the post-admission runtime |
+|---|---|
+| [Forwarding](../s05/integrated-forwarder-444c2cfe/README.md) and [signed DNSSEC](../s05/signed-original-444c2cfe/README.md) | 62 release tests and nine signed comparisons passed. The integrated runs covered 512 signed ECS replies, 256 selections and 16 denial publications. |
+| [Waiters](../s05/waiter-retry-deadlines-6952ac57/README.md) and [index](../s05/forwarding-index-6952ac57/README.md) | All 32 caller and 56 retry reply hashes matched. Ten and 18 upstream DO differences await review. Ten startup index trials passed. |
+| [Cache](../s05/cache-state-7212323b/report.json) and [authority](../s06/authority-handoff/7212323b-report.json.gz) | Thirteen cache-state schedules covered 72 daemons and 108 snapshots. The authority handoff covered 212 processes and 960 referral replies. |
+| [Transport](../s03/current-refresh-7212323b/README.md), [policy](../s04/policy-7212323b/README.md) and [UDP](../s03/udp-boundaries/requalification-7212323b/README.md) | The physical replay reconstructed 58 profiles. All 32 policy cases and 18 feed trials replayed. UDP retained 27 EDE and two glue differences. |
+| [Q042](../s15/q042-7212323b/README.md) | Before and after admission changed, each series returned 65,070 replies and withheld 100 at the two overload boundaries. Six target input groups remain missing. |
 
 ## Before the UDP admission correction
 
