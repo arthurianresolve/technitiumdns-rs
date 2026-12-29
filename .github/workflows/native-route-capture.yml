@@ -1,0 +1,58 @@
+name: Capture native route qualification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/native-route-capture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare the reference test environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/native-route-venv"
+          "$RUNNER_TEMP/native-route-venv/bin/python" -m pip install --only-binary=:all: -r tools/reference/requirements-verify.txt
+          echo "$RUNNER_TEMP/native-route-venv/bin" >> "$GITHUB_PATH"
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: cargo +1.99.1 fetch --locked
+      - run: cargo +1.99.1 fetch --manifest-path tools/resolver-spike/Cargo.toml --locked
+      - name: Record the immutable capture inputs
+        run: |
+          mkdir -p .reference/native-route-capture
+          {
+            git rev-parse HEAD HEAD:crates HEAD:vendor
+            git status --porcelain
+            rustc +1.99.1 -vV
+            sha256sum Cargo.lock tools/resolver-spike/Cargo.lock tools/reference/capture_native_route_pairs.sh
+            python3 --version
+            python3 -m pip freeze
+          } > .reference/native-route-capture/source.txt
+      - name: Repeat the three native route schedules in isolated namespaces
+        run: |
+          bash tools/reference/capture_native_route_pairs.sh \
+            > .reference/native-route-capture/run.log 2>&1
+          printf '%s\n' 'Both native route passes and existing comparison controls passed. Independent review remains pending.' \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain normalized observations and logs, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-route-capture-${{ github.sha }}
+          path: |
+            .reference/native-route-capture/
+            .reference/native-route-pairs.*/pass-*.log
+            .reference/native-route-pairs.*/executables
+            .reference/native-route-pairs.*/native-route-pairs-*/*.json
+          include-hidden-files: true
+          if-no-files-found: warn
