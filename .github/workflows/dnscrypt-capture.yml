@@ -1,0 +1,61 @@
+name: Capture DNSCrypt decision evidence
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/dnscrypt-capture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt
+      - run: cargo +1.99.1 fetch --locked
+      - name: Record source and check observation controls
+        run: |
+          mkdir -p .reference/dnscrypt-capture
+          {
+            git rev-parse HEAD HEAD:crates HEAD:vendor
+            git status --porcelain
+            rustc +1.99.1 -vV
+            sha256sum Cargo.lock tools/decision-coverage/dnscrypt.py evidence/dnscrypt/decisions.json
+          } > .reference/dnscrypt-capture/source.txt
+          python3 -B tools/decision-coverage/dnscrypt_freshness_test.py
+          rustfmt --edition 2024 --check tools/decision-coverage/dnscrypt_*.rs
+      - name: Capture plain and instrumented release builds
+        run: |
+          python3 -B tools/decision-coverage/dnscrypt.py --release \
+            > .reference/dnscrypt-capture/decisions.json \
+            2> .reference/dnscrypt-capture/capture.log
+          cp .reference/dnscrypt-capture/decisions.json evidence/dnscrypt/decisions.json
+          python3 -B tools/decision-coverage/dnscrypt.py --freshness
+      - name: Reproduce with independent plain and instrumented builds
+        run: |
+          python3 -B tools/decision-coverage/dnscrypt.py --release --check \
+            > .reference/dnscrypt-capture/replay.txt \
+            2> .reference/dnscrypt-capture/replay.log
+          git diff --exit-code -- crates vendor Cargo.toml Cargo.lock rust-toolchain.toml tools/decision-coverage
+          sha256sum .reference/dnscrypt-capture/decisions.json \
+            > .reference/dnscrypt-capture/decisions.sha256
+          printf '%s\n' 'Release capture and independent replay passed. Compiled-occurrence review and acceptance remain pending.' \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the candidate record and logs, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dnscrypt-decision-capture-${{ github.sha }}
+          path: .reference/dnscrypt-capture/
+          include-hidden-files: true
+          if-no-files-found: warn

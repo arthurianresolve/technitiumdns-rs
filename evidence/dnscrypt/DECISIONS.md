@@ -1,5 +1,17 @@
 # DNSCrypt decision reconciliation
 
+The [capture workflow](../../.github/workflows/dnscrypt-capture.yml) produces
+a source-bound replacement when the committed record becomes stale. It runs
+the plain and instrumented release capture, then repeats both builds in a
+separate `--check` invocation. Its artifact retains the candidate record,
+source identity and build logs. A capture does not update Git or grant
+compiled-occurrence acceptance. Inspect the successful replay and source
+binding before committing the replacement; the ordinary
+[evidence workflow](../../.github/workflows/dnscrypt-evidence.yml) continues
+to require fresh committed inputs. A failed or interrupted capture supplies
+no replacement evidence.
+
+
 The [release capture at `6d33d34d`](REVIEW.md#decision-replay-at-6d33d34d)
 and an independent build reproduced 57 protocol and 18 administration
 site maps. Both source checks passed. Independent review of the conditions
