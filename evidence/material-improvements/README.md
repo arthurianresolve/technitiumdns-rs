@@ -1,9 +1,9 @@
 # Material improvement implementation evidence
 
 The [native socket extension](Q046-NATIVE-SOCKETS.md) adds a separate version-1
-ownership record. The current schema-4 Q046 comparison at `9b8eed2e` retains
+ownership record. The current schema-4 Q046 comparison at `a8413e1b` retains
 13 original mappings, checks 42 owner checkpoints, and rejects 43 candidate
-and 14 original controls. Its verifier passes at `c2d4fbab`. Both candidate deadlines match the original
+and 14 original controls. Its verifier passes at `a8413e1b`. Both candidate deadlines match the original
 capture's 10,000 ms schedule. Original production defaults were not captured,
 so this does not establish default-value parity. Older runtime qualifications
 retain their recorded scope.

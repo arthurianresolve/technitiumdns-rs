@@ -8,6 +8,15 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 live DoH pool trials](s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close)
+at `a8413e1b` passed all 40 cancellation/idle-close trials across 20 independent
+test executions. The same candidate passed 1,209 default workspace tests,
+workspace build, all-target Clippy and formatting. Two fresh
+[Q046 captures](material-improvements/Q046-NATIVE-SOCKETS.md#recapture-after-live-doh-lifecycle-regressions)
+restore its current-source qualification with the existing 13 mappings,
+42 owner checkpoints and 43 candidate plus 14 original rejection controls.
+Registered campaign baselines and independent review remain separate.
+
 The [native follow-up refresh at `c2d4fbab`](s05/native-source-c2d4fbab/README.md)
 passed all 19 native schedules, paired unsolicited ECS and signed-negative
 validation. All 50 normalized publications passed digest checks and local

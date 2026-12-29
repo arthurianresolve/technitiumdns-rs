@@ -1,5 +1,24 @@
 # Requalification checkpoint
 
+## Live DoH lifecycle and Q046 repeat at `a8413e1b`
+
+The [MI-003 live pool schedules](../s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close)
+passed 20 independent executions, covering 40 physical TLS/HTTP2 trials.
+Cancellation after the full POST and idle peer GOAWAY both recovered with
+one endpoint capacity slot, exact peer questions and no duplicate POST.
+The same committed candidate passed 1,209 workspace tests, with zero failures
+and 16 ignored checks, plus workspace build, all-target Clippy and formatting
+on Rust 1.99.1. The [execution record](../s05/doh-pool-lifecycle-a8413e1b.json)
+binds these results to source, binaries, lockfile, toolchain and log digests.
+
+The source-tree change invalidated the previous Q046 binding. Two fresh
+isolated [Q046 captures](Q046-NATIVE-SOCKETS.md#recapture-after-live-doh-lifecycle-regressions)
+restore that separate qualification: 13 field mappings, 42 owner checkpoints,
+43 candidate and 14 original controls. All 19 comparator and two verifier
+tests pass. No registered campaign baseline advances; 28 of 29 still require
+requalification. Original DoH connection counts, daemon cancellation/reload
+races, matched-load evidence, independent review and acceptance remain open.
+
 ## Native follow-up refresh at `c2d4fbab`
 
 The [versioned native evidence set](../s05/native-source-c2d4fbab/README.md)

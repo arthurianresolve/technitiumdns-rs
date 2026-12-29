@@ -6,6 +6,25 @@ ownership sampling for the native resolver's non-pool UDP/TCP transports.
 The Q046 verifier at `7cf91d8e` also requires the new observation scope;
 an older comparison schema cannot satisfy the current verifier.
 
+## Recapture after live DoH lifecycle regressions
+
+Two fresh isolated captures at `a8413e1b216d5e7ceaaeaad50c0ed4e04705b25d`
+qualify the tree containing the [live DoH pool regressions](../s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close).
+The source change first caused the retained current-source verifier to reject
+its older binding. Running `capture_q046_candidate_resource.sh` twice in new
+network namespaces restored the current-source comparison without changing
+the original observations or assertions. Both captures retain 13 original
+field mappings and 42 owner checkpoints, with 43 candidate and 14 original
+controls rejected. All 19 comparator and both current-source verifier tests
+pass. The paired reports name this exact committed source.
+
+The same candidate passed all 1,209 default workspace tests with zero failures
+and 16 ignored checks, the locked offline workspace build, all-target Clippy
+with warnings denied, and formatting. Rust 1.99.1, debug information zero and
+incremental compilation disabled were used. This repeat preserves the existing
+Q046 scope: bootstrap work, warm-read work, original production defaults,
+unmeasured owners, MC/DC, independent review and acceptance remain open.
+
 ## Operator-visible behavior
 
 With `--resource-report`, running and shutdown reports include:
@@ -80,6 +99,9 @@ equivalent native socket-ownership sample.
 
 ## Current capture at `fe9cc279`
 
+This is a historical capture description. The latest paired publications are
+identified in the [DoH follow-up recapture](#recapture-after-live-doh-lifecycle-regressions).
+
 The current-source pair contains two isolated captures at
 `fe9cc279f83ccf99614829983c29434b2e86c685`, using Rust 1.99.1 and separate
 network namespaces. The [Q046 verifier](../../tools/reference/verify_q046_current.py)
@@ -98,6 +120,9 @@ requalification and one unchanged. No full current-source campaign replay is
 recorded.
 
 ## Current capture at `9b8eed2e`
+
+This is a historical capture description. The latest paired publications are
+identified in the [DoH follow-up recapture](#recapture-after-live-doh-lifecycle-regressions).
 
 The current-source [schema-4 pair](candidate-resource-comparison.json) was
 recaptured after the MI-067 mask-safety correction and remote/dev evidence
