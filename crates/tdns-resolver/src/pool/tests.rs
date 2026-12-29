@@ -1750,26 +1750,81 @@ fn byte_pressure_reclaims_two_expired_victims_within_one_bounded_search() {
     assert_eq!(state.cache_fifo_evictions, 0);
 }
 
+/// S05-CACHE-MAINTENANCE-001: verify every expired-victim scan position and
+/// the first FIFO fallback position without leaking entries or byte charges.
 #[test]
-fn pressure_falls_back_to_fifo_when_the_only_aged_entry_is_outside_the_window() {
-    let limits = Limits {
-        entries: 17,
-        stale_secs: 0,
-        ..Limits::default()
-    };
-    let mut state = State::default();
-    let keys: Vec<_> = (0..18)
-        .map(|i| key(&format!("n{i:02}.pressure.example.")))
-        .collect();
-    for (i, k) in keys.iter().enumerate() {
-        let age = if i == 16 { 90 } else { 0 };
-        state.publish(k, &Ok(scoped_answer(k, [192, 0, 2, 1], 0, age)), limits);
+fn s05_cache_maintenance_byte_pressure_scans_expired_entries_across_the_sixteen_entry_boundary() {
+    for expired_position in 0..=16 {
+        let mut state = State::default();
+        let mut limits = Limits {
+            entries: 32,
+            stale_secs: 0,
+            ..Limits::default()
+        };
+        let keys: Vec<_> = (0..18)
+            .map(|i| key(&format!("n{i:02}.pressure.example.")))
+            .collect();
+        for (index, cache_key) in keys[..17].iter().enumerate() {
+            let age = if index == expired_position { 90 } else { 0 };
+            state.publish(
+                cache_key,
+                &Ok(scoped_answer(cache_key, [192, 0, 2, 1], 0, age)),
+                limits,
+            );
+        }
+        // The next equal-sized answer exceeds only the byte budget. Entry
+        // count stays below its independent limit, isolating the scan path.
+        limits.cache_bytes = state.bytes;
+
+        state.publish(
+            &keys[17],
+            &Ok(scoped_answer(&keys[17], [192, 0, 2, 1], 0, 0)),
+            limits,
+        );
+
+        let reclaimed_expired = expired_position < 16;
+        let expected_victim = if reclaimed_expired {
+            expired_position
+        } else {
+            0
+        };
+        assert_eq!(state.cache.len(), 17, "position {expired_position}");
+        for (index, cache_key) in keys.iter().enumerate() {
+            assert_eq!(
+                state.cache.contains_key(cache_key),
+                index != expected_victim,
+                "position {expired_position}, key {index}"
+            );
+        }
+        assert_eq!(
+            state.cache_expiry_reclaims,
+            if reclaimed_expired { 1 } else { 0 },
+            "position {expired_position}"
+        );
+        assert_eq!(
+            state.cache_fifo_evictions,
+            if reclaimed_expired { 0 } else { 1 },
+            "position {expired_position}"
+        );
+        assert_eq!(
+            state.order.len(),
+            state.cache.len(),
+            "position {expired_position}"
+        );
+        assert_eq!(
+            state.bytes, limits.cache_bytes,
+            "position {expired_position}"
+        );
+        assert_eq!(
+            state.bytes,
+            state
+                .cache
+                .values()
+                .map(|entry| entry.charge)
+                .sum::<usize>(),
+            "position {expired_position}"
+        );
     }
-    assert_eq!(state.cache.len(), limits.entries);
-    assert!(!state.cache.contains_key(&keys[0]));
-    assert!(state.cache.contains_key(&keys[16]));
-    assert_eq!(state.cache_expiry_reclaims, 0);
-    assert_eq!(state.cache_fifo_evictions, 1);
 }
 
 #[test]
