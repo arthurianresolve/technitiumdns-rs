@@ -2,8 +2,9 @@
 
 The [Q047 feed-edit checks](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md#q047--feed-edits-during-refresh)
 reopen S04. The [candidate tests](../material-improvements/README.md) hold a
-download across configuration changes, including A-to-B-to-A. The original
-management comparison and S09 transactions remain open. The
+download across configuration changes, including A-to-B-to-A. The
+[original API comparison](#url-edits-during-a-held-download) covers manual
+URL edits. Independent review and S09 transactions remain open. The
 [HTTP transport checks](FEED-TRANSPORT.md) and Q022 observations below
 cover the downloader and publication path.
 
@@ -85,7 +86,7 @@ REFUSED and a blocked marker returned NXDOMAIN.
 All 84 marker replies across 12 processes matched. The held HTTP connection
 was still open immediately before termination. This measures interruption
 before publication. Crash durability between rename and directory sync,
-concurrent group transactions, removal, the original management workflow
+concurrent group transactions, removal, a matching original interruption
 and independent review remain open.
 
 Use the [verification dependencies](../../tools/reference/requirements-verify.txt)
@@ -96,4 +97,62 @@ python3 -B tools/reference/replay_interrupted_feed.py
 python3 -B tools/reference/native_stock_build.py .reference/feed-stock --target .reference/feed-target
 unshare -Urn python3 -B tools/reference/replay_interrupted_feed.py \
   --stock .reference/feed-stock --report .reference/interrupted-refresh.json
+```
+
+## URL edits during a held download
+
+For Q047 and MI-063, the [pinned management service](feed-status/original-url-edits.json)
+published a delayed download after its URL changed from A to B and back to A.
+The [Rust library](../../crates/tdns-engine/src/feeds.rs#L128-L220) returned
+`Superseded`. This is a measured difference under
+`S04-FEED-CONFIG-GENERATION`. Independent review remains pending.
+
+The [probe](../../tools/reference/FeedEdits/Program.cs) at `b8027786` ran
+Technitium 15.6.2 in a disposable loopback network namespace. It used the
+authenticated settings API for URL changes, manual refreshes and readback.
+Automatic refresh was disabled throughout. The controlled HTTP peer held
+the affected A request open until the service had acknowledged each edit.
+Each observation included the current URL, four Core block-list queries,
+the per-URL file digests and their Last-Modified times. The peer recorded
+the next If-Modified-Since value. Blocking results come from Core's list
+manager, without a DNS listener or recursive routing in the comparison.
+
+| Schedule | Pinned Technitium | Rust library |
+| --- | --- | --- |
+| Start empty, hold A, set B, set A, release A | The obsolete marker became active and its bytes reached A's file. The next A request sent the obsolete response's validator. | No active rules or digest. The next A request sent no validator. |
+| Publish old A, hold the next A, set B | The old A marker stayed active while the B setting was visible. | Readers immediately saw no active rules for B. |
+| Release the old request while B remains selected | A's file was overwritten with the obsolete response. Neither A marker was active. The first request for B sent no validator. | The delayed response was discarded. Reopening A recovered the old accepted marker. The first request for B sent no validator. |
+| Publish a fresh response for the selected URL | A blocked only the current marker or B blocked only the replacement marker. Restart and HTTP 304 retained the selected rules and validator. | Reopening the corresponding cache recovered the same selected marker. The separate [interruption replay](#interrupted-http-refresh-across-restart) covers Rust process restart and HTTP 304. |
+
+The pinned [settings handler](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/WebServiceSettingsApi.cs#L1548-L1562)
+updates the URL list and schedules a configuration save. With automatic
+updates disabled, [changing between two nonempty lists](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L519-L539)
+retains the active rules. A [completed download](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L611-L675)
+replaces the requested URL's file before reloading the currently configured
+lists. The Rust writer checks its configuration generation before staging.
+
+The [collector](../../tools/reference/compare_feed_edits.py) ran each
+schedule twice with fresh directories. Four schedules and four restarts
+produced 42 settings readbacks and 168 recorded marker checks. A second
+capture reproduced every field except process IDs. The probe rejected a
+substituted Core digest. Eight replay controls rejected reused processes,
+assembly drift, lost edits, incorrect publication, wrong validators,
+premature rule removal, an unchanged A file and incorrect restart rules.
+
+At `b8027786`, six [Rust feed tests](../../crates/tdns-engine/tests/feed_refresh.rs)
+passed on locked offline Rust 1.99.1, including both URL schedules and
+the parser change. The seventh entry is the ignored restart helper that
+the Q022 loopback test launches in a separate process. The original Core
+URL setting has no per-feed parser
+or enable switch equivalent to the Rust library controls. Those differences
+and automatic refresh remain unqualified. S09 must still check group
+membership, removal, concurrent writers and durable configuration changes.
+
+Run the first command for offline verification. Fresh capture requires
+the pinned .NET SDK, original sources and S00 binaries in `.reference`.
+
+```sh
+python3 -B tools/reference/compare_feed_edits.py
+python3 -B tools/reference/compare_feed_edits.py --capture .reference --report .reference/url-edits.json
+python3 -B tools/run_workspace_tests.py -- -p tdns-engine --test feed_refresh
 ```

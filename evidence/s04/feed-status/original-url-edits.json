@@ -1,0 +1,713 @@
+{
+  "schema": 1,
+  "case": "S04-LISTS-001",
+  "source_sha256": {
+    "tools/reference/compare_feed_edits.py": "b6cdcd1b84387ce8b06e914950435d29806a6d9e5cf05ce94c57b5db1531c4c4",
+    "tools/reference/FeedEdits/Program.cs": "b9b9070b3a6dd84d286918cd8592e00b9135b900e0b12c51e21fc86472ab9117",
+    "tools/reference/FeedEdits/FeedEdits.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+    "tools/reference/replay_interrupted_feed.py": "1830d7eec81455489ab4607e04dedc56ee202d62b8355fcdd3a0a06ef3a95d04",
+    "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+    "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48"
+  },
+  "sdk": "10.0.405",
+  "probe_sha256": "b000aedebdc7279ef51a503685e345d088500cf4cdc80d36960afac2856ed760",
+  "assembly_control_rejected": true,
+  "runs": [
+    {
+      "mode": "aba",
+      "processes": [
+        {
+          "pid": 2612460,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2612502,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "a",
+          "source": "a",
+          "blocked": [],
+          "cache": {}
+        },
+        {
+          "command": "refresh",
+          "source": "a",
+          "blocked": [],
+          "cache": {},
+          "validators": []
+        },
+        {
+          "command": "b",
+          "source": "b",
+          "blocked": [],
+          "cache": {}
+        },
+        {
+          "command": "a",
+          "source": "a",
+          "blocked": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "source": "a",
+          "blocked": [
+            "obsolete"
+          ],
+          "cache": {
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 10:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "refresh",
+          "source": "a",
+          "blocked": [
+            "obsolete"
+          ],
+          "cache": {
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 10:00:00 GMT"
+            ]
+          },
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "command": "finish",
+          "source": "a",
+          "blocked": [
+            "current"
+          ],
+          "cache": {
+            "a": [
+              "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "current",
+          "source": "a",
+          "blocked": [
+            "current"
+          ],
+          "cache": {
+            "a": [
+              "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "refresh",
+          "source": "a",
+          "blocked": [
+            "current"
+          ],
+          "cache": {
+            "a": [
+              "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          },
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "command": "finish",
+          "source": "a",
+          "blocked": [
+            "current"
+          ],
+          "cache": {
+            "a": [
+              "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mode": "ab",
+      "processes": [
+        {
+          "pid": 2612556,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2612609,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "a",
+          "source": "a",
+          "blocked": [],
+          "cache": {}
+        },
+        {
+          "command": "refresh",
+          "source": "a",
+          "blocked": [],
+          "cache": {},
+          "validators": []
+        },
+        {
+          "command": "finish",
+          "source": "a",
+          "blocked": [
+            "old"
+          ],
+          "cache": {
+            "a": [
+              "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "Mon, 14 Dec 2026 10:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "refresh",
+          "source": "a",
+          "blocked": [
+            "old"
+          ],
+          "cache": {
+            "a": [
+              "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "Mon, 14 Dec 2026 10:00:00 GMT"
+            ]
+          },
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "command": "b",
+          "source": "b",
+          "blocked": [
+            "old"
+          ],
+          "cache": {
+            "a": [
+              "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "Mon, 14 Dec 2026 10:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "finish",
+          "source": "b",
+          "blocked": [],
+          "cache": {
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "refresh",
+          "source": "b",
+          "blocked": [],
+          "cache": {
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          },
+          "validators": []
+        },
+        {
+          "command": "finish",
+          "source": "b",
+          "blocked": [
+            "replacement"
+          ],
+          "cache": {
+            "b": [
+              "f508573528534a33b1ccb2e895e0961e135484afb7abc8044fc7e67d7b2b2281",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ],
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "replacement",
+          "source": "b",
+          "blocked": [
+            "replacement"
+          ],
+          "cache": {
+            "b": [
+              "f508573528534a33b1ccb2e895e0961e135484afb7abc8044fc7e67d7b2b2281",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ],
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "refresh",
+          "source": "b",
+          "blocked": [
+            "replacement"
+          ],
+          "cache": {
+            "b": [
+              "f508573528534a33b1ccb2e895e0961e135484afb7abc8044fc7e67d7b2b2281",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ],
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          },
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "command": "finish",
+          "source": "b",
+          "blocked": [
+            "replacement"
+          ],
+          "cache": {
+            "b": [
+              "f508573528534a33b1ccb2e895e0961e135484afb7abc8044fc7e67d7b2b2281",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ],
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mode": "aba",
+      "processes": [
+        {
+          "pid": 2612694,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2612809,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "a",
+          "source": "a",
+          "blocked": [],
+          "cache": {}
+        },
+        {
+          "command": "refresh",
+          "source": "a",
+          "blocked": [],
+          "cache": {},
+          "validators": []
+        },
+        {
+          "command": "b",
+          "source": "b",
+          "blocked": [],
+          "cache": {}
+        },
+        {
+          "command": "a",
+          "source": "a",
+          "blocked": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "source": "a",
+          "blocked": [
+            "obsolete"
+          ],
+          "cache": {
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 10:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "refresh",
+          "source": "a",
+          "blocked": [
+            "obsolete"
+          ],
+          "cache": {
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 10:00:00 GMT"
+            ]
+          },
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "command": "finish",
+          "source": "a",
+          "blocked": [
+            "current"
+          ],
+          "cache": {
+            "a": [
+              "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "current",
+          "source": "a",
+          "blocked": [
+            "current"
+          ],
+          "cache": {
+            "a": [
+              "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "refresh",
+          "source": "a",
+          "blocked": [
+            "current"
+          ],
+          "cache": {
+            "a": [
+              "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          },
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "command": "finish",
+          "source": "a",
+          "blocked": [
+            "current"
+          ],
+          "cache": {
+            "a": [
+              "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mode": "ab",
+      "processes": [
+        {
+          "pid": 2612852,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2612895,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "a",
+          "source": "a",
+          "blocked": [],
+          "cache": {}
+        },
+        {
+          "command": "refresh",
+          "source": "a",
+          "blocked": [],
+          "cache": {},
+          "validators": []
+        },
+        {
+          "command": "finish",
+          "source": "a",
+          "blocked": [
+            "old"
+          ],
+          "cache": {
+            "a": [
+              "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "Mon, 14 Dec 2026 10:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "refresh",
+          "source": "a",
+          "blocked": [
+            "old"
+          ],
+          "cache": {
+            "a": [
+              "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "Mon, 14 Dec 2026 10:00:00 GMT"
+            ]
+          },
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "command": "b",
+          "source": "b",
+          "blocked": [
+            "old"
+          ],
+          "cache": {
+            "a": [
+              "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "Mon, 14 Dec 2026 10:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "finish",
+          "source": "b",
+          "blocked": [],
+          "cache": {
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "refresh",
+          "source": "b",
+          "blocked": [],
+          "cache": {
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          },
+          "validators": []
+        },
+        {
+          "command": "finish",
+          "source": "b",
+          "blocked": [
+            "replacement"
+          ],
+          "cache": {
+            "b": [
+              "f508573528534a33b1ccb2e895e0961e135484afb7abc8044fc7e67d7b2b2281",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ],
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "replacement",
+          "source": "b",
+          "blocked": [
+            "replacement"
+          ],
+          "cache": {
+            "b": [
+              "f508573528534a33b1ccb2e895e0961e135484afb7abc8044fc7e67d7b2b2281",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ],
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        },
+        {
+          "command": "refresh",
+          "source": "b",
+          "blocked": [
+            "replacement"
+          ],
+          "cache": {
+            "b": [
+              "f508573528534a33b1ccb2e895e0961e135484afb7abc8044fc7e67d7b2b2281",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ],
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          },
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "command": "finish",
+          "source": "b",
+          "blocked": [
+            "replacement"
+          ],
+          "cache": {
+            "b": [
+              "f508573528534a33b1ccb2e895e0961e135484afb7abc8044fc7e67d7b2b2281",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ],
+            "a": [
+              "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "Mon, 14 Dec 2026 11:00:00 GMT"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
