@@ -7,13 +7,16 @@ import subprocess
 
 from compare_policy_lists import require
 from observe_cache import verify_pair
+from reviewed_evidence import verify_group
 import replay_native_ecs_zero_denial as denial
 from runtime_qualification import qualify_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDER = ROOT / 'evidence/s05/integrated-denial-962e356f'
-SOURCE = '962e356f6c0f28d469d8eb6416e7612a6f4db50d'
-MANIFEST_SHA = '836dc8e7e8deeec19771df78b7f5f3e35a42ca0d4f7643015455e2f2a183bec3'
+ARCHIVE = ROOT / 'evidence/s05/integrated-denial-962e356f'
+ARCHIVE_SHA = '6c34afe1427184becce63d01423a016c5ab4aedf0899fe94889352bfcd07d448'
+FOLDER = ROOT / 'evidence/s05/integrated-denial-4e0864be'
+SOURCE = '4e0864be26364232885953bb5472985f20eb9858'
+MANIFEST_SHA = '93a9d7bdb240647a01142f8424f8fceb4d4c37d107f6515e31cc37691521607c'
 FILES = ('candidate-a.json', 'candidate-b.json', 'comparison.json', 'cache.json')
 
 
@@ -22,6 +25,7 @@ def sha(data):
 
 
 def verify(build=None, excluded_pids=()):
+    verify_group(ROOT, sorted(ARCHIVE.glob('*.json')), ARCHIVE_SHA, 'previous supplemental denial pair')
     raw = (FOLDER / 'manifest.json').read_bytes()
     require(sha(raw) == MANIFEST_SHA, 'supplemental denial manifest differs')
     manifest = json.loads(raw)
@@ -33,7 +37,7 @@ def verify(build=None, excluded_pids=()):
                 'supplemental denial observation differs')
     reference = manifest['build_record']
     require(reference['commit'] == SOURCE
-            and reference['path'] == 'evidence/s05/integrated-forwarder-6e772bdb/build.json',
+            and reference['path'] == 'evidence/s05/integrated-forwarder-97b09ef5/build.json',
             'supplemental denial retained build reference differs')
     raw = subprocess.check_output(['git', 'show', SOURCE + ':' + reference['path']], cwd=ROOT)
     require(sha(raw) == reference['sha256'], 'supplemental denial retained build changed')

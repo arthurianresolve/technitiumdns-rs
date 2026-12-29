@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "case": "S05-STALE-ZERO-DENIAL",
+  "capture_commit": "4e0864be26364232885953bb5472985f20eb9858",
+  "build_record": {
+    "commit": "4e0864be26364232885953bb5472985f20eb9858",
+    "path": "evidence/s05/integrated-forwarder-97b09ef5/build.json",
+    "sha256": "7caa49b1d7c1dd270f196812f266d1e8f1f7ed92edde3cd05c3e4295265c3256"
+  },
+  "actual_build_source": "97b09ef5ea689d648a5a17714b6a0b88bf78fe5b",
+  "stock_sha256": "35d004c7092ef3000fd7b8ae13fb857431b008028e453d96242b29b4e3ce379d",
+  "observer_sha256": "ec486906e15638e287ff8a9582dec4a4b9beaf5cfcd15e89ad3b71fca38fb534",
+  "process_ids": [
+    1340894,
+    1341644,
+    1342774,
+    1342811
+  ],
+  "files": {
+    "candidate-a.json": "5f907cb9b7245bd64ce65099f6617946a02aacaf44e719dd741bb1d98712f0d4",
+    "candidate-b.json": "45146966ca8b0ed6156952f000efc43c50dfb3e11820a8eba75a41a914907a48",
+    "comparison.json": "c009caf749bf65cfd03ece412734f1bc4510fa5553d739327a3f64edb6b63c08",
+    "cache.json": "131fde75d844ed72d9e541323daf68a0d436fc754e37e9864fac02988ad244c7"
+  },
+  "controllers_sha256": {
+    "capture.py": "9e047762da5d92fef917f7f9b3881a82d0cb9d04df7d82a7626684e372fd5ad3",
+    "observer.py": "5ec02d97b43a3371c603cfecdece69d831e3643cf1451d2702fa8520f2de222f"
+  },
+  "executions": [
+    {
+      "role": "stock",
+      "repeat": "a",
+      "exit_code": 0,
+      "output": "candidate-a.json",
+      "output_sha256": "5f907cb9b7245bd64ce65099f6617946a02aacaf44e719dd741bb1d98712f0d4",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "stock",
+      "repeat": "b",
+      "exit_code": 0,
+      "output": "candidate-b.json",
+      "output_sha256": "45146966ca8b0ed6156952f000efc43c50dfb3e11820a8eba75a41a914907a48",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "observer",
+      "repeat": "a",
+      "exit_code": 0,
+      "output": "observer-public-a.json",
+      "output_sha256": "e513139182bdf005f975638b72dc4e983e818c072388ef177271c5c4e28ad11e",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "observer",
+      "repeat": "b",
+      "exit_code": 0,
+      "output": "observer-public-b.json",
+      "output_sha256": "663a0512f62657484f3f896ffccea59d88607289ecce67e46441d6506549d7fd",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "private_raw_trace_sha256": {
+    "raw-a.json": "3d1e9729873f8a9eecb664ce7e3b5efab7ec39263e8d14fe7d82c52cf21396b0",
+    "raw-b.json": "96cd3640ec8ecbac733f4d04f558cfc81e5c33f671c9f41c2c2271e9b63f65b1"
+  },
+  "review_status": "Pending independent review. Supplemental functional observations only."
+}
