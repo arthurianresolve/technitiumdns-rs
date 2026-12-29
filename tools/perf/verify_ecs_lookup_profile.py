@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Verify the retained MI-028 linear ECS lookup profile and its source binding."""
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import statistics
+import subprocess
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_REPORT = ROOT / 'evidence/s05/ecs-lookup-profile/report.json'
+EXPECTED_VIEWS = (1, 4, 16, 64)
+EXPECTED_SCOPES = (1, 2, 4, 16, 64)
+EXPECTED_SOURCE = (
+    'crates/tdns-cache/src/lib.rs',
+    'crates/tdns-cache/src/ecs_cache.rs',
+)
+EXPECTED_HEADER = (
+    'schema=1,tool=std::time::Instant,views,scopes_per_view,entries,iterations,'
+    'samples,sample_ns_per_lookup,median_ns_per_lookup'
+)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def file_bytes(root, relative):
+    path = (root / relative).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError as error:
+        raise ValueError(f'path escapes repository: {relative}') from error
+    return path.read_bytes()
+
+
+def git_blob(root, revision, path):
+    return subprocess.run(
+        ['git', 'show', f'{revision}:{path}'], cwd=root, check=True,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    ).stdout
+
+
+def validate_run(root, name, run, expected):
+    csv_path = run['raw_csv']
+    stderr_path = run['stderr']
+    raw = file_bytes(root, csv_path)
+    stderr = file_bytes(root, stderr_path)
+    require(sha256(raw) == run['raw_csv_sha256'], f'{name} CSV digest differs')
+    require(sha256(stderr) == run['stderr_sha256'], f'{name} stderr digest differs')
+    require(run.get('native_exit_code') == 0, f'{name} command did not exit successfully')
+    require(re.fullmatch(r'[0-9a-f]{64}', run['binary_sha256']) is not None,
+            f'{name} binary digest is malformed')
+
+    text = raw.decode('utf-8')
+    lines = text.splitlines()
+    require(lines and lines[0] == EXPECTED_HEADER, f'{name} CSV header differs')
+    rows = list(csv.reader(lines[1:], skipinitialspace=True))
+    require(len(rows) == len(expected), f'{name} workload count differs')
+    workloads = run['workloads']
+    require(len(workloads) == len(expected), f'{name} recorded workload count differs')
+
+    observed = {}
+    for row in rows:
+        require(len(row) == 7, f'{name} CSV row width differs')
+        views, scopes, entries, iterations, samples_count = map(int, row[:5])
+        samples = [float(value) for value in row[5].split(';')]
+        median = float(row[6])
+        key = (views, scopes)
+        require(key in expected and key not in observed, f'{name} has an unexpected workload')
+        require(entries == views * scopes and iterations == 500_000 and samples_count == 7,
+                f'{name} workload dimensions differ')
+        require(len(samples) == samples_count and all(math.isfinite(value) and value > 0 for value in samples),
+                f'{name} sample values are invalid')
+        require(samples == sorted(samples) and median == statistics.median(samples),
+                f'{name} sample order or median differs')
+        observed[key] = (entries, iterations, samples, median)
+
+    require(set(observed) == expected, f'{name} does not cover every workload')
+    by_key = {(row['views'], row['scopes_per_view']): row for row in workloads}
+    require(set(by_key) == expected, f'{name} JSON workload keys differ')
+    for key, (entries, iterations, samples, median) in observed.items():
+        row = by_key[key]
+        require(row['entries'] == entries and row['iterations'] == iterations
+                and row['sample_count'] == len(samples)
+                and row['sample_ns_per_lookup'] == samples
+                and row['median_ns_per_lookup'] == median,
+                f'{name} JSON and CSV differ for {key}')
+    return by_key
+
+
+def validate(root, report_path):
+    root = root.resolve()
+    report_path = report_path.resolve()
+    try:
+        report_path.relative_to(root)
+    except ValueError as error:
+        raise ValueError('report path escapes repository') from error
+    report = json.loads(report_path.read_bytes())
+    require(report.get('schema') == 1 and report.get('case_id') == 'S05-ECS-001'
+            and report.get('material_improvement') == 'MI-028', 'profile identity differs')
+    base = report['base_commit']
+    require(re.fullmatch(r'[0-9a-f]{40}', base) is not None, 'base commit is malformed')
+
+    source_digests = report['runtime_source_sha256']
+    build = report['build']
+    require(set(source_digests) == set(EXPECTED_SOURCE), 'runtime source inventory differs')
+    for path in EXPECTED_SOURCE:
+        baseline = git_blob(root, base, path)
+        current = file_bytes(root, path)
+        digest = source_digests[path]
+        require(sha256(baseline) == digest and sha256(current) == digest,
+                f'runtime source differs from profile base: {path}')
+
+    benchmark = build['benchmark_source']
+    manifest = build['manifest']
+    require(sha256(file_bytes(root, benchmark['path'])) == benchmark['sha256'],
+            'benchmark source digest differs')
+    require(sha256(file_bytes(root, manifest['path'])) == manifest['sha256'],
+            'Cargo manifest digest differs')
+    require(sha256(file_bytes(root, 'Cargo.lock')) == build['lockfile_sha256'],
+            'Cargo.lock digest differs')
+    require(build['runtime_source_sha256'] == source_digests,
+            'build and report source bindings differ')
+    require(build['command'] == 'cargo +1.99.1 run --release -p tdns-cache --example ecs_lookup --locked --offline'
+            and build['profile'] == 'optimized release profile', 'profile build settings differ')
+
+    method = report['method']
+    require(method['view_counts'] == list(EXPECTED_VIEWS)
+            and method['scopes_per_view'] == list(EXPECTED_SCOPES)
+            and method['iterations_per_sample'] == 500_000
+            and method['warmup_samples_per_workload'] == 2
+            and method['timed_samples_per_workload_per_process'] == 7
+            and method['independent_process_runs'] == 2
+            and method['run_order'] == ['run-a', 'run-b'],
+            'recorded measurement plan differs')
+    require(method['execution'] == 'serialized fresh processes; no candidate implementation was compared',
+            'recorded execution scope differs')
+
+    expected = {(views, scopes) for views in EXPECTED_VIEWS for scopes in EXPECTED_SCOPES}
+    runs = report['runs']
+    require(set(runs) == {'run-a', 'run-b'}, 'profile must contain two independent runs')
+    results = {name: validate_run(root, name, runs[name], expected) for name in ('run-a', 'run-b')}
+    require(runs['run-a']['binary_sha256'] == runs['run-b']['binary_sha256']
+            == build['artifact']['sha256'], 'runs do not use the same release binary')
+    require(build['artifact']['path'] == 'target/release/examples/ecs_lookup',
+            'release artifact path differs')
+
+    summary = report['summary']
+    require(len(summary) == len(expected), 'summary workload count differs')
+    for row in summary:
+        key = (row['views'], row['scopes_per_view'])
+        require(key in expected, 'summary has an unexpected workload')
+        medians = [results[name][key]['median_ns_per_lookup'] for name in ('run-a', 'run-b')]
+        require(row['total_entries'] == key[0] * key[1]
+                and row['process_medians_ns_per_lookup'] == medians
+                and row['process_median_range_ns_per_lookup'] == [min(medians), max(medians)],
+                f'process summary differs for {key}')
+    require({(row['views'], row['scopes_per_view']) for row in summary} == expected,
+            'summary does not cover every workload')
+    return {
+        'base_commit': base,
+        'workloads_per_run': len(expected),
+        'independent_process_runs': len(runs),
+        'timed_samples_per_workload_per_process': 7,
+        'runtime_source_binding': 'passed',
+        'raw_artifacts_and_summaries': 'passed',
+        'decision': report['interpretation']['decision'],
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, default=ROOT)
+    parser.add_argument('--report', type=Path, default=DEFAULT_REPORT)
+    args = parser.parse_args()
+    try:
+        result = validate(args.root, args.report)
+    except (OSError, KeyError, TypeError, ValueError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f'ECS lookup profile rejected: {error}\n')
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
