@@ -1,0 +1,5 @@
+# Development-only MI-003 controlled HTTP/2 capture; outside daemon and required CI.
+-r requirements-verify.txt
+h2==4.3.0
+hpack==4.1.0
+hyperframe==6.1.0
