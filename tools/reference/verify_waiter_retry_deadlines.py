@@ -36,8 +36,9 @@ ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-bc41bb91'] = '2ed67a09
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-4a8358b3'] = '51ea18a90eb52a62a6443dc92e3faa4fa4db4353272bf9319489c81e9a24b2d9'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-980a959c'] = 'f41b4f26c6d66b00763c13818a16adafe52f66def08347e5ad3280a187dea4e7'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-228c44ed'] = '69d47d572d20358735d3bcb3400c2269973cf0e677c3d706036e78396fc0960c'
-FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-732b59a2'
-GROUP_SHA = 'b9d7b441cc833275c141a0b05b477f15eedabcf7fc4023909c6e3c521868c09b'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-732b59a2'] = 'b9d7b441cc833275c141a0b05b477f15eedabcf7fc4023909c6e3c521868c09b'
+FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-eae66e9d'
+GROUP_SHA = 'a001c51e8a00d17440a269226c8c3b4b4749b75be8b5858778ddf3eedbe62f47'
 
 
 def finite(value):
