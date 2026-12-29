@@ -2872,7 +2872,8 @@
         "evidence/s05/doh-fin-comparison-2da0701a/rust-reuse-tls13-2.json",
         "evidence/material-improvements/doh-fin-4d5426ec-qualification.json",
         "evidence/s05/doh-fin-comparison-ca372bd6",
-        "evidence/s05/doh-fin-comparison-6e772bdb"
+        "evidence/s05/doh-fin-comparison-6e772bdb",
+        "evidence/s05/doh-fin-comparison-97b09ef5"
       ],
       "checker": "tools/reference/verify_doh_fin_comparison.py"
     },
@@ -2950,7 +2951,8 @@
         "evidence/material-improvements/doh-body-integration-7547fce7.json",
         "evidence/s05/native-doh-fin-8bc1440b",
         "evidence/s05/native-doh-fin-a270ccb1",
-        "evidence/s05/native-doh-fin-78a77061"
+        "evidence/s05/native-doh-fin-78a77061",
+        "evidence/s05/native-doh-fin-ace40ca6"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     }
