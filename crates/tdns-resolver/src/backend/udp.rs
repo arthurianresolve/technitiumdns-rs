@@ -196,6 +196,27 @@ mod tests {
         )
     }
 
+    #[test]
+    fn s01_resource_001_native_quiescence_varies_each_socket_owner() {
+        assert!(NativeSocketSnapshot::default().quiescent());
+        for sample in [
+            NativeSocketSnapshot {
+                udp_sockets: 1,
+                ..Default::default()
+            },
+            NativeSocketSnapshot {
+                tcp_streams: 1,
+                ..Default::default()
+            },
+            NativeSocketSnapshot {
+                tcp_connecting: 1,
+                ..Default::default()
+            },
+        ] {
+            assert!(!sample.quiescent());
+        }
+    }
+
     async fn accept_held_tcp_retry(
         tcp: TcpListener,
         udp: UdpSocket,
