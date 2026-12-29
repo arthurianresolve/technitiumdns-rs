@@ -2862,7 +2862,8 @@
         "evidence/s05/native-doh-fin-1e94fd09",
         "evidence/s05/native-doh-fin-7547fce7",
         "evidence/material-improvements/doh-body-integration-7547fce7.json",
-        "evidence/s05/native-doh-fin-8bc1440b"
+        "evidence/s05/native-doh-fin-8bc1440b",
+        "evidence/s05/native-doh-fin-a270ccb1"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     }
