@@ -10,6 +10,13 @@ producer snapshots. It did not advance any campaign baseline. The isolated
 snapshot attempt could not create its temporary worktree because the
 configured temporary filesystem was full.
 
+A later direct replay attempt on local candidate `9d1187d0` was invalidated
+when `origin/dev` advanced during the run and the shared checkout entered a
+rebase. The S04 archived-worktree check failed, and the runner's final
+candidate check exited 2. That attempt produced no valid campaign report and
+changed no baseline. The `2792a5d4` freshness result is input-only; a complete
+campaign replay remains outstanding.
+
 Focused candidate regressions were rerun with Rust 1.99.1 and locked
 dependencies against the current workspace runtime. MI-067 passed 6/6
 forwarding reload tests; MI-070 passed 6/6 physical-peer tests and 8/8
