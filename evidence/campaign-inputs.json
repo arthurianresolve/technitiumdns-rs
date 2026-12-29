@@ -1851,7 +1851,8 @@
         "tools/reference/committed_sources.py",
         "evidence/s05/native-route-pairs-87a08498",
         "evidence/s05/native-route-pairs-873d46f8",
-        "evidence/s05/native-route-pairs-458cdc94"
+        "evidence/s05/native-route-pairs-458cdc94",
+        "evidence/s05/native-route-pairs-90c79f6e"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     }

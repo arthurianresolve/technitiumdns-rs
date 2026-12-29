@@ -271,7 +271,7 @@ within the acceptable recovery delay. The upstream retry timer is separate.
 
 ### S05 verification and S06 handoff
 
-**S05 and S06 remain open.** The [native route replay](../evidence/s05/native-route-pairs-458cdc94/README.md)
+**S05 and S06 remain open.** The [native route replay](../evidence/s05/native-route-pairs-90c79f6e/README.md)
 and [adaptive health regressions](../evidence/s05/adaptive-health-regressions-47a34919.json)
 include the Q046 test changes. Those changes altered the complete `crates`
 tree used to qualify the earlier forwarding, authority and cache captures.

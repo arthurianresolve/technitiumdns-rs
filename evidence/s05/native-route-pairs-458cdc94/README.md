@@ -14,5 +14,5 @@ manifests, namespaces, distinct process IDs and paired observations.
 | S05-NEG-MINIMIZED-001 | [NS denial A](iterative-nxdomain-a.json) and [B](iterative-nxdomain-b.json) | Each pass covered 36 scenarios in five phases. All 360 replies and peer counts passed. |
 
 Run `python3 -B tools/reference/verify_native_route_pairs.py` to replay the
-six cohorts. The earlier cohorts retain their own source checks. Independent
+cohorts, including the [post-merge run](../native-route-pairs-90c79f6e/README.md). The earlier cohorts retain their own source checks. Independent
 review of the ECS difference remains open.
