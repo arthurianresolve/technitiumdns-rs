@@ -2,6 +2,19 @@
 
 ## Current replay
 
+After the response-margin reconciliation, the runtime at `bf70495e` passed
+all 102 tests in five complete daemon integration binaries: 62 forwarding,
+20 process, ten admission, three encrypted-sharing and seven transport
+counter tests. At the runtime-equivalent `444142c3`, fresh locked offline
+Rust 1.99.1 runs passed [six reload](../s05/forwarding-reload-current-444142c3.json),
+[fourteen health](../s05/adaptive-health-regressions-444142c3.json) and
+[one distinct-EDNS sharing](../s05/resolver-multi-target-option-sharing-candidate-current-444142c3.json)
+regressions. The health pointer selects this repeat. Current-source
+route/cache and DNSCrypt recaptures are dispatched at `444142c3`; the
+expanded native follow-up capture at `13737268` retains normalized
+publications and diagnostics. None grants independent-review credit.
+
+
 The later runtime change `6cc28344`, reconciled through `3deec1bc`, adds
 the [configured-forwarder response reserve](../s05/SHARED-WAITER-RESPONSE-MARGIN.md).
 The cache, route and DNSCrypt captures at `c2b04fd5` retain that earlier
