@@ -9,11 +9,17 @@ import unittest
 from unittest.mock import patch
 
 import runtime_source
+from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
 import verify_integrated_denial_supplement as supplement
 import verify_forwarder_trials as trials
 
 
 class DenialSupplementTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.enterClassContext(recorded_runtime(REPLAY_FIXTURE, 'verify_integrated_denial_supplement',
+                                               'replay_native_ecs_zero_denial', 'verify_forwarder_trials'))
+
     def test_current_source_pair_qualifies_without_new_build_or_acceptance_claims(self):
         self.assertEqual(supplement.verify(), dict(processes=4, cache_publications=16,
                                                   original_differences=18, accepted_pairs=0,

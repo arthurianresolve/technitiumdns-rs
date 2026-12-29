@@ -1,4 +1,4 @@
-# Supplemental current-source zero-denial pair
+# Supplemental zero-denial pair at `962e356f`
 
 `S05-STALE-ZERO-DENIAL` now has two additional stock captures and two additional
 cache-observer captures at producer `962e356f6c0f28d469d8eb6416e7612a6f4db50d`.
@@ -19,10 +19,10 @@ default-feature release daemon. The observer is the separate default-feature
 dev build with only the existing `pool.rs`/cache-probe instrumentation. Both
 actual executables, Cargo compiler streams and build/clean logs were reread and
 matched against the frozen build record. Its unmodified parent runtime
-qualifies against the current candidate. The retained observer checkout has
-only the exact recorded pool/probe overlay, byte-identical to the current
-unmodified pool plus that probe. This is a fresh physical capture on qualified
-retained images, with no rebuild or relabelled build source.
+qualified against the pre-payload candidate `a62cb377`. The retained observer
+checkout has only the exact recorded pool/probe overlay, byte-identical to the
+unmodified pool at that candidate plus the probe. This is a fresh physical
+capture on qualified retained images, with no rebuild or relabelled build source.
 
 The preceding integrated-forwarder replay rejected the old zero-denial report's
 `crates/tdns-transport/tests/encrypted.rs` digest after the standalone DoH
@@ -33,13 +33,13 @@ observer image. Original expectations and every older report remain unchanged.
 
 Concurrent `dev` work supplies the separate
 [primary denial pair](../integrated-forwarder-e306c919/comparison.json).
-The integrated verifier requires both current pairs. It keeps the original
+The integrated verifier requires both pairs to qualify against its candidate. It keeps the original
 162-process primary count and reports this additional four-daemon/16-publication
 scope separately. The supplemental PIDs must be disjoint from all primary
 observations, and both stock/observer images must match the primary build roles.
 No primary observation is counted as a new supplemental execution.
 
-Six regression/rejection tests cover the complete current pair, changed parent
+Six regression/rejection tests cover the complete recorded pair, changed parent
 images, reused primary PIDs, stale runtime source, altered observations and
 private raw-trace separation. Passing this supplement grants no independent
 disposition, performance, structural-coverage credit or slice acceptance.
@@ -50,3 +50,15 @@ python3 -B tools/reference/verify_integrated_denial_supplement.py
 python3 -B tools/reference/verify_integrated_forwarder.py
 python3 -B -m unittest discover -s tools/reference -p 'test_integrated_denial_supplement.py'
 ```
+
+## Applicability after DNSCrypt payload reporting
+
+The later production change `97b09ef5` changes
+`crates/tdns-dnscrypt/src/server.rs` and reopens current-runtime qualification.
+The passing observations and original build identities above retain their
+pre-change scope. The default current-source verifier correctly refuses the
+older runtime manifest; neither it nor the primary pair is downgraded to make
+that gate pass. Fresh owning requalification is required after the runtime
+change. Unit tests use the explicit recorded `a62cb377` fixture and are separate
+from current-runtime acceptance. The new DNSCrypt library independently passes
+all fifteen locked/offline MSRV tests; that does not requalify this daemon pair.

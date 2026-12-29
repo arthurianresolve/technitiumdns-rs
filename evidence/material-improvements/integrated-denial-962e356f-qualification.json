@@ -36,6 +36,44 @@
     "tdns-integrated-denial-refresh-962e356f.log": "3c438d89860eaa3e0b49cc92946a98f6875b2e7a2e1bfe59d67787dca8dbd5c7",
     "tdns-integrated-denial-supplement-verify-962e356f.log": "dd4f1bbc5128a313f84920d0ca507efad9927f8c261cf93e22feb123979a33af",
     "tdns-integrated-denial-supplement-tests-962e356f.log": "6dd5f2ac2864e0f2a963013aae3283fc5dc7e3faf365d30cb28a0804d737c938",
-    "tdns-integrated-forwarder-supplement-verify-962e356f.log": "e3d3a8b47ad7a25e9b90954d1d323570b10d682e0b5ea1e4e6c907fb72eb0ee9"
+    "tdns-integrated-forwarder-supplement-verify-962e356f.log": "e3d3a8b47ad7a25e9b90954d1d323570b10d682e0b5ea1e4e6c907fb72eb0ee9",
+    "tdns-integrated-denial-supplement-pinned-tests.log": "8e7ff8114e745cfa2a62edaf73a281231d779df4440e49fda0968b2f382cafa7",
+    "tdns-integrated-forwarder-supplement-pinned-tests.log": "6e4db225281cdec67cf12d62819a9b246de4266c0f9f3e64f34be715871b646d",
+    "tdns-integrated-forwarder-after-dnscrypt.log": "f1cf12c435e3a93053489ccaca8fbf230247668231c7de3f2a7026a9c009458d",
+    "tdns-dnscrypt-payload-ownership-tests.log": "f8638a3674b8485c168e7f119238de65e1901bdf24d136e2480f58e637aeda7c",
+    "tdns-denial-post-cache-integration-tests.log": "0a250a0502b593e102a34687caf6426110345605c8d2935a31f31cdd4a6bffdc",
+    "tdns-denial-publish-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
+    "tdns-denial-publish-api.log": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8",
+    "tdns-denial-publish-q046.log": "d709d0c1bd0d9a117b8648bd138ade373abf2c29aa9f2ec9cb6cc2788f7bcfc7",
+    "tdns-denial-publish-freshness.log": "2acd88c60c249aa403449ad2b7d256b6fe0d48507081e187de6efc325805b840"
+  },
+  "passing_fixture_commit": "a62cb377d75a752230b353d684b8e8dffd9faadd",
+  "post_payload_runtime_change": {
+    "commit": "97b09ef5ea689d648a5a17714b6a0b88bf78fe5b",
+    "candidate": "e72cca4b9437b9ff411007b06bfad270cf2be9be",
+    "current_integrated_result": "requalification_required: runtime source differs from current committed source",
+    "pinned_tests": {
+      "supplemental": 6,
+      "integrated_forwarder": 12,
+      "failed": 0
+    },
+    "dnscrypt_library_tests": {
+      "passed": 15,
+      "failed": 0
+    },
+    "review_status": "No current-runtime or independent-review credit from the passing pre-change observations",
+    "post_cache_pinned_tests": {
+      "supplemental": 6,
+      "integrated_forwarder": 12,
+      "failed": 0,
+      "fixture": "a62cb377d75a752230b353d684b8e8dffd9faadd"
+    }
+  },
+  "source_cache_verification": "evidence/material-improvements/denial-source-cache-verification.json",
+  "publication_checks": {
+    "migration_plan": "49 questions, 122 deviations, 61 decision areas; passed against 97b09ef5",
+    "api_plan": "287 pairs; local consistency passed, client/upstream source comparison not run",
+    "q046": "13 original and 25 candidate-only field mappings, 63 candidate and 14 original controls; independent review pending; new DNSCrypt residency fields still require capture",
+    "freshness": "31 campaigns require requalification, one has unchanged inputs; exit 0 reports freshness only and gives no replay credit"
   }
 }
