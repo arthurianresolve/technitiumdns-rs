@@ -53,6 +53,22 @@ class CandidateReportTests(unittest.TestCase):
                 self.assertEqual(candidates(folder, digests, require_current=True,
                                             positions=['default', 'native']), self.reports)
 
+    def test_refreshed_schedule_requires_both_revisions(self):
+        digests = self.write()
+        folder = self.folder / 'pinned-pq-positive'
+        folder.mkdir()
+        for path in (self.archive, self.previous, self.prior, self.path):
+            (folder / path.name).write_bytes(path.read_bytes())
+        with self.assertRaisesRegex(ValueError, 'revisions differ'):
+            candidates(folder, digests, require_current=True)
+        data = gzip.compress(b'{"stock":{"build":1},"observer":{"build":2}}', mtime=0)
+        (folder / 'rust-bc8be5d9.json.gz').write_bytes(data)
+        digests['bc8be5d9'] = hashlib.sha256(data).hexdigest()
+        self.assertEqual(candidates(folder, digests, require_current=True)['stock']['build'], 1)
+        (folder / self.path.name).write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'digest differs at 0ffdc971'):
+            candidates(folder, digests, require_current=True)
+
     def test_previous_capture_is_required_even_after_refresh(self):
         digests = self.write()
         self.prior.write_bytes(self.previous.read_bytes())
