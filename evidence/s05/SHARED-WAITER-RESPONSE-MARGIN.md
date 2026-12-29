@@ -47,6 +47,9 @@ python3 -B tools/run_workspace_tests.py -- -p tdnsd --test transport_counters
 The wider `tdnsd` suite still needs a run. Cargo ran out of filesystem space
 while linking the remaining package test targets.
 
+These focused regressions were run against the code and test tree committed at
+`6cc283447127ea5260a43e8682a8f5dde43d3a25`.
+
 ## Review still required
 
 Compare EDE completion timing against a fresh pinned-original observation with
