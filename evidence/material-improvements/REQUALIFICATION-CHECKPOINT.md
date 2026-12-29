@@ -2,6 +2,15 @@
 
 ## MI-003 pinned-original active FIN at `74dd6c9e`
 
+[Snapshot replay at `7eab89f6`](replay-7eab89f6-fin.json)
+passes `s05-doh-fin-explicit-comparison`. The selected UDP destination checker
+fails on a missing private build log before raw profile replay; this is a
+local-artifact replay gap, not an observed UDP regression. The
+[execution record](replay-7eab89f6-fin-execution.json) retains that
+failure and an earlier disk-full checkout attempt. Tracked-input freshness is
+**two unchanged and 29 requiring requalification out of 31**; other campaigns
+were not replayed. Making the UDP raw replay portable remains open.
+
 The registry now has 31 campaigns, including
 `s05-doh-fin-explicit-comparison`, baselined at the paired publication commit.
 This adds replay for the measured explicit-route scope without advancing other

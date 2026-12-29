@@ -8,6 +8,15 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+[Snapshot replay at `7eab89f6`](material-improvements/replay-7eab89f6-fin.json)
+passes `s05-doh-fin-explicit-comparison`. The selected UDP destination checker
+fails on a missing private build log before raw profile replay; this is a
+local-artifact replay gap, not an observed UDP regression. The
+[execution record](material-improvements/replay-7eab89f6-fin-execution.json) retains that
+failure and an earlier disk-full checkout attempt. Tracked-input freshness is
+**two unchanged and 29 requiring requalification out of 31**; other campaigns
+were not replayed. Making the UDP raw replay portable remains open.
+
 The registry now contains **31 campaigns**. The new
 `s05-doh-fin-explicit-comparison` campaign checks the paired functional
 assertions and preserves all eight open diagnostic differences. Its baseline

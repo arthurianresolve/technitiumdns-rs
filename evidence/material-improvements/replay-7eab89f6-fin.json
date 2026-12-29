@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "candidate": "7eab89f67fb538d43312cb7a9dd3248dea261f85",
+  "campaigns": [
+    {
+      "id": "s03-udp-destination-current-release",
+      "inputs": "unchanged_inputs",
+      "result": "failed"
+    },
+    {
+      "id": "s05-doh-fin-explicit-comparison",
+      "inputs": "unchanged_inputs",
+      "result": "passed"
+    }
+  ]
+}

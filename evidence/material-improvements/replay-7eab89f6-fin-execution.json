@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "candidate": "7eab89f67fb538d43312cb7a9dd3248dea261f85",
+  "selected_campaigns": 2,
+  "commands": [
+    {
+      "command": [
+        "python",
+        "-B",
+        "tools/reference/replay_campaigns.py",
+        "--snapshot",
+        "--only",
+        "s05-doh-fin-explicit-comparison",
+        "--only",
+        "s03-udp-destination-current-release"
+      ],
+      "exit_code": 2,
+      "scope": "Initial attempt: configured TMPDIR volume lacked space while creating the checkout; no checker execution.",
+      "stderr_sha256": "3451375e7bd0c65891180974d8a7a31c906a0a38d835ae32f90933cc7d2892f1"
+    },
+    {
+      "command": [
+        "python",
+        "-B",
+        "tools/reference/replay_campaigns.py",
+        "--snapshot",
+        "--only",
+        "s05-doh-fin-explicit-comparison",
+        "--only",
+        "s03-udp-destination-current-release"
+      ],
+      "environment": {
+        "TMPDIR": "/var/tmp"
+      },
+      "exit_code": 1,
+      "scope": "Snapshot created. FIN checker passed; UDP checker failed before raw coverage replay because the private build log was absent from the snapshot.",
+      "stderr_sha256": "035595a6fc0e063644edf899f3eaa5373d56b75589928b3b1ad1081551f23e99",
+      "report_sha256": "103971164b4bd6ac5c9b4c31a9db0f2862a838200063256ee496797583973e49"
+    }
+  ],
+  "freshness": {
+    "campaigns": 31,
+    "unchanged_inputs": 2,
+    "requalification_required": 29
+  },
+  "udp_replay_gap": {
+    "first_missing": "Local .reference build.log recorded by evidence/s03/udp-destination-daemon-current.json",
+    "additional_dependencies": [
+      "private instrumented daemon",
+      "private raw profiles and daemon logs",
+      "nightly LLVM tools"
+    ],
+    "meaning": "The registry tracks source freshness; unchanged_inputs does not establish local artifact availability. No new UDP behavior or coverage result is claimed.",
+    "next": "Provide a replay path that separates committed normalized assertions from raw artifact revalidation, preserving the existing strong raw check and its pending review/zero MC/DC-credit scope."
+  },
+  "scope": "Only the two selected IDs ran; 29 other campaigns were not replayed. Full material improvement and slice acceptance work remains active."
+}
