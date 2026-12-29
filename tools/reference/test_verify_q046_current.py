@@ -23,6 +23,7 @@ from rust_source_projection import normalize_rust
 
 POOL = "crates/tdns-resolver/src/pool.rs"
 COUNTERS = "crates/tdns-resolver/src/counters.rs"
+FORWARDER_RESOURCES = "crates/tdns-resolver/src/forwarder_resources.rs"
 OBSERVER = "crates/tdnsd/tests/q046_resource_comparison.rs"
 COUNTER_TEST = b"""
 #[test]
@@ -403,7 +404,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             source_fixture(root)
             pool = root / POOL
             pool.write_bytes(self.pool_with_scan_bound(16))
-            for path in (COUNTERS, OBSERVER):
+            for path in (COUNTERS, FORWARDER_RESOURCES, OBSERVER):
                 (root / path).write_bytes((ROOT / path).read_bytes())
             git(root, "commit", "-qam", "Use real Q046 native cache and counter inputs")
             capture = git(root, "rev-parse", "HEAD")
@@ -417,6 +418,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 (POOL, b"candidates = 0..32;", b"candidates = 0..3;"),
                 (POOL, b"native_resource_budget version=", b"changed_budget version="),
                 (COUNTERS, b"n.saturating_add(1)", b"n.saturating_add(2)"),
+                (FORWARDER_RESOURCES, b"self.sockets.snapshot()", b"Default::default()"),
                 (OBSERVER, b'"entries": 4', b'"entries": 32'),
                 ("tools/reference/capture_q046_candidate_resource.sh", b"v1", b"v2"),
                 ("tools/reference/verify_q046_current.py", b"v1", b"v2"),
@@ -507,21 +509,21 @@ class CurrentQ046VerificationTests(unittest.TestCase):
 
     def test_legacy_schema_cannot_omit_current_native_socket_obligations(self):
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
-        for schema in ("q046-resource-comparison-v3", "q046-resource-comparison-v4",
-                       "q046-resource-comparison-v5"):
+        for version in range(3, 7):
+            schema = f"q046-resource-comparison-v{version}"
             comparison["schema"] = schema
             with self.subTest(schema=schema), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 folder = root / "evidence/material-improvements"
                 folder.mkdir(parents=True)
                 (folder / "candidate-resource-comparison.json").write_text(json.dumps(comparison))
-                with self.assertRaisesRegex(ValueError, "requires complete Recursor and ordinary Resolver ownership"):
+                with self.assertRaisesRegex(ValueError, r"explicit-peer socket ownership \(schema v7\)"):
                     verify(root=root)
 
     def test_committed_pair_replays_against_original_with_source_freshness(self):
         result = verify()
         self.assertEqual(result["field_mappings"], 13)
-        self.assertEqual(result["candidate_only_field_mappings"], 24)
+        self.assertEqual(result["candidate_only_field_mappings"], 25)
         self.assertEqual(result["candidate_captures"], 2)
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
         self.assertEqual(
