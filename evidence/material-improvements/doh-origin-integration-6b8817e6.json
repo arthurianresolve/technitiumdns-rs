@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003/https-origin",
+  "candidate_source": "6b8817e6645394edfe1944f0f692fc23306e3805",
+  "incoming_source": "a5468c696506856209f9092b46885179f183e512",
+  "runtime_and_capture_source": "4320912140415d6e3301211c1f724cf86d815970",
+  "scope": "Current-source replay after incoming Q040 tests and Q046 source-scope tooling changes. No reference expectations regenerated.",
+  "results": [
+    {
+      "command": "python3 -B tools/run_workspace_tests.py -- -p tdns-resolver --test denial_review --test doh_authority",
+      "exit_code": 0,
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0,
+      "groups": 2,
+      "log": "tdns-s05-authority-merged-rust.log"
+    },
+    {
+      "command": "python3 -B tools/check_migration_plan.py --base a5468c696506856209f9092b46885179f183e512",
+      "exit_code": 0,
+      "log": "tdns-s05-authority-merged-plan.log"
+    },
+    {
+      "command": "python -B tools/reference/verify_native_doh_fin.py",
+      "exit_code": 0,
+      "client_replies": 84,
+      "reply_differences": [],
+      "authority_matches": 4,
+      "independent_review": "pending",
+      "log": "tdns-s05-authority-merged-native.log"
+    },
+    {
+      "command": "python -B -m unittest discover -s tools/reference -p 'test*origin*publication.py'",
+      "exit_code": 0,
+      "passed": 6,
+      "failed": 0,
+      "log": "tdns-s05-authority-merged-publication-tests.log"
+    }
+  ],
+  "private_log_sha256": {
+    "tdns-s05-authority-merged-rust.log": "5e8a8525ef7a398d0c5e716dc51b265ca59c94122845f3eab9a59e29c733c3a7",
+    "tdns-s05-authority-merged-plan.log": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43",
+    "tdns-s05-authority-merged-native.log": "cd889d439a91199559326f986d334e46a29395a802f869e08e8be70eaaf9ff8e",
+    "tdns-s05-authority-merged-publication-tests.log": "20b0587af27c48285f1f51b6f690e811a94e55b0a0824c82dc0c0eb513a88c50"
+  },
+  "retained_findings": [
+    "Native upstream DO bit differs from pinned original",
+    "Unpooled automatic FIN replay sends an extra POST",
+    "Wider integrated-forwarder current-source qualification is stale"
+  ],
+  "periodic_jobs": {
+    "original_producer": "24721e78cb98f70bd11035c3278d3e3a3fa8a731",
+    "rust_producer": "6b3716d94ba0182a13ecf3c303b96a818709e6aa",
+    "qualification": "Elapsed-hour observations still running; no completed periodic result is claimed."
+  }
+}
