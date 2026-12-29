@@ -79,6 +79,14 @@ fn hickory_report(lines: &[String]) -> &str {
         .expect("Hickory cache ownership report")
 }
 
+fn explicit_peer_socket_report(lines: &[String]) -> &str {
+    lines
+        .iter()
+        .find(|line| line.starts_with("explicit_peer_socket_ownership version=1 "))
+        .map(String::as_str)
+        .expect("explicit-peer socket ownership report")
+}
+
 struct Scratch(PathBuf);
 impl Drop for Scratch {
     fn drop(&mut self) {
@@ -262,6 +270,7 @@ impl RunningDaemon {
                 || line.starts_with("native_socket_ownership ")
                 || line.starts_with("hickory_cache_ownership ")
                 || line.starts_with("forwarder_resource_budget ")
+                || line.starts_with("explicit_peer_socket_ownership ")
                 || line.starts_with("resource_unmeasured version=")
                 || done
             {
@@ -437,6 +446,15 @@ fn held_lifecycle(mut peer: Peer, route: Route) -> Value {
         field_usize(hickory_report(&two_callers), "ordinary_resolver_instances"),
         expected_resolvers,
     );
+    if matches!(route, Route::Explicit) {
+        let sockets = explicit_peer_socket_report(&two_callers);
+        assert_eq!(
+            field_usize(sockets, "udp_sockets"),
+            usize::from(transport == "udp")
+        );
+        assert_eq!(field_usize(sockets, "tcp_streams"), 0);
+        assert_eq!(field_usize(sockets, "tcp_connecting"), 0);
+    }
     drop(first);
     thread::sleep(JOIN);
     let one = daemon.until("first disconnect", |line| route.ownership(line, 2, 1));
@@ -498,6 +516,12 @@ fn held_lifecycle(mut peer: Peer, route: Route) -> Value {
         field_usize(hickory_report(&shutdown), "ordinary_resolver_instances"),
         0,
     );
+    if matches!(route, Route::Explicit) {
+        let sockets = explicit_peer_socket_report(&shutdown);
+        assert_eq!(field_usize(sockets, "udp_sockets"), 0);
+        assert_eq!(field_usize(sockets, "tcp_streams"), 0);
+        assert_eq!(field_usize(sockets, "tcp_connecting"), 0);
+    }
     result["samples"]["after_shutdown"] = json!(shutdown);
     peer.assert_closed();
     result
@@ -685,7 +709,7 @@ fn q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedul
     let include_iterative = std::env::var_os("TDNS_Q046_INCLUDE_ITERATIVE").is_some();
     let mut capture = json!({
         "schema": if include_iterative {
-            "q046-candidate-resource-capture-v6"
+                "q046-candidate-resource-capture-v7"
         } else {
             "q046-candidate-resource-capture-v2"
         },

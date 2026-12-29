@@ -351,6 +351,8 @@ pub struct PeerForwarder {
     health: Option<Arc<health::Health>>,
     question_backoff: Option<Arc<health::QuestionBackoff>>,
     omitted_diagnostics: Arc<AtomicU64>,
+    /// UDP/TCP owners opened directly by this forwarder, outside managed pools.
+    sockets: native_sockets::Monitor,
     sources: OutboundSources,
     limits: ForwarderLimits,
     stale: Option<StalePolicy>,
@@ -827,6 +829,7 @@ impl PeerForwarder {
             health: None,
             question_backoff: None,
             omitted_diagnostics: Arc::default(),
+            sockets: native_sockets::Monitor::default(),
             sources,
             active: Arc::new(Semaphore::new(limits.active.get())),
             queued: Arc::new(Semaphore::new(queued_capacity)),
@@ -1859,8 +1862,8 @@ impl PeerForwarder {
                     return Err(ResolveError::Unsupported);
                 }
                 let socket = self
-                    .sources
-                    .connect_udp(self.peer, deadline)
+                    .sockets
+                    .connect_udp(self.sources.connect_udp(self.peer, deadline))
                     .await
                     .map_err(map_io)?;
                 before_deadline(deadline, socket.send(query_bytes)).await?;
@@ -1924,8 +1927,8 @@ impl PeerForwarder {
         sent: &mut bool,
     ) -> Result<(Datagram, usize), ResolveError> {
         let stream = self
-            .sources
-            .connect_tcp(self.peer, deadline)
+            .sockets
+            .connect(self.sources.connect_tcp(self.peer, deadline))
             .await
             .map_err(map_io)?;
         framed_exchange(stream, query_bytes, deadline, sent).await

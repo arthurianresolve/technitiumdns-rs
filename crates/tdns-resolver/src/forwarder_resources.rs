@@ -27,6 +27,7 @@ pub struct ForwarderResourceMonitor {
     limits: ForwarderLimits,
     queued_capacity: usize,
     connections: Arc<tdns_transport::ConnectionBudget>,
+    sockets: crate::native_sockets::Monitor,
     omitted_diagnostics: Arc<std::sync::atomic::AtomicU64>,
 }
 
@@ -79,6 +80,8 @@ pub struct ForwarderResourceSnapshot {
     pub omitted_diagnostics: u64,
     /// Snapshot of upstream capacity owned by the shared transport manager.
     pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
+    /// Direct UDP/TCP socket owners outside the managed encrypted pools.
+    pub explicit_peer_sockets: crate::NativeSocketSnapshot,
 }
 
 impl ForwarderResourceSnapshot {
@@ -101,6 +104,7 @@ impl ForwarderResourceSnapshot {
             && self.failure_expiry_records.is_some()
             && self.failure_reserved_bytes.is_some()
             && self.managed_connections.quiescent()
+            && self.explicit_peer_sockets.quiescent()
     }
 
     /// Write the versioned local resource report, preserving unavailable samples
@@ -134,7 +138,8 @@ impl ForwarderResourceSnapshot {
             self.failure_ttl_seconds,
             self.omitted_diagnostics,
             self.managed_connections,
-        )
+        )?;
+        self.explicit_peer_sockets.write_explicit_peer(out)
     }
 }
 
@@ -188,6 +193,7 @@ impl ForwarderResourceMonitor {
                 .omitted_diagnostics
                 .load(std::sync::atomic::Ordering::Relaxed),
             managed_connections: self.connections.snapshot(),
+            explicit_peer_sockets: self.sockets.snapshot(),
         }
     }
 }
@@ -207,6 +213,7 @@ impl PeerForwarder {
             limits: self.limits,
             queued_capacity: self.queued_capacity,
             connections: self.connections.clone(),
+            sockets: self.sockets.clone(),
             omitted_diagnostics: self.omitted_diagnostics.clone(),
         }
     }

@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 from compare_q046_resource_reporting import (
-    ROUTES, EvidenceError, hickory_field_mapping, paired_candidate_namespaces,
+    ROUTES, EvidenceError, exercise_controls, hickory_field_mapping, paired_candidate_namespaces,
     paired_candidate_source_commit, validate_iterative_deadline, validate_sample,
 )
 
@@ -217,6 +217,80 @@ class HickoryCacheOwnershipTests(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "record fields differ"):
             validate_sample("native_udp", "after_shutdown", lines, 0, False,
                             require_sockets=True, require_hickory=True, extended_hickory=True)
+
+
+class ExplicitPeerSocketOwnershipTests(unittest.TestCase):
+    def setUp(self):
+        path = FOLDER / "candidate-resource-report-a.json"
+        self.capture = json.loads(path.read_bytes())
+
+    def sample(self, route, phase, ownership):
+        lines = list(self.capture[route]["samples"][phase])
+        lines.append("explicit_peer_socket_ownership " + ownership)
+        held = phase == "two_callers"
+        return validate_sample(route, phase, lines, 2 if held else 0, held,
+                               require_sockets=True, require_hickory=True,
+                               extended_hickory=True, explicit_socket_ownership=True)
+
+    def test_direct_udp_owner_is_separate_and_drains(self):
+        self.sample("explicit_udp", "two_callers",
+                    "version=1 sampling=best_effort udp_sockets=1 tcp_streams=0 "
+                    "tcp_connecting=0 quiescent=false")
+        self.sample("explicit_udp", "after_peer_release",
+                    "version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 "
+                    "tcp_connecting=0 quiescent=true")
+
+    def test_managed_dot_is_not_counted_as_direct_tcp(self):
+        self.sample("explicit_dot", "two_callers",
+                    "version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 "
+                    "tcp_connecting=0 quiescent=true")
+
+    def test_missing_or_unexpected_direct_socket_is_rejected(self):
+        base = list(self.capture["explicit_udp"]["samples"]["two_callers"])
+        with self.assertRaisesRegex(EvidenceError, "missing or unexpected reports"):
+            validate_sample("explicit_udp", "two_callers", base, 2, True,
+                            require_sockets=True, require_hickory=True,
+                            extended_hickory=True, explicit_socket_ownership=True)
+        for value in (
+            "version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 "
+            "tcp_connecting=0 quiescent=true",
+            "version=1 sampling=best_effort udp_sockets=1 tcp_streams=1 "
+            "tcp_connecting=0 quiescent=false",
+        ):
+            with self.subTest(value=value), self.assertRaisesRegex(EvidenceError, "explicit_udp"):
+                self.sample("explicit_udp", "two_callers", value)
+
+    def test_schema_seven_controls_reject_owner_and_quiescence_mismatches(self):
+        capture = json.loads(json.dumps(self.capture))
+        capture["schema"] = "q046-candidate-resource-capture-v7"
+        for route in ("explicit_udp", "explicit_dot"):
+            for phase, lines in capture[route]["samples"].items():
+                udp = int(route == "explicit_udp" and phase in {
+                    "two_callers", "after_first_disconnect", "after_both_disconnect", "after_rejoin",
+                })
+                lines.append(
+                    "explicit_peer_socket_ownership version=1 sampling=best_effort "
+                    f"udp_sockets={udp} tcp_streams=0 tcp_connecting=0 "
+                    f"quiescent={str(not bool(udp)).lower()}"
+                )
+
+        mappings = hickory_field_mapping(capture, capture)
+        self.assertEqual(len(mappings), 25)
+        explicit_mapping = mappings[-1]
+        self.assertEqual(explicit_mapping["candidate"], "explicit_peer_socket_ownership")
+        self.assertEqual(
+            explicit_mapping["original_value"],
+            "not exposed by the original resource report",
+        )
+
+        original = json.loads((FOLDER / "original-resource-reporting/observations.json").read_bytes())
+        rejected = exercise_controls(capture, original["trials"]["a"])
+        self.assertIn("missing explicit-peer socket ownership", rejected)
+        self.assertIn("held explicit UDP owner omitted", rejected)
+        self.assertIn("explicit UDP owner retained after release", rejected)
+        self.assertIn("managed DoT double counted as explicit TCP", rejected)
+        self.assertIn("missing ordinary Hickory cache field", rejected)
+        self.assertIn("incorrect Hickory recursor count", rejected)
 
 
 class CandidateNamespaceIdentityTests(unittest.TestCase):
