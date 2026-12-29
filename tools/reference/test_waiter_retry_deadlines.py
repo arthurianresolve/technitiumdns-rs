@@ -2,6 +2,9 @@
 
 import copy
 import json
+from pathlib import Path
+import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -9,6 +12,63 @@ import capture_waiter_retry_deadlines as capture
 import runtime_source
 
 import verify_waiter_retry_deadlines as evidence
+
+
+class RetryCollectorTests(unittest.TestCase):
+    def setUp(self):
+        self.work = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (self.work / 'build-record.json').write_text(json.dumps(dict(source_commit='test', source_sha256={})))
+        self.enterContext(patch.object(capture.os, 'sched_getaffinity', return_value={2, 4}))
+        self.enterContext(patch.object(capture.case, 'source', return_value={}))
+        self.enterContext(patch.object(capture, 'check_binaries'))
+        self.profiles = [(role, 'common', 'control', ['udp', 'udp'], repeat)
+                         for role in ('original', 'stock') for repeat in ('a', 'b')]
+        self.enterContext(patch.object(capture.case, 'profiles', return_value=self.profiles))
+        self.run_trial = self.enterContext(patch.object(capture, 'run_trial'))
+        for method in ('normalize_original', 'normalize_native', 'comparison', 'validate_observation', 'validate'):
+            self.enterContext(patch.object(evidence, method, return_value={}))
+
+    def test_isolated_slots_and_original_first_checkpoint_keep_schedule_order(self):
+        barrier = threading.Barrier(2)
+        cpus = set()
+
+        def run(command, *, log, **kwargs):
+            if log.name.startswith('stock-'):
+                originals = json.loads((self.work / 'original-results.json').read_bytes())
+                self.assertEqual([r['repeat'] for r in originals], ['a', 'b'])
+            else:
+                self.assertFalse((self.work / 'original-results.json').exists())
+                cpus.add(command[2])
+            barrier.wait(timeout=3)
+            log.touch()
+
+        self.run_trial.side_effect = run
+        capture.collect(self.work, workers=2)
+        self.assertEqual(cpus, {'2', '4'})
+        rows = json.loads((self.work / 'report.json').read_bytes())['results']
+        self.assertEqual([(r['role'], r['repeat']) for r in rows], [(p[0], p[-1]) for p in self.profiles])
+
+    def test_failed_original_never_starts_candidates_or_publishes_success(self):
+        self.run_trial.side_effect = RuntimeError('trial failed')
+        with self.assertRaisesRegex(RuntimeError, 'trial failed'):
+            capture.collect(self.work, workers=2)
+        self.assertTrue(all(call.kwargs['log'].name.startswith('original-') for call in self.run_trial.call_args_list))
+        self.assertFalse((self.work / 'original-results.json').exists())
+        self.assertFalse((self.work / 'report.json').exists())
+
+    def test_stale_candidate_output_rejected_before_first_original(self):
+        path = self.work / (capture.trial_name(self.profiles[-1]) + '.log')
+        path.write_text('retained')
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            capture.collect(self.work)
+        self.run_trial.assert_not_called()
+        self.assertEqual(path.read_text(), 'retained')
+
+    def test_worker_limit_respects_affinity_before_launch(self):
+        for count in (True, 0, 3, 9):
+            with self.subTest(workers=count), self.assertRaisesRegex(ValueError, 'available CPUs'):
+                capture.collect(self.work, workers=count)
+        self.run_trial.assert_not_called()
 
 
 class WaiterRetryDeadlineControls(unittest.TestCase):
@@ -64,8 +124,15 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
         for folder in evidence.ARCHIVES:
             archived = json.loads((folder / 'report.json').read_bytes())
             self.assertEqual(evidence.verify_archive(folder), 56)
-            with self.subTest(folder=folder), self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
-                evidence.validate(archived)
+            # The serial and parallel captures can have identical runtime trees.
+            # Exercise the stale gate independently of which checkout runs this test.
+            actual = runtime_source.objects
+            def changed(root, commit):
+                objects = actual(root, commit)
+                return {**objects, 'crates': '0' * 40} if commit == 'HEAD' else objects
+            with self.subTest(folder=folder), patch.object(runtime_source, 'objects', side_effect=changed):
+                with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                    evidence.validate(archived)
         archived['build']['runtime_source']['objects']['crates'] = '0' * 40
         with self.assertRaisesRegex(ValueError, 'runtime source snapshot differs from its commit'):
             evidence.validate(archived, require_current=False)

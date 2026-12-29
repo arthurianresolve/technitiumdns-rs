@@ -941,7 +941,9 @@
         "evidence/s05/waiter-deadlines-c1ee97d7/report.json",
         "evidence/s05/waiter-retry-deadlines-d6f56980/inputs.json",
         "evidence/s05/waiter-retry-deadlines-d6f56980/report.json",
-        "evidence/s05/waiter-deadlines-beb8f437/report.json"
+        "evidence/s05/waiter-deadlines-beb8f437/report.json",
+        "evidence/s05/waiter-retry-deadlines-bc41bb91/inputs.json",
+        "evidence/s05/waiter-retry-deadlines-bc41bb91/report.json"
       ],
       "checker": "tools/reference/verify_waiter_retry_deadlines.py"
     },
