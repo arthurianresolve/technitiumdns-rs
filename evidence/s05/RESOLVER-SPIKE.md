@@ -355,6 +355,28 @@ does not close these integration checks. The separate [Q022 per-feed check times
 also require new reference observations; HTTP activity windows alone do not
 close that claim.
 
+### S05-SHARING-002 connection identity regression
+
+[Resolver trial 52617417481](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52617417481/job/162823016747)
+failed the mock DoT recovery assertion at `141131be`. The hosted failure
+did not record the two source ports. A local reproduction restricted
+`net.ipv4.ip_local_port_range` to 48480 through 48484 inside each fresh
+loopback-only network namespace. The original executable failed 18 of 18
+runs. Two diagnostic runs observed two accepts from an identical socket
+address, the correct fresh answer `192.0.2.2` and one new request. The
+observer had classified both accepts as the same connection.
+
+At `0eb151f6` the [peer](../../tools/resolver-spike/src/encrypted_peer.rs)
+assigns each accept an ordinal within its trace. The regression
+`reconnect_from_the_same_address_is_a_distinct_connection` checks distinct
+identities and preserves the socket address in reference JSON. All 18
+restricted-port runs matched the [unchanged report](resolver-spike-encrypted-reuse.json)
+byte for byte. The 750 ms deadline and both 50 ms windows were unchanged.
+With the normal port range all six resolver CI scenarios matched twice.
+The default, encrypted and validation profiles passed 3, 5 and 15 tests
+respectively on locked offline Rust 1.99.1. Validation Clippy passed.
+This corrects the probe only. Q026 remains open.
+
 ## Signed forwarding and validation status
 
 The `validation` profile repeats the `S05-FORWARD-002` transport fixture over
