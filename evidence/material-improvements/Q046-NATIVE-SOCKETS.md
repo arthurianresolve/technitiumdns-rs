@@ -503,6 +503,13 @@ and committed edits. They also reject unknown or qualified macros and changes
 to the observer, validator selection or measured owners. Signed validation
 and authority evidence keep their own replay requirements.
 
+At candidate `7f64fe9ea9c743bb520e600302d27940f790458f`, the source-policy
+suite passed all 28 tests and the current pair replay passed with 13 mapped
+fields, two captures, 63 rejected candidate controls and 14 rejected original
+controls. The [retained run record](q046-unsigned-scope-7f64fe9e/README.md)
+binds both outputs to this candidate. This validates reuse of the unsigned
+resource schedule; it does not close the independent review or S01 obligations.
+
 ## Historical schema-5 Hickory capture at `6786ae5a`
 
 <a name="hickory-cache-capture-at-6786ae5a"></a>
