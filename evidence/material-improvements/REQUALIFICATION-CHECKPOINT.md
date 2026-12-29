@@ -1,5 +1,51 @@
 # Requalification checkpoint
 
+## Native FIN integration at `ece6d6f5`
+
+The [verification record](verification-ece6d6f5-native-fin.json) records
+**1,300 passing Rust workspace tests**, zero failures and 16 ignores across
+100 result groups. Rust 1.99.1 formatting, locked offline build and all-target
+Clippy pass. DNSCrypt feature checks pass eight filtered and 14 package tests.
+The publication and post-merge Python batches pass 75 and 88 tests respectively.
+
+This merge includes remote `10f2e50c`, including DNSCrypt ownership reporting
+and the separate MI-028 daemon profile. Q046/Q045 pass; aggregate replay next
+rejects the integrated-forwarder runtime binding. All **32 campaigns require
+requalification**, with no missing inputs. No baseline advances here. The
+native and explicit FIN captures below retain their actual `ca372bd6` producer.
+The native DO, replay and HTTP authority findings remain open.
+
+The next priority is **S04 closure**, as requested: complete the held-response
+parser and enable-state cases under Q047, qualify the affected comparisons and
+assemble the independent review and acceptance evidence. The full remaining
+material-improvement and owning-case goal remains active; no slice is accepted
+by this publication.
+
+## Native default FIN capture at `ca372bd6`
+
+The [new comparison](../s05/native-doh-fin-ca372bd6/README.md) freezes four
+fresh native Technitium processes before eight Rust native captures. Across TLS
+1.2 and TLS 1.3, all 84 client replies and EDE diagnostics match. Eight further
+Rust processes [requalify the explicit route](../s05/doh-fin-comparison-ca372bd6/README.md)
+against its unchanged frozen originals. Total new daemon processes: **20**.
+The ordinary default-feature daemon was built at runtime-equivalent `7d697b16`.
+Raw profiles, binaries, logs, keys and certificates remain private.
+
+The native unpooled path makes one extra replay and omits the non-default port
+from HTTP authority. Both native Rust modes set DO where the original clears
+it. These findings remain open under Q033 revision 34; no exception is approved.
+A new source-bound registry entry brings the campaign inventory to **32**.
+No baseline advances on the strength of the captures alone.
+
+The aggregate replay at `7d697b16` passed the restored negative-admission
+archive, then found an undefined `previous_pq_mtl_latest` binding. The first
+corrected run reached a second undefined `previous_latest_policy` binding.
+Both historical bindings are restored, duplicate reads are removed, and the
+new static aggregate-binding regression rejects this class of missing name
+before the expensive archive replay. Both failed logs remain retained.
+The 22 focused comparator and binding tests pass. A complete current-source
+aggregate replay, further findings, MC/DC and independent review remain open.
+
 ## Schema-seven replay at `7abb039c`
 
 The [clean snapshot](replay-7abb039c.json) passed 29 of 31 campaigns with
