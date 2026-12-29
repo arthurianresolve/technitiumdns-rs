@@ -125,7 +125,8 @@
         "evidence/s05/admission-cache-444142c3/report.json",
         "evidence/s05/admission-cache-09b11c12/report.json",
         "evidence/s05/admission-cache-d6f56980/report.json",
-        "evidence/s05/admission-cache-01302d37/report.json"
+        "evidence/s05/admission-cache-01302d37/report.json",
+        "evidence/s05/admission-cache-f153c4c8/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py",
       "exclude_inputs": [
@@ -751,22 +752,39 @@
         "evidence/s05/integrated-forwarder-1e97e134/run-a.json",
         "evidence/s05/integrated-forwarder-1e97e134/run-b.json",
         "evidence/s05/integrated-forwarder-e3355cf2/build.json",
+        "evidence/s05/integrated-forwarder-0679be00/build.json",
         "evidence/s05/integrated-forwarder-e3355cf2/cache.json",
+        "evidence/s05/integrated-forwarder-0679be00/cache.json",
         "evidence/s05/integrated-forwarder-e3355cf2/candidate-a.json",
+        "evidence/s05/integrated-forwarder-0679be00/candidate-a.json",
         "evidence/s05/integrated-forwarder-e3355cf2/candidate-b.json",
+        "evidence/s05/integrated-forwarder-0679be00/candidate-b.json",
         "evidence/s05/integrated-forwarder-e3355cf2/comparison.json",
+        "evidence/s05/integrated-forwarder-0679be00/comparison.json",
         "evidence/s05/integrated-forwarder-e3355cf2/ecs-doh-exact.json",
+        "evidence/s05/integrated-forwarder-0679be00/ecs-doh-exact.json",
         "evidence/s05/integrated-forwarder-e3355cf2/ecs-doh-overlap.json",
+        "evidence/s05/integrated-forwarder-0679be00/ecs-doh-overlap.json",
         "evidence/s05/integrated-forwarder-e3355cf2/ecs-doh-zero-cap.json",
+        "evidence/s05/integrated-forwarder-0679be00/ecs-doh-zero-cap.json",
         "evidence/s05/integrated-forwarder-e3355cf2/ecs-dot-exact.json",
+        "evidence/s05/integrated-forwarder-0679be00/ecs-dot-exact.json",
         "evidence/s05/integrated-forwarder-e3355cf2/ecs-dot-overlap.json",
+        "evidence/s05/integrated-forwarder-0679be00/ecs-dot-overlap.json",
         "evidence/s05/integrated-forwarder-e3355cf2/ecs-dot-zero-cap.json",
+        "evidence/s05/integrated-forwarder-0679be00/ecs-dot-zero-cap.json",
         "evidence/s05/integrated-forwarder-e3355cf2/integrated-a.json",
+        "evidence/s05/integrated-forwarder-0679be00/integrated-a.json",
         "evidence/s05/integrated-forwarder-e3355cf2/integrated-b.json",
+        "evidence/s05/integrated-forwarder-0679be00/integrated-b.json",
         "evidence/s05/integrated-forwarder-e3355cf2/raw-a.json",
+        "evidence/s05/integrated-forwarder-0679be00/raw-a.json",
         "evidence/s05/integrated-forwarder-e3355cf2/raw-b.json",
+        "evidence/s05/integrated-forwarder-0679be00/raw-b.json",
         "evidence/s05/integrated-forwarder-e3355cf2/run-a.json",
+        "evidence/s05/integrated-forwarder-0679be00/run-a.json",
         "evidence/s05/integrated-forwarder-e3355cf2/run-b.json",
+        "evidence/s05/integrated-forwarder-0679be00/run-b.json",
         "evidence/s05/resolver-cache-admission-inputs.json",
         "evidence/s05/resolver-cache-admission-reference.json",
         "evidence/s05/resolver-cache-maintenance-inputs.json",
@@ -876,7 +894,8 @@
         "evidence/s03/current-refresh-d91aae8d",
         "evidence/s03/current-refresh-f698fba4",
         "evidence/s03/current-refresh-c1ee97d7",
-        "evidence/s03/current-refresh-d6f56980"
+        "evidence/s03/current-refresh-d6f56980",
+        "evidence/s03/current-refresh-0679be00"
       ],
       "checker": "tools/reference/verify_s03_refresh_inventory.py",
       "exclude_inputs": [
@@ -908,7 +927,8 @@
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
         "evidence/s03/current-refresh-c1ee97d7",
-        "evidence/s03/current-refresh-d6f56980"
+        "evidence/s03/current-refresh-d6f56980",
+        "evidence/s03/current-refresh-0679be00"
       ],
       "checker": "tools/reference/s03_mapping_dispositions.py",
       "exclude_inputs": [
@@ -941,7 +961,8 @@
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
         "evidence/s03/current-refresh-c1ee97d7",
-        "evidence/s03/current-refresh-d6f56980"
+        "evidence/s03/current-refresh-d6f56980",
+        "evidence/s03/current-refresh-0679be00"
       ],
       "checker": "tools/reference/verify_s03_client_admission_cli.py",
       "exclude_inputs": [
@@ -974,7 +995,8 @@
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
         "evidence/s03/current-refresh-c1ee97d7",
-        "evidence/s03/current-refresh-d6f56980"
+        "evidence/s03/current-refresh-d6f56980",
+        "evidence/s03/current-refresh-0679be00"
       ],
       "checker": "tools/reference/verify_s03_listener_socket.py",
       "exclude_inputs": [
@@ -1008,7 +1030,8 @@
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
         "evidence/s03/current-refresh-c1ee97d7",
-        "evidence/s03/current-refresh-d6f56980"
+        "evidence/s03/current-refresh-d6f56980",
+        "evidence/s03/current-refresh-0679be00"
       ],
       "checker": "tools/reference/verify_s03_http_physical.py",
       "exclude_inputs": [
@@ -1524,7 +1547,8 @@
         "evidence/s05/cache-state-444142c3/report.json",
         "evidence/s05/cache-state-09b11c12/report.json",
         "evidence/s05/cache-state-d6f56980/report.json",
-        "evidence/s05/cache-state-6f9bd889/report.json"
+        "evidence/s05/cache-state-6f9bd889/report.json",
+        "evidence/s05/cache-state-f153c4c8/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py",
       "exclude_inputs": [
@@ -1855,7 +1879,8 @@
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
         "evidence/s03/current-refresh-c1ee97d7",
-        "evidence/s03/current-refresh-d6f56980"
+        "evidence/s03/current-refresh-d6f56980",
+        "evidence/s03/current-refresh-0679be00"
       ],
       "checker": "tools/reference/verify_quiescence_copies.py",
       "exclude_inputs": [
@@ -1924,7 +1949,8 @@
         "evidence/s03/current-refresh-7212323b",
         "evidence/s03/current-refresh-2cb17e64",
         "evidence/s03/current-refresh-c1ee97d7",
-        "evidence/s03/current-refresh-d6f56980"
+        "evidence/s03/current-refresh-d6f56980",
+        "evidence/s03/current-refresh-0679be00"
       ],
       "checker": "tools/reference/verify_current_policy.py",
       "exclude_inputs": [

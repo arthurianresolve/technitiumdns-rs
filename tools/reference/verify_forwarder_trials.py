@@ -37,7 +37,8 @@ ADMISSION_DOCS_FOLDER = S05 / 'integrated-forwarder-ad6263d4'
 POOL_DOCS_FOLDER = S05 / 'integrated-forwarder-1618ca97'
 PRE_DIAGNOSTICS_FOLDER = S05 / 'integrated-forwarder-c1ee97d7'
 PRE_PROVENANCE_FOLDER = S05 / 'integrated-forwarder-1e97e134'
-FOLDER = S05 / 'integrated-forwarder-e3355cf2'
+PRE_ROUTE_SHARING_FOLDER = S05 / 'integrated-forwarder-e3355cf2'
+FOLDER = S05 / 'integrated-forwarder-0679be00'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
@@ -47,7 +48,8 @@ PRE_RELOAD_SHA = '4c6a1a7f0396c37164ea32339d5e47663f01a0b40ce249f3605cf72a624c8f
 PRE_ADMISSION_SHA = '0717f9a13c50ac06af273dcdce2800dda294d68a42482e8b00229bf1025ce661'
 PRE_DIAGNOSTICS_SHA = 'af899c08467d67906f845817abe9199d3f325b4804e7c3c93b0614f7d5cb6d7f'
 PRE_PROVENANCE_SHA = 'ebf917bd066d12d2adfcc986510f23c17a73450d3d9cf138274c48dfb176e069'
-INTEGRATED_SHA = '5ff3780f8279d13e0f8f20e44892d6cec78c1d6f7e40e78217265322759ca2dc'
+INTEGRATED_SHA = 'c460cb43a05b6f205b9aa9706d857c2e2826ac090f180c8e5e0cc820cc222cf4'
+PRE_ROUTE_SHARING_SHA = '5ff3780f8279d13e0f8f20e44892d6cec78c1d6f7e40e78217265322759ca2dc'
 POOL_DOCS_SHA = '5e868a7be9077f427bf691aba9784a77089c06715d6e0940f2dd1b14db79af5a'
 ADMISSION_DOCS_SHA = '56cfae5f6f99a31ebfb86ba383a528edf08b7c66fdb61e63f02eebd716117d6b'
 PRE_DESCRIPTORS_SHA = 'f19d4b94ea0bb0adc7e529806def56c3ce627c83015e26548b1c310b5eb8117e'
@@ -178,7 +180,8 @@ def verify():
                            (ADMISSION_DOCS_FOLDER, ADMISSION_DOCS_SHA),
                            (POOL_DOCS_FOLDER, POOL_DOCS_SHA),
                            (PRE_DIAGNOSTICS_FOLDER, PRE_DIAGNOSTICS_SHA),
-                           (PRE_PROVENANCE_FOLDER, PRE_PROVENANCE_SHA)):
+                           (PRE_PROVENANCE_FOLDER, PRE_PROVENANCE_SHA),
+                           (PRE_ROUTE_SHARING_FOLDER, PRE_ROUTE_SHARING_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit'):
