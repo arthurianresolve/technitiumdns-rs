@@ -40,8 +40,10 @@ PRE_SCHEMA_SIX = ROOT / 'evidence/s03/listener-tls-current-0679be00'
 PRE_SCHEMA_SIX_SHA = 'fcffb2f87e26b3b38eaac556b58c795041f2473aee26776317295c2ef9e97441'
 PRE_SCHEMA_SEVEN = ROOT / 'evidence/s03/listener-tls-current-4d5426ec'
 PRE_SCHEMA_SEVEN_SHA = '269d09d23720d89963570c9a03c8201f07b91e1ece264b22bd40cad4c20c41ae'
-FOLDER = ROOT / 'evidence/s03/listener-tls-current-bc8be5d9'
-GROUP_SHA = 'c4fd6ea45caeb80dba07b2c1b419bec1b08de2a3b1e7c32c0330712708a8b641'
+PRE_ACCOUNTING = ROOT / 'evidence/s03/listener-tls-current-bc8be5d9'
+PRE_ACCOUNTING_SHA = 'c4fd6ea45caeb80dba07b2c1b419bec1b08de2a3b1e7c32c0330712708a8b641'
+FOLDER = ROOT / 'evidence/s03/listener-tls-current-989de08f'
+GROUP_SHA = '61dcd684e7e6a40dc7a60933638c83162b3f490cbffe169b20bc85bd0828d0e9'
 CASES = ('dot-default', 'doq-default', 'dot-required', 'dot-bad-client', 'dot-timeout')
 PEERS = ('accepted TLSv1.2 dot', 'bound QUIC listener',
          'rejected TLSv1.2', 'rejected malformed client',
@@ -225,7 +227,8 @@ def verify():
                            (PRE_DOH_SESSIONS, PRE_DOH_SESSIONS_SHA),
                            (PRE_ROUTE_SHARING, PRE_ROUTE_SHARING_SHA),
                            (PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA),
-                           (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA)):
+                           (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA),
+                           (PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)):
         archived = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, archived, digest, f'archived {folder.name}')
         validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)
