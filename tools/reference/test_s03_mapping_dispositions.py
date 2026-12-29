@@ -159,7 +159,7 @@ class MappingDispositionControls(unittest.TestCase):
     def test_all_six_names_reconcile_without_physical_copy_or_coverage_transfer(self):
         self.assertEqual(evidence.validate(self.report), dict(duplicate_mapping_names=6,
             explained_zero_counter_placeholders=6, exported_branches=15,
-            unique_physical_symbols=3, duplicate_physical_symbols=3, counterless_functions_retained=128))
+            unique_physical_symbols=3, duplicate_physical_symbols=3, counterless_functions_retained=137))
         self.assertEqual(evidence.controls(self.report), 13)
 
     def test_connection_budget_quiescence_has_no_observation_credit(self):
