@@ -1,6 +1,38 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `6aea7979`
+## Iterative path qualification at `dc200fcf`
+
+The current [schema-3 comparison](candidate-resource-comparison.json) adds an
+isolated native iterative replay to the existing configured UDP, DoT and
+deadline schedules. Two fresh network namespaces ran the same locked Rust
+1.99.1 candidate at `dc200fcf8a95aafeb5919ddf83030ae47a3c6277`. Each candidate
+followed the exact minimized NS sequence `com.`, `example.com.`,
+`fixture.example.com.`, `resource.fixture.example.com.` and
+`native.resource.fixture.example.com.` before holding the terminal A exchange.
+Both captures matched the original iterative rejoin wire, retained the flight
+while the two TCP clients had disconnected, served the UDP rejoin from the
+held answer, and had no additional peer requests after release or on the
+candidate-only warm hit. The warm reply carried TTL 59. All 31 candidate and
+14 pinned-original negative controls were rejected.
+
+This replay does not establish full iterative parity. The pinned original used
+a 10,000 ms client deadline; current native configuration caps the candidate
+at 2,900 ms. The candidate's five minimized NS requests and six total pre-
+release peer requests are reported as its own observations, not compared as
+equal query counts to the original's bootstrap and A requests. The original
+iterative schedule did not measure a warm read. The candidate's sampled
+waiters remain at two after TCP disconnect and rise to three on UDP rejoin;
+this candidate-only ownership is visible in the report. Independent review,
+unmeasured Hickory/default-pool owners, decision coverage and S01 acceptance
+remain open.
+
+The [VM108 mixed-TTL cache replay](../s15/vm108-cache-a7330b6f/README.md)
+remains S15/Q042 pressure evidence. It measured zero candidate hot refetches
+but also higher CPU and observed memory high-water values in the paired runs.
+That workload does not use this iterative schedule or attribute Q046's
+unmeasured upstream owners.
+
+## Archived configured-route replay at `6aea7979`
 
 The [new comparison](candidate-resource-comparison.json) binds two locked,
 offline Rust 1.99.1 release runs to `6aea79796499bc476b9d195facf7ccd84a0ea36c`.

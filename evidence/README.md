@@ -14,8 +14,10 @@ Twenty-six campaigns stopped on source mismatches, the S05 suite needs
 fresh captures and Q042 deployment remains unqualified.
 
 The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
-also covers the separate Q045 and Q046 checks. The [Q046 pair](material-improvements/q046-ownership-follow-up.md)
-matched all 13 mapped fields at `6aea7979`. Independent review remains open.
+also covers the separate Q045 and Q046 checks. The [current Q046 pair](material-improvements/q046-ownership-follow-up.md#iterative-path-qualification-at-dc200fcf)
+retains 13 configured-route mappings and adds candidate iterative root-to-leaf
+rejoin and warm-cache evidence at `dc200fcf`. Its 2,900 ms client deadline
+differs from the original 10,000 ms deadline. Independent review remains open.
 
 The [registry](campaign-inputs.json) lists the inputs for each campaign.
 Run `python3 -B tools/reference/replay_campaigns.py --snapshot` to check a

@@ -2,17 +2,41 @@
 
 ## Current replay
 
-At candidate `0901609b`, `evidence_freshness.py --committed-only` marks all
+At candidate `dc200fcf`, `evidence_freshness.py --committed-only` marks all
 29 registered campaigns as requiring requalification; none has missing
-registry inputs. The three focused candidate records below do not advance
-those campaign baselines.
+registry inputs. A full direct replay on earlier candidate `a33eb949` confirmed
+that most current-source checkers reject reports tied to older runtime or
+producer snapshots. It did not advance any campaign baseline. The isolated
+snapshot attempt could not create its temporary worktree because the
+configured temporary filesystem was full.
 
-The Q046 checker still passes against the current runtime source tree: its
-two captures at `6aea7979` match 13 mapped fields and reject 27 candidate plus
-14 original controls. Independent review and the unmeasured-owner follow-up
-remain open.
+Focused candidate regressions were rerun with Rust 1.99.1 and locked
+dependencies against the current workspace runtime. MI-067 passed 6/6
+forwarding reload tests; MI-070 passed 6/6 physical-peer tests and 8/8
+resolver-health tests; MI-071 passed its 1/1 full-daemon distinct-EDNS test.
+The current runtime tree matches the tree recorded at `0901609b`. These
+candidate-only runs do not supply original-server parity, performance, MC/DC
+or independent-review credit.
 
-Focused MI candidate checks were repeated at `0901609b` with Rust 1.99.1:
+The MI-070 checker default had remained pinned to an older report even though
+the current-source report was committed. Its default now selects the
+`0901609b` report. The checker and its nine source and scope rejection tests
+pass; the registered campaign remains stale until its baseline is explicitly
+requalified.
+
+The [Q046 checker](../../tools/reference/verify_q046_current.py) passes on the
+current `dc200fcf` candidate pair. Two independent, isolated Rust 1.99.1
+captures match all 13 mapped fields and reject 31 candidate plus 14 original
+controls. The iterative lifecycle sends the recorded five-question
+QNAME-minimization sequence and one held terminal A query before rejoin. The
+surviving reply matches the pinned original wire, and neither release nor the
+candidate warm read causes extra peer work. The original used one bootstrap NS
+query and a 10-second client deadline; Rust used five and a 2.9-second
+deadline. These counts and deadlines do not claim parity. The original did not
+observe a warm iterative read. Independent review and unmeasured-owner
+follow-up remain open.
+
+Focused MI candidate checks were repeated at `a33eb949` with Rust 1.99.1:
 
 | Recommendation | Current result | Qualification still open |
 |---|---|---|
@@ -20,13 +44,13 @@ Focused MI candidate checks were repeated at `0901609b` with Rust 1.99.1:
 | MI-070 | [Six physical-peer and eight resolver-health tests](../s05/adaptive-health-regressions-0901609b.json) passed. | Original-server comparison, matched load, client TTL disposition and independent review. |
 | MI-071 | [Distinct-EDNS full-daemon regression](../s05/resolver-multi-target-option-sharing-candidate-current-0901609b.json) passed. | Independent compatibility review, signed-request parity and original same-client policy-view comparison. |
 
-MI-066's latest committed paired candidate report remains at `a286832d`; the pinned
-Q045 report checker passes, but no new daemon capture was made at `0901609b`.
-The current-source capture attempt stopped before collection because the
-runner's `unshare --net` call was denied with `Operation not permitted`. The
-reproduction gap is retained outside Git; no raw capture was produced.
-MI-068's latest committed warm-cache multi-transport runs remain tied to their
-cited earlier builds. They establish no latency or capacity claim.
+MI-066's latest committed paired candidate report remains at `a286832d`; the
+pinned Q045 report checker passes, but no new daemon capture was made at
+`a33eb949`. The current-source capture attempt stopped before collection
+because the runner's `unshare --net` call was denied with `Operation not
+permitted`. The reproduction gap is retained outside Git; no raw capture was
+produced. MI-068's latest committed warm-cache multi-transport runs remain tied
+to their cited earlier builds. They establish no latency or capacity claim.
 
 ### Historical registered replay at `915bc8ff`
 
@@ -42,7 +66,7 @@ missing registry paths.
 | Requalification required | 1 | The original waiter lifecycle passed. The other 42 S05 follow-ups, including the nine signed checks, passed their archive checks only. |
 | Unqualified | 1 | The [Q042 plan](../performance/q042-qualification-plan.json) still lacks six deployment input groups. |
 
-Q045 and Q046 run separately. The [Q046 comparison](q046-ownership-follow-up.md#current-candidate-replay-at-6aea7979)
+Q045 and Q046 run separately. The [archived Q046 comparison](q046-ownership-follow-up.md#archived-configured-route-replay-at-6aea7979)
 matched 13 fields in two runs at `6aea7979` and rejected 27 candidate
 and 14 original controls. Process-wide descriptor samples remain outside
 the paired fields. Independent review remains open. The [Q045 checker](../../tools/transport/check_paired_interface_udp.py)
