@@ -8,6 +8,12 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+After merging remote `9b5702f0`, [FIN snapshot replay at `2a8b6f64`](material-improvements/replay-2a8b6f64-fin.json)
+passes with the stricter runtime-freshness policy. All 98 affected Python tests
+pass again; [validation](material-improvements/replay-2a8b6f64-fin-execution.json) records
+the scope. Only the FIN campaign baseline advances. EDE diagnostics remain
+unadjudicated; the earlier UDP private-artifact replay gap remains open.
+
 [Snapshot replay at `7eab89f6`](material-improvements/replay-7eab89f6-fin.json)
 passes `s05-doh-fin-explicit-comparison`. The selected UDP destination checker
 fails on a missing private build log before raw profile replay; this is a

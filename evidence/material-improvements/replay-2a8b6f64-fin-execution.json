@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "candidate": "2a8b6f64f78e42744de0f84ee9c5ef93a682a686",
+  "merged_remote": "9b5702f0fee6b62237fad3e343ae624061673ae1",
+  "replay": {
+    "command": [
+      "python",
+      "-B",
+      "tools/reference/replay_campaigns.py",
+      "--snapshot",
+      "--only",
+      "s05-doh-fin-explicit-comparison"
+    ],
+    "environment": {
+      "TMPDIR": "/var/tmp"
+    },
+    "exit_code": 0,
+    "report_sha256": "91210148fd75c0ae90b01d4225fcfde7eec6b22a1ed3348e40bc68a5d1f62d91"
+  },
+  "tests": [
+    {
+      "test": "test_compare_doh_fin.py",
+      "passed": 8,
+      "log_sha256": "b271564be0a532e8df0c287c40f171aa83ec71ce69490d6291d117339a7c9e97"
+    },
+    {
+      "test": "test_evidence_freshness.py",
+      "passed": 29,
+      "log_sha256": "b738e48a847e32c77199e5ba80ebf1229d883d550e684e5b11bce735903c1bef"
+    },
+    {
+      "test": "test_native_integration_evidence.py",
+      "passed": 18,
+      "log_sha256": "6042b0085bee933bc26ca54c68a05f8e92004332261a8e6bf71a77214db1cb4b"
+    },
+    {
+      "test": "test_replay_campaigns.py",
+      "passed": 10,
+      "log_sha256": "68f2b3455355872e031921a34feeaa0f230eefe827a7bfe2f1571007e79e6331"
+    },
+    {
+      "test": "test_runtime_source.py",
+      "passed": 8,
+      "log_sha256": "5c9826b484b69f41ff1ad3e471d5d7d10c65c0b9c72e2e2766f6beea8c45ea17"
+    },
+    {
+      "test": "test_verify_doh_fin_comparison.py",
+      "passed": 3,
+      "log_sha256": "1415b4f3d8ec00a5c7c3ae4dba69db4bdab0208fb01ff463c02b75eea50fd01c"
+    },
+    {
+      "test": "test_verify_policy_decisions.py",
+      "passed": 3,
+      "log_sha256": "6888bf9b7f2122bfb47e6535ce9c1bed8439cb3f2b201057cc0e3a4388ed234a"
+    },
+    {
+      "test": "test_verify_q046_current.py",
+      "passed": 19,
+      "log_sha256": "49a84fc503bc5468f94f86a0184f4fc8fa10e4a87329e0d880dad2a22aec33eb"
+    }
+  ],
+  "total_python_tests_passed": 98,
+  "other_checks": [
+    "current Q046 verification",
+    "migration plan --base 053a2893",
+    "API plan consistency (no upstream API review)"
+  ],
+  "qualification": "Incoming runtime freshness policy changed; source tests and strict paired FIN replay pass at this merged candidate. Only the FIN baseline advances. No new Rust build, daemon capture or workspace test execution is claimed.",
+  "remaining": [
+    "EDE diagnostic disposition, regression and independent review",
+    "UDP snapshot raw artifact portability recorded at replay-7eab89f6-fin-execution.json",
+    "Native-route/reset/trust original counterparts and remaining lifecycle coverage",
+    "29 other campaign input sets require requalification",
+    "Matched load, MC/DC and slice acceptance"
+  ]
+}
