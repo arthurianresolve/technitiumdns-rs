@@ -76,10 +76,12 @@ text is corrected by the documented pre-readiness observation gap.
 [Qualification](feed-schedule/qualification-0daf5ba8.json) preserves current
 freshness limits. The DoH native FIN campaign has been requalified and its
 input baseline advanced after the passing merged replay; 31 other registered
-campaigns still need requalification. Q046 rejects current applicability first
+campaigns still need requalification. At that checkpoint, Q046 rejected current applicability first
 at `vendor/hickory-resolver/Cargo.toml` after the standalone harness changes.
-This refusal is retained; no source-scope exception or slice acceptance is
-inferred from the feed-only observations.
+The later [fresh Q046 pairs](../material-improvements/q046-23cf44db/README.md)
+now pass source qualification while preserving that refusal and the prior pair.
+No source-scope exception or slice acceptance is inferred from feed-only or
+resource-only observations.
 
 
 The [periodic-edit observer controls](periodic-edit-controls-23cf44db/README.md)

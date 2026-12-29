@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "case": "S01-RESOURCE-001/Q046",
+  "captured_source_commit": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+  "current_registered_source_commit": "bb7b3d53292ae6d0cf2fddf07da2c3806aeb24c3",
+  "reconciled_commit": "863d9a29e356d84f52ac94a151243a8210e10f72",
+  "runtime_source_equivalent_to_reconciled": true,
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "daemon_sha256": "5e741077e02e6633b1706118922d45ac02d5454c088028030b720c0b17ed7c8a",
+  "cargo_lock_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+  "captures": 2,
+  "checkpoints_per_capture": 42,
+  "field_mappings": 13,
+  "candidate_only_mappings": 25,
+  "candidate_rejection_controls": 63,
+  "original_rejection_controls": 14,
+  "premerge_python_tests": {
+    "passed": 73,
+    "failed": 0
+  },
+  "initial_current_rejection": "vendor/hickory-resolver/Cargo.toml changed after prior capture; no waiver applied",
+  "previous_pair_archive": "evidence/material-improvements/q046-dab34453",
+  "current_pair_policy": "Keep the incoming bb7b3d53 current registration; preserve this further fresh pair separately",
+  "cross_pair_comparison": {
+    "captures": 4,
+    "matched": true,
+    "projection": "Existing stable_projection (bounded release time and sampled process RSS/descriptors retain their documented treatment)",
+    "additional_excluded_fields": [
+      "source_commit",
+      "daemon_sha256"
+    ],
+    "remaining_lifecycle_and_owner_fields": "equal in all four captures"
+  },
+  "private_binary_retained_sha256": "5e741077e02e6633b1706118922d45ac02d5454c088028030b720c0b17ed7c8a",
+  "private_log_sha256": {
+    "tdns-q046-body-refresh.log": "0fc34dc806a40c146e8ec22bf169cdae55451bf047d3aa03b878372797e768fa",
+    "tdns-q046-body-refresh-compare.log": "e5ad8c56c9886b665d06852746d02eea91b30c10726f09a417ce06a95936a081",
+    "tdns-q046-body-refresh-current.log": "b33a1029ce73587995b9f28a401cfb54d95c76e1915773852f9c9d4b1ecf765c",
+    "tdns-q046-body-refresh-postmerge.log": "d709d0c1bd0d9a117b8648bd138ade373abf2c29aa9f2ec9cb6cc2788f7bcfc7",
+    "tdns-q046-body-refresh-tests.log": "72c14755c78a116e6bbfd930d7e1b1be6d99241243f34e3b6fd6e9845dd40edf",
+    "tdns-s04-feed-schedule-q046.log": "a21ad7ef040b82830a3cd25f68672d5e133880d58620d1b09905415e8074e49a",
+    "tdns-q046-body-refresh-postmerge-tests.log": "73abd1111f56f56c145c31c9d82d94495c28929395d5809934756d0fe2db9da7",
+    "tdns-s04-periodic-edit-postmerge-tests.log": "c1fa5f5ea5cba5381366f4fbf4920d349263c988d709112e857ae8a57ffd2f44",
+    "tdns-s04-periodic-edit-postmerge-doh-tests.log": "994e11bce10d0c0991b67d9b40a9693de77b729261d6b3ce7a6f7fd1e85d0e5d",
+    "tdns-s04-periodic-edit-final-plan.log": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43",
+    "tdns-s04-periodic-edit-final-api.log": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8",
+    "tdns-s04-periodic-edit-final-fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-s04-periodic-edit-current-native.log": "ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e",
+    "tdns-s04-periodic-edit-requalified-freshness.log": "ff6bba07e881ac2ca3ba4ab5cd1c86707f59a0682e14dbaba4f96656df1c0503"
+  },
+  "limits": [
+    "Unsigned/default-feature Linux x86_64 schedules only",
+    "Hickory cache and socket owner fields are candidate-only where original gauges are absent",
+    "Process RSS/descriptor samples do not establish owner or performance parity",
+    "DoH resource counterparts, signed load, DNSCrypt/QUIC owners, coverage, independent review and S01 acceptance remain open"
+  ],
+  "postmerge_checks": {
+    "q046_python_tests": {
+      "passed": 73,
+      "failed": 0
+    },
+    "feed_comparison_tests": {
+      "passed": 57,
+      "failed": 0
+    },
+    "doh_publication_tests": {
+      "passed": 17,
+      "failed": 0
+    },
+    "current_q046_verifier": "passed; incoming bb7b3d53 registration preserved",
+    "current_native_fin_verifier": "passed; all retained cohorts checked",
+    "migration_plan": "passed: 49 questions, 121 deviations, 61 decision areas",
+    "api_plan": "local consistency passed; no upstream review claimed",
+    "workspace_formatting": "passed; Rust 1.99.1"
+  },
+  "registry_input_freshness": {
+    "campaigns": 32,
+    "unchanged_inputs": 1,
+    "requalification_required": 31,
+    "missing_registered_inputs": 0,
+    "native_fin_baseline": "863d9a29e356d84f52ac94a151243a8210e10f72",
+    "interpretation": "Input classification only; this is not 31 reproduced runtime regressions"
+  }
+}

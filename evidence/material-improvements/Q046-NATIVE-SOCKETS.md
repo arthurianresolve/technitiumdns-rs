@@ -13,10 +13,32 @@ retain the key state or report its byte or socket residency. The default-feature
 schema-7 pair below does not exercise DNSCrypt request ownership.
 
 <a name="current-schema-7-pair"></a>
-## Current schema-7 pair at `dab34453`
+## Current schema-7 pair at `bb7b3d53`
 
-The [candidate A](candidate-resource-report-a.json) and
-[candidate B](candidate-resource-report-b.json) captures bind to
+The current [candidate A](candidate-resource-report-a.json),
+[candidate B](candidate-resource-report-b.json) and
+[comparison](candidate-resource-comparison.json) bind to
+`bb7b3d53292ae6d0cf2fddf07da2c3806aeb24c3`. The retained original gauges and
+candidate-only fields remain separate. The locked/offline current-source
+verifier passes after the body-repair and supplier-harness changes.
+
+A [further fresh pair at `23cf44db`](q046-23cf44db/README.md) independently
+repeats the physical schedules in separate processes/namespaces: 42 samples per
+capture, 13 original mappings, 25 candidate-only fields, 63 candidate rejection
+controls and 14 original controls. All four captures agree on the documented
+lifecycle/ownership projection, accounting separately for source and executable
+identities. The earlier stale-manifest refusal is retained; no source-policy
+exception was used. The former current pair is archived below without changing
+its bytes or scope. The incoming `bb7b3d53` current registration is preserved.
+
+These unsigned/default-feature observations requalify their stated source and
+ownership schedules. DoH resource counterparts, signed load, DNSCrypt/QUIC
+owners, structural coverage, independent review and S01 acceptance remain open.
+
+## Archived schema-7 pair at `dab34453`
+
+The [candidate A](q046-dab34453/candidate-resource-report-a.json) and
+[candidate B](q046-dab34453/candidate-resource-report-b.json) captures bind to
 `dab34453151951db6821a44be699f7799969733f`. Both used Rust 1.99.1 on Linux
 x86-64 in separate network namespaces and checked 42 lifecycle checkpoints.
 The comparator matched 13 original fields, recorded 25 candidate-only owner

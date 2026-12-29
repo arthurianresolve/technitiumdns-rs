@@ -1,0 +1,79 @@
+{
+  "source_commit": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "environment": {
+    "TMPDIR": "/var/tmp",
+    "CARGO_TARGET_DIR": "/var/tmp/tdns-mi003-doh-target",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2",
+    "TDNS_Q046_INCLUDE_ITERATIVE": "1",
+    "TDNS_Q046_SOURCE_COMMIT": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+    "TDNS_Q046_RUSTC": "1.99.1",
+    "TDNS_Q046_TARGET": "x86_64-unknown-linux-gnu"
+  },
+  "executions": [
+    {
+      "label": "a",
+      "command": [
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "ip link set lo up; sleep 300 & printf \"%s\\n\" \"$!\" > \"$TDNS_Q046_NAMESPACE_HOLDER_PATH\"; exec \"$@\"",
+        "q046-capture",
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd",
+        "--test",
+        "q046_resource_comparison",
+        "q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedule",
+        "--",
+        "--exact"
+      ],
+      "exit_code": 0,
+      "observation": "candidate-a.json",
+      "sha256": "99594a8a3e9b96913b049373808838af1617cacd6a528dddfce533afeedd2c44",
+      "log_sha256": "907ad13bb977da6feddc52fc156c6e3b5ad6e5df6b996b4361fb7c2c1da6a2fd"
+    },
+    {
+      "label": "b",
+      "command": [
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "sh",
+        "-ec",
+        "ip link set lo up; sleep 300 & printf \"%s\\n\" \"$!\" > \"$TDNS_Q046_NAMESPACE_HOLDER_PATH\"; exec \"$@\"",
+        "q046-capture",
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd",
+        "--test",
+        "q046_resource_comparison",
+        "q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedule",
+        "--",
+        "--exact"
+      ],
+      "exit_code": 0,
+      "observation": "candidate-b.json",
+      "sha256": "55dcdfe751d1bdd73e42f1b87a2293f4bca2e02704861bb10144981792616560",
+      "log_sha256": "a7efeb5651d179c2dd5fdadf01c23c26392a90acde0b330fb002c809287e91ff"
+    }
+  ],
+  "controller_sha256": "121378572291662f94fdc0fec7931fd78566ca7bce0cdd49d85340110b7223e7"
+}

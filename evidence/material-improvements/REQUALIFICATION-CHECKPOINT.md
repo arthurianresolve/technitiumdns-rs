@@ -2333,3 +2333,46 @@ remains the actual `43209121` build, not the current whole runtime. The
 [feed qualification](../s04/feed-schedule/qualification-0daf5ba8.json) binds the
 recorded producers, model/test source hashes, commands/results and retained log
 hashes. The full material-improvement objective remains incomplete.
+
+## Held periodic-edit observer and additional Q046 pair at `23cf44db`
+
+The [new original observer/model](../s04/feed-schedule/PERIODIC-EDITS-PLAN.md)
+was committed before its observations. Ten explicit manual-control runs now
+pass in 20 fresh original processes: 136 readbacks and 100 HTTP requests, with
+all 126 common readbacks matching the previous original overlap corpus within
+its existing asynchronous-disable bound. The
+[normalized control publication](../s04/periodic-edit-controls-23cf44db/README.md)
+receives no hourly credit. It preserves old observations, exact cache/validators,
+per-source HTTP order and the original's late obsolete publication. Twenty-two
+new rejection tests and all 57 feed comparison tests pass.
+
+Ten separate real periodic-edit trials are running from a frozen sparse
+producer at `23cf44db`. They use the unchanged one-hour reference timer and no
+force refresh before expiry. All five modes have two independent instances.
+Their normalized partial checkpoints retain waiting state and any first
+subsequent discrepancy. A started or still-live collector does not qualify
+hourly results, independent review or S04 acceptance. The actual terminal
+observations remain owning work.
+
+The [additional Q046 pair](q046-23cf44db/README.md) performs two fresh locked,
+offline MSRV captures after the DoH repair and standalone supplier-harness
+changes. Each checks 42 samples; 13 original mappings match, 25 owner fields
+remain candidate-only, and 63 candidate plus 14 original controls reject.
+The former `dab34453` publication is archived unchanged. Concurrent incoming
+`dev` supplied a fresh `bb7b3d53` pair; its current registration is retained,
+with the additional pair separate. All four fresh captures match the existing
+stable lifecycle/ownership projection after excluding distinct source and
+executable identities. Runtime inputs are equivalent at reconciled `863d9a29`.
+Current Q046 source verification passes without a policy exception; the earlier
+manifest refusal remains recorded by log digest.
+
+Post-merge verification passes 73 Q046 tests, 57 feed comparison tests and 17
+DoH publication tests. Current native FIN replay checks every retained cohort.
+Formatting and local migration/API consistency checks pass. The native FIN
+input baseline advances to `863d9a29` after that replay, preserving all prior
+source identities. Input freshness then reports one unchanged campaign,
+31 requiring requalification and zero missing registered inputs. These are
+input classifications, not 31 reproduced regressions; private artifact and
+runtime checks retain their own requirements. The incoming campaign reruns
+and their failures/limits remain separately recorded. This work supplies no
+new performance, MC/DC, independent-review or slice-acceptance credit.

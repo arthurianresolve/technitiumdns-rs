@@ -1,5 +1,17 @@
 # Q046 ownership follow-up
 
+## Body-repair source requalification and further pair at `23cf44db`
+
+The [new pair](q046-23cf44db/README.md) repeats all 42 samples per capture with
+13 original mappings, 25 candidate-only fields, 63 candidate and 14 original
+controls. The previous manifest-source refusal remains recorded. A concurrent
+`dev` update supplied the current `bb7b3d53` pair; that registration is retained,
+while the additional source-bound pair and former `dab34453` pair remain
+separate. Current-source verification passes. All four fresh captures agree on
+the documented lifecycle/owner projection, excluding their source/executable
+identities and retaining existing bounds for variable observations. Independent
+review, other ownership scopes, decision coverage and S01 acceptance remain open.
+
 ## Candidate refresh after DoH body diagnostics at `d6285f09`
 
 The new resolver/backend error classification made the retained `7581a177`
