@@ -104,6 +104,10 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
         );
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
+            "native_socket_ownership unavailable=true"
+        );
+        assert_eq!(
+            lines.recv_timeout(Duration::from_secs(3)).unwrap(),
             "forwarder_resource_budget unavailable=true"
         );
         assert_eq!(
@@ -505,6 +509,27 @@ fn native_resource_daemon(peer: &UdpSocket) -> (Daemon, SocketAddr, impl Fn(&str
         assert!(native.contains("managed_connection_limit=256"));
         assert!(native.contains("managed_upstreams_registered=0"));
         assert!(native.contains("other_upstream_connections=unavailable"));
+        let sockets = lines.recv_timeout(Duration::from_secs(3)).unwrap();
+        let (udp, rest) = sockets
+            .strip_prefix("native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=")
+            .unwrap()
+            .split_once(' ')
+            .unwrap();
+        let udp: usize = udp.parse().unwrap();
+        assert!(
+            udp <= 1,
+            "one-worker UDP fixture owns too many sockets: {sockets}"
+        );
+        assert_eq!(
+            rest,
+            format!(
+                "tcp_streams=0 tcp_connecting=0 quiescent={} other_transports=unavailable",
+                udp == 0
+            )
+        );
+        if phase == "shutdown" {
+            assert_eq!(udp, 0, "shutdown retained a native UDP socket");
+        }
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
             "forwarder_resource_budget unavailable=true"

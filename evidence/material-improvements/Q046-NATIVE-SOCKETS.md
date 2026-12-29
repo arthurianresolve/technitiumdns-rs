@@ -80,6 +80,36 @@ equivalent native socket-ownership sample.
 
 ## Open qualification
 
+### Hosted suite follow-up
+
+The [runtime job at `3d4a32fd`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52451926974/job/162259885552)
+passed the locked workspace build and all-target Clippy, then failed three
+`transport_counters` tests. Their sequential report readers still expected
+`forwarder_resource_budget` immediately after `native_resource_budget`.
+The daemon correctly emitted the new `native_socket_ownership` record there.
+The affected cases were the absent-native report, native shared-work report
+and native plain-retry-miss report. The integration binary finished with
+four passes and three failures; later workflow steps were skipped.
+
+The corrected [readers](../../crates/tdnsd/tests/transport_counters.rs)
+consume and validate that record. They require the exact unavailable marker
+without native mode. The one-worker UDP fixture permits at most one socket,
+requires zero TCP streams and pending TCP connections, checks the reported
+quiescence against UDP ownership, and requires zero UDP sockets at shutdown.
+All seven integration tests passed with locked offline Rust 1.99.1, two
+build jobs, incremental compilation disabled and dev debug information zero.
+The corrected test source SHA-256 is
+`ff6dff82441929ece14dd5e68ffad99841fb09dd69497f698e85c646ee0f1a09`.
+This focused correction does not establish a successful full workspace run.
+
+The separate [resolver trial at `3d4a32fd`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52451927050)
+passed every step, including default, encrypted and validation profiles,
+signed and PQ daemon replays, source binding and unsolicited iterative ECS
+rejection. The DoT reuse, route fairness/health and scoped-denial workflows
+also passed. The integrated evidence job rejected the older forwarder
+runtime snapshot; DNSCrypt decision CI rejected its stale administration
+input digest. Those failures require fresh captures and remain open.
+
 The implementation does not close Q046 or S01. Original iterative timeout
 parity, the remaining unmeasured owners, full workspace tests, performance
 qualification and independent review remain open. The previous full workspace
