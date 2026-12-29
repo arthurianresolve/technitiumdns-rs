@@ -1080,6 +1080,7 @@ fn current_forwarder_monitor(
 /// Write separate process, client, native-resolver and explicit-forwarder records.
 ///
 /// Resolver snapshots cover different ownership paths and are sampled independently.
+/// Process-wide descriptor totals are diagnostic samples, not resolver ownership.
 /// Preserve unavailable values as unavailable; they cannot be added or treated as zero.
 fn write_resource_report(
     out: &mut impl io::Write,
@@ -1137,6 +1138,10 @@ fn write_client_admission_report(
     }
 }
 
+/// Read process resident-set size from Linux procfs, in bytes.
+///
+/// Return `None` when procfs is unavailable, the value is malformed, or the
+/// target is not Linux; a missing sample is not a zero-byte measurement.
 fn resident_bytes() -> Option<u64> {
     #[cfg(target_os = "linux")]
     {
@@ -1157,6 +1162,11 @@ fn resident_bytes() -> Option<u64> {
     None
 }
 
+/// Write a version-1 process-wide descriptor sample.
+///
+/// The tuple contains total readable file descriptors and the subset pointing
+/// to sockets. `None` is rendered as unavailable, not zero. The schema marks
+/// that the sampler's `/proc/self/fd` directory descriptor is included.
 fn write_process_descriptor_report(
     out: &mut impl io::Write,
     sample: Option<(usize, usize)>,
@@ -1173,7 +1183,8 @@ fn write_process_descriptor_report(
 
 /// Sample readable process descriptor links on Linux without attributing them
 /// to a resolver pool. The open `/proc/self/fd` directory is included in
-/// `open_fds`; descriptors that disappear during the walk are skipped.
+/// `open_fds`; descriptors that disappear during the walk are skipped. Any
+/// other enumeration or link-reading failure makes the whole sample unavailable.
 fn process_descriptor_counts() -> Option<(usize, usize)> {
     #[cfg(target_os = "linux")]
     {
