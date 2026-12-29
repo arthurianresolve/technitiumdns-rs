@@ -4,7 +4,9 @@ The [Q047 feed-edit checks](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md
 reopen S04. The [candidate tests](../material-improvements/README.md) hold a
 download across configuration changes, including A-to-B-to-A. The
 [original API comparison](#url-edits-during-a-held-download) covers manual
-URL edits. Independent review and S09 transactions remain open. The
+URL edits. Independent review approves only the measured manual URL schedules;
+parser and enabled-state changes during a held request and S09 transactions
+remain open. See the [scoped Q047 disposition review](Q047-DEVIATION-DISPOSITION-REVIEW.md).
 [HTTP transport checks](FEED-TRANSPORT.md) and Q022 observations below
 cover the downloader and publication path.
 
@@ -87,7 +89,8 @@ REFUSED and a blocked marker returned NXDOMAIN.
 All 84 marker replies across 12 processes matched. The held HTTP connection
 was still open immediately before termination. This measures interruption
 before publication. Crash durability between rename and directory sync,
-concurrent group transactions, removal and independent review remain open.
+concurrent group transactions and removal remain open. The Q047 review is
+limited to the two manual URL schedules and does not approve the full deviation.
 
 ### Incomplete bodies on the pinned original
 
@@ -144,7 +147,9 @@ For Q047 and MI-063, the [pinned management service](feed-status/original-url-ed
 published a delayed download after its URL changed from A to B and back to A.
 The [Rust library](../../crates/tdns-engine/src/feeds.rs#L128-L220) returned
 `Superseded`. This is a measured difference under
-`S04-FEED-CONFIG-GENERATION`. Independent review remains pending.
+`S04-FEED-CONFIG-GENERATION`. Independent review approves the two manual URL
+schedules only; parser and enabled-state held-request behavior remains
+unmeasured. The full deviation and Q047 remain open.
 
 The [probe](../../tools/reference/FeedEdits/Program.cs) at `b8027786` ran
 Technitium 15.6.2 in a disposable loopback network namespace. It used the
