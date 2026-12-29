@@ -10,6 +10,7 @@ from functools import cache
 from importlib import import_module
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from unittest.mock import patch
 
@@ -52,7 +53,19 @@ def recorded_runtime(commit, *modules):
     root = checkout(commit)
     # Import before patching so imports cannot retain another module's temporary paths.
     checkers = [import_module(name) for name in dict.fromkeys(modules)]
+    # Collectors loaded by filename prepend their own tools/reference directory.
+    # Neither the import path nor lazily loaded archive modules may escape this test.
     with ExitStack() as stack:
+        stack.enter_context(patch.object(sys, 'path', sys.path.copy()))
+        loaded = set(sys.modules)
+
+        def discard_archive_imports():
+            for name in sys.modules.keys() - loaded:
+                file = getattr(sys.modules[name], '__file__', None)
+                if file and Path(file).is_relative_to(root):
+                    del sys.modules[name]
+
+        stack.callback(discard_archive_imports)
         for module in checkers:
             paths = {key: root / path.relative_to(ROOT) for key, path in vars(module).items()
                      if isinstance(path, Path) and path.is_relative_to(ROOT)}
