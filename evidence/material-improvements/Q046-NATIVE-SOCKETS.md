@@ -490,16 +490,18 @@ input with the recorded source and the working tree.
 The checker requires one top-level command, six methods on
 `DnssecDnsHandle<H>` and eight top-level proof helpers, each exactly once in
 its original context. It omits only their bodies, preserving signatures,
-balanced delimiters and surrounding code. Bodies with possible nonlocal
-declarations or unrecognized macros stay in scope. Cache constructors,
-occupancy and ladder snapshots, socket owners and report writers stay bound.
-A different capture profile keeps all 15 bodies.
+balanced delimiters and surrounding code. Bodies with attributes, item
+declarations or macro invocations outside the reviewed local-expression
+allowlist stay in scope. Cache constructors, occupancy and ladder snapshots,
+socket owners and report writers stay bound. A different capture profile
+keeps all 15 bodies.
 
 The [regressions](../../tools/reference/test_verify_q046_current.py) mutate
-each body, reject missing, duplicate and misplaced definitions, and check
-working-tree and committed edits. Changes to the observer, validator
-selection or measured owners still invalidate reuse. Signed validation and
-authority evidence keep their own replay requirements.
+each body, reject missing, duplicate and misplaced definitions, allow a
+same-name helper inside an excluded test-only module, and check working-tree
+and committed edits. They also reject unknown or qualified macros and changes
+to the observer, validator selection or measured owners. Signed validation
+and authority evidence keep their own replay requirements.
 
 ## Historical schema-5 Hickory capture at `6786ae5a`
 
