@@ -1,11 +1,19 @@
-"""Current evidence must include clean vendored runtime source."""
+"""Current evidence must bind daemon inputs without recapturing test targets."""
 
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
-from runtime_source import capture_runtime_source, validate_runtime_source
+from runtime_source import (
+    capture_runtime_source,
+    dirty_runtime_inputs,
+    dirty_verification_inputs,
+    runtime_changes,
+    runtime_objects,
+    same_runtime_source,
+    validate_runtime_source,
+)
 
 
 class RuntimeSourceTests(unittest.TestCase):
@@ -54,6 +62,66 @@ class RuntimeSourceTests(unittest.TestCase):
         updated = capture_runtime_source(self.root, revision)
         self.assertEqual(updated, self.snapshot)
         validate_runtime_source(self.snapshot, self.root, revision)
+
+    def test_non_runtime_targets_and_artifacts_do_not_require_recapture(self):
+        paths = (
+            'crates/resolver/tests/answer.rs',
+            'crates/resolver/examples/probe.rs',
+            'vendor/proto/benches/encode.rs',
+            'vendor/proto/target/debug/generated.rlib',
+            'vendor/proto/Cargo.lock',
+            'crates/resolver/default-test.profraw',
+        )
+        for path in paths:
+            target = self.root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text('standalone Cargo target\n')
+        self.commit()
+        current = self.git('rev-parse', 'HEAD').strip()
+
+        self.assertNotEqual(self.snapshot, capture_runtime_source(self.root, current))
+        self.assertEqual(runtime_objects(self.root, self.revision),
+                         runtime_objects(self.root, current))
+        self.assertTrue(same_runtime_source(self.root, self.revision, current))
+        self.assertEqual(runtime_changes(self.root, self.revision, current), [])
+        validate_runtime_source(self.snapshot, self.root, self.revision)
+
+    def test_working_and_ignored_test_changes_are_ignored_but_runtime_changes_are_not(self):
+        test = self.root / 'crates/resolver/tests/answer.rs'
+        test.parent.mkdir(parents=True, exist_ok=True)
+        test.write_text('committed integration test\n')
+        self.commit()
+
+        test.write_text('edited integration test\n')
+        ignored = self.root / 'crates/resolver/tests/generated.rs'
+        ignored.write_text('ignored generated integration test\n')
+        (self.root / '.git/info/exclude').write_text(
+            'crates/resolver/tests/generated.rs\n')
+        self.assertEqual(dirty_runtime_inputs(self.root), [])
+        validate_runtime_source(self.snapshot, self.root, self.revision)
+
+        runtime = self.root / 'crates/resolver/src/late.rs'
+        runtime.parent.mkdir(parents=True, exist_ok=True)
+        runtime.write_text('untracked production module\n')
+        self.assertEqual(dirty_runtime_inputs(self.root), ['crates/resolver/src/late.rs'])
+        with self.assertRaisesRegex(ValueError, 'runtime source is dirty or has untracked source'):
+            validate_runtime_source(self.snapshot, self.root, self.revision)
+
+    def test_verification_policy_must_be_committed_but_does_not_reopen_capture(self):
+        checker = self.root / 'tools/reference/runtime_source.py'
+        checker.write_text('committed qualification policy v2\n')
+        self.assertEqual(dirty_verification_inputs(self.root),
+                         ['tools/reference/runtime_source.py'])
+        with self.assertRaisesRegex(ValueError, 'verification policy is dirty'):
+            validate_runtime_source(self.snapshot, self.root, self.revision)
+
+        self.commit()
+        current = self.git('rev-parse', 'HEAD').strip()
+        self.assertEqual(dirty_verification_inputs(self.root), [])
+        self.assertTrue(same_runtime_source(self.root, self.revision, current))
+        # The synthetic policy file is also present in the daemon tree fixture;
+        # the runtime projection intentionally removes this one checker input.
+        validate_runtime_source(self.snapshot, self.root, self.revision)
 
     def test_untracked_vendor_and_build_configuration_are_rejected(self):
         extra = self.root / 'vendor/proto/untracked.rs'

@@ -1,4 +1,4 @@
-"""Bind replay evidence to the complete committed Rust runtime, including vendors."""
+"""Bind replay evidence to committed daemon inputs, excluding offline artifacts."""
 
 from pathlib import Path
 import subprocess
@@ -10,6 +10,11 @@ SOURCE_PATHS = (
     'crates', 'vendor', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml',
     '.cargo', 'tools/reference/runtime_source.py',
 )
+# Keep the qualification policy committed and clean, but do not require new
+# daemon observations when this offline checker changes.
+VERIFICATION_PATHS = ('tools/reference/runtime_source.py',)
+# Cargo compiles these standalone targets only when selected; inline test
+# modules under `src/` remain in scope because they share production files.
 NON_RUNTIME_TARGET_DIRS = frozenset({'tests', 'benches', 'examples'})
 
 
@@ -32,9 +37,17 @@ def objects(root, commit):
 
 def is_runtime_input(path):
     """Return whether a tracked source path can affect the daemon build."""
-    if path == 'tools/reference/runtime_source.py':
+    if path in VERIFICATION_PATHS:
         return False
     parts = path.split('/')
+    # Cargo and LLVM leave ignored build outputs under vendored crates and
+    # beside crate source. Nested lockfiles are not read by this workspace.
+    if path.endswith('.profraw'):
+        return False
+    if path != 'Cargo.lock' and path.endswith('/Cargo.lock'):
+        return False
+    if len(parts) >= 3 and parts[0] in ('crates', 'vendor') and parts[2] == 'target':
+        return False
     return not (len(parts) >= 4 and parts[0] in ('crates', 'vendor')
                 and parts[2] in NON_RUNTIME_TARGET_DIRS)
 
@@ -69,17 +82,38 @@ def runtime_changes(root, before, after):
                   if path and is_runtime_input(path.decode(errors='surrogateescape')))
 
 
+def _untracked_paths(root, paths):
+    outputs = (
+        subprocess.check_output(
+            ['git', '--literal-pathspecs', 'ls-files', '--others',
+             '--exclude-standard', '-z', '--', *paths], cwd=root),
+        subprocess.check_output(
+            ['git', '--literal-pathspecs', 'ls-files', '--others', '--ignored',
+             '--exclude-standard', '-z', '--', *paths], cwd=root),
+    )
+    return {path.decode(errors='surrogateescape') for output in outputs
+            for path in output.split(b'\0') if path}
+
+
 def dirty_runtime_inputs(root):
     """List changed production inputs in the index, worktree and untracked files."""
     changed = subprocess.check_output(
         ['git', '--literal-pathspecs', 'diff', '--name-only', '--no-renames', '-z',
          'HEAD', '--', *SOURCE_PATHS], cwd=root)
-    untracked = subprocess.check_output(
-        ['git', '--literal-pathspecs', 'ls-files', '--others', '--exclude-standard', '-z',
-         '--', *SOURCE_PATHS], cwd=root)
-    paths = {path.decode(errors='surrogateescape') for output in (changed, untracked)
-             for path in output.split(b'\0') if path}
+    paths = {path.decode(errors='surrogateescape') for path in changed.split(b'\0') if path}
+    paths.update(_untracked_paths(root, SOURCE_PATHS))
     return sorted(path for path in paths if is_runtime_input(path))
+
+
+def dirty_verification_inputs(root):
+    """List uncommitted changes to the helper that decides source freshness."""
+    changed = subprocess.check_output(
+        ['git', '--literal-pathspecs', 'diff', '--name-only', '--no-renames', '-z',
+         'HEAD', '--', *VERIFICATION_PATHS], cwd=root)
+    paths = {path.decode(errors='surrogateescape') for path in changed.split(b'\0')
+             if path}
+    paths.update(_untracked_paths(root, VERIFICATION_PATHS))
+    return sorted(paths)
 
 
 def validate_runtime_source(snapshot, root, commit, *, require_current=True):
@@ -100,9 +134,12 @@ def validate_runtime_source(snapshot, root, commit, *, require_current=True):
                     and same_runtime_source(root, commit, 'HEAD'),
                     'runtime source differs from current committed source')
         dirty = dirty_runtime_inputs(root)
+        dirty_verification = dirty_verification_inputs(root)
         ignored_config = subprocess.check_output(
             ['git', 'ls-files', '--others', '--ignored', '--exclude-standard',
              '--', '.cargo'], cwd=root, text=True).strip()
+        require(not dirty_verification,
+                'runtime source verification policy is dirty or untracked')
         require(not dirty and not ignored_config,
                 'runtime source is dirty or has untracked source')
 
