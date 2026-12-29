@@ -73,7 +73,9 @@
         "evidence/s05/native-waiter-lifecycle-bc8be5d9/inputs.json",
         "evidence/s05/native-waiter-lifecycle-bc8be5d9/report.json",
         "evidence/s05/native-waiter-lifecycle-989de08f/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-989de08f/report.json"
+        "evidence/s05/native-waiter-lifecycle-989de08f/report.json",
+        "evidence/s05/native-waiter-lifecycle-7664bbfc/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-7664bbfc/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py",
       "exclude_inputs": [
@@ -315,7 +317,9 @@
         "evidence/s05/waiter-deadlines-bc8be5d9/inputs.json",
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/inputs.json",
-        "evidence/s05/waiter-deadlines-989de08f/report.json"
+        "evidence/s05/waiter-deadlines-989de08f/report.json",
+        "evidence/s05/waiter-deadlines-7664bbfc/inputs.json",
+        "evidence/s05/waiter-deadlines-7664bbfc/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py",
       "exclude_inputs": [
@@ -2440,7 +2444,8 @@
         "evidence/s05/adaptive-health-regressions-6f9bd889.json",
         "evidence/s05/adaptive-health-regressions-4d5426ec.json",
         "evidence/s05/adaptive-health-regressions-bc8be5d9.json",
-        "evidence/s05/adaptive-health-regressions-989de08f.json"
+        "evidence/s05/adaptive-health-regressions-989de08f.json",
+        "evidence/s05/adaptive-health-regressions-7664bbfc.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },
