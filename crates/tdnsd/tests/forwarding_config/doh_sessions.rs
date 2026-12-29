@@ -17,6 +17,17 @@ fn failure(client: &UdpSocket, daemon: &Running, expected: &Message) -> Message 
     reply
 }
 
+fn no_reply(client: &UdpSocket) {
+    client
+        .set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    let mut packet = [0; 4096];
+    assert!(
+        matches!(client.recv_from(&mut packet), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    client.set_read_timeout(Some(WAIT)).unwrap();
+}
+
 fn reset_trial(after_data: bool) {
     let identity = Identity::new();
     let peer = RawPeer::start(&identity);
@@ -46,14 +57,7 @@ fn reset_trial(after_data: bool) {
             ("single_flights", 1),
             ("waiters_in_use", 1),
         ]);
-        client
-            .set_read_timeout(Some(Duration::from_millis(50)))
-            .unwrap();
-        let mut packet = [0; 4096];
-        assert!(
-            matches!(client.recv_from(&mut packet), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
-        );
-        client.set_read_timeout(Some(WAIT)).unwrap();
+        no_reply(&client);
         reset.send(()).unwrap();
     } else {
         request.reset();
@@ -93,6 +97,75 @@ fn s05_forward_003_doh_reset_after_post_is_not_replayed_automatically() {
 #[test]
 fn s05_forward_003_doh_reset_after_data_cannot_publish_without_end_stream() {
     reset_trial(true);
+}
+
+fn incomplete_post_reset_trial(window: u32) {
+    let identity = Identity::new();
+    let peer = RawPeer::with_incomplete_post(&identity, window);
+    let scratch = Scratch::new();
+    let path = scratch.0.join("forwarding.json");
+    let ca = scratch.0.join("ca.pem");
+    config(&path, peer.address);
+    std::fs::write(&ca, &identity.ca).unwrap();
+    let daemon = Running::start(&path, &ca, "3000", "1");
+    let client = udp();
+    let prime = query(34701, "prime.lifecycle.example.");
+    send(&client, &daemon, &prime);
+    let request = peer.receive("prime.lifecycle.example.");
+    assert_eq!(request.connection, 1);
+    request.answer(OLD);
+    receive(&client, daemon.listener, &prime, OLD);
+
+    let interrupted = query(34702, "partial.lifecycle.example.");
+    send(&client, &daemon, &interrupted);
+    let partial = peer.partial();
+    assert_eq!(partial.connection, 1);
+    assert_eq!(partial.wire, vec![0; window as usize]);
+    assert!(partial.declared_length > partial.wire.len());
+    daemon.sample(&[
+        ("active_in_use", 1),
+        ("single_flights", 1),
+        ("waiters_in_use", 1),
+        ("managed_connections_claimed", 1),
+    ]);
+    peer.posts(2, 1);
+    no_reply(&client);
+    partial.reset();
+    failure(&client, &daemon, &interrupted);
+    daemon.sample(&[
+        ("active_in_use", 0),
+        ("single_flights", 0),
+        ("waiters_in_use", 0),
+        ("managed_connections_claimed", 0),
+    ]);
+    peer.idle(1, 1, 0);
+    peer.quiet();
+
+    let retried = query(34703, "partial.lifecycle.example.");
+    send(&client, &daemon, &retried);
+    let request = peer.receive("partial.lifecycle.example.");
+    assert_eq!(request.connection, 2);
+    request.answer(OLD);
+    receive(&client, daemon.listener, &retried, OLD);
+    let warm = query(34704, "partial.lifecycle.example.");
+    send(&client, &daemon, &warm);
+    receive(&client, daemon.listener, &warm, OLD);
+    peer.posts(3, 2);
+    peer.quiet();
+    daemon.stop();
+    peer.idle(2, 2, 0);
+    peer.posts(3, 2);
+    peer.quiet();
+}
+
+#[test]
+fn s05_forward_003_doh_reset_after_headers_retires_session_without_sending_data() {
+    incomplete_post_reset_trial(0);
+}
+
+#[test]
+fn s05_forward_003_doh_reset_during_flow_controlled_post_retires_session() {
+    incomplete_post_reset_trial(1);
 }
 
 #[test]
