@@ -95,6 +95,60 @@ class NativeSocketOwnershipTests(unittest.TestCase):
                 self.sample("explicit_udp", "two_callers", fields)
 
 
+class HickoryCacheOwnershipTests(unittest.TestCase):
+    def setUp(self):
+        path = (Path(__file__).resolve().parents[2] /
+                "evidence/material-improvements/candidate-resource-report-a.json")
+        self.capture = json.loads(path.read_bytes())
+
+    def sample(self, route, phase, fields):
+        lines = [line for line in self.capture[route]["samples"][phase]
+                 if not line.startswith("hickory_cache_ownership ")]
+        lines.append("hickory_cache_ownership " + fields)
+        held = phase == "two_callers"
+        return validate_sample(route, phase, lines, 2 if held else 0, held,
+                               require_sockets=True, require_hickory=True)
+
+    def fields(self, **updates):
+        values = dict(
+            version=1,
+            sampling="best_effort",
+            recursor_instances=1,
+            response_cache_entries=0,
+            response_cache_capacity=0,
+            validated_response_cache_entries=0,
+            validated_response_cache_capacity=0,
+            name_server_cache_entries=1,
+            name_server_cache_capacity=64,
+            connection_cache_entries=1,
+            connection_cache_capacity=64,
+        )
+        values.update(updates)
+        return " ".join(f"{key}={value}" for key, value in values.items())
+
+    def test_iterative_cache_residency_is_scoped_and_lock_contention_is_unavailable(self):
+        self.sample("iterative", "two_callers", self.fields())
+        self.sample("iterative", "two_callers",
+                    self.fields(name_server_cache_entries="unavailable"))
+
+    def test_non_iterative_routes_report_measured_absence(self):
+        self.sample(
+            "native_udp", "two_callers",
+            self.fields(recursor_instances=0, name_server_cache_entries=0,
+                        name_server_cache_capacity=0, connection_cache_entries=0,
+                        connection_cache_capacity=0),
+        )
+
+    def test_wrong_capacity_and_incomplete_schema_are_rejected(self):
+        for fields, reason in (
+            (self.fields(name_server_cache_capacity=65), "name_server_cache_capacity"),
+            ("version=1 sampling=best_effort recursor_instances=1", "record fields differ"),
+            (self.fields(unreviewed_metric=0), "record fields differ"),
+        ):
+            with self.subTest(fields=fields), self.assertRaisesRegex(EvidenceError, reason):
+                self.sample("iterative", "two_callers", fields)
+
+
 class CandidateNamespaceIdentityTests(unittest.TestCase):
     def test_isolated_trials_name_distinct_network_namespaces(self):
         namespaces = ["net:[4026533000]", "net:[4026533001]"]

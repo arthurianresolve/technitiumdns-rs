@@ -306,6 +306,15 @@ comments and normalizes whitespace. In the two shared route files it also
 omits the tagged multi-target cap and error-only rejection regions after
 checking the marker names and counts.
 
+The separate `hickory_cache_ownership version=1` record reports iterative
+Hickory cache residency. Response and validated-response counts are approximate;
+name-server pool and connection-cache counts use nonblocking lock attempts and
+report `unavailable` when busy. These are cache entries, not bytes, RSS,
+sockets, or distinct upstream endpoints. A resolver with no iterative client
+reports zero recursor instances and zero capacity. The current Q046 iterative
+observation is candidate-only because the original comparison has no matching
+internal-cache gauges.
+
 The [Q046 capture](../../tools/reference/capture_q046_candidate_resource.sh)
 builds the daemon and its dependencies without `cfg(test)`. Its
 [inventory](../../tools/reference/q046_source_scope.py) covers 61 test-only

@@ -14,8 +14,8 @@ use parking_lot::Mutex;
 use tracing::{debug, trace, warn};
 
 use super::{
-    DnssecPolicy, QNameMinimization, RecursorError, RecursorOptions, error::AuthorityData,
-    is_subzone,
+    DnssecPolicy, QNameMinimization, RecursorCacheSnapshot, RecursorError, RecursorOptions,
+    error::AuthorityData, is_subzone,
 };
 #[cfg(feature = "metrics")]
 use crate::metrics::recursor::RecursorMetrics;
@@ -44,7 +44,9 @@ use crate::{
 pub(crate) struct RecursorDnsHandle<P: ConnectionProvider> {
     roots: NameServerPool<P>,
     name_server_cache: Arc<Mutex<LruCache<Name, NameServerPool<P>>>>,
+    name_server_cache_capacity: usize,
     response_cache: ResponseCache,
+    response_cache_capacity: u64,
     #[cfg(feature = "metrics")]
     pub(super) metrics: RecursorMetrics,
     recursion_limit: u8,
@@ -53,6 +55,7 @@ pub(crate) struct RecursorDnsHandle<P: ConnectionProvider> {
     pool_context: Arc<PoolContext>,
     conn_provider: P,
     connection_cache: Arc<Mutex<LruCache<IpAddr, Arc<NameServer<P>>>>>,
+    connection_cache_capacity: usize,
     request_options: DnsRequestOptions,
     ttl_config: TtlConfig,
     qname_minimization: QNameMinimization,
@@ -141,7 +144,9 @@ impl<P: ConnectionProvider> RecursorDnsHandle<P> {
         Ok(Self {
             roots,
             name_server_cache,
+            name_server_cache_capacity: ns_cache_size,
             response_cache,
+            response_cache_capacity: response_cache_size,
             #[cfg(feature = "metrics")]
             metrics: RecursorMetrics::new(),
             recursion_limit,
@@ -153,10 +158,31 @@ impl<P: ConnectionProvider> RecursorDnsHandle<P> {
             pool_context,
             conn_provider,
             connection_cache: Arc::new(Mutex::new(LruCache::new(ns_cache_size))),
+            connection_cache_capacity: ns_cache_size,
             request_options,
             ttl_config: cache_policy.clone(),
             qname_minimization,
         })
+    }
+
+    /// Sample Hickory-owned cache occupancy without waiting for cache locks.
+    pub(super) fn cache_snapshot(&self) -> RecursorCacheSnapshot {
+        RecursorCacheSnapshot {
+            response_entries: Some(self.response_cache.approximate_entry_count()),
+            response_capacity: self.response_cache_capacity,
+            validated_response_entries: Some(0),
+            validated_response_capacity: 0,
+            name_server_entries: self
+                .name_server_cache
+                .try_lock()
+                .map(|cache| cache.len()),
+            name_server_capacity: self.name_server_cache_capacity,
+            connection_entries: self
+                .connection_cache
+                .try_lock()
+                .map(|cache| cache.len()),
+            connection_capacity: self.connection_cache_capacity,
+        }
     }
 
     pub(crate) async fn resolve(

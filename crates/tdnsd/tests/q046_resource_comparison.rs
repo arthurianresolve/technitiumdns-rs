@@ -63,6 +63,22 @@ fn has(line: &str, field: &str, value: usize) -> bool {
     line.split_ascii_whitespace().any(|token| token == pair)
 }
 
+fn field_usize(line: &str, field: &str) -> usize {
+    let prefix = format!("{field}=");
+    line.split_ascii_whitespace()
+        .find_map(|token| token.strip_prefix(&prefix))
+        .and_then(|value| value.parse().ok())
+        .unwrap_or_else(|| panic!("missing numeric {field} in {line}"))
+}
+
+fn hickory_report(lines: &[String]) -> &str {
+    lines
+        .iter()
+        .find(|line| line.starts_with("hickory_cache_ownership version=1 "))
+        .map(String::as_str)
+        .expect("Hickory cache ownership report")
+}
+
 struct Scratch(PathBuf);
 impl Drop for Scratch {
     fn drop(&mut self) {
@@ -244,6 +260,7 @@ impl RunningDaemon {
                 || line.starts_with("resource=")
                 || line.starts_with("native_resource_budget ")
                 || line.starts_with("native_socket_ownership ")
+                || line.starts_with("hickory_cache_ownership ")
                 || line.starts_with("forwarder_resource_budget ")
                 || line.starts_with("resource_unmeasured version=")
                 || done
@@ -547,11 +564,26 @@ fn deadline_lifecycle() -> Value {
 fn iterative_lifecycle() -> Value {
     let mut peer = Peer::iterative();
     let mut daemon = RunningDaemon::start(&peer, Route::Iterative);
+    daemon.signal("-USR1");
+    let before_query = daemon.sample();
+    let before_cache = hickory_report(&before_query);
+    assert_eq!(field_usize(before_cache, "recursor_instances"), 1);
+    assert_eq!(field_usize(before_cache, "name_server_cache_entries"), 0);
+    assert_eq!(field_usize(before_cache, "connection_cache_entries"), 0);
     let name = "native.resource.fixture.example.com";
     let started = Instant::now();
     let mut first = TcpStream::connect(daemon.address).unwrap();
     send_tcp(&mut first, &query(4600, name));
     let (held, bootstrap_qnames, peer_queries_before_release) = peer.receive_iterative_leaf(name);
+    daemon.signal("-USR1");
+    let during_query = daemon.sample();
+    let active_cache = hickory_report(&during_query);
+    assert_eq!(field_usize(active_cache, "recursor_instances"), 1);
+    assert!(
+        field_usize(active_cache, "name_server_cache_entries") > 0
+            || field_usize(active_cache, "connection_cache_entries") > 0,
+        "live iterative cache occupancy did not change: {active_cache}"
+    );
     let mut second = TcpStream::connect(daemon.address).unwrap();
     send_tcp(&mut second, &query(4601, name));
     thread::sleep(JOIN);
@@ -630,7 +662,7 @@ fn q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedul
     let include_iterative = std::env::var_os("TDNS_Q046_INCLUDE_ITERATIVE").is_some();
     let mut capture = json!({
         "schema": if include_iterative {
-            "q046-candidate-resource-capture-v4"
+            "q046-candidate-resource-capture-v5"
         } else {
             "q046-candidate-resource-capture-v2"
         },

@@ -1113,6 +1113,10 @@ fn write_resource_report(
     } else {
         writeln!(out, "native_resource_budget unavailable=true")?;
         writeln!(out, "native_socket_ownership unavailable=true")?;
+        writeln!(
+            out,
+            "hickory_cache_ownership version=1 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0"
+        )?;
     }
     if let Some(monitor) = forwarder {
         monitor.snapshot().write(out)?;

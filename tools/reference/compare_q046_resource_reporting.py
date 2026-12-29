@@ -143,7 +143,7 @@ def parse_report(lines: list[str]) -> dict:
 
 
 def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held: bool,
-                    require_sockets: bool = False) -> dict:
+                    require_sockets: bool = False, require_hickory: bool = False) -> dict:
     """Check ownership without treating an unavailable descriptor sample as a measurement."""
     label = f"{route}/{phase}"
     shutdown = phase == "after_shutdown"
@@ -162,6 +162,8 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
     }
     if require_sockets or "native_socket_ownership" in reports:
         expected_reports.add("native_socket_ownership")
+    if require_hickory:
+        expected_reports.add("hickory_cache_ownership")
     if set(reports) != expected_reports:
         fail(f"missing or unexpected reports at {label}")
     if "native_socket_ownership" in reports:
@@ -173,6 +175,29 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
                    other_transports="unavailable")
         elif set(sockets) != {"unavailable"} or sockets["unavailable"] is not True:
             fail(f"inactive native sockets are not unavailable at {label}")
+    if require_hickory:
+        hickory = reports["hickory_cache_ownership"]
+        hickory_fields = {
+            "version", "sampling", "recursor_instances", "response_cache_entries",
+            "response_cache_capacity", "validated_response_cache_entries",
+            "validated_response_cache_capacity", "name_server_cache_entries",
+            "name_server_cache_capacity", "connection_cache_entries",
+            "connection_cache_capacity",
+        }
+        if set(hickory) != hickory_fields:
+            fail(f"Hickory cache record fields differ at {label}")
+        iterative = route == "iterative" and phase != "after_shutdown"
+        expect(hickory, label, version=1, sampling="best_effort",
+               recursor_instances=int(iterative), response_cache_entries=0,
+               response_cache_capacity=0, validated_response_cache_entries=0,
+               validated_response_cache_capacity=0,
+               name_server_cache_capacity=64 if iterative else 0,
+               connection_cache_capacity=64 if iterative else 0)
+        for field in ("name_server_cache_entries", "connection_cache_entries"):
+            count = hickory.get(field)
+            capacity = 64 if iterative else 0
+            if count != "unavailable" and (type(count) is not int or not 0 <= count <= capacity):
+                fail(f"invalid Hickory {field} at {label}")
     general = reports["resource_budget"]
     expect(general, label, version=3, phase="shutdown" if shutdown else "running",
            listener_ingress_ownership="unavailable", rss_budget="unconfigured")
@@ -225,7 +250,8 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
     return row
 
 
-def validate_samples(route: str, samples: dict, require_sockets: bool = False) -> dict:
+def validate_samples(route: str, samples: dict, require_sockets: bool = False,
+                     require_hickory: bool = False) -> dict:
     held = (DEADLINE if route == "deadline_rejoin" else
             ITERATIVE_HELD if route == "iterative" else HELD)
     drained = {"after_peer_release", "after_shutdown"}
@@ -235,7 +261,8 @@ def validate_samples(route: str, samples: dict, require_sockets: bool = False) -
         drained.add("after_reuse")
     if set(samples) != set(held) | drained:
         fail(f"missing or unexpected {route} checkpoints")
-    return {phase: validate_sample(route, phase, lines, held.get(phase, 0), phase in held, require_sockets)
+    return {phase: validate_sample(route, phase, lines, held.get(phase, 0), phase in held,
+                                   require_sockets, require_hickory)
             for phase, lines in samples.items()}
 
 
@@ -253,7 +280,10 @@ def validate_iterative_deadline(candidate: dict, original: dict) -> None:
 
 def validate_candidate(capture: dict, original: dict) -> dict:
     budgets = {}
-    require_sockets = capture.get("schema") == "q046-candidate-resource-capture-v4"
+    schema = capture.get("schema")
+    require_sockets = schema in ("q046-candidate-resource-capture-v4",
+                                 "q046-candidate-resource-capture-v5")
+    require_hickory = schema == "q046-candidate-resource-capture-v5"
     for route, counterpart in ROUTES.items():
         row = capture[route]
         peer = original["lifecycle"][counterpart]
@@ -271,9 +301,10 @@ def validate_candidate(capture: dict, original: dict) -> dict:
                    accepted_queries=reuse["accepted_queries"], reply=reuse["reply"])
         elif "tls_reuse" in row:
             fail(f"unexpected TLS evidence for {route}")
-        budgets[route] = validate_samples(route, row["samples"], require_sockets)
+        budgets[route] = validate_samples(route, row["samples"], require_sockets, require_hickory)
 
-    if capture.get("schema") in ("q046-candidate-resource-capture-v3", "q046-candidate-resource-capture-v4"):
+    if schema in ("q046-candidate-resource-capture-v3", "q046-candidate-resource-capture-v4",
+                  "q046-candidate-resource-capture-v5"):
         iterative = capture.get("iterative")
         if not isinstance(iterative, dict):
             fail("iterative lifecycle report is missing")
@@ -301,7 +332,8 @@ def validate_candidate(capture: dict, original: dict) -> dict:
                warm_peer_queries=0, surviving_udp_reply=original_iterative["surviving_udp_reply"])
         reply_ttl(iterative["surviving_udp_reply"], "native")
         reply_ttl(iterative["warm_reply"], "native", warm=True)
-        budgets["iterative"] = validate_samples("iterative", iterative["samples"], require_sockets)
+        budgets["iterative"] = validate_samples("iterative", iterative["samples"], require_sockets,
+                                                  require_hickory)
     elif capture.get("schema") != "q046-candidate-resource-capture-v2":
         fail("unsupported candidate resource capture schema")
 
@@ -314,7 +346,8 @@ def validate_candidate(capture: dict, original: dict) -> dict:
            survivor_reply=peer["survivor_reply"], rejoin_reply=peer["rejoin_reply"],
            survivor_rcode="NOERROR", rejoin_rcode="NOERROR", warm_lookup_post_release_peer_queries=0)
     reply_ttl(deadline["warm_reply"], "rejoin", warm=True)
-    budgets["deadline_rejoin"] = validate_samples("deadline_rejoin", deadline["samples"], require_sockets)
+    budgets["deadline_rejoin"] = validate_samples("deadline_rejoin", deadline["samples"], require_sockets,
+                                                    require_hickory)
     return budgets
 
 
@@ -409,7 +442,8 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
         open_fds=3, socket_fds=1, sampler_fd_included="unavailable"))
     reject("boolean descriptor sampler inclusion", descriptor_fields(
         open_fds=3, socket_fds=1, sampler_fd_included="true"))
-    if capture.get("schema") == "q046-candidate-resource-capture-v4":
+    if capture.get("schema") in ("q046-candidate-resource-capture-v4",
+                                  "q046-candidate-resource-capture-v5"):
         def remove_native_socket_sample(data):
             lines = data["native_udp"]["samples"]["two_callers"]
             lines[:] = [line for line in lines if not line.startswith("native_socket_ownership ")]
@@ -423,6 +457,28 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
         reject("unmeasured native transports replaced by zero", replace("native_udp", "two_callers", "other_transports=unavailable", "other_transports=0"))
         reject("inactive native sockets replaced by zero", replace("explicit_udp", "two_callers", "native_socket_ownership unavailable=true", "native_socket_ownership udp_sockets=0"))
         reject("numeric inactive native marker", replace("explicit_udp", "two_callers", "native_socket_ownership unavailable=true", "native_socket_ownership unavailable=1"))
+    if capture.get("schema") == "q046-candidate-resource-capture-v5":
+        def mutate_hickory(route, phase, key, value):
+            def mutate(data):
+                lines = data[route]["samples"][phase]
+                index = next(i for i, line in enumerate(lines)
+                             if line.startswith("hickory_cache_ownership "))
+                fields = lines[index].split()
+                fields[:] = [f"{key}={value}" if field.startswith(f"{key}=") else field
+                             for field in fields]
+                lines[index] = " ".join(fields)
+            return mutate
+
+        def remove_hickory_sample(data):
+            lines = data["iterative"]["samples"]["after_peer_release"]
+            lines[:] = [line for line in lines
+                        if not line.startswith("hickory_cache_ownership ")]
+
+        reject("missing Hickory cache ownership", remove_hickory_sample)
+        reject("incorrect Hickory recursor count", mutate_hickory(
+            "iterative", "after_peer_release", "recursor_instances", 0))
+        reject("Hickory cache entries exceed capacity", mutate_hickory(
+            "iterative", "after_peer_release", "name_server_cache_entries", 65))
     return rejected
 
 
@@ -530,7 +586,8 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
             "quiescent_after_shutdown": iterative_budgets["after_shutdown"]["quiescent"],
         }
     result = {
-        "schema": ("q046-resource-comparison-v4" if first["schema"].endswith("v4") else
+        "schema": ("q046-resource-comparison-v5" if first["schema"].endswith("v5") else
+                   "q046-resource-comparison-v4" if first["schema"].endswith("v4") else
                    "q046-resource-comparison-v3" if has_iterative else "q046-resource-comparison-v2"),
         "case_id": CASE,
         "verdict": ("Configured UDP and DoT lifecycles, iterative root-to-leaf rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials."
@@ -567,7 +624,7 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
         "negative_controls_rejected": controls,
         "independent_review": "pending",
     }
-    if first["schema"].endswith("v4"):
+    if first["schema"].endswith(("v4", "v5")):
         result["native_socket_ownership"] = {
             route: {phase: parse_report(lines)["native_socket_ownership"]
                     for phase, lines in first[route]["samples"].items()}
@@ -576,7 +633,15 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
         result["scope"].append(
             "Native non-pool UDP/TCP owners and connecting attempts are candidate-only observations. "
             "They are separate from managed encrypted-pool reservations and process-wide descriptors. "
-            "Other transports and internal Hickory cache ownership remain unmeasured.")
+            "This socket record does not measure other transports or internal Hickory cache residency.")
+    if first["schema"].endswith("v5"):
+        result["hickory_cache_ownership"] = {
+            route: {phase: parse_report(lines)["hickory_cache_ownership"]
+                    for phase, lines in first[route]["samples"].items()}
+            for route in (*ROUTES, "iterative", "deadline_rejoin")
+        }
+        result["scope"].append(
+            "The candidate-only Hickory recursor record reports approximate response-cache residency and nonblocking name-server/connection-cache occupancy. It does not report byte charges, process memory, or equivalent Technitium owner gauges.")
     if has_iterative:
         result["candidate_network_namespaces"] = [first["network_namespace"], second["network_namespace"]]
         result["scope"].insert(1,
@@ -601,7 +666,7 @@ def main() -> None:
     candidate_commit = paired_candidate_source_commit(first, second)
     schema = first.get("schema")
     if schema not in ("q046-candidate-resource-capture-v2", "q046-candidate-resource-capture-v3",
-                      "q046-candidate-resource-capture-v4"):
+                      "q046-candidate-resource-capture-v4", "q046-candidate-resource-capture-v5"):
         fail("unsupported candidate resource capture schema")
     for capture in (first, second):
         expect(capture, "candidate", schema=schema, case_id=CASE,
@@ -613,7 +678,7 @@ def main() -> None:
         digest(capture["lockfile_sha256"])
         if type(capture.get("capture_process_id")) is not int or capture["capture_process_id"] <= 0:
             fail("missing candidate process identity")
-    if schema.endswith(("v3", "v4")):
+    if schema.endswith(("v3", "v4", "v5")):
         paired_candidate_namespaces(first, second)
     budgets = validate_candidate(first, trials["a"])
     validate_candidate(second, trials["b"])
