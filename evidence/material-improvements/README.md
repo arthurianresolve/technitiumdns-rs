@@ -1,13 +1,13 @@
 # Material improvement implementation evidence
 
-The [native socket extension](Q046-NATIVE-SOCKETS.md) adds a separate version-1
-ownership record. The current schema-4 Q046 pair at `2254d3c6` retains 13
-original mappings, checks 42 owner checkpoints, and rejects 43 candidate and
-14 original controls. Its scoped verifier and 24 verifier/comparator tests
-pass. Both candidate deadlines match the original capture's 10,000 ms
-schedule. Original production defaults were not captured, so this does not
-establish default-value parity. Older runtime qualifications retain their
-recorded scope.
+The [schema-6 Q046 pair](candidate-resource-comparison.json) at `6b5c4855`
+checks 42 owner checkpoints in each capture. It maps 13 original fields and
+records 24 candidate-only cache gauges. The [source-bound verifier](../../tools/reference/verify_q046_current.py)
+rejected 59 candidate and 14 original controls. The [ownership report](Q046-NATIVE-SOCKETS.md)
+describes the 3,200 ms release target, timing bounds and the distinction
+between ordinary and iterative resolver owners. Both candidate deadlines
+match the original capture's 10,000 ms schedule. Production defaults, broader
+transport coverage, independent review and S01 acceptance remain open.
 
 The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitiumdns-rs/Technitium-Material-Improvements.md) describes the completed scope and all remaining recommendations. Tests use synthetic inputs, local stores and loopback sockets. No production service, DHCP segment or cluster is exercised.
 
@@ -15,7 +15,7 @@ The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitium
 |---|---|---|
 | S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | [Regression tests](../../tools/reference/test_evidence_freshness.py) check tracked archives, shared inputs, verifier sources, worktree edits, ignored Cargo configuration and literal paths. The [registry](../campaign-inputs.json) covers 29 campaigns. Q045 and Q046 run separately. |
 | S05-SHARING-001 | `crates/tdnsd/src/dns.rs` reserves bounded response time for eligible shared lookups. | [Response-margin follow-up](../s05/SHARED-WAITER-RESPONSE-MARGIN.md): process, multi-target, one-second admission and encrypted-sharing cases pass with the original 1,000 ms input schedule. Original EDE completion timing remains unmeasured; independent review is pending. |
-| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](Q046-NATIVE-SOCKETS.md) retains 13 mapped fields and 42 owner checkpoints. Its bounded iterative lifecycle sets resolver and listener deadlines to the original capture's 10,000 ms schedule, holds the A flight for 3,200 ms, then checks UDP rejoin, wire identity and shutdown. Five minimized NS names, peer counts and warm read remain candidate-only. Original default values were not captured. Linux process FD/socket totals remain unattributed; Hickory/default-pool ownership is unavailable. Independent review and complete owner accounting remain open. |
+| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](Q046-NATIVE-SOCKETS.md) retains 13 mapped fields and 42 owner checkpoints. Its bounded iterative lifecycle sets resolver and listener deadlines to the original capture's 10,000 ms schedule, releases the A flight after 3,200–3,299 ms, then checks UDP rejoin, wire identity and shutdown. Five minimized NS names, peer counts and warm read remain candidate-only. Original default values were not captured. Linux process FD/socket totals remain unattributed; the separate Hickory gauges measure cache owners. Other transport residency remains unavailable. Independent review and complete owner accounting remain open. |
 | S02-DECODE-001 | Existing private record codecs | Seeded property test generates 10,000 ANAME/FWD/APP examples and checks fields and encoded bytes after decode/re-encode. This adds property evidence, without an additional original capture. |
 | S04-LISTS-001 | ManagedFeed configuration generations | Held HTTP tests cover URL replacement, A-to-B-to-A edits, disabled refresh with zero accepted peer connections in a 50 ms window, re-enable, source-specific validators and independent cache recovery. The [original management workflow](../s04/FEED-PUBLICATION.md#url-edits-during-a-held-download) published a delayed A response after A-to-B-to-A edits. The [scoped Q047 review](../s04/Q047-DEVIATION-DISPOSITION-REVIEW.md) approves only the two measured manual URL schedules; parser/enabled held-request behavior and S09 group/edit transactions remain open. |
 | S06-LOCAL-001/002 | Snapshot authoritative views and daemon lookup | Longest-prefix selection is invariant to input order for IPv4/IPv6. Mapped clients share IPv4 selection. An empty view does not fall back to default authority. Real daemon UDP clients receive distinct default and scoped answers. |
@@ -190,8 +190,8 @@ no extra warm peer work and quiescent shutdown. A held-worker shutdown control
 reports remaining ownership instead of a false zero. A before/after probe in
 isolated loopback namespaces observes zero explicit-peer frames from the
 pre-extension Rust daemon and two from the candidate (running and shutdown).
-The [current Q046 comparison](candidate-resource-comparison.json) pairs two
-pinned-original captures and two current Rust captures. Schema 3 preserves the
+The historical Q046 comparison paired two
+pinned-original captures and two Rust captures. Schema 3 preserved the
 13 configured-route mappings and adds an isolated iterative root-to-leaf
 schedule. It checks the candidate's exact five minimized NS names, terminal A
 hold, disconnected TCP callers, UDP rejoin, warm reuse and shutdown. The
@@ -391,15 +391,17 @@ remains pending. At that revision, the resolver and wire changes reopened
 18 registered S03–S06 campaigns. The integrated verifier stopped at the
 earlier forwarding build.
 
-## Current requalification after Q046
+## Route-sharing requalification before schema 6
+
+<a name="current-requalification-after-q046"></a>
 
 The [checkpoint](REQUALIFICATION-CHECKPOINT.md) distinguishes historical
-qualification from the [current Q046 pair](candidate-resource-comparison.json)
-at `0679be00`. Two current-source candidate captures retain all 13 configured
+qualification from the [schema-5 Q046 pair](q046-schema-5-0679be00/candidate-resource-comparison.json)
+at `0679be00`. Two candidate captures retain all 13 configured
 route mappings and add the iterative root-to-leaf schedule. The comparator
 rejects 46 candidate and 14 original controls. The original observer revision
 remains `68857437`, separately recorded from the Rust candidate. The iterative
-candidate's 2,900 ms deadline differs from the original's 10,000 ms deadline.
+candidate matched the original's 10,000 ms configured deadline.
 Process FD/socket totals are best-effort candidate-only samples. The checkpoint
 also records S05 follow-ups and shared-host diagnostics since
 [`4633f709`](campaign-freshness-4633f709.json).

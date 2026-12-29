@@ -9,7 +9,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 | Slice | Work | Evidence or implementation | Remaining work |
 |---|---|---|---|
 | S00 | Campaign freshness | The [registry](../evidence/campaign-inputs.json) tracks 31 campaigns and their inputs. | Repeat affected runs. Keep missing historical host identities explicit. |
-| S01 | Resource reporting | [Q046](#resource-reports) separates [native UDP/TCP ownership](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md) from managed reservations and adds candidate-only iterative Hickory cache occupancy. | Review ordinary Resolver cache residency, DNSCrypt, QUIC and explicit-peer sockets outside pools. |
+| S01 | Resource reporting | [Q046](#resource-reports) separates [native UDP/TCP ownership](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md) from managed reservations and reports candidate-only Hickory Recursor and ordinary Resolver cache occupancy. | Review the paired observations and extend coverage to signed workloads, DNSCrypt, QUIC and explicit-peer sockets outside pools. |
 | S02 | Codec and fuzz testing | 10,000 seeded round trips cover ANAME, FWD, APP and opaque extensions. | Extend signed-message and transfer-boundary checks in S07. |
 | S03 | DoT handshake | The [listener TLS campaign](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) isolated deadline expiry and handshake success in 20 profiles across two builds. | Independently review four candidate pairs. Q037 and daemon coverage remain open. |
 | S04 | Feed refresh | [Q047](#feed-configuration-and-resource-diagnostics) covers two reviewed manual URL changes. | Compare parser and enablement changes. Make group and feed edits atomic in S09. |
@@ -30,9 +30,9 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 ## Campaign freshness
 
 The [route-sharing checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md)
-records 14 successful checks and 17 remaining campaigns. Q045, Q046,
-integrated forwarding and S03 replay pass. Strict replay stops at S05 retry
-deadlines. Q042 still needs target-host measurements.
+records 14 successful checks and 17 remaining campaigns on the earlier runtime. Q045, Q046,
+integrated forwarding and S03 replay passed there. Strict replay stopped at S05 retry
+deadlines. The schema-6 pair requalifies Q046 alone. Q042 still needs target-host measurements.
 
 ### Ownership replay before route sharing
 
@@ -125,6 +125,7 @@ For eligible DO=1 plain UDP retries, `cache_plain_signature_misses` counts fresh
 |---|---|---|
 | Two [pinned-original runs](../evidence/material-improvements/original-resource-reporting/README.md) | One worker, a 50-task queue and DoT reuse. Both iterative retries queued before release, correcting the [earlier observation](../evidence/material-improvements/original-resource-reporting/README.md#why-the-native-repeat-observation-changed). | Process defaults and the shared-work budget were outside the capture. |
 | [Shared-flight review](../evidence/material-improvements/S01-RESOURCE-NATIVE-REPEAT-DISPOSITION.md) | Both sides sent zero extra queries after release. The review withdrew the earlier exception for extra work. | The 10,000 ms client window and 3,200 ms hold describe the test. Bootstrap and warm reads remain candidate-only. |
+| [Schema-6 comparison](../evidence/material-improvements/candidate-resource-comparison.json) at `6b5c4855` | Each of two captures checked 42 samples. The verifier matched 13 original fields, recorded 24 candidate-only gauges and rejected 59 candidate and 14 original controls. | [The unsigned fixture](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#schema-6-ownership-at-6b5c4855) exercises two UDP Resolver owners, one managed DoT Resolver and one iterative Recursor. Signed-load residency and independent review remain open. |
 | [Schema-5 comparison](../evidence/material-improvements/q046-schema-5-6786ae5a/candidate-resource-comparison.json) at `6786ae5a` | Two captures matched 13 original fields. The verifier rejected 46 candidate and 14 original controls. | [Q046 cache captures](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#historical-schema-5-hickory-capture-at-6786ae5a) and [socket cancellation tests](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#native-udp-to-tcp-timeout-and-cancellation-regressions) measure Rust ownership only. See [MI-073](Technitium-Comparative-Matrix.md#mi-073). |
 
 ## Verification and acceptance
@@ -246,4 +247,4 @@ Select a task for its evidence in the [comparative matrix](Technitium-Comparativ
 | `MI-070` | <a name="check-070"></a>[Question backoff](Technitium-Comparative-Matrix.md#mi-070) | `S05-FAILURE-001`<br>`S05-FORWARD-002` | Match post-send timeouts, cancellation and recovery. |
 | `MI-071` | <a name="check-071"></a>[Shared lookups](Technitium-Comparative-Matrix.md#mi-071) | `S05-SHARING-001`<br>`S05-MULTI-SHARE-STRICT`<br>`S05-FORWARD-002` | Review opaque EDNS separation, compare signed requests and measure EDE timing for a shared waiter near its deadline. |
 | `MI-072` | <a name="check-072"></a>[DoH response caching](Technitium-Comparative-Matrix.md#mi-072) | `S03-DOH-001`<br>`S03-DOH-NO-STORE`<br>`S03-DOH-002` | Test success and refusal through a shared cache across views. |
-| `MI-073` | <a name="check-073"></a>[Resource ownership](Technitium-Comparative-Matrix.md#mi-073) | `Q046`<br>`S01-RESOURCE-001`<br>`S01-RESOURCE-NATIVE-REPEAT`<br>`S01-RESOURCE-NATIVE-SOCKETS` | Replay raw LLVM profiles and independently review the three candidate pairs. Extend sampling to ordinary Resolver caches, DNSCrypt, QUIC and explicit-peer sockets outside pools. |
+| `MI-073` | <a name="check-073"></a>[Resource ownership](Technitium-Comparative-Matrix.md#mi-073) | `Q046`<br>`S01-RESOURCE-001`<br>`S01-RESOURCE-NATIVE-REPEAT`<br>`S01-RESOURCE-NATIVE-SOCKETS` | Replay raw LLVM profiles and independently review the three candidate pairs. Measure signed-cache residency under load, DNSCrypt, QUIC and explicit-peer sockets outside pools. |

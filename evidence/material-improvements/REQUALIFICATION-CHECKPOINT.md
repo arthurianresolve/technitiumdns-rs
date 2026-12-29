@@ -1,5 +1,15 @@
 # Requalification checkpoint
 
+## Q046 schema-6 capture at `6b5c4855`
+
+The [current pair](candidate-resource-comparison.json) covers the merged
+shared-flight and scoped-cache changes. Both isolated trials matched 13
+original fields. The 24 additional Hickory gauges have no original
+counterpart. The [capture record](Q046-NATIVE-SOCKETS.md) documents the
+3,200 ms release target and checks for early and late release. This
+requalification applies to Q046 alone. The following campaign counts
+describe their recorded revisions.
+
 ## Route sharing and CI checks at `ce940b93`
 
 The [clean snapshot replay](replay-ce940b93.json) passed all 14 selected
@@ -43,7 +53,7 @@ runs and an audited caller-deadline parent. Its baseline stays in place.
   and profile identities were checked, and the affected captures were
   repeated with complete inputs and separate TLS builds.
 - Q045 checks the pinned two-interface reports and committed source tree.
-  Two fresh [Q046 captures](candidate-resource-comparison.json) match 13
+  Two [schema-5 Q046 captures](q046-schema-5-0679be00/candidate-resource-comparison.json) match 13
   mappings and reject 46 candidate and 14 original controls. Both DNSCrypt
   release decision reports reproduced. Q042 target-host measurements,
   independent review, MC/DC credit and slice acceptance remain open.

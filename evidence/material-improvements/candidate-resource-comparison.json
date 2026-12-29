@@ -1,9 +1,9 @@
 {
-  "schema": "q046-resource-comparison-v5",
+  "schema": "q046-resource-comparison-v6",
   "case_id": "S01-RESOURCE-001",
   "verdict": "Configured UDP and DoT lifecycles, iterative root-to-leaf rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
-  "candidate_source_commit": "0679be0034c47ae01d843286cbb23974c9c17ae1",
-  "candidate_daemon_sha256": "09e4af15852af7249eaf4abba2fc27804f99b22d3bd707695a250a599e1cb82f",
+  "candidate_source_commit": "6b5c4855229d685cae36439d2586706fa4797f4f",
+  "candidate_daemon_sha256": "8c28b39c0d817a99353b38f669bb0393647f64a0160ff9d1beacd370d8348034",
   "lockfile_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
   "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
   "rustc": "1.99.1",
@@ -11,12 +11,12 @@
   "features": "default",
   "candidate_captures": {
     "a": {
-      "process_id": 4009835,
-      "sha256": "1b33d4486bee35f866be8a70516ba427acfd4802b7bce9be9cbba6921221af0e"
+      "process_id": 505524,
+      "sha256": "62404412d4fba602fa1d15566d42c723c2babe972291f6d75d52a73579fb0c97"
     },
     "b": {
-      "process_id": 4010799,
-      "sha256": "97574964627e9e7b54bb939bc5d41ce038a1540a5db79667af117ffb1154ca97"
+      "process_id": 530016,
+      "sha256": "7dcd937861524e2cc38d4a18c12df569c261f3133193e0ba39167660c0171569"
     }
   },
   "original_source_commit": "6885743720174d169420d662dce85334cba6ae47",
@@ -271,7 +271,13 @@
         "after_both_disconnect": 2,
         "after_rejoin": 3
       },
-      "quiescent_after_shutdown": true
+      "quiescent_after_shutdown": true,
+      "release_after_ms": {
+        "target": 3200,
+        "exclusive_upper_bound": 3300,
+        "a": 3202,
+        "b": 3200
+      }
     }
   },
   "scope": [
@@ -281,7 +287,7 @@
     "Original forced idle retirement and Rust shutdown release are distinct checks.",
     "No equivalence inferred for waiter visibility, RSS, FD/socket totals or performance.",
     "Native non-pool UDP/TCP owners and connecting attempts are candidate-only observations. They are separate from managed encrypted-pool reservations and process-wide descriptors. This socket record does not measure other transports or internal Hickory cache residency.",
-    "The candidate-only Hickory recursor record reports approximate response-cache residency and nonblocking name-server/connection-cache occupancy. It does not report byte charges, process memory, or equivalent Technitium owner gauges."
+    "The candidate-only Hickory record covers iterative Recursors and ordinary Resolver owners. Response-cache counts are approximate. RRset validation, MTL ladder, name-server, and connection occupancy use nonblocking samples; a busy owner registry or cache lock is unavailable, never zero. The record reports no response-cache byte charges or equivalent Technitium owner gauges."
   ],
   "compatibility_decision": {
     "deviation_id": "S01-RESOURCE-NATIVE-REPEAT",
@@ -360,7 +366,20 @@
     "numeric inactive native marker",
     "missing Hickory cache ownership",
     "incorrect Hickory recursor count",
-    "Hickory cache entries exceed capacity"
+    "Hickory cache entries exceed capacity",
+    "iterative release before the 3,200 ms target",
+    "iterative release delayed by a full join interval",
+    "missing ordinary Hickory cache field",
+    "missing UDP fallback owner",
+    "extra managed DoT owner",
+    "ordinary Resolver retained at shutdown",
+    "unavailable ordinary Resolver count",
+    "ordinary response cache exceeds capacity",
+    "unexpected ordinary response capacity",
+    "RRset validation cache exceeds capacity",
+    "MTL ladder byte charge exceeds capacity",
+    "ordinary MTL ladder entry count exceeds capacity",
+    "ordinary validation sample replaced with unavailable"
   ],
   "independent_review": "pending",
   "native_socket_ownership": {
@@ -695,563 +714,4075 @@
   "hickory_cache_ownership": {
     "native_udp": {
       "after_both_disconnect": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 2,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_first_disconnect": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 2,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_peer_release": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 2,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_rejoin": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 2,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_shutdown": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_warm": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 2,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "two_callers": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 2,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       }
     },
     "explicit_udp": {
       "after_both_disconnect": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_first_disconnect": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_peer_release": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_rejoin": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_shutdown": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_warm": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "two_callers": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       }
     },
     "native_dot": {
       "after_both_disconnect": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 1,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_first_disconnect": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 1,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_peer_release": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 1,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_rejoin": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 1,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_reuse": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 1,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_shutdown": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_warm": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 1,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "two_callers": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 1,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       }
     },
     "explicit_dot": {
       "after_both_disconnect": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_first_disconnect": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_peer_release": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_rejoin": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_reuse": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_shutdown": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_warm": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "two_callers": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       }
     },
     "iterative": {
       "after_both_disconnect": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 1,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 5,
         "name_server_cache_capacity": 64,
         "connection_cache_entries": 1,
-        "connection_cache_capacity": 64
+        "connection_cache_capacity": 64,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_first_disconnect": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 1,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 5,
         "name_server_cache_capacity": 64,
         "connection_cache_entries": 1,
-        "connection_cache_capacity": 64
+        "connection_cache_capacity": 64,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_peer_release": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 1,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 5,
         "name_server_cache_capacity": 64,
         "connection_cache_entries": 1,
-        "connection_cache_capacity": 64
+        "connection_cache_capacity": 64,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_rejoin": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 1,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 5,
         "name_server_cache_capacity": 64,
         "connection_cache_entries": 1,
-        "connection_cache_capacity": 64
+        "connection_cache_capacity": 64,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_shutdown": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_warm": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 1,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 5,
         "name_server_cache_capacity": 64,
         "connection_cache_entries": 1,
-        "connection_cache_capacity": 64
+        "connection_cache_capacity": 64,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "two_callers": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 1,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 5,
         "name_server_cache_capacity": 64,
         "connection_cache_entries": 1,
-        "connection_cache_capacity": 64
+        "connection_cache_capacity": 64,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       }
     },
     "deadline_rejoin": {
       "after_peer_release": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 2,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_rejoin": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 2,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "after_shutdown": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 0,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "survivor_waiting_after_deadline": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 2,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       },
       "two_deadline_callers": {
-        "version": 1,
+        "version": 2,
         "sampling": "best_effort",
         "recursor_instances": 0,
         "response_cache_entries": 0,
         "response_cache_capacity": 0,
         "validated_response_cache_entries": 0,
         "validated_response_cache_capacity": 0,
+        "validation_cache_entries": 0,
+        "validation_cache_capacity": 0,
+        "mtl_ladder_cache_entries": 0,
+        "mtl_ladder_cache_bytes": 0,
+        "mtl_ladder_cache_entry_capacity": 0,
+        "mtl_ladder_cache_byte_capacity": 0,
         "name_server_cache_entries": 0,
         "name_server_cache_capacity": 0,
         "connection_cache_entries": 0,
-        "connection_cache_capacity": 0
+        "connection_cache_capacity": 0,
+        "ordinary_resolver_instances": 2,
+        "ordinary_response_cache_entries": 0,
+        "ordinary_response_cache_capacity": 0,
+        "ordinary_validation_cache_entries": 0,
+        "ordinary_validation_cache_capacity": 0,
+        "ordinary_mtl_ladder_cache_entries": 0,
+        "ordinary_mtl_ladder_cache_bytes": 0,
+        "ordinary_mtl_ladder_cache_entry_capacity": 0,
+        "ordinary_mtl_ladder_cache_byte_capacity": 0
       }
     }
   },
+  "candidate_only_field_mapping": [
+    {
+      "original": "original.iterative.hickory_cache_ownership.recursor_instances",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.recursor_instances",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 1,
+            "after_first_disconnect": 1,
+            "after_peer_release": 1,
+            "after_rejoin": 1,
+            "after_shutdown": 0,
+            "after_warm": 1,
+            "two_callers": 1
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 1,
+            "after_first_disconnect": 1,
+            "after_peer_release": 1,
+            "after_rejoin": 1,
+            "after_shutdown": 0,
+            "after_warm": 1,
+            "two_callers": 1
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.response_cache_entries",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.response_cache_entries",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.response_cache_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.response_cache_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.validated_response_cache_entries",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.validated_response_cache_entries",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.validated_response_cache_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.validated_response_cache_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.name_server_cache_entries",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.name_server_cache_entries",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 5,
+            "after_first_disconnect": 5,
+            "after_peer_release": 5,
+            "after_rejoin": 5,
+            "after_shutdown": 0,
+            "after_warm": 5,
+            "two_callers": 5
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 5,
+            "after_first_disconnect": 5,
+            "after_peer_release": 5,
+            "after_rejoin": 5,
+            "after_shutdown": 0,
+            "after_warm": 5,
+            "two_callers": 5
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.name_server_cache_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.name_server_cache_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 64,
+            "after_first_disconnect": 64,
+            "after_peer_release": 64,
+            "after_rejoin": 64,
+            "after_shutdown": 0,
+            "after_warm": 64,
+            "two_callers": 64
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 64,
+            "after_first_disconnect": 64,
+            "after_peer_release": 64,
+            "after_rejoin": 64,
+            "after_shutdown": 0,
+            "after_warm": 64,
+            "two_callers": 64
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.connection_cache_entries",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.connection_cache_entries",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 1,
+            "after_first_disconnect": 1,
+            "after_peer_release": 1,
+            "after_rejoin": 1,
+            "after_shutdown": 0,
+            "after_warm": 1,
+            "two_callers": 1
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 1,
+            "after_first_disconnect": 1,
+            "after_peer_release": 1,
+            "after_rejoin": 1,
+            "after_shutdown": 0,
+            "after_warm": 1,
+            "two_callers": 1
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.connection_cache_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.connection_cache_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 64,
+            "after_first_disconnect": 64,
+            "after_peer_release": 64,
+            "after_rejoin": 64,
+            "after_shutdown": 0,
+            "after_warm": 64,
+            "two_callers": 64
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 64,
+            "after_first_disconnect": 64,
+            "after_peer_release": 64,
+            "after_rejoin": 64,
+            "after_shutdown": 0,
+            "after_warm": 64,
+            "two_callers": 64
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.validation_cache_entries",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.validation_cache_entries",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.validation_cache_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.validation_cache_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.mtl_ladder_cache_entries",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.mtl_ladder_cache_entries",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.mtl_ladder_cache_bytes",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.mtl_ladder_cache_bytes",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.mtl_ladder_cache_entry_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.mtl_ladder_cache_entry_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.iterative.hickory_cache_ownership.mtl_ladder_cache_byte_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.mtl_ladder_cache_byte_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.ordinary_hickory_resolver.hickory_cache_ownership.resolver_instances",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.ordinary_resolver_instances",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 2,
+            "after_first_disconnect": 2,
+            "after_peer_release": 2,
+            "after_rejoin": 2,
+            "after_shutdown": 0,
+            "after_warm": 2,
+            "two_callers": 2
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 1,
+            "after_first_disconnect": 1,
+            "after_peer_release": 1,
+            "after_rejoin": 1,
+            "after_reuse": 1,
+            "after_shutdown": 0,
+            "after_warm": 1,
+            "two_callers": 1
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 2,
+            "after_rejoin": 2,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 2,
+            "two_deadline_callers": 2
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 2,
+            "after_first_disconnect": 2,
+            "after_peer_release": 2,
+            "after_rejoin": 2,
+            "after_shutdown": 0,
+            "after_warm": 2,
+            "two_callers": 2
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 1,
+            "after_first_disconnect": 1,
+            "after_peer_release": 1,
+            "after_rejoin": 1,
+            "after_reuse": 1,
+            "after_shutdown": 0,
+            "after_warm": 1,
+            "two_callers": 1
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 2,
+            "after_rejoin": 2,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 2,
+            "two_deadline_callers": 2
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.ordinary_hickory_resolver.hickory_cache_ownership.response_cache_entries",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.ordinary_response_cache_entries",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.ordinary_hickory_resolver.hickory_cache_ownership.response_cache_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.ordinary_response_cache_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.ordinary_hickory_resolver.hickory_cache_ownership.validation_cache_entries",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.ordinary_validation_cache_entries",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.ordinary_hickory_resolver.hickory_cache_ownership.validation_cache_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.ordinary_validation_cache_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.ordinary_hickory_resolver.hickory_cache_ownership.mtl_ladder_cache_entries",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.ordinary_mtl_ladder_cache_entries",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.ordinary_hickory_resolver.hickory_cache_ownership.mtl_ladder_cache_bytes",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.ordinary_mtl_ladder_cache_bytes",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.ordinary_hickory_resolver.hickory_cache_ownership.mtl_ladder_cache_entry_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.ordinary_mtl_ladder_cache_entry_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "original.ordinary_hickory_resolver.hickory_cache_ownership.mtl_ladder_cache_byte_capacity",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "hickory_cache_ownership.ordinary_mtl_ladder_cache_byte_capacity",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_udp": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "native_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "explicit_dot": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_reuse": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "iterative": {
+            "after_both_disconnect": 0,
+            "after_first_disconnect": 0,
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "after_warm": 0,
+            "two_callers": 0
+          },
+          "deadline_rejoin": {
+            "after_peer_release": 0,
+            "after_rejoin": 0,
+            "after_shutdown": 0,
+            "survivor_waiting_after_deadline": 0,
+            "two_deadline_callers": 0
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    }
+  ],
   "candidate_network_namespaces": [
     "net:[4026532658]",
     "net:[4026532713]"

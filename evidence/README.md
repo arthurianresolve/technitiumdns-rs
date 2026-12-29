@@ -8,6 +8,13 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [Q046 schema-6 pair](material-improvements/Q046-NATIVE-SOCKETS.md#schema-6-ownership-at-6b5c4855)
+at `6b5c4855` requalifies resource ownership on the merged runtime. It covers
+13 original fields and 24 candidate-only cache gauges. The earlier campaign
+replays below retain their recorded source scope.
+
+### Route sharing before schema 6
+
 The [route-sharing checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
 records 14 passing campaign replays. The [forwarding](s05/integrated-forwarder-0679be00/README.md)
 and [DoH FIN](s05/doh-fin-comparison-444859f0/README.md) comparisons cover the

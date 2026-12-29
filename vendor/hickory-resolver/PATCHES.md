@@ -27,3 +27,10 @@ S05 adds optional `AuthenticatedCache` plumbing to the resolver builder and
 recursor configuration. The cache's exact trust-anchor object and policy must
 match the validating handle; defaults leave it disabled. Native routes create
 separate immutable contexts and share only among their ECS variants.
+
+## Cache ownership reporting
+
+The [Q046 observer](../../evidence/material-improvements/Q046-NATIVE-SOCKETS.md)
+samples response-cache capacity and approximate occupancy from both
+`Resolver` and `Recursor`. Validating clients also expose the RRset and MTL
+cache snapshots. Sampling does not flush pending cache maintenance.
