@@ -34,7 +34,10 @@ printf 'Candidate Q046 resource capture directory: %s\n' "$record"
 for capture in a b; do
     TDNS_Q046_CAPTURE_PATH="$record/candidate-$capture.json" \
         TDNS_Q046_SOURCE_COMMIT="$source_commit" \
-        cargo +1.99.1 test --locked -p tdnsd --test q046_resource_comparison \
+        unshare --user --map-root-user --net -- sh -ec '
+            ip link set lo up
+            exec "$@"
+        ' q046-capture env TDNS_Q046_INCLUDE_ITERATIVE=1 cargo +1.99.1 test --locked -p tdnsd --test q046_resource_comparison \
             q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedule \
             -- --exact
     check_source

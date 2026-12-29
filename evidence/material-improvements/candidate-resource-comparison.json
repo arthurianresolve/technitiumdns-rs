@@ -1,9 +1,9 @@
 {
-  "schema": "q046-resource-comparison-v2",
+  "schema": "q046-resource-comparison-v3",
   "case_id": "S01-RESOURCE-001",
-  "verdict": "Configured UDP and DoT rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
-  "candidate_source_commit": "6aea79796499bc476b9d195facf7ccd84a0ea36c",
-  "candidate_daemon_sha256": "09d9f2770fbd7286e88285682a5c93c7ba6e779e3c3ecc8111b1c73d0335a01b",
+  "verdict": "Configured UDP and DoT lifecycles, iterative root-to-leaf rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
+  "candidate_source_commit": "dc200fcf8a95aafeb5919ddf83030ae47a3c6277",
+  "candidate_daemon_sha256": "d0314f6519edc57019755e8016f23c67f60c75127df10bafc9287ce5e8903c68",
   "lockfile_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
   "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
   "rustc": "1.99.1",
@@ -11,12 +11,12 @@
   "features": "default",
   "candidate_captures": {
     "a": {
-      "process_id": 2271664,
-      "sha256": "ce076f1d2c2a76a7d5f6696891d9a60f3b942188df2cd7c92773955fcd9ab032"
+      "process_id": 2899940,
+      "sha256": "73b12bbcfcfdebcbc82b20f933a17350aea82862aaf30e77c866fa85331e3c43"
     },
     "b": {
-      "process_id": 2277981,
-      "sha256": "44bdde635f91e3d8d21debe904393d82d56a19cb27ed8be45cca5e3a54a71132"
+      "process_id": 2900145,
+      "sha256": "1fccc9958063af735a176e0eef090b9b26ecb56ae371081ef593b2e614426a8d"
     }
   },
   "original_source_commit": "6885743720174d169420d662dce85334cba6ae47",
@@ -244,13 +244,41 @@
       "survivor_start_delay_ms": 600,
       "warm_lookup_post_release_peer_queries": 0,
       "warm_reply": "120f8180000100010000000108646561646c696e65087265736f757263650766697874757265076578616d706c6503636f6d0000010001c00c000100010000003b0004c000022e00002904d0000000000000"
+    },
+    "iterative": {
+      "original_route": "native_iterative",
+      "original_client_timeout_ms": 10000,
+      "candidate_client_timeout_ms": 2900,
+      "client_deadline_parity": false,
+      "original_bootstrap_queries": 1,
+      "candidate_bootstrap_queries": 5,
+      "candidate_bootstrap_query_names": [
+        "com.",
+        "example.com.",
+        "fixture.example.com.",
+        "resource.fixture.example.com.",
+        "native.resource.fixture.example.com."
+      ],
+      "candidate_peer_queries_before_release": 6,
+      "post_release_queries_each": 0,
+      "candidate_warm_queries": 0,
+      "rejoin_wire_identical": true,
+      "candidate_warm_ttl": 59,
+      "candidate_waiters": {
+        "two_callers": 2,
+        "after_first_disconnect": 2,
+        "after_both_disconnect": 2,
+        "after_rejoin": 3
+      },
+      "quiescent_after_shutdown": true
     }
   },
   "scope": [
     "Both Rust implementations use the original explicit peer of the same transport as the counterpart.",
+    "The candidate exercises native iterative root NS work and a held terminal A query against a synthetic root. Its exact five-query bootstrap sequence is checked for this fixture; peer counts are not compared with the pinned original. The candidate client deadline is capped at 2,900 ms versus the retained original's 10,000 ms; this is not timeout parity. Warm-cache peer work is candidate-only because the original iterative run did not measure a warm read.",
     "The deadline schedule compares timeout status, EDE, shared work and both successful UDP wires. Only Rust repeats it warm.",
     "Original forced idle retirement and Rust shutdown release are distinct checks.",
-    "No equivalence inferred for iterative traffic, waiter visibility, RSS, FD/socket totals or performance."
+    "No equivalence inferred for waiter visibility, RSS, FD/socket totals or performance."
   ],
   "compatibility_decision": {
     "deviation_id": "S01-RESOURCE-NATIVE-REPEAT",
@@ -281,7 +309,7 @@
       "cache_records_after_reply": 2
     },
     "reason": "The old observer first drained queued packets after it answered. The retry was already queued before release. No intentional post-release behavior difference is established.",
-    "ttl": "Rust now rounds remaining lifetime to nearest seconds with ties to even. Both warm replies match the original byte for byte."
+    "ttl": "Rust rounds remaining lifetime to nearest seconds with ties to even. Configured UDP and DoT warm replies match the original byte for byte; the iterative warm reply is candidate-only."
   },
   "negative_controls_rejected": [
     "native_udp post-release repeat",
@@ -296,6 +324,10 @@
     "explicit_dot post-release repeat",
     "explicit_dot missing rejoin",
     "explicit_dot warm peer work",
+    "iterative root bootstrap missing",
+    "iterative peer work after release",
+    "iterative peer work on warm hit",
+    "iterative held flight lost",
     "wrong transport",
     "lost rejoin answer",
     "missing deadline EDE",
@@ -312,5 +344,9 @@
     "missing process descriptor sample",
     "inconsistent process descriptor counts"
   ],
-  "independent_review": "pending"
+  "independent_review": "pending",
+  "candidate_network_namespaces": [
+    "net:[4026532713]",
+    "net:[4026532822]"
+  ]
 }

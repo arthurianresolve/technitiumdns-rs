@@ -19,6 +19,8 @@ ROUTES = {
     "native_dot": "explicit_dot", "explicit_dot": "explicit_dot",
 }
 HELD = {"two_callers": 2, "after_first_disconnect": 2, "after_both_disconnect": 0, "after_rejoin": 1}
+ITERATIVE_HELD = {"two_callers": 2, "after_first_disconnect": 2,
+                  "after_both_disconnect": 2, "after_rejoin": 3}
 DEADLINE = {"two_deadline_callers": 2, "survivor_waiting_after_deadline": 1, "after_rejoin": 2}
 NATIVE = "native_resource_budget"
 FORWARDER = "forwarder_resource_budget"
@@ -201,7 +203,8 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
 
 
 def validate_samples(route: str, samples: dict) -> dict:
-    held = DEADLINE if route == "deadline_rejoin" else HELD
+    held = (DEADLINE if route == "deadline_rejoin" else
+            ITERATIVE_HELD if route == "iterative" else HELD)
     drained = {"after_peer_release", "after_shutdown"}
     if route != "deadline_rejoin":
         drained.add("after_warm")
@@ -234,6 +237,37 @@ def validate_candidate(capture: dict, original: dict) -> dict:
             fail(f"unexpected TLS evidence for {route}")
         budgets[route] = validate_samples(route, row["samples"])
 
+    if capture.get("schema") == "q046-candidate-resource-capture-v3":
+        iterative = capture.get("iterative")
+        if not isinstance(iterative, dict):
+            fail("iterative lifecycle report is missing")
+        original_iterative = original["lifecycle"]["native"]
+        bootstrap_queries = iterative.get("bootstrap_queries")
+        bootstrap_qnames = iterative.get("bootstrap_query_names")
+        expected_bootstrap = [
+            "com.", "example.com.", "fixture.example.com.",
+            "resource.fixture.example.com.", "native.resource.fixture.example.com.",
+        ]
+        if (type(bootstrap_queries) is not int or bootstrap_queries != len(expected_bootstrap)
+                or not isinstance(bootstrap_qnames, list)
+                or bootstrap_qnames != expected_bootstrap):
+            fail("iterative root bootstrap sequence is missing or out of order")
+        peer_queries = iterative.get("peer_queries_before_release")
+        if type(peer_queries) is not int or peer_queries != bootstrap_queries + 1:
+            fail("iterative peer request count omits bootstrap or held terminal work")
+        expect(iterative, "iterative", client_timeout_ms=2_900,
+               join_observation_ms=original_iterative["join_observation_ms"],
+               cancel_observation_ms=original_iterative["cancel_observation_ms"],
+               quiet_ms=original_iterative["quiet_ms"], client_request_messages_sent=3,
+               peer_queries_before_release=peer_queries,
+               peer_queries=peer_queries, post_release_peer_queries=0,
+               warm_peer_queries=0, surviving_udp_reply=original_iterative["surviving_udp_reply"])
+        reply_ttl(iterative["surviving_udp_reply"], "native")
+        reply_ttl(iterative["warm_reply"], "native", warm=True)
+        budgets["iterative"] = validate_samples("iterative", iterative["samples"])
+    elif capture.get("schema") != "q046-candidate-resource-capture-v2":
+        fail("unsupported candidate resource capture schema")
+
     deadline = capture["deadline_rejoin"]
     peer = original["lifecycle"]["native_deadline"]
     expect(deadline, "deadline", client_timeout_ms=peer["client_timeout_ms"],
@@ -251,7 +285,9 @@ def stable_projection(capture: dict) -> dict:
     """Exclude process identity and sampled RSS. Retain all other report fields."""
     projected = copy.deepcopy(capture)
     del projected["capture_process_id"]
-    for route in (*ROUTES, "deadline_rejoin"):
+    projected.pop("network_namespace", None)
+    routes = (*ROUTES, *(("iterative",) if "iterative" in projected else ()), "deadline_rejoin")
+    for route in routes:
         for lines in projected[route]["samples"].values():
             for i, line in enumerate(lines):
                 if line.startswith("resource_budget "):
@@ -297,6 +333,12 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
         reject(f"{route} post-release repeat", lambda c: c[route].update(post_release_peer_queries=1))
         reject(f"{route} missing rejoin", lambda c: c[route]["samples"].pop("after_rejoin"))
         reject(f"{route} warm peer work", lambda c: c[route]["warm"].update(peer_queries=1))
+    if "iterative" in capture:
+        reject("iterative root bootstrap missing", lambda c: c["iterative"].update(bootstrap_queries=0))
+        reject("iterative peer work after release", lambda c: c["iterative"].update(post_release_peer_queries=1))
+        reject("iterative peer work on warm hit", lambda c: c["iterative"].update(warm_peer_queries=1))
+        reject("iterative held flight lost", replace("iterative", "after_both_disconnect",
+                                                       "flights=1", "flights=0"))
     reject("wrong transport", lambda c: c["native_dot"].update(transport="udp"))
     reject("lost rejoin answer", lambda c: c["explicit_udp"].update(surviving_udp_reply=""))
     reject("missing deadline EDE", lambda c: c["deadline_rejoin"].update(first_ede_codes=[]))
@@ -401,9 +443,33 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
             lifecycles[route]["reuse"] = row["tls_reuse"]
     deadline = first["deadline_rejoin"]
     lifecycles["deadline_rejoin"] = {key: value for key, value in deadline.items() if key != "samples"}
-    return {
-        "schema": "q046-resource-comparison-v2", "case_id": CASE,
-        "verdict": "Configured UDP and DoT rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
+    has_iterative = "iterative" in first
+    if has_iterative:
+        iterative = first["iterative"]
+        original_iterative = trial["lifecycle"]["native"]
+        iterative_budgets = budgets["iterative"]
+        lifecycles["iterative"] = {
+            "original_route": "native_iterative",
+            "original_client_timeout_ms": original_iterative["client_timeout_ms"],
+            "candidate_client_timeout_ms": iterative["client_timeout_ms"],
+            "client_deadline_parity": False,
+            "original_bootstrap_queries": original_iterative["bootstrap_queries"],
+            "candidate_bootstrap_queries": iterative["bootstrap_queries"],
+            "candidate_bootstrap_query_names": iterative["bootstrap_query_names"],
+            "candidate_peer_queries_before_release": iterative["peer_queries_before_release"],
+            "post_release_queries_each": iterative["post_release_peer_queries"],
+            "candidate_warm_queries": iterative["warm_peer_queries"],
+            "rejoin_wire_identical": iterative["surviving_udp_reply"] == original_iterative["surviving_udp_reply"],
+            "candidate_warm_ttl": reply_ttl(iterative["warm_reply"], "native", warm=True),
+            "candidate_waiters": {phase: iterative_budgets[phase]["waiters_in_use"] for phase in ITERATIVE_HELD},
+            "quiescent_after_shutdown": iterative_budgets["after_shutdown"]["quiescent"],
+        }
+    result = {
+        "schema": "q046-resource-comparison-v3" if has_iterative else "q046-resource-comparison-v2",
+        "case_id": CASE,
+        "verdict": ("Configured UDP and DoT lifecycles, iterative root-to-leaf rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials."
+                    if has_iterative else
+                    "Configured UDP and DoT rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials."),
         "candidate_source_commit": first["source_commit"],
         "candidate_daemon_sha256": first["daemon_sha256"],
         "lockfile_sha256": first["lockfile_sha256"], "input_sha256": first["input_sha256"],
@@ -423,18 +489,23 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
             "Both Rust implementations use the original explicit peer of the same transport as the counterpart.",
             "The deadline schedule compares timeout status, EDE, shared work and both successful UDP wires. Only Rust repeats it warm.",
             "Original forced idle retirement and Rust shutdown release are distinct checks.",
-            "No equivalence inferred for iterative traffic, waiter visibility, RSS, FD/socket totals or performance.",
+            "No equivalence inferred for waiter visibility, RSS, FD/socket totals or performance.",
         ],
         "compatibility_decision": {
             "deviation_id": "S01-RESOURCE-NATIVE-REPEAT",
             "status": "superseded observation pending independent review",
             "original_iterative_only": trial["lifecycle"]["native"],
             "reason": "The old observer first drained queued packets after it answered. The retry was already queued before release. No intentional post-release behavior difference is established.",
-            "ttl": "Rust now rounds remaining lifetime to nearest seconds with ties to even. Both warm replies match the original byte for byte.",
+            "ttl": "Rust rounds remaining lifetime to nearest seconds with ties to even. Configured UDP and DoT warm replies match the original byte for byte; the iterative warm reply is candidate-only.",
         },
         "negative_controls_rejected": controls,
         "independent_review": "pending",
     }
+    if has_iterative:
+        result["candidate_network_namespaces"] = [first["network_namespace"], second["network_namespace"]]
+        result["scope"].insert(1,
+            "The candidate exercises native iterative root NS work and a held terminal A query against a synthetic root. Its exact five-query bootstrap sequence is checked for this fixture; peer counts are not compared with the pinned original. The candidate client deadline is capped at 2,900 ms versus the retained original's 10,000 ms; this is not timeout parity. Warm-cache peer work is candidate-only because the original iterative run did not measure a warm read.")
+    return result
 
 
 def main() -> None:
@@ -452,8 +523,11 @@ def main() -> None:
     validate_original(original, comparison, sha(args.original))
     trials = original["trials"]
     candidate_commit = paired_candidate_source_commit(first, second)
+    schema = first.get("schema")
+    if schema not in ("q046-candidate-resource-capture-v2", "q046-candidate-resource-capture-v3"):
+        fail("unsupported candidate resource capture schema")
     for capture in (first, second):
-        expect(capture, "candidate", schema="q046-candidate-resource-capture-v2", case_id=CASE,
+        expect(capture, "candidate", schema=schema, case_id=CASE,
                source_commit=candidate_commit, input_sha256=original["source_digests"]["input_sha256"],
                rustc="1.99.1")
         if not isinstance(capture.get("target"), str) or "-linux-" not in capture["target"]:
@@ -462,6 +536,10 @@ def main() -> None:
         digest(capture["lockfile_sha256"])
         if type(capture.get("capture_process_id")) is not int or capture["capture_process_id"] <= 0:
             fail("missing candidate process identity")
+        if schema.endswith("v3") and not isinstance(capture.get("network_namespace"), str):
+            fail("isolated candidate network namespace is missing")
+    if schema.endswith("v3") and first["network_namespace"] == second["network_namespace"]:
+        fail("iterative candidate captures reused a network namespace")
     budgets = validate_candidate(first, trials["a"])
     validate_candidate(second, trials["b"])
     if first["capture_process_id"] == second["capture_process_id"]:

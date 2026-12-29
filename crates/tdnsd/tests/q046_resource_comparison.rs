@@ -29,13 +29,14 @@ const DISCONNECTED: Duration = Duration::from_millis(1750);
 #[derive(Clone, Copy)]
 enum Route {
     Native,
+    Iterative,
     Explicit,
 }
 
 impl Route {
     fn report(self) -> &'static str {
         match self {
-            Self::Native => "native_resource_budget version=4 ",
+            Self::Native | Self::Iterative => "native_resource_budget version=4 ",
             Self::Explicit => "forwarder_resource_budget version=3 ",
         }
     }
@@ -44,7 +45,7 @@ impl Route {
     /// flight with its worker, independently of connection reservations.
     fn ownership(self, line: &str, waiters: usize, active: usize) -> bool {
         let (worker, flight) = match self {
-            Self::Native => ("workers_in_use", "flights"),
+            Self::Native | Self::Iterative => ("workers_in_use", "flights"),
             Self::Explicit => ("active_in_use", "single_flights"),
         };
         has(line, "waiters_in_use", waiters)
@@ -108,10 +109,18 @@ impl RunningDaemon {
         let pool =
             json!({"maxConnections": 1, "maxIdle": 1, "idleTimeoutMs": 10000, "maxAgeMs": 60000});
         match route {
-            Route::Native => {
+            Route::Native | Route::Iterative => {
+                let client_ms = if matches!(route, Route::Iterative) {
+                    2_900
+                } else {
+                    CLIENT_MS
+                };
                 let mut target =
                     json!({"mode": "udp", "address": address.to_string(), "validate": false});
-                if matches!(peer, Peer::Dot { .. }) {
+                if matches!(route, Route::Iterative) {
+                    target = json!({"mode":"iterative", "roots":["127.0.0.12"],
+                        "source":"127.0.0.1", "validate":false});
+                } else if matches!(peer, Peer::Dot { .. }) {
                     target["mode"] = json!("tls");
                     target["tls_name"] = json!("localhost");
                     target["connection_pool"] = pool;
@@ -120,7 +129,7 @@ impl RunningDaemon {
                 let config = json!({
                     "views": [{"clients": "127.0.0.1/32", "default": target}],
                     "limits": {"workers": 1, "queue": 50, "waiters": 16, "entries": 4, "cache_bytes": 8192,
-                        "client_ms": CLIENT_MS, "worker_ms": 6000}
+                        "client_ms": client_ms, "worker_ms": 6000}
                 });
                 std::fs::write(&config_path, config.to_string()).unwrap();
                 command.arg("--resolver-config").arg(&config_path);
@@ -137,6 +146,9 @@ impl RunningDaemon {
                     &CLIENT_MS.to_string(),
                 ]);
                 match peer {
+                    Peer::Iterative { .. } => {
+                        unreachable!("iterative route uses native configuration")
+                    }
                     Peer::Udp { .. } => {
                         command.arg("--upstream-udp").arg(address.to_string());
                     }
@@ -372,6 +384,7 @@ fn digest_hex(bytes: &[u8]) -> String {
 fn held_lifecycle(mut peer: Peer, route: Route) -> Value {
     let (transport, name, id) = match &peer {
         Peer::Udp { .. } => ("udp", "held-udp.resource.fixture.example.com", 4604),
+        Peer::Iterative { .. } => unreachable!("iterative route has its own lifecycle"),
         Peer::Dot { .. } => ("dot", "held.resource.fixture.example.com", 4602),
     };
     let mut daemon = RunningDaemon::start(&peer, route);
@@ -512,10 +525,89 @@ fn deadline_lifecycle() -> Value {
     })
 }
 
+/// Exercise the real iterative adapter with a private root peer. The root
+/// answers minimized NS requests immediately and holds the terminal A answer
+/// while TCP callers leave and a UDP caller rejoins the same flight.
+fn iterative_lifecycle() -> Value {
+    let mut peer = Peer::iterative();
+    let mut daemon = RunningDaemon::start(&peer, Route::Iterative);
+    let name = "native.resource.fixture.example.com";
+    let mut first = TcpStream::connect(daemon.address).unwrap();
+    send_tcp(&mut first, &query(4600, name));
+    let (held, bootstrap_qnames, peer_queries_before_release) = peer.receive_iterative_leaf(name);
+    let mut second = TcpStream::connect(daemon.address).unwrap();
+    send_tcp(&mut second, &query(4601, name));
+    thread::sleep(JOIN);
+    let two_callers = daemon.until("iterative two callers", |line| {
+        Route::Iterative.ownership(line, 2, 1)
+    });
+    drop(first);
+    thread::sleep(JOIN);
+    let one = daemon.until("iterative first disconnect", |line| {
+        Route::Iterative.ownership(line, 2, 1)
+    });
+    drop(second);
+    thread::sleep(DISCONNECTED);
+    let none = daemon.until("iterative disconnected callers", |line| {
+        Route::Iterative.ownership(line, 2, 1)
+    });
+    let rejoin = UdpSocket::bind("127.0.0.1:0").unwrap();
+    rejoin.connect(daemon.address).unwrap();
+    rejoin.set_read_timeout(Some(REPORT_TIMEOUT)).unwrap();
+    rejoin.send(&query(4602, name).to_vec().unwrap()).unwrap();
+    let joined = daemon.until("iterative UDP rejoin", |line| {
+        Route::Iterative.ownership(line, 3, 1)
+    });
+    peer.assert_quiet(Duration::from_millis(5));
+    peer.release(&held);
+    let reply = receive_udp(&rejoin, 4602, name, 60);
+    peer.assert_quiet(QUIET);
+    let released = daemon.until("iterative flight did not drain", |line| {
+        Route::Iterative.ownership(line, 0, 0) && has(line, "cache_entries", 1)
+    });
+    rejoin.send(&query(4603, name).to_vec().unwrap()).unwrap();
+    let warm = receive_udp(&rejoin, 4603, name, 59);
+    peer.assert_quiet(QUIET);
+    let cached = daemon.until("iterative warm cache", |line| {
+        Route::Iterative.ownership(line, 0, 0) && has(line, "cache_entries", 1)
+    });
+    let shutdown = daemon.shutdown_sample();
+    peer.assert_closed();
+    json!({
+        "client_timeout_ms": 2_900,
+        "join_observation_ms": JOIN.as_millis(),
+        "cancel_observation_ms": DISCONNECTED.as_millis(),
+        "quiet_ms": QUIET.as_millis(),
+        "client_request_messages_sent": 3,
+        "bootstrap_queries": bootstrap_qnames.len(),
+        "bootstrap_query_names": bootstrap_qnames,
+        "peer_queries_before_release": peer_queries_before_release,
+        "peer_queries": peer_queries_before_release,
+        "post_release_peer_queries": 0,
+        "warm_peer_queries": 0,
+        "surviving_udp_reply": reply,
+        "warm_reply": warm,
+        "samples": {
+            "two_callers": two_callers,
+            "after_first_disconnect": one,
+            "after_both_disconnect": none,
+            "after_rejoin": joined,
+            "after_peer_release": released,
+            "after_warm": cached,
+            "after_shutdown": shutdown
+        }
+    })
+}
+
 #[test]
 fn q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedule() {
-    let capture = json!({
-        "schema": "q046-candidate-resource-capture-v2",
+    let include_iterative = std::env::var_os("TDNS_Q046_INCLUDE_ITERATIVE").is_some();
+    let mut capture = json!({
+        "schema": if include_iterative {
+            "q046-candidate-resource-capture-v3"
+        } else {
+            "q046-candidate-resource-capture-v2"
+        },
         "case_id": "S01-RESOURCE-001",
         "capture_process_id": std::process::id(),
         "source_commit": std::env::var("TDNS_Q046_SOURCE_COMMIT").unwrap_or_else(|_| "uncommitted".into()),
@@ -532,6 +624,16 @@ fn q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedul
         "explicit_dot": held_lifecycle(Peer::dot(), Route::Explicit),
         "deadline_rejoin": deadline_lifecycle(),
     });
+
+    if include_iterative {
+        capture["network_namespace"] = json!(
+            std::fs::read_link("/proc/self/ns/net")
+                .unwrap()
+                .display()
+                .to_string()
+        );
+        capture["iterative"] = json!(iterative_lifecycle());
+    }
 
     if let Some(path) = std::env::var_os("TDNS_Q046_CAPTURE_PATH") {
         let path = PathBuf::from(path);

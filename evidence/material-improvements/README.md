@@ -5,7 +5,7 @@ The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitium
 | Case | Implementation | Regression and observation |
 |---|---|---|
 | S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | [Regression tests](../../tools/reference/test_evidence_freshness.py) check tracked archives, shared inputs, verifier sources, worktree edits, ignored Cargo configuration and literal paths. The [registry](../campaign-inputs.json) covers 29 campaigns. Q045 and Q046 run separately. |
-| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-6aea7979) covers configured UDP/DoT, waiter deadlines, retained flights, exact warm replies and same-stream reuse. Linux reports add best-effort process FD/socket totals, distinct from project-owned pool counters and budgets. The poisoned-registry regression verifies pool drop aborts recorded workers after panic. Hickory/default-pool ownership remains unavailable. Independent review and complete owner accounting remain open. |
+| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](q046-ownership-follow-up.md#iterative-path-qualification-at-dc200fcf) retains the 13 mapped configured-route fields and adds a bounded synthetic iterative lifecycle. It checks five minimized NS names, a held A flight, UDP rejoin, wire identity and shutdown. Its 2,900 ms client deadline differs from the original 10,000 ms deadline. Linux process FD/socket totals remain unattributed; Hickory/default-pool ownership is unavailable. Independent review and complete owner accounting remain open. |
 | S02-DECODE-001 | Existing private record codecs | Seeded property test generates 10,000 ANAME/FWD/APP examples and checks fields and encoded bytes after decode/re-encode. This adds property evidence, without an additional original capture. |
 | S04-LISTS-001 | ManagedFeed configuration generations | Held HTTP tests cover URL replacement, A-to-B-to-A edits, disabled refresh with zero accepted peer connections in a 50 ms window, re-enable, source-specific validators and independent cache recovery. S09 group/edit transactions remain open. |
 | S06-LOCAL-001/002 | Snapshot authoritative views and daemon lookup | Longest-prefix selection is invariant to input order for IPv4/IPv6. Mapped clients share IPv4 selection. An empty view does not fall back to default authority. Real daemon UDP clients receive distinct default and scoped answers. |
@@ -181,12 +181,14 @@ reports remaining ownership instead of a false zero. A before/after probe in
 isolated loopback namespaces observes zero explicit-peer frames from the
 pre-extension Rust daemon and two from the candidate (running and shutdown).
 The [current Q046 comparison](candidate-resource-comparison.json) pairs two
-original runs and two Rust runs across 13 mappings. The [observer correction](original-resource-reporting/README.md#why-the-native-repeat-observation-changed)
-places the iterative retry before release. The replay rejects 14 original and
-25 candidate controls. Independent review remains pending. Existing ordinary transport/native counter collectors also pass.
-Implementation and tests remain subject to locked workspace checks,
-current-source captures and independent review; focused passes grant no
-slice acceptance or MC/DC credit.
+pinned-original captures and two current Rust captures. Schema 3 preserves the
+13 configured-route mappings and adds an isolated iterative root-to-leaf
+schedule. It checks the candidate's exact five minimized NS names, terminal A
+hold, disconnected TCP callers, UDP rejoin, warm reuse and shutdown. The
+candidate and original comparators reject 31 and 14 controls respectively.
+The original observer correction places its iterative retry before release.
+The candidate deadline remains shorter than the original's. Independent review
+remains pending. Existing ordinary transport/native counter collectors also pass.
 
 
 ## Resource-monitor verification and evidence reconciliation
@@ -383,12 +385,14 @@ earlier forwarding build.
 
 The [checkpoint](REQUALIFICATION-CHECKPOINT.md) distinguishes historical
 qualification from the [current Q046 pair](candidate-resource-comparison.json)
-at `6aea7979`. Two current-source candidate captures match the retained pinned
-original on all 13 mapped fields and reject 27 candidate plus 14 original
-controls. The original observer revision remains `68857437`, separately
-recorded from the Rust candidate. Process FD/socket totals are best-effort
-candidate-only samples. The checkpoint also records S05 follow-ups and
-shared-host diagnostics since [`4633f709`](campaign-freshness-4633f709.json).
+at `dc200fcf`. Two current-source candidate captures retain all 13 configured
+route mappings and add the iterative root-to-leaf schedule. The comparator
+rejects 31 candidate and 14 original controls. The original observer revision
+remains `68857437`, separately recorded from the Rust candidate. The iterative
+candidate's 2,900 ms deadline differs from the original's 10,000 ms deadline.
+Process FD/socket totals are best-effort candidate-only samples. The checkpoint
+also records S05 follow-ups and shared-host diagnostics since
+[`4633f709`](campaign-freshness-4633f709.json).
 Q042 target-host qualification remains open. The offline
 [Q046 verifier](../../tools/reference/verify_q046_current.py) replays the
 committed reports and checks for source drift. The comparisons-only verifier stops at integrated forwarding because its recorded source is stale. Independent review, unmeasured

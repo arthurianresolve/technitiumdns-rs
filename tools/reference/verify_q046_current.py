@@ -83,7 +83,7 @@ def verify(root: Path = ROOT) -> dict:
         "verdict": expected["verdict"],
         "field_mappings": 13,
         "candidate_captures": 2,
-        "negative_controls_rejected": 27,
+        "negative_controls_rejected": len(expected["negative_controls_rejected"]),
         "review_status": "pending",
     }, "Q046 verifier summary differs")
     return {
