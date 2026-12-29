@@ -99,7 +99,7 @@ def verify_routes(verify):
 def check_replay(test, verify, record):
     """Check the same pinned report in archive mode and against the real candidate."""
     result = verify(require_current=False)
-    if runtime_source.objects(ROOT, record['source_commit']) == runtime_source.objects(ROOT, 'HEAD'):
+    if runtime_source.same_runtime_source(ROOT, record['source_commit'], 'HEAD'):
         test.assertEqual(verify(), result)
     else:
         with test.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):

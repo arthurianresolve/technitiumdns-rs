@@ -357,7 +357,7 @@
   "build_log_sha256": "aa2bf42c69df3db03feaee277abbe0b8c9583a1cbc9dab9c8728b111c9bc9951",
   "binary": "target/s03-udp-destination-current-release/release/tdnsd",
   "binary_sha256": "8cde08821a7618463e13a30f80aadaaca7448b4ed7c28afb64ac187f3402b005",
-  "collector_sha256": "550ca7d542840b153ff14915584bc57babc667fda86786cb376476bbfd2845d7",
+  "collector_sha256": "747f0bcb40bdd9ee49701015fcad9fca3e352a8116b46c4788d50672879e01ff",
   "inputs_sha256": {
     "crates/tdns-transport/src/udp_destination.rs": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c",
     "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"

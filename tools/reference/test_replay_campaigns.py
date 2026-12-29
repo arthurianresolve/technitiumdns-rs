@@ -5,6 +5,7 @@ import io
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -22,7 +23,7 @@ class CampaignReplayTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(redirect_stderr(io.StringIO()))
 
-    def test_registered_checks_are_addressable_and_restricted_to_reference_tools(self):
+    def test_registered_checks_are_addressable_and_restricted_to_owned_tools(self):
         for item in json.loads(campaigns.REGISTRY.read_bytes())['campaigns']:
             with self.subTest(name=item['id']):
                 campaigns.command(item)
@@ -32,6 +33,16 @@ class CampaignReplayTests(unittest.TestCase):
                 campaigns.command(dict(row('fixture'), checker=path))
         with self.assertRaises(ValueError):
             campaigns.command(dict(row(campaigns.DEPLOYMENT), checker='tools/reference/example.py'))
+
+    def test_s03_destination_campaign_replays_its_record_without_recapturing(self):
+        item = row(campaigns.S03_DESTINATION)
+        self.assertEqual(
+            campaigns.command(item),
+            [sys.executable, '-B', campaigns.S03_DESTINATION_CHECKER,
+             '--replay', campaigns.S03_DESTINATION_RECORD],
+        )
+        with self.assertRaisesRegex(ValueError, 'unexpected checker'):
+            campaigns.command(dict(item, checker='qualification/other.py'))
 
     def test_failure_does_not_hide_later_results_or_grant_freshness(self):
         run = Mock(side_effect=[subprocess.CompletedProcess([], 1, '', 'stale'),
