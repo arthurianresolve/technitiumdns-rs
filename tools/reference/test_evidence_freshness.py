@@ -455,7 +455,10 @@ class CampaignManifestInputs(unittest.TestCase):
                     ['git', 'ls-files', '--', prefix + '*/inputs.json', prefix + '*/report.json'],
                     cwd=root, text=True).splitlines())
                 self.assertNotIn(checker.FOLDER, checker.ARCHIVES)
-                folders = [checker.FOLDER, *checker.ARCHIVES]
+                additional = getattr(checker, 'ADDITIONAL_CURRENT', {})
+                self.assertTrue(set(additional).isdisjoint(checker.ARCHIVES))
+                self.assertNotIn(checker.FOLDER, additional)
+                folders = [checker.FOLDER, *additional, *checker.ARCHIVES]
                 expected = {(folder / file).relative_to(root).as_posix()
                             for folder in folders for file in ('inputs.json', 'report.json')}
                 self.assertEqual(submitted, expected)

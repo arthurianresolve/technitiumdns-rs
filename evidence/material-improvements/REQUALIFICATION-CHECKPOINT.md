@@ -2413,3 +2413,27 @@ pass, including mandatory additional digest checks and refusal to downgrade
 the additional matrix to archive scope. The primary report still returns its
 26-process count. This preserves both executions without changing their
 producers or granting additional ownership, performance or acceptance scope.
+
+## Reconciled registered replay at `6a29ef78`
+
+The [full replay](replay-6a29ef78.json) verifies all 32 registered campaigns
+on the clean merged candidate: **30 passed**, one requires requalification,
+and target-host qualification remains unqualified. The [qualification record](replay-6a29ef78-qualification.json)
+preserves the initial missing-private-artifact refusal, copied artifact scope,
+all prior baselines and retained log hashes. Only the 30 passing campaigns
+advance their input baselines to the tested commit. This does not reidentify
+any capture producer or change expected results.
+
+The separate S05 followup campaign has 11 current passes and 32 stale captures
+whose historical archive checks pass. Six target-host inputs remain missing.
+Neither unresolved campaign receives a new baseline. The scoped
+[lifecycle replay at `b307aee6`](replay-native-lifecycle-b307aee6.json)
+also passes with unchanged inputs before the later evidence merge.
+
+Postmerge checks passed 21 native lifecycle, 11 DoH publication and 57 feed
+comparison tests, Q046 current verification, local migration/API consistency
+and MSRV formatting. The freshness inventory initially failed to recognize
+the second current lifecycle matrix. It now enumerates every additional
+current pair, requires separation from archives and covers all recorded build
+dependencies; all 30 tests pass after correction. The failing run is retained
+by hash. Formal slice acceptance and independent review remain open.
