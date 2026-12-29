@@ -117,12 +117,28 @@ python3 -B tools/perf/ecs_scope_index_profile.py
 ```
 
 The [hybrid cache trial](../../evidence/s05/ecs-hybrid-trial/README.md)
-compares the prior scanner with the 16-scope promotion threshold using four
-fresh processes and seven samples per workload. Its report binds both source
-versions, runs the same correctness contract in each binary and retains the
-raw output digests. The measured high-cardinality lookup gain is paired with
-higher admission or expiry cost in some workloads; it does not qualify
-deployment traffic.
+compares the prior scanner with the 16-scope promotion threshold in two
+independent captures, each with four fresh processes and seven samples per
+workload. Both reports bind the source versions, run the same correctness
+contract in each binary and retain raw output digests. The measured
+high-cardinality lookup gain is paired with higher admission or expiry cost in
+some workloads; it does not qualify deployment traffic.
+
+The [current-candidate release-daemon profile](../../evidence/s05/ecs-daemon-hybrid-profile/README.md)
+checks the hybrid cache through tdnsd in two independent release processes,
+with dual-stack view and scope matrices, exact controlled-peer counts, raw
+client latencies and process RSS. Capture a new diagnostic with:
+
+```sh
+cargo +1.99.1 build --release --locked --offline -p tdnsd --bin tdnsd
+record_dir=$(mktemp -d .reference/perf/ecs-daemon-hybrid.XXXXXX)
+python3 -B tools/perf/ecs_daemon_profile.py --output "$record_dir/report.json"
+python3 -B tools/perf/verify_ecs_daemon_profile.py \
+  --report "$record_dir/report.json" --binary target/release/tdnsd
+```
+
+This profile verifies current-candidate integration; it does not compare the
+full daemon with the pre-index scanner or establish target deployment capacity.
 
 To inspect archived DoT measurements independently:
 
