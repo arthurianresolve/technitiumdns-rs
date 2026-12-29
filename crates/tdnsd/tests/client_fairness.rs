@@ -136,7 +136,7 @@ enum ClientProtocol {
 }
 
 #[tokio::test]
-async fn s03_client_fairness_001_daemon_preserves_warm_hits_and_other_clients_at_waiter_capacity() {
+async fn s03_client_fairness_001_shared_nat_waiter_capacity_recovers_after_release() {
     trial(ClientProtocol::Http2).await;
     #[cfg(feature = "dnscrypt")]
     trial(ClientProtocol::DnsCrypt).await;
@@ -346,7 +346,7 @@ async fn trial(protocol: ClientProtocol) {
         #[cfg(feature = "dnscrypt")]
         ClientProtocol::DnsCrypt => {
             let client = tdns_dnscrypt::Client::new(
-                stamp.unwrap(),
+                stamp.clone().unwrap(),
                 Some([127, 0, 0, 2].into()),
                 Duration::from_secs(1),
             )
@@ -377,6 +377,47 @@ async fn trial(protocol: ClientProtocol) {
     assert_eq!(count(&after, "resolver_waiter", "admitted"), 3);
     assert_eq!(
         count(&after, "resolver_waiter", "rejected_client"),
+        rejected
+    );
+
+    // Both encrypted connections use the same kernel peer address, as clients
+    // behind one NAT do. After the held waiter releases, the rejected cold
+    // request must reach the peer and complete on the same address.
+    match protocol {
+        ClientProtocol::Http2 => {
+            let (status, response) = H2Client::response(h2.begin(&query(denied, 5)).await).await;
+            assert_eq!(status, http::StatusCode::OK);
+            check(&response, denied, 5);
+        }
+        #[cfg(feature = "dnscrypt")]
+        ClientProtocol::DnsCrypt => {
+            let client = tdns_dnscrypt::Client::new(
+                stamp.clone().unwrap(),
+                Some([127, 0, 0, 1].into()),
+                Duration::from_secs(1),
+            )
+            .unwrap();
+            let response = client
+                .query(&Message::from_vec(&query(denied, 5)).unwrap())
+                .await
+                .unwrap();
+            check(&response, denied, 5);
+        }
+    }
+    assert_eq!(
+        timeout(WINDOW, observations.recv()).await.unwrap().unwrap(),
+        denied
+    );
+    assert!(
+        timeout(Duration::from_millis(100), observations.recv())
+            .await
+            .is_err()
+    );
+    let recovered = snapshot(&daemon, &logs);
+    assert_eq!(count(&recovered, "resolver_waiter", "active"), 0);
+    assert_eq!(count(&recovered, "resolver_waiter", "admitted"), 4);
+    assert_eq!(
+        count(&recovered, "resolver_waiter", "rejected_client"),
         rejected
     );
     drop((first, second, h2));

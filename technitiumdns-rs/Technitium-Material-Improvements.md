@@ -184,7 +184,7 @@ Each task links to its evidence and detailed next check in the [comparative matr
 | `MI-005` | [HTTP Age](Technitium-Comparative-Matrix.md#mi-005) | `S03-NATIVE-DOH-AGE`<br>`S05-FORWARD-002`<br>`S05-DOH-AGE` | Obtain matching native DoH observations and compare expiry. |
 | `MI-006` | [UDP encoding](Technitium-Comparative-Matrix.md#mi-006) | `S03-UDP-002`<br>`Q021`<br>`S03-UDP-001` | Review 27 EDE and two glue differences. Extend to S07 transfers. |
 | `MI-007` | [Forwarder recovery](Technitium-Comparative-Matrix.md#mi-007) | `S05-FAILURE-001`<br>`S05-FORWARD-002` | Match load and measure sends, recovery time and p99. |
-| `MI-008` | [Client fairness](Technitium-Comparative-Matrix.md#mi-008) | `S03-CLIENT-FAIRNESS-001`<br>`S05-ADMISSION-001`<br>`S05-ADMISSION-002` | Compare saturation and recovery behind a shared NAT. |
+| `MI-008` | [Client fairness](Technitium-Comparative-Matrix.md#mi-008) | `S03-CLIENT-FAIRNESS-001`<br>`S05-ADMISSION-001`<br>`S05-ADMISSION-002` | Candidate shared-NAT saturation and capacity recovery now pass in default and DNSCrypt daemon runs. Resolve the matched-original evidence gap, measure changed admission/cancellation pairs, and complete independent review. |
 | `MI-009` | [Waiter cancellation](Technitium-Comparative-Matrix.md#mi-009) | `S05-WAITER-CAP`<br>`S05-ADMISSION-002`<br>`S05-SHARING-002` | Distinguish immediate TCP FIN from deadline expiry. |
 
 ### ECS and validation work
