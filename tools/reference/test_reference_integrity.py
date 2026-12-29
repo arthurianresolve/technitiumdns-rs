@@ -67,6 +67,8 @@ class ReferenceIntegrityTests(unittest.TestCase):
 
 class SupplementalEvidenceTests(unittest.TestCase):
     def test_s03_supplements_are_required_and_pinned(self):
+        from s03_cohort import CURRENT, SELECTOR
+
         verify_s03_supplements(ROOT)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -74,9 +76,18 @@ class SupplementalEvidenceTests(unittest.TestCase):
             folder.mkdir(parents=True)
             for path in (ROOT / 'evidence/s03').glob('*.json'):
                 shutil.copyfile(path, folder / path.name)
+            shutil.copytree(CURRENT, folder / CURRENT.name)
+            selector = root / SELECTOR
+            selector.unlink()
+            with self.assertRaisesRegex(ValueError, 'evidence set is incomplete'):
+                verify_s03(root)
+            selector.write_text('{}')
+            with self.assertRaisesRegex(ValueError, 'invalid S03 cohort selector'):
+                verify_s03(root)
+            shutil.copyfile(ROOT / SELECTOR, selector)
             extra = folder / 'unexpected.json'
             extra.write_text('{}')
-            with self.assertRaisesRegex(ValueError, 'unreviewed S03 report'):
+            with self.assertRaisesRegex(ValueError, 'unreviewed S03 report: unexpected'):
                 verify_s03(root)
             extra.unlink()
             for name in S03_SUPPLEMENTS:

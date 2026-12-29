@@ -147,10 +147,13 @@ def verify_s03_checker_archive(root):
 
 
 def verify_s03(root):
+    from s03_cohort import SELECTOR, current_cohort
+
     all_paths = sorted((root / 'evidence/s03').glob('*.json'))
-    additional = S03_FOLLOWUP | set(DECISION_FILES.values()) | set(S03_SUPPLEMENTS)
+    additional = S03_FOLLOWUP | set(DECISION_FILES.values()) | set(S03_SUPPLEMENTS) | {(root / SELECTOR).name}
     require({path.name for path in all_paths if path.name in additional} == additional,
             'S03 follow-up evidence set is incomplete')
+    current_cohort(root)
     paths = [path for path in all_paths if path.name not in additional]
     for path in paths:
         check_transport(path.stem, json.loads(path.read_bytes()))
