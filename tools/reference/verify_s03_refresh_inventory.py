@@ -225,6 +225,7 @@ def verify():
             (ROOT/'evidence/s03/current-refresh-26504c2d',
              'a106b2a97dbb1108175e53f805c0ef255cb607366c19dee96c8b8ea8cd439b6b'),
             (ROOT/'evidence/s03/current-refresh-0ffdc971', '443420f7be3708901f0f9a15c6f6284b2d652a52bcc4f36c24d938f6eed326a1'),
+            (ROOT/'evidence/s03/current-refresh-1029825c', 'e8d83184a74088ffa42de1e64bf2fabaac9ecf7c3fa68d7a9e5050949c0dea8e'),
             (PREVIOUS, '1acf9c9557846518cda763f89c84868c4b1379dc715c2c7a4e3e3c9967d592dc'),
             (ROOT/'evidence/s03/current-refresh-875966b3', 'a7241f33252f294d3e91b760948691c78a3cfcafd926ec1c0e3ec46d2a81078b'),
             (ROOT/'evidence/s03/current-refresh-f698fba4',
