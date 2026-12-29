@@ -49,11 +49,13 @@ PRE_BATCH = case.ROOT / 'evidence/s05/cache-state-6f9bd889'
 PRE_BATCH_SHA = 'a12d05e329373e9cd3f3000ec0b5aa3ea41f124449b5b92d49b042eaf8d1c2d7'
 PRE_SCHEMA_SIX = case.ROOT / 'evidence/s05/cache-state-f153c4c8'
 PRE_SCHEMA_SIX_SHA = '6e2c5a12f3b3b2155428ec031ca019514b98cca750b5872cdbdbcc028bc2369c'
-FOLDER = case.ROOT / 'evidence/s05/cache-state-4d5426ec'
+PRE_SCHEMA_SEVEN = case.ROOT / 'evidence/s05/cache-state-4d5426ec'
+PRE_SCHEMA_SEVEN_SHA = 'eef0f24f009ce923758c28b3ad6985e547be58231c84750843d8da5ad9ced206'
+FOLDER = case.ROOT / 'evidence/s05/cache-state-bc8be5d9'
 PREVIOUS_SHA = '75f49c919012a32f0219a98dd3bc712db61ad18a94f0ab9f38e8e29573df4b35'
 ACCOUNTING_SHA = '225e62af23dbabeaf498aace9198febceadec3ceed30e9dc7992ea3dea8aa5e0'
 MATERIAL_SHA = '584aacb738b4bb52566c1ef30ff9d1e794640e9fddb6c8736ad938c7f1aa5bf4'
-GROUP_SHA = 'eef0f24f009ce923758c28b3ad6985e547be58231c84750843d8da5ad9ced206'
+GROUP_SHA = 'a55b1d50bb934f8295b2072b7312bce54c9af054295a141780a8a7f72a132136'
 
 
 def validate(report, *, current=True):
@@ -78,7 +80,8 @@ def verify():
             (PRE_TARGET_MASK, PRE_TARGET_MASK_SHA),
             (PRE_DOH_SESSIONS, PRE_DOH_SESSIONS_SHA),
             (PRE_SHARED_REPLY, PRE_SHARED_REPLY_SHA), (PRE_BATCH, PRE_BATCH_SHA),
-            (PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA)):
+            (PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA),
+            (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA)):
         report = folder / 'report.json'
         verify_group(case.ROOT, [report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), current=False) == 13,

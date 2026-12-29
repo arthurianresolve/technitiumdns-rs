@@ -56,6 +56,13 @@ class QuiescenceCopiesTests(unittest.TestCase):
             row['observations']['frames'][0]['native'] = None
         self.reject(mutate)
 
+    def test_native_version_must_match_the_measured_binary(self):
+        def mutate(report):
+            row = next(r for r in report['rows'] if r['mode'] == 'native' and r['reporting'])
+            frame = row['observations']['frames'][0]['native']
+            frame['version'] = 4 if frame['version'] == 6 else 6
+        self.reject(mutate)
+
     def test_shared_record_cannot_claim_separate_copies(self):
         self.reject(lambda r: r['physical_records'].update(native=1))
 

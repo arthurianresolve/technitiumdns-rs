@@ -257,8 +257,10 @@ def verify_s04_refresh(root, paths):
     verify_group(root, [pre_sockets], '682ef5b36a7153837209607a73baa8691441d1d3fa093fd4788f14a8fc4c2203', 'S04 feed at c1ee97d7')
     previous_runtime = folder / 'decisions-d6f56980.json'
     verify_group(root, [previous_runtime], 'df30a869d0fdfc5b1e98e234d594fda5c55f25dde7f6a113527b89af99b11af1', 'S04 feed at d6f56980')
-    current = folder / 'decisions-0679be00.json'
-    verify_group(root, [current], '9151ab8db4137e26ea16450ce8ced950ba04b56afef59790e5f6e1357ec0dc3a', 'S04 feed at 0679be00')
+    pre_schema_seven = folder / 'decisions-0679be00.json'
+    verify_group(root, [pre_schema_seven], '9151ab8db4137e26ea16450ce8ced950ba04b56afef59790e5f6e1357ec0dc3a', 'S04 feed at 0679be00')
+    current = folder / 'decisions-bc8be5d9.json'
+    verify_group(root, [current], 'b1176a0d9c8ec299e209adbe2f914d76a8e4b322f81a1640a83daec657690723', 'S04 feed at bc8be5d9')
     validate_current_feed(root, json.loads(current.read_bytes()))
 
 

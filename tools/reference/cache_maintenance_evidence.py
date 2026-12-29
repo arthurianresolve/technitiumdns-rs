@@ -53,7 +53,9 @@ PRE_DOH_SESSIONS = ROOT / 'evidence/s05/cache-maintenance-636825e2'
 PRE_DOH_SESSIONS_SHA = '2842d0f477320f3b91c0b51d4860c201593cdc5166a97479bb70501e42827d8b'
 PRE_SCHEMA_SIX = ROOT / 'evidence/s05/cache-maintenance-d6f56980'
 PRE_SCHEMA_SIX_SHA = 'e31b192cff888a520174de2e8ea771795d18ec243f2d63274885b6f7c81d27af'
-FOLDER = ROOT / 'evidence/s05/cache-maintenance-732b59a2'
+PRE_SCHEMA_SEVEN = ROOT / 'evidence/s05/cache-maintenance-732b59a2'
+PRE_SCHEMA_SEVEN_SHA = 'c042e654f320259e4dc0083c2e65476a025e95e1f067a2b5f771e9a7d543e455'
+FOLDER = ROOT / 'evidence/s05/cache-maintenance-eae66e9d'
 INPUT = 'evidence/s05/resolver-cache-pressure-inputs.json'
 REFERENCE = 'evidence/s05/resolver-cache-pressure-reference.json'
 DAEMON_PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
@@ -62,7 +64,7 @@ SELF = 'tools/reference/cache_maintenance_evidence.py'
 PREVIOUS_SHA = '512eb6cce3fa7c166bd53505556a85bb78cd0aeb7c63604d00f6165a650dec21'
 ACCOUNTING_SHA = 'e2142ad6f54373195f3b110edc210e875e9b79fa3d44d618c4612cbd02ffba91'
 MATERIAL_SHA = 'e6669e16a69859609c9e459fd0f0da1669691a88b7745bcbb05d398e40df358a'
-GROUP_SHA = 'c042e654f320259e4dc0083c2e65476a025e95e1f067a2b5f771e9a7d543e455'
+GROUP_SHA = '8e1a29036295b63871748410591e96b52f9f719a9d4e5c4a74cf8601b276e2de'
 LEGACY_TESTS = tuple('native::pool::tests::' + name for name in (
     'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
     'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',
@@ -330,7 +332,8 @@ def verify():
             (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA), (PRE_RELOAD, PRE_RELOAD_SHA), (PRE_ADMISSION, PRE_ADMISSION_SHA),
             (PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA),
             (PRE_DOH_SESSIONS, PRE_DOH_SESSIONS_SHA),
-            (PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA)):
+            (PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA),
+            (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA)):
         report = folder / 'report.json'
         verify_group(ROOT, [folder / 'inputs.json', report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), require_current=False) == 8,

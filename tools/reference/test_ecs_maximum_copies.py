@@ -25,8 +25,8 @@ class EcsMaximumPhysicalCopies(unittest.TestCase):
         result = evidence.validate(self.report)
         self.assertEqual(result['processes'], 8)
         self.assertEqual(result['instrumented_profiles'], 4)
-        self.assertEqual(result['active_record'], 5015)
-        self.assertEqual(result['zero_in_observed_profiles'], 5721)
+        self.assertEqual(result['active_record'], 5027)
+        self.assertEqual(result['zero_in_observed_profiles'], 5744)
         self.assertEqual(result['pair_credit'], 0)
         self.assertFalse(result['global_exclusion'])
 
@@ -54,7 +54,7 @@ class EcsMaximumPhysicalCopies(unittest.TestCase):
 
     def test_inactive_copy_is_not_a_global_exclusion(self):
         self.reject(lambda report: report.update(
-            measured_zero_scope='record 5721 is unreachable and excluded'))
+            measured_zero_scope='record 5744 is unreachable and excluded'))
 
     def test_pair_credit_cannot_be_added(self):
         self.reject(lambda report: report.update(pair_credit=1))

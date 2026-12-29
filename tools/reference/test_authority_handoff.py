@@ -72,6 +72,7 @@ class HandoffTests(unittest.TestCase):
     def test_native_report_version_is_bound(self):
         self.rejected(lambda r: r['passes'][0]['lifecycle'][1]['samples']['cached']['budget'].__setitem__(
             'version', 3), 'ownership')
+        self.rejected(lambda r: r['passes'][0]['routes'][0]['shutdown'].update(version=4), 'ownership')
 
     def test_unavailable_expiry_measurement_is_not_zero(self):
         self.rejected(lambda r: r['passes'][0]['lifecycle'][1]['samples']['cached']['budget'].__setitem__(

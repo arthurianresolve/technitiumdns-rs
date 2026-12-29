@@ -15,13 +15,13 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import same_runtime_source
 
 
-CAPTURE = 'bf58869fa2c46b5e9db5c4754aa408e362c40453'
-REPORT = ROOT / 'evidence/s05/insecure-child-control/bf58869f-report.json.gz'
+CAPTURE = 'bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408'
+REPORT = ROOT / 'evidence/s05/insecure-child-control/bc8be5d9-report.json.gz'
 PRE_RELOAD_BUILD = FOLDER / '0ffdc971-build.json'
 PRE_RELOAD_BUILD_SHA = '45491fe7499e1c9b438512744985225b303637be15b8a68d18f8f501104f3d9b'
-BUILD = ROOT / 'evidence/s05/insecure-child-control/bf58869f-build.json'
-BUILD_SHA = '00127b5651f7aae2fe96d05625aeda2dbc1ebda91c0a509c977942ea9e983adf'
-REPORT_SHA = 'b67cb01ec95e6760a9ad6e071cc3ad0a7900b1037a98006ee82294064f60088d'
+BUILD = ROOT / 'evidence/s05/insecure-child-control/bc8be5d9-build.json'
+BUILD_SHA = '6d9bc10e838f213cd4a5f9c45081ba7564d9c08b048bb827309eeaa7c128e040'
+REPORT_SHA = 'a6bb9a849edbbdd334b29839dd81523c70ecc38bac06d24b6a3cfa187fba32e9'
 
 
 @dataclass(frozen=True)
@@ -37,10 +37,16 @@ class Cohort:
     report_digest: str
     build: Path
     build_digest: str
+    budget_version: int = 4
 
 
 COHORTS = {
-    'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA),
+    'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA, budget_version=6),
+    'pre-schema-six': Cohort('bf58869fa2c46b5e9db5c4754aa408e362c40453',
+        ROOT / 'evidence/s05/insecure-child-control/bf58869f-report.json.gz',
+        'b67cb01ec95e6760a9ad6e071cc3ad0a7900b1037a98006ee82294064f60088d',
+        ROOT / 'evidence/s05/insecure-child-control/bf58869f-build.json',
+        '00127b5651f7aae2fe96d05625aeda2dbc1ebda91c0a509c977942ea9e983adf'),
     'pre-doh-write': Cohort('d6f5698051106494fc0ed7c0199a3ffbd8b2685b',
         ROOT / 'evidence/s05/insecure-child-control/d6f56980-report.json.gz',
         '7f3cfa26f763e9c107c578af57b2ef9184c1ecee20a59d1082de4cd1af3c18b3',
@@ -110,12 +116,12 @@ def query_digest(plan, ident, cd):
     return sha(header + question + opt)
 
 
-def quiescent(sample, entries):
+def quiescent(sample, entries, budget_version):
     """Require observed idle ownership and the expected retained cache charge."""
     equal({key: sample[key] for key in ('version', 'workers_in_use', 'flights', 'waiters_in_use',
           'failure_entries', 'worker_acquisition_waiters', 'cache_expiry_reclaims',
           'cache_fifo_evictions', 'cache_entries', 'quiescent')},
-          dict(version=4, workers_in_use=0, flights=0, waiters_in_use=0, failure_entries=0,
+          dict(version=budget_version, workers_in_use=0, flights=0, waiters_in_use=0, failure_entries=0,
                worker_acquisition_waiters=0, cache_expiry_reclaims=0, cache_fifo_evictions=0,
                cache_entries=entries, quiescent='true'), 'insecure-child owner sample differs')
     require(type(sample['cache_reserved_bytes']) is int and 0 <= sample['cache_reserved_bytes'] <= 32768
@@ -123,13 +129,13 @@ def quiescent(sample, entries):
             'insecure-child cache charge differs')
 
 
-def settled_observation(sample, observations):
+def settled_observation(sample, observations, budget_version):
     """Keep intermediate busy or unavailable samples distinct from measured zero."""
     require(type(observations) is list and 0 < len(observations) <= 512 and
             same_record(observations[-1], sample), 'insecure-child settled sample is not observed')
     for row in observations:
         require(type(row) is dict and type(row.get('budget')) is dict and
-                row['budget']['version'] == 4 and
+                row['budget']['version'] == budget_version and
                 row['budget']['quiescent'] in ('true', 'false') and
                 all(value is None or type(value) is int and value >= 0
                     for key, value in row['budget'].items() if key != 'quiescent'),
@@ -198,15 +204,15 @@ def check_peers(events, signatures, plan):
                     'unsigned-child control supplied a signature')
 
 
-def check_trial(row, profile, order, ordinal, plan):
+def check_trial(row, profile, order, ordinal, plan, budget_version):
     equal(row['profile'], profile['id'], 'insecure-child profile order differs')
     require(digest(row['process']), 'insecure-child process identity missing')
     signatures = fixture(row, profile, plan)
     initial = row['initial']
-    settled_observation(initial, row['initial_observations'])
+    settled_observation(initial, row['initial_observations'], budget_version)
     equal((initial['requests'], initial['cache_hits'], initial['cache_misses'], initial['upstream_exchange_attempts']),
           (0, 0, 0, 0), 'insecure-child initial sample is not a measured zero')
-    quiescent(initial['budget'], 0)
+    quiescent(initial['budget'], 0, budget_version)
     require(len(row['replies']) == 5, 'insecure-child phase missing')
     all_peers = []
     misses = 0
@@ -259,21 +265,21 @@ def check_trial(row, profile, order, ordinal, plan):
         else:
             equal(work, [], 'insecure-child warm read refetched')
         sample = reply['sample']
-        settled_observation(sample, reply['sample_observations'])
-        settled_observation(reply['after_local'], reply['after_local_observations'])
+        settled_observation(sample, reply['sample_observations'], budget_version)
+        settled_observation(reply['after_local'], reply['after_local_observations'], budget_version)
         equal((sample['requests'], sample['cache_misses'], sample['cache_hits'], sample['upstream_exchange_attempts']),
               (index + 1, misses, index + 1 - misses, len(all_peers)),
               'insecure-child cache or physical peer accounting differs')
-        quiescent(sample['budget'], misses)
+        quiescent(sample['budget'], misses, budget_version)
         equal(reply['local_client'], '127.0.0.1', 'insecure-child local client differs')
         equal(reply['local_authority'], [plan['local_authority']['address'], plan['local_authority']['ttl']],
               'local authority control differs')
         equal({key: value for key, value in sample.items() if key != 'budget'},
               {key: value for key, value in reply['after_local'].items() if key != 'budget'},
               'local authority changed resolver counters')
-        quiescent(reply['after_local']['budget'], misses)
+        quiescent(reply['after_local']['budget'], misses, budget_version)
     equal(row['peer'], all_peers, 'insecure-child phase and physical transcripts differ')
-    quiescent(row['shutdown'], misses)
+    quiescent(row['shutdown'], misses, budget_version)
     return len(row['replies']), len(all_peers)
 
 
@@ -309,7 +315,7 @@ def validate(record, *, require_current=True, cohort='current'):
         equal(current['order'], order['name'], 'insecure-child pass order differs')
         require(len(current['rows']) == len(profiles), 'insecure-child trial missing')
         for ordinal, (row, profile) in enumerate(zip(current['rows'], profiles, strict=True)):
-            count, exchanges = check_trial(row, profile, order, ordinal, plan)
+            count, exchanges = check_trial(row, profile, order, ordinal, plan, selected.budget_version)
             replies += count
             peers += exchanges
             processes.append(row['process'])

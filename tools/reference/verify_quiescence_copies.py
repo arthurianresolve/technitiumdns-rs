@@ -16,12 +16,13 @@ from runtime_source import same_runtime_source, validate_runtime_source
 
 
 REPORT = CURRENT / 'quiescence-copies.json'
-REPORT_SHA = '8f6eecae89edeaca4cf3ed5b1fac7c65e7eda2a4bda4e2efd08a1ffa63d0dd1a'
+REPORT_SHA = 'deb0df0aafed8f7548bf17e0d0cfac3ca06a08e3f5d02c151331ee3e4f6781b6'
 IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
 RECORDS = dict(explicit=14269, native=19241)
 SHARED_IMAGE = '4e1300a7763cd3c56c54f9e07573f3652d7d2f3e6cd7fe11d3f1848a755cd18b'
 SHARED_RECORDS = {
     '88ee76e017e3d32bcd627222def87afc2536f88531d2a49c216e9ab4cb388fd6': 16829,
+    'dbcfacb4ba7878a056ba0ef8448e9a0b34dfa30fc1000e30d0d838a3c87af47c': 17673,
     '75a035d156e171fba6900646c35ace988a6ecf57b67ecbd80359e2cd1bf538e0': 14900,
     'bca7327ef23cc559139300790ac5afdd554676ec794ed524a12ebe276db68968': 14947,
     SHARED_IMAGE: 17975,
@@ -29,6 +30,7 @@ SHARED_RECORDS = {
 }
 NATIVE_RESOURCE_VERSIONS = {
     '88ee76e017e3d32bcd627222def87afc2536f88531d2a49c216e9ab4cb388fd6': 6,
+    'dbcfacb4ba7878a056ba0ef8448e9a0b34dfa30fc1000e30d0d838a3c87af47c': 6,
 }
 
 
