@@ -57,11 +57,13 @@ PRE_HYBRID_INDEX = case.ROOT / 'evidence/s05/cache-state-21955374'
 PRE_HYBRID_INDEX_SHA = '4bd0217ae980dfc06c34ed30d0dcf01182fc6cdf2234c8167661bcdebbe92bef'
 PRE_NSEC3_DOCS = case.ROOT / 'evidence/s05/cache-state-95a8583c'
 PRE_NSEC3_DOCS_SHA = '7eeaa8c5cdd382c9813cc35f637155c2950ad297e966a8b1130a674dadc0fef2'
-FOLDER = case.ROOT / 'evidence/s05/cache-state-f7ae5a15'
+PRE_HTTPS_ORIGIN = case.ROOT / 'evidence/s05/cache-state-f7ae5a15'
+PRE_HTTPS_ORIGIN_SHA = '1c62ee4f1f2b0470dedc8dcc5e6eea31c2bb75b105539dab7d0718efeb001fd4'
+FOLDER = case.ROOT / 'evidence/s05/cache-state-2f95645a'
 PREVIOUS_SHA = '75f49c919012a32f0219a98dd3bc712db61ad18a94f0ab9f38e8e29573df4b35'
 ACCOUNTING_SHA = '225e62af23dbabeaf498aace9198febceadec3ceed30e9dc7992ea3dea8aa5e0'
 MATERIAL_SHA = '584aacb738b4bb52566c1ef30ff9d1e794640e9fddb6c8736ad938c7f1aa5bf4'
-GROUP_SHA = '1c62ee4f1f2b0470dedc8dcc5e6eea31c2bb75b105539dab7d0718efeb001fd4'
+GROUP_SHA = '41f226d581084dbc5962ebc49297af6d5894799c49ff7aafab9514766ace68a8'
 
 
 def validate(report, *, current=True):
@@ -90,7 +92,8 @@ def verify():
             (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA),
             (PRE_DNSCRYPT_REPORT, PRE_DNSCRYPT_REPORT_SHA),
             (PRE_HYBRID_INDEX, PRE_HYBRID_INDEX_SHA),
-            (PRE_NSEC3_DOCS, PRE_NSEC3_DOCS_SHA)):
+            (PRE_NSEC3_DOCS, PRE_NSEC3_DOCS_SHA),
+            (PRE_HTTPS_ORIGIN, PRE_HTTPS_ORIGIN_SHA)):
         report = folder / 'report.json'
         verify_group(case.ROOT, [report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), current=False) == 13,
