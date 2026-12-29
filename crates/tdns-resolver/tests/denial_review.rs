@@ -1374,9 +1374,15 @@ async fn s05_validation_002_native_bound_child_clears_ad_and_preserves_signed_op
             assert_eq!(resources.hickory_resolver_response_cache_entries, Some(0));
             assert_eq!(resources.hickory_resolver_response_cache_capacity, Some(0));
             assert_eq!(resources.hickory_resolver_validation_cache_entries, Some(0));
-            assert_eq!(resources.hickory_resolver_validation_cache_capacity, Some(0));
+            assert_eq!(
+                resources.hickory_resolver_validation_cache_capacity,
+                Some(0)
+            );
             assert_eq!(resources.hickory_resolver_mtl_ladder_cache_entries, Some(0));
-            assert_eq!(resources.hickory_resolver_mtl_ladder_cache_entry_capacity, Some(0));
+            assert_eq!(
+                resources.hickory_resolver_mtl_ladder_cache_entry_capacity,
+                Some(0)
+            );
             let records = if wildcard {
                 &message.answers
             } else {
@@ -1394,7 +1400,11 @@ async fn s05_validation_002_native_bound_child_clears_ad_and_preserves_signed_op
                     RecordType::SOA
                 }));
             if !wildcard {
-                assert!(records.iter().any(|rr| rr.record_type() == RecordType::NSEC3));
+                assert!(
+                    records
+                        .iter()
+                        .any(|rr| rr.record_type() == RecordType::NSEC3)
+                );
             }
         } else {
             assert_eq!(message.metadata.response_code, ResponseCode::ServFail);

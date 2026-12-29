@@ -1,0 +1,20 @@
+{
+  "source_commit": "4320912140415d6e3301211c1f724cf86d815970",
+  "observation_sha256": {
+    "original-tls13-2.json": "aaf0fc7ff2e3efae599ce36de52cbcfc7126fb506b7274f5a89539f90471914a",
+    "original-tls13-1.json": "8d0c6aabfb9d4e2af947f5b28be0e5bbef596c218e9fabc95a2c83fa6427f344",
+    "original-tls12-1.json": "7764056ef074d1ad79ce98693a8a1ab971477ac7c732b5de9917ea5632ac7e42",
+    "original-tls12-2.json": "257f4db176ef416e49de9295cf3c0a41e36705ef3cdec3653f9df90f1192ea86"
+  },
+  "runner_sha256": "b0c0cb84e7e8b932ac3c98ce8c28cde385c941af7eb1247ab913fc6376afe30b",
+  "dotnet_sha256": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+  "reference_source_pins": {
+    "DnsServer": "9c16176002f17d88a255180d2668169411dc39e7",
+    "TechnitiumLibrary": "e977ca5c56e0eda080b17fcd6eb4291c108be7db"
+  },
+  "schema": 1,
+  "case": "S05-FORWARD-003/native-fin",
+  "freeze_policy": "Four fresh original processes completed and observation hashes were frozen before any qualified Rust native process launched.",
+  "review": "Synthetic observations reviewed for schema, wire semantics and provenance; independent compatibility review pending.",
+  "runner_build_log_sha256": "237f9384b53aa98bf1202477d6190d3acefe700f4553ab0ed23cc0ca75a5bfbb"
+}

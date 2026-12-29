@@ -13,6 +13,12 @@ PINS = {'execution.json': '4505e1ceb37bb86c6eff2a8d8d2904d6c61d930a5693bf354c741
 CORRECTED = ROOT / 'evidence/s05/native-doh-fin-43209121'
 CORRECTED_PINS = {'execution.json': '3d28f1a83eb99827d15d645ce1793acc73870b93196866387e2bfd66aded2850', 'reference.json': '9e37733b11308ab0f939528de898ec5dddcd589e275f48c5491681c2e46ae63e', 'comparison.json': 'cd889d439a91199559326f986d334e46a29395a802f869e08e8be70eaaf9ff8e'}
 
+BODY_CORRECTED = ROOT / 'evidence/s05/native-doh-fin-1e94fd09'
+BODY_CORRECTED_PINS = {'execution.json': 'fa731bb6f267bcdcd147b099cfee54dfc8e2c19c46ccbf8e7ff5bbb2b6c367d5', 'reference.json': '9e37733b11308ab0f939528de898ec5dddcd589e275f48c5491681c2e46ae63e', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
+
+CURRENT = ROOT / 'evidence/s05/native-doh-fin-7547fce7'
+CURRENT_PINS = {'execution.json': '37aba08c6074dfd74cd1b6064d7d6c1eb7e013b3b72529af44a34dc8a98b4cd3', 'reference.json': '3823cefb63d8fa00c2b99a4001044cdf6df671dd358acc7f70affe6f5a5a1a24', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
+
 
 def verify_publication(cohort, pins, *, current):
     for name, digest in pins.items():
@@ -39,10 +45,28 @@ def verify_corrected(*, current=True):
     return result
 
 
+def require_no_body_replay(result):
+    require_corrected_origin(result)
+    for row in result['upstream_comparisons']:
+        require(row['original_posts'] == row['rust_posts'] == 4
+                and row['original_fin_commands'] == row['rust_fin_commands'] == 1,
+                'native FIN body replay remains')
+
+
+def verify_body_corrected(*, current=True):
+    result = verify_publication(BODY_CORRECTED, BODY_CORRECTED_PINS, current=current)
+    require_no_body_replay(result)
+    return result
+
+
 def verify(*, current=True):
     historical = verify_publication(COHORT, PINS, current=False)
     if current:
-        return verify_corrected()
+        verify_corrected(current=False)
+        verify_body_corrected(current=False)
+        result = verify_publication(CURRENT, CURRENT_PINS, current=True)
+        require_no_body_replay(result)
+        return result
     return historical
 
 

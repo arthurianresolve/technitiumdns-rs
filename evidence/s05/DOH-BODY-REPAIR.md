@@ -38,11 +38,17 @@ producer. It requires the reference manifest to retain that producer and every
 captured input digest to match both the original and candidate source commits.
 This permits a candidate-only replay without regenerating expected results or
 relabelling original process runs. Historical same-producer reports retain
-their existing checks. New reuse controls and native measurements remain owning
-work until the candidate comparison is recorded.
+their existing checks. The [reused-original cohort](native-doh-fin-1e94fd09/README.md) and its corruption
+controls now pass. The [fresh merged-input cohort](native-doh-fin-7547fce7/README.md)
+records four new originals and eight new Rust processes after a shared helper
+changed on `dev`. Both corrected cohorts show four POSTs and one FIN, with zero
+client reply differences. The original DO-bit mismatch remains open.
 
-Current native daemon measurement and broader integration qualification are
-pending. The earlier five-POST observation remains frozen. Upstream DO behavior,
+The [current integration record](../material-improvements/doh-body-integration-7547fce7.json)
+records 1,312 passing workspace tests, 134 passing forwarding tests and successful
+Clippy/formatting/local plan checks. Eleven obsolete FIN fixture expectations
+were corrected without removing scenarios. Broader integration qualification
+and independent disposition remain pending. The earlier five-POST observation remains frozen. Upstream DO behavior,
 other close/write boundaries, HTTP/3 body attribution, measured decision coverage
 and independent disposition remain separate. The changed response-phase
 predicate and repair guard are visible in the critical decision inventory;
