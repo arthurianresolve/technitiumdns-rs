@@ -43,9 +43,10 @@ counts, cache origins, response tags, and statistics remain open.
 
 ## Cold and warm CNAME policy changes
 
-The [MI-058 replay](cname-policy-refresh.json) at `bf85af1a` used the
+The [MI-058 replay](cname-policy-refresh.json) at `8af3c5ec` used the
 [stock daemon](../../tools/reference/native_stock_build.py) built from
-`fc9ce270` with Rust 1.99.1 and fixture roots. Six fresh daemons ran in a
+`dea8fbe3` with Rust 1.99.1 and fixture roots. The rebuild produced the
+same executable digest as the earlier trial at `fc9ce270`. Six fresh daemons ran in a
 loopback-only namespace. Each used a native UDP resolver, one client view,
 one synthetic HTTP feed and a complete unsigned chain. The candidate
 [collector](../../tools/reference/replay_cname_policy_refresh.py) changed only

@@ -1,0 +1,676 @@
+{
+  "case": "S04-LISTS-001",
+  "schema": 1,
+  "build": {
+    "schema": 1,
+    "role": "stock",
+    "source_commit": "dea8fbe39b02d14b385e4aa86347b3cd18bb76bb",
+    "runtime_source": {
+      "schema": 1,
+      "objects": {
+        "crates": "406592f24d687e272adf14fc9a720170b69502e5",
+        "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+        "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+        "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+        "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+        ".cargo": null,
+        "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+      }
+    },
+    "recipe_source_sha256": {
+      "tools/reference/native_stock_build.py": "a55674a75a330fe1d1c92dabee18f536eec906defea9477f53c1ef06603d3715"
+    },
+    "cleaned_packages": [
+      "hickory-net@0.26.4",
+      "hickory-proto@0.26.4",
+      "hickory-resolver@0.26.4",
+      "tdns-authority@0.1.0",
+      "tdns-cache@0.1.0",
+      "tdns-config@0.1.0",
+      "tdns-dnscrypt@0.1.0",
+      "tdns-engine@0.1.0",
+      "tdns-legacy@0.1.0",
+      "tdns-policy@0.1.0",
+      "tdns-resolver@0.1.0",
+      "tdns-testkit@0.1.0",
+      "tdns-transport@0.1.0",
+      "tdns-wire@0.1.0",
+      "tdnsd@0.1.0"
+    ],
+    "project_artifacts": [
+      {
+        "manifest": "crates/tdns-authority/Cargo.toml",
+        "target": "tdns_authority",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-cache/Cargo.toml",
+        "target": "tdns_cache",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-config/Cargo.toml",
+        "target": "tdns_config",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-engine/Cargo.toml",
+        "target": "tdns_engine",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-policy/Cargo.toml",
+        "target": "tdns_policy",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-resolver/Cargo.toml",
+        "target": "tdns_resolver",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-transport/Cargo.toml",
+        "target": "tdns_transport",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-wire/Cargo.toml",
+        "target": "tdns_wire",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdnsd/Cargo.toml",
+        "target": "tdnsd",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-net/Cargo.toml",
+        "target": "hickory_net",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-proto/Cargo.toml",
+        "target": "hickory_proto",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-resolver/Cargo.toml",
+        "target": "hickory_resolver",
+        "fresh": false
+      }
+    ],
+    "clean_log_sha256": "1ae0d7b33b29fd2dcdbebeb1e5cdeea51e96c8967e63e0d394bc70244bce1b0c",
+    "source_root_sha256": "1f2c7cd5b597d27119b5f5f4d337f2ffec46f8ac4ad8f1945643dfeece5d8025",
+    "binary_sha256": "d2d1d9df574cd902a24723dfa6dec7ea4c5cf161205abedc548779415faa551a",
+    "cargo_lock_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "features": [
+      "tdns-resolver/fixture-roots"
+    ],
+    "profile": "dev",
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_BUILD_JOBS": "4"
+    },
+    "cargo_args": [
+      "build",
+      "-p",
+      "tdnsd",
+      "--locked",
+      "--offline",
+      "--features",
+      "tdns-resolver/fixture-roots",
+      "--message-format=json"
+    ],
+    "isolated_target": true,
+    "exit_code": 0,
+    "build_log_sha256": "2cc745ddd26a84b2bdf46b9eba32703a8db2d4ebf31d5e8c36d162b79d1b6d27",
+    "artifact_sha256": "e8acab54c34b542e51bfa7c6cea1edeb1fad5a939a2be46a39d0ae6af467fa7e"
+  },
+  "sources": {
+    "replay_interrupted_feed.py": "1830d7eec81455489ab4607e04dedc56ee202d62b8355fcdd3a0a06ef3a95d04",
+    "observe_feed_status.py": "d9c0019b6c8c285bc4eea0a7f5e3d13ad1911f303015c7dfb1bff8e9104edc0c",
+    "replay_cname_policy_refresh.py": "3a9d6b6b4dd345287878689146b6e2642a7677b221f88050add8e47deb3e051d",
+    "replay_resolver_service.py": "aa9761d31df0e72d16c13432456f21f4034a921af0695415275349328e9a0195",
+    "verify_feed_decisions.py": "996a8c08e054a580c4e3c24114c91fc6e1d9ba5b7189bdae5709be1269b4821d",
+    "native_stock_build.py": "a55674a75a330fe1d1c92dabee18f536eec906defea9477f53c1ef06603d3715"
+  },
+  "collector_commit": "8af3c5ece8def10a28b7aaa9a9db409b27284525",
+  "dnspython": "2.9.2",
+  "runs": [
+    {
+      "slots": {
+        "a": "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9",
+        "b": "a.1-83e591390a3b462f72f653d66f7c2dcb4784014d089603c345aded61b08a53e4"
+      },
+      "processes": [
+        {
+          "source": "a",
+          "stop": "TERM",
+          "pid": 2582534,
+          "validators": [],
+          "before": [
+            "REFUSED",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69"
+          },
+          "interrupted_validators": [
+            "Mon, 01 Jan 2024 00:00:00 GMT"
+          ],
+          "during": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "exit_code": 0,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": null,
+              "pending": false,
+              "digest": "none"
+            },
+            {
+              "attempt_ns": 1798543004361086738,
+              "published_ns": 1798543004000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            }
+          ],
+          "after_exit": {
+            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69"
+          }
+        },
+        {
+          "source": "b",
+          "stop": "TERM",
+          "pid": 2582536,
+          "validators": [],
+          "before": [
+            "REFUSED",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "REFUSED",
+            "NXDOMAIN",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69",
+            "a.1-83e591390a3b462f72f653d66f7c2dcb4784014d089603c345aded61b08a53e4": "553eb0a45632d9e5f0ba9b53aec7225825a1487a7a8600a24b46a462b3ceb3ff"
+          },
+          "exit_code": 0,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": null,
+              "pending": false,
+              "digest": "none"
+            },
+            {
+              "attempt_ns": 1798543005574318703,
+              "published_ns": 1798543005000000000,
+              "pending": false,
+              "digest": "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+            }
+          ],
+          "after_exit": {
+            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69",
+            "a.1-83e591390a3b462f72f653d66f7c2dcb4784014d089603c345aded61b08a53e4": "553eb0a45632d9e5f0ba9b53aec7225825a1487a7a8600a24b46a462b3ceb3ff"
+          }
+        },
+        {
+          "source": "a",
+          "stop": "TERM",
+          "pid": 2582538,
+          "validators": [
+            "Mon, 01 Jan 2024 00:00:00 GMT"
+          ],
+          "before": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69",
+            "a.1-83e591390a3b462f72f653d66f7c2dcb4784014d089603c345aded61b08a53e4": "553eb0a45632d9e5f0ba9b53aec7225825a1487a7a8600a24b46a462b3ceb3ff"
+          },
+          "exit_code": 0,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": 1798543004000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            },
+            {
+              "attempt_ns": 1798543005713901046,
+              "published_ns": 1798543004000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            }
+          ],
+          "after_exit": {
+            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69",
+            "a.1-83e591390a3b462f72f653d66f7c2dcb4784014d089603c345aded61b08a53e4": "553eb0a45632d9e5f0ba9b53aec7225825a1487a7a8600a24b46a462b3ceb3ff"
+          }
+        }
+      ]
+    },
+    {
+      "slots": {
+        "a": "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f",
+        "b": "a.1-4334f58261f85c5313627b4cb94fc9d670a892a07d766f4109178697414dd50f"
+      },
+      "processes": [
+        {
+          "source": "a",
+          "stop": "KILL",
+          "pid": 2582540,
+          "validators": [],
+          "before": [
+            "REFUSED",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+          },
+          "interrupted_validators": [
+            "Mon, 01 Jan 2024 00:00:00 GMT"
+          ],
+          "during": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "exit_code": -9,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": null,
+              "pending": false,
+              "digest": "none"
+            },
+            {
+              "attempt_ns": 1798543005849482195,
+              "published_ns": 1798543005000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            }
+          ],
+          "after_exit": {
+            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+          }
+        },
+        {
+          "source": "b",
+          "stop": "TERM",
+          "pid": 2582544,
+          "validators": [],
+          "before": [
+            "REFUSED",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "REFUSED",
+            "NXDOMAIN",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-4334f58261f85c5313627b4cb94fc9d670a892a07d766f4109178697414dd50f": "7d142dab0c35ac143ee9d0809ac365b605363dc0c83abb1f6932867feb7c992d",
+            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+          },
+          "exit_code": 0,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": null,
+              "pending": false,
+              "digest": "none"
+            },
+            {
+              "attempt_ns": 1798543007013767776,
+              "published_ns": 1798543007000000000,
+              "pending": false,
+              "digest": "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+            }
+          ],
+          "after_exit": {
+            "a.1-4334f58261f85c5313627b4cb94fc9d670a892a07d766f4109178697414dd50f": "7d142dab0c35ac143ee9d0809ac365b605363dc0c83abb1f6932867feb7c992d",
+            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+          }
+        },
+        {
+          "source": "a",
+          "stop": "TERM",
+          "pid": 2582546,
+          "validators": [
+            "Mon, 01 Jan 2024 00:00:00 GMT"
+          ],
+          "before": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-4334f58261f85c5313627b4cb94fc9d670a892a07d766f4109178697414dd50f": "7d142dab0c35ac143ee9d0809ac365b605363dc0c83abb1f6932867feb7c992d",
+            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+          },
+          "exit_code": 0,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": 1798543005000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            },
+            {
+              "attempt_ns": 1798543007138914240,
+              "published_ns": 1798543005000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            }
+          ],
+          "after_exit": {
+            "a.1-4334f58261f85c5313627b4cb94fc9d670a892a07d766f4109178697414dd50f": "7d142dab0c35ac143ee9d0809ac365b605363dc0c83abb1f6932867feb7c992d",
+            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+          }
+        }
+      ]
+    },
+    {
+      "slots": {
+        "a": "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547",
+        "b": "a.1-efcf6ec44213e938ff848528e9ca7cdd0cdfdaf94cda62c939feecb901ad0f15"
+      },
+      "processes": [
+        {
+          "source": "a",
+          "stop": "KILL",
+          "pid": 2582548,
+          "validators": [],
+          "before": [
+            "REFUSED",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+          },
+          "interrupted_validators": [
+            "Mon, 01 Jan 2024 00:00:00 GMT"
+          ],
+          "during": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "exit_code": -9,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": null,
+              "pending": false,
+              "digest": "none"
+            },
+            {
+              "attempt_ns": 1798543007248175057,
+              "published_ns": 1798543007000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            }
+          ],
+          "after_exit": {
+            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+          }
+        },
+        {
+          "source": "b",
+          "stop": "TERM",
+          "pid": 2582550,
+          "validators": [],
+          "before": [
+            "REFUSED",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "REFUSED",
+            "NXDOMAIN",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-efcf6ec44213e938ff848528e9ca7cdd0cdfdaf94cda62c939feecb901ad0f15": "b594d15ae584219cee8433ff3b255e9d40493b17b1042f1ab2433833544244b9",
+            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+          },
+          "exit_code": 0,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": null,
+              "pending": false,
+              "digest": "none"
+            },
+            {
+              "attempt_ns": 1798543008380957803,
+              "published_ns": 1798543008000000000,
+              "pending": false,
+              "digest": "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+            }
+          ],
+          "after_exit": {
+            "a.1-efcf6ec44213e938ff848528e9ca7cdd0cdfdaf94cda62c939feecb901ad0f15": "b594d15ae584219cee8433ff3b255e9d40493b17b1042f1ab2433833544244b9",
+            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+          }
+        },
+        {
+          "source": "a",
+          "stop": "TERM",
+          "pid": 2582552,
+          "validators": [
+            "Mon, 01 Jan 2024 00:00:00 GMT"
+          ],
+          "before": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-efcf6ec44213e938ff848528e9ca7cdd0cdfdaf94cda62c939feecb901ad0f15": "b594d15ae584219cee8433ff3b255e9d40493b17b1042f1ab2433833544244b9",
+            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+          },
+          "exit_code": 0,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": 1798543007000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            },
+            {
+              "attempt_ns": 1798543008506080521,
+              "published_ns": 1798543007000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            }
+          ],
+          "after_exit": {
+            "a.1-efcf6ec44213e938ff848528e9ca7cdd0cdfdaf94cda62c939feecb901ad0f15": "b594d15ae584219cee8433ff3b255e9d40493b17b1042f1ab2433833544244b9",
+            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+          }
+        }
+      ]
+    },
+    {
+      "slots": {
+        "a": "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153",
+        "b": "a.1-447d03de79378d81f3495c14fb15e25be8afea785d62dfe91adfed67a7ce8396"
+      },
+      "processes": [
+        {
+          "source": "a",
+          "stop": "TERM",
+          "pid": 2582554,
+          "validators": [],
+          "before": [
+            "REFUSED",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+          },
+          "interrupted_validators": [
+            "Mon, 01 Jan 2024 00:00:00 GMT"
+          ],
+          "during": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "exit_code": 0,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": null,
+              "pending": false,
+              "digest": "none"
+            },
+            {
+              "attempt_ns": 1798543008628165896,
+              "published_ns": 1798543008000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            }
+          ],
+          "after_exit": {
+            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+          }
+        },
+        {
+          "source": "b",
+          "stop": "TERM",
+          "pid": 2582556,
+          "validators": [],
+          "before": [
+            "REFUSED",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "REFUSED",
+            "NXDOMAIN",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-447d03de79378d81f3495c14fb15e25be8afea785d62dfe91adfed67a7ce8396": "aa6d5eff03f34ca24518f6d2e895af57c7755f415cb802f5e7e6c535e97c4950",
+            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+          },
+          "exit_code": 0,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": null,
+              "pending": false,
+              "digest": "none"
+            },
+            {
+              "attempt_ns": 1798543009787173661,
+              "published_ns": 1798543009000000000,
+              "pending": false,
+              "digest": "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
+            }
+          ],
+          "after_exit": {
+            "a.1-447d03de79378d81f3495c14fb15e25be8afea785d62dfe91adfed67a7ce8396": "aa6d5eff03f34ca24518f6d2e895af57c7755f415cb802f5e7e6c535e97c4950",
+            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+          }
+        },
+        {
+          "source": "a",
+          "stop": "TERM",
+          "pid": 2582558,
+          "validators": [
+            "Mon, 01 Jan 2024 00:00:00 GMT"
+          ],
+          "before": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "after": [
+            "NXDOMAIN",
+            "REFUSED",
+            "REFUSED"
+          ],
+          "files": {
+            "a.1-447d03de79378d81f3495c14fb15e25be8afea785d62dfe91adfed67a7ce8396": "aa6d5eff03f34ca24518f6d2e895af57c7755f415cb802f5e7e6c535e97c4950",
+            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+          },
+          "exit_code": 0,
+          "statuses": [
+            {
+              "attempt_ns": null,
+              "published_ns": 1798543008000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            },
+            {
+              "attempt_ns": 1798543009923191518,
+              "published_ns": 1798543008000000000,
+              "pending": false,
+              "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
+            }
+          ],
+          "after_exit": {
+            "a.1-447d03de79378d81f3495c14fb15e25be8afea785d62dfe91adfed67a7ce8396": "aa6d5eff03f34ca24518f6d2e895af57c7755f415cb802f5e7e6c535e97c4950",
+            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -62,3 +62,38 @@ cargo +1.99.1 test -p tdns-engine --test feed_refresh --locked --offline
 cargo +1.99.1 test -p tdns-transport --test feed --locked --offline
 cargo +1.99.1 audit --deny warnings
 ```
+
+## Interrupted HTTP refresh across restart
+
+The [MI-063 replay](feed-status/interrupted-refresh.json) covers the
+restart part of `S04-LISTS-001` under Q047. The
+[collector](../../tools/reference/replay_interrupted_feed.py) at `8af3c5ec`
+used the stock Rust 1.99.1 fixture-root build at `dea8fbe3`. Four schedules
+ran in a disposable loopback namespace. Each used a fresh directory, a
+controlled HTTP peer, three successive daemon processes and the same feed
+ID. Two schedules used SIGTERM and two used SIGKILL during the second A
+download. The daemons had no resolver, so an unblocked marker returned
+REFUSED and a blocked marker returned NXDOMAIN.
+
+| Phase | DNS and HTTP observations |
+| --- | --- |
+| A, first HTTP 200 | No validator on the first request. A blocked only the alpha marker after publication. |
+| A, interrupted HTTP 200 | The request carried A's original validator. The peer sent a complete new marker line but withheld one declared body byte through process exit. Alpha stayed blocked and the new marker stayed unblocked. The recorded file digest survived both termination modes. |
+| B, same feed ID and new URL | No A validator or rules appeared before the B response. B's HTTP 200 blocked only bravo. A's file was unchanged and a separate B file appeared. |
+| Return to A | Before the HTTP response, the daemon restored A's digest, publication time and alpha rule with no completed fetch recorded. It sent the original A validator. HTTP 304 retained the publication time, both files and the active rules. |
+
+All 84 marker replies across 12 processes matched. The held HTTP connection
+was still open immediately before termination. This measures interruption
+before publication. Crash durability between rename and directory sync,
+concurrent group transactions, removal, the original management workflow
+and independent review remain open.
+
+Use the [verification dependencies](../../tools/reference/requirements-verify.txt)
+for offline verification. For a fresh capture use unused paths.
+
+```sh
+python3 -B tools/reference/replay_interrupted_feed.py
+python3 -B tools/reference/native_stock_build.py .reference/feed-stock --target .reference/feed-target
+unshare -Urn python3 -B tools/reference/replay_interrupted_feed.py \
+  --stock .reference/feed-stock --report .reference/interrupted-refresh.json
+```
