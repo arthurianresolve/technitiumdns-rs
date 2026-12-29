@@ -32,6 +32,15 @@ failures, matched load, independent review, MC/DC and slice acceptance remain
 open. No registered baseline advances; all 29 input sets require
 requalification at this source.
 
+Publication reconciliation merged live `dev` at `20b369ad` into `21d0d5b0`.
+Incoming ECS/cache-trial and CNAME-policy evidence changes leave the complete
+Rust runtime objects and this DoH case's producer inputs unchanged from
+`d30a3e5b`. The current-source DoH comparator, its four test methods (24
+rejection controls), migration-plan/API checks, Q046 verifier and freshness
+inspection passed after the merge. The 140 schedule executions and 1,231
+workspace tests remain bound to `d30a3e5b`; no additional Rust run is claimed
+for this documentation and tooling reconciliation.
+
 ## Shared reply cache at `7581a177`
 
 The explicit-peer forwarder now shares immutable answers across fresh and
