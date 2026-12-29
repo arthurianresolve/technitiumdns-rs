@@ -28,7 +28,8 @@ REQUALIFIED = DESCRIPTOR_REPORTING
 FORWARDER = 'b0ce91659149dfeeaf3c4d3f6747db31902b83fe'
 NATIVE_CACHE = NATIVE_ROUTE_PAIRS = '36c3a98dfc08aeb10d807a33b8839fa97bb1c8ba'
 TRANSPORT_INVENTORY = '61cbefc47707d80d00ef91dffc0528968ed6417c'
-INTEGRATED_FORWARDER = '9952c075771df0741eb85bdfdaf4aefc960da884'
+INTEGRATED_FORWARDER = 'a7fefa64eecb82fefbe89cf16fceed93335bc1c5'
+VM108 = '9952c075771df0741eb85bdfdaf4aefc960da884'
 DOH_FIN = '38ac46e44b0f94b45876178b29de67f4ed3d037b'
 
 
@@ -45,6 +46,11 @@ def checkout(commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
                         'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
+    elif commit == VM108:
+        subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*', '!/evidence/*/',
+                        '/evidence/s05/cache-state/', '/evidence/s05/integrated-forwarder-*/',
+                        '/evidence/s15/doq-cache-qualification/', '/evidence/s15/vm108-cache-*/'],
+                       cwd=root, check=True, capture_output=True)
     elif commit == DOH_FIN:
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'evidence/s00/review-2026-12-15', 'evidence/s04/feed-status',
