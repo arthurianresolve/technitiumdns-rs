@@ -3,7 +3,10 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import json
+import shutil
 import subprocess
+import sys
+from tempfile import TemporaryFile
 
 from run_workspace_tests import ROOT, run, test_environment
 
@@ -49,8 +52,14 @@ def main():
     groups = selections(map(json.loads, build.stdout.splitlines()))
     if groups is None:
         return run([])
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        first, second = pool.map(run, groups)
+    # Keep one group live and spool the other so daemon logs cannot split
+    # another harness's result lines. Always publish both, including failures.
+    with TemporaryFile() as output, ThreadPoolExecutor(max_workers=1) as pool:
+        background = pool.submit(run, groups[1], output=output)
+        first = run(groups[0])
+        second = background.result()
+        output.seek(0)
+        shutil.copyfileobj(output, sys.stdout.buffer)
     # Explicit target selection omits the workspace's documentation tests.
     docs = run(['--workspace', '--doc'])
     return first or second or docs
