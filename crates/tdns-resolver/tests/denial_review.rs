@@ -466,6 +466,51 @@ async fn s05_validation_002_ds_coverage_requires_a_complete_parent_proof() {
         .unwrap();
     assert!(!complete.metadata.authentic_data);
 }
+
+#[tokio::test]
+async fn s05_validation_002_ds_opt_out_one_nsec3_can_fill_multiple_roles() {
+    // The H(w.example.) owner is the closest-encloser match. The synthetic
+    // interval wraps around the NSEC3 ring and covers H(x.w.example.), the
+    // next-closer name. One authenticated record can therefore fill both
+    // roles; a covering interval without the closest-encloser match is not a
+    // complete parent-side DS proof.
+    let closest_and_next_closer = Record::from_rdata(
+        name(&format!("{}.example.", hash_label("w.example."))),
+        60,
+        RData::DNSSEC(DNSSECRData::NSEC3(
+            NSEC3::try_new(
+                Nsec3HashAlgorithm::SHA1,
+                true,
+                12,
+                SALT.to_vec(),
+                vec![0x60; 20],
+                [RecordType::A],
+            )
+            .unwrap(),
+        )),
+    );
+    let query = Query::query(name("a.c.x.w.example."), RecordType::DS);
+    let complete = denial(
+        query.clone(),
+        ResponseCode::NoError,
+        vec![closest_and_next_closer],
+    )
+    .await
+    .unwrap();
+    assert!(!complete.metadata.authentic_data);
+    assert_eq!(complete.soa().unwrap().proof(), Proof::Insecure);
+
+    // Remove the matching closest-encloser owner while preserving an
+    // opt-out interval that covers the next closer. The candidate must not
+    // infer the missing role from the covering record alone.
+    let incomplete = nsec3("ns1.example.", "x.w.example.", true, &[RecordType::A]);
+    assert!(
+        denial(query, ResponseCode::NoError, vec![incomplete])
+            .await
+            .is_err()
+    );
+}
+
 #[tokio::test]
 async fn s05_validation_002_exact_dname_nodata_preserves_descendant_restrictions() {
     for use_nsec3 in [false, true] {
