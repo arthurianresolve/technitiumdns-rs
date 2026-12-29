@@ -46,6 +46,8 @@ REQUALIFIED_RUST_BUILD = {
 }
 # Every non-historical capture binds the executable and the complete build together.
 PAIRED_BUILDS = {
+    'c1ee97d7c64fa59f0283b5e81ceeb27aa713f012': (
+        '8deff7aa61f5425a603826b8acd26d1572c84e7f5288d1e7110ea4f0128100cf', REQUALIFIED_RUST_BUILD),
     'a286832d02ca7eb02c30614787ef08220d3d475e': (
         '3225ce8c1b96d15247e4cc11c0b36852ca5405cc3dd21373f8cd3adce990cc69', REQUALIFIED_RUST_BUILD),
     CURRENT_CANDIDATE_COMMIT: (CURRENT_CANDIDATE_SHA256, CURRENT_RUST_BUILD),
@@ -71,6 +73,7 @@ task_failure upstream_connect_failure upstream_source_failure upstream_timeout m
 http_rejected
 '''.split())
 REPORT_DIGESTS = {
+    'paired-interface-report-current-c1ee97d7.json': '9c53f80dbb6489977ff095971dc2235b2a0a130845e5cdf170d2ba911750869a',
     'paired-interface-report-current-a286832d.json': 'd870911131dceb338dcb9bd431c041c06f5365d988a6245e710b50265a9a8796',
     'paired-interface-report-current-40e09723.json': '7e2887c3c75d60cd833337735146fea512eec2b2d762c3634242f44505efd592',
     DEFAULT_REPORT.name: HISTORICAL_REPORT_SHA256,

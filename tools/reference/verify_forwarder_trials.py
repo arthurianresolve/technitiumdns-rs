@@ -32,7 +32,8 @@ PRE_RELOAD_FOLDER = S05 / 'integrated-forwarder-0ffdc971'
 PRE_ADMISSION_FOLDER = S05 / 'integrated-forwarder-1029825c'
 PRE_DESCRIPTORS_FOLDER = S05 / 'integrated-forwarder-444c2cfe'
 ADMISSION_DOCS_FOLDER = S05 / 'integrated-forwarder-ad6263d4'
-FOLDER = S05 / 'integrated-forwarder-1618ca97'
+POOL_DOCS_FOLDER = S05 / 'integrated-forwarder-1618ca97'
+FOLDER = S05 / 'integrated-forwarder-c1ee97d7'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
@@ -40,7 +41,8 @@ PRE_EDNS_SHA = 'cd7b713b9e459f093e70f9a2c84f89cef7c1709d5b4356c012ee84f48edcf484
 PRE_SHUTDOWN_SHA = 'c1cac62297663124cda5b19d332ec192b60d2410417aebfd2658cf6b3c8f542f'
 PRE_RELOAD_SHA = '4c6a1a7f0396c37164ea32339d5e47663f01a0b40ce249f3605cf72a624c8fd7'
 PRE_ADMISSION_SHA = '0717f9a13c50ac06af273dcdce2800dda294d68a42482e8b00229bf1025ce661'
-INTEGRATED_SHA = '5e868a7be9077f427bf691aba9784a77089c06715d6e0940f2dd1b14db79af5a'
+INTEGRATED_SHA = 'af899c08467d67906f845817abe9199d3f325b4804e7c3c93b0614f7d5cb6d7f'
+POOL_DOCS_SHA = '5e868a7be9077f427bf691aba9784a77089c06715d6e0940f2dd1b14db79af5a'
 ADMISSION_DOCS_SHA = '56cfae5f6f99a31ebfb86ba383a528edf08b7c66fdb61e63f02eebd716117d6b'
 PRE_DESCRIPTORS_SHA = 'f19d4b94ea0bb0adc7e529806def56c3ce627c83015e26548b1c310b5eb8117e'
 PRE_EXPIRY_SHA = '5e49893bfec9cc19d31fd4f3fd312c210dc3d0dd6b51e22742502b434416e34f'
@@ -160,7 +162,8 @@ def verify():
                            (PRE_RELOAD_FOLDER, PRE_RELOAD_SHA),
                            (PRE_ADMISSION_FOLDER, PRE_ADMISSION_SHA),
                            (PRE_DESCRIPTORS_FOLDER, PRE_DESCRIPTORS_SHA),
-                           (ADMISSION_DOCS_FOLDER, ADMISSION_DOCS_SHA)):
+                           (ADMISSION_DOCS_FOLDER, ADMISSION_DOCS_SHA),
+                           (POOL_DOCS_FOLDER, POOL_DOCS_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit'):

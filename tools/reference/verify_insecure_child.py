@@ -15,13 +15,13 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import objects
 
 
-CAPTURE = '1618ca97119c959e620a15f0b0f9c437fa0e0a25'
-REPORT = FOLDER / '1618ca97-report.json.gz'
+CAPTURE = 'e2446ad6a15ee5d70c4a9eddf4fafefde901a3fc'
+REPORT = FOLDER / 'e2446ad6-report.json.gz'
 PRE_RELOAD_BUILD = FOLDER / '0ffdc971-build.json'
 PRE_RELOAD_BUILD_SHA = '45491fe7499e1c9b438512744985225b303637be15b8a68d18f8f501104f3d9b'
-BUILD = ROOT / 'evidence/s05/denial-corpus-a286832d/build.json'
-BUILD_SHA = 'd808c3aac0e2620460b1dd2e23e92f333e488b3392a750412a62ee2253781700'
-REPORT_SHA = 'd95b532b2e376a66602008ea66d736d7c0f1234ca45fc1d5873c55d03d0903d8'
+BUILD = ROOT / 'evidence/s05/denial-corpus-c1ee97d7/build.json'
+BUILD_SHA = '426bb50482e409c466e25cea8ed4fde2fd1a872eaa055ff7e9e97b46d775e6c5'
+REPORT_SHA = 'f7ae2364cfa8dccc87bbafa99b4d72a8bd8bca052bb4d86cb83d2d5a8c545474'
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,9 @@ class Cohort:
 
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA),
+    'pool-docs': Cohort('1618ca97119c959e620a15f0b0f9c437fa0e0a25',
+        FOLDER / '1618ca97-report.json.gz', 'd95b532b2e376a66602008ea66d736d7c0f1234ca45fc1d5873c55d03d0903d8',
+        ROOT / 'evidence/s05/denial-corpus-a286832d/build.json', 'd808c3aac0e2620460b1dd2e23e92f333e488b3392a750412a62ee2253781700'),
     'admission-docs': Cohort('ad6263d41cdb154d25613daa16d7ff14de238541',
         FOLDER / 'ad6263d4-report.json.gz', '81a66596753a328b250ed323938792702e6419d54422124dbffde73a3dcc410a',
         ROOT / 'evidence/s05/denial-corpus-e0250dfb/build.json', 'cdc0e3ff7cfdd72555d7dbd8b52ee6c4f0990bdf2a48ecba45849799d0609fc0'),

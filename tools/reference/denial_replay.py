@@ -11,7 +11,8 @@ from native_stock_build import validate as validate_stock
 from runtime_source import objects
 
 PRIOR_BUILD_SHA = '3a9f52718c44c56f0a71c4aada98833dd7f184feb434c6bd4b40808f293e6d8a'
-CAPTURE = '1618ca97119c959e620a15f0b0f9c437fa0e0a25'
+CAPTURE = 'e2446ad6a15ee5d70c4a9eddf4fafefde901a3fc'
+POOL_DOCS = ROOT / 'evidence/s05/denial-corpus-a286832d'
 ADMISSION_DOCS = ROOT / 'evidence/s05/denial-corpus-e0250dfb'
 PRE_DESCRIPTORS = ROOT / 'evidence/s05/denial-corpus-7212323b'
 PRE_RELOAD = ROOT / 'evidence/s05/denial-corpus-0ffdc971'
@@ -22,6 +23,8 @@ PRE_Q046_CORPUS = 'a7330b6f5d464a352272f6fbd762f3308f0cf8ea'
 PRIOR_CORPUS = '830ca55dab211cce26deb3f6f8f6c2d6b1599f25'
 PRIOR_BOUNDS = 'aaa6cdc3c66dbbe1ce011c0be2989c7ab3713140'
 ARCHIVED_CAPTURES = {
+    '1618ca97119c959e620a15f0b0f9c437fa0e0a25': (
+        POOL_DOCS / 'build.json', 'd808c3aac0e2620460b1dd2e23e92f333e488b3392a750412a62ee2253781700'),
     'ad6263d41cdb154d25613daa16d7ff14de238541': (
         ADMISSION_DOCS / 'build.json', 'cdc0e3ff7cfdd72555d7dbd8b52ee6c4f0990bdf2a48ecba45849799d0609fc0'),
     '444c2cfe9d8ffc4e7ddbf43df2d42a2a633f1daa': (

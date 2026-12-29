@@ -6,6 +6,16 @@ already supplies the expected DO value. This closes an evidence-record gap.
 Every comparison below retains the original frozen answer fields and reports
 the Rust differences separately. No deviation has independent approval.
 
+## Replay at `c1ee97d7`
+
+The native runs ([A](native-c1ee97d7-a.json), [B](native-c1ee97d7-b.json)) and
+signed-negative runs ([A](negative-c1ee97d7-a.json), [B](negative-c1ee97d7-b.json))
+used the [policy build](../pq-dnssec-policy-c1ee97d.json). The verifier
+checked 84 processes including the original controls. The
+[multi-EDE replay](../multi-ede-cache-c1ee97d7.json) also passed in two
+stock and two instrumented processes. These checks retain the frozen
+original observations and the separate Rust result for each difference.
+
 ## Replay after the signature-expiry correction
 
 At `a7330b6f` the [first native run](native-a7330b6f-a.json) and

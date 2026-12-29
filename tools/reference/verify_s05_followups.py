@@ -3,8 +3,10 @@
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+import errno
 import os
 import subprocess
+import sys
 
 from compare import ROOT
 import observe_multi_ede_cache
@@ -168,12 +170,20 @@ def _diagnose_one(index):
 
 
 def _results(indices, jobs):
-    if jobs == 1:
-        yield from map(_diagnose_one, indices)
-    else:
-        # Send indices, not modules or evidence. map preserves registry order.
-        with ProcessPoolExecutor(max_workers=jobs) as pool:
-            yield from pool.map(_diagnose_one, indices)
+    """Fall back only if the pool cannot allocate IPC resources before any work starts."""
+    if jobs > 1:
+        try:
+            pool = ProcessPoolExecutor(max_workers=jobs)
+        except OSError as error:
+            if error.errno != errno.ENOSPC:
+                raise
+            print(f'Cannot create replay workers ({error}). Running S05 checks serially.', file=sys.stderr)
+        else:
+            # Send indices, not modules or evidence. map preserves registry order.
+            with pool as workers:
+                yield from workers.map(_diagnose_one, indices)
+            return
+    yield from map(_diagnose_one, indices)
 
 
 def diagnose(*, signed_reference=False, jobs=1):

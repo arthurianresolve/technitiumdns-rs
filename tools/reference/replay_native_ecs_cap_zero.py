@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_ecs_cap_zero_explicit import (
     validate_reference as validate_explicit_reference,
@@ -30,7 +31,7 @@ NO_CLIENT_INPUT = ROOT / 'evidence/s05/resolver-ecs-cap-zero-no-client-inputs.js
 NO_CLIENT_ORIGINAL = ROOT / 'evidence/s05/resolver-ecs-cap-zero-no-client-reference.json'
 EXPLICIT_INPUT = ROOT / 'evidence/s05/resolver-ecs-cap-zero-explicit-inputs.json'
 EXPLICIT_ORIGINAL = ROOT / 'evidence/s05/resolver-ecs-cap-zero-explicit-reference.json'
-SOURCES = (
+PRE_BATCH_SOURCES = (
     'tools/reference/capture_native_ecs_cap_zero.sh',
     'tools/reference/replay_native_ecs_cap_zero.py',
     'tools/reference/replay_native_ecs_private.py',
@@ -72,6 +73,7 @@ SOURCES = (
     'crates/tdns-wire/Cargo.toml',
     'crates/tdnsd/Cargo.toml',
 )
+SOURCES = PRE_BATCH_SOURCES + ('tools/reference/committed_sources.py',)
 CONTROLS = (
     'changed client answer',
     'changed cap-zero upstream ECS',
@@ -206,8 +208,8 @@ def rust_summary(row):
         'answer', 'answer_ttls', 'cache_record_observed')}
 
 
-def reference_comparison(result):
-    no_client, explicit = load_inputs()
+def reference_comparison(result, inputs):
+    no_client, explicit = inputs
     no_client_original = json.loads(NO_CLIENT_ORIGINAL.read_bytes())['comparison']
     explicit_original = json.loads(EXPLICIT_ORIGINAL.read_bytes())['comparison']
     return {
@@ -222,8 +224,8 @@ def reference_comparison(result):
     }
 
 
-def validate_candidate(result, *, expected_do=True):
-    no_client, explicit = load_inputs()
+def validate_candidate(result, inputs, *, expected_do=True):
+    no_client, explicit = inputs
     validate_row(result['no_client'], result['no_client_wire'], no_client,
                  no_client['scenarios'][0], expected_do=expected_do)
     validate_row(result['explicit_client'], result['explicit_client_wire'], explicit,
@@ -236,16 +238,16 @@ def check_committed_sources():
     dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
                                     cwd=ROOT, text=True).strip()
     require(not dirty, 'native ECS cap-zero replay sources have uncommitted changes')
+    committed = source_digests(ROOT, commit, SOURCES)
     for path, digest in source.items():
-        blob = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
-        require(hashlib.sha256(blob).hexdigest() == digest,
+        require(committed[path] == digest,
                 f'native ECS cap-zero source not committed: {path}')
     return commit, source
 
 
-def provenance(binary):
+def provenance(binary, inputs):
     commit, source = check_committed_sources()
-    no_client, explicit = load_inputs()
+    no_client, explicit = inputs
     return {
         'source_commit': commit,
         'source_sha256': source,
@@ -262,7 +264,6 @@ def provenance(binary):
 
 def validate_provenance(build, *, require_current=True):
     commit = build['source_commit']
-    no_client, explicit = load_inputs()
     require(len(commit) == 40 and bytes.fromhex(commit)
             and build['rustc_version'].startswith('rustc 1.99.1 ')
             and len(build['daemon_executable_sha256']) == 64
@@ -272,25 +273,24 @@ def validate_provenance(build, *, require_current=True):
             and build['explicit_input_sha256'] == sha(EXPLICIT_INPUT)
             and build['explicit_original_sha256'] == sha(EXPLICIT_ORIGINAL)
             and build['configured_max_sources'] == [0, 0]
-            and set(build['source_sha256']) == set(SOURCES)
+            and (set(build['source_sha256']) == set(SOURCES)
+                 or not require_current and set(build['source_sha256']) == set(PRE_BATCH_SOURCES))
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                                cwd=ROOT, check=False, capture_output=True).returncode == 0,
             'native ECS cap-zero source or binary identity changed')
+    committed = source_digests(ROOT, commit, build['source_sha256'])
     for path, digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        require(blob.returncode == 0
-                and hashlib.sha256(blob.stdout).hexdigest() == digest
+        require(committed[path] == digest
                 and (not require_current or sha(ROOT / path) == digest),
                 f'native ECS cap-zero committed source changed: {path}')
 
 
-def negative_controls(report, *, expected_do=True):
+def negative_controls(report, inputs, *, expected_do, require_current):
     def reject(label, reason, mutate):
         broken = copy.deepcopy(report['result'])
         mutate(broken)
         try:
-            validate_candidate(broken, expected_do=expected_do)
+            validate_candidate(broken, inputs, expected_do=expected_do)
         except ValueError as error:
             require(reason in str(error), f'{label} rejected for wrong reason: {error}')
         else:
@@ -314,7 +314,7 @@ def negative_controls(report, *, expected_do=True):
     broken = copy.deepcopy(report['provenance'])
     broken['source_sha256'][SOURCES[0]] = '0' * 64
     try:
-        validate_provenance(broken)
+        validate_provenance(broken, require_current=require_current)
     except ValueError as error:
         require('committed source changed' in str(error),
                 f'{CONTROLS[6]} rejected for wrong reason: {error}')
@@ -323,6 +323,11 @@ def negative_controls(report, *, expected_do=True):
 
 
 def validate_report(report, *, require_current=True, expected_do=None):
+    _validate_report(report, load_inputs(), require_current=require_current, expected_do=expected_do)
+
+
+def _validate_report(report, inputs, *, require_current, expected_do):
+    """Use one verified input pair for the observation and every rejection control."""
     if expected_do is None:
         expected_do = require_current
     require(report['case'] == 'S05-ECS-001'
@@ -333,10 +338,10 @@ def validate_report(report, *, require_current=True, expected_do=None):
             and report['controls_rejected'] == list(CONTROLS),
             'native ECS cap-zero process or control identity changed')
     validate_provenance(report['provenance'], require_current=require_current)
-    validate_candidate(report['result'], expected_do=expected_do)
-    require(report['reference_comparison'] == reference_comparison(report['result']),
+    validate_candidate(report['result'], inputs, expected_do=expected_do)
+    require(report['reference_comparison'] == reference_comparison(report['result'], inputs),
             'native ECS cap-zero original comparison changed')
-    negative_controls(report, expected_do=expected_do)
+    negative_controls(report, inputs, expected_do=expected_do, require_current=require_current)
 
 
 def compare_pair(first, second):
@@ -353,8 +358,9 @@ def compare_pair(first, second):
 def compare_independent(first_path, second_path, *, require_current=True, expected_do=None):
     first = json.loads(first_path.read_bytes())
     second = json.loads(second_path.read_bytes())
-    validate_report(first, require_current=require_current, expected_do=expected_do)
-    validate_report(second, require_current=require_current, expected_do=expected_do)
+    inputs = load_inputs()
+    for report in (first, second):
+        _validate_report(report, inputs, require_current=require_current, expected_do=expected_do)
     compare_pair(first, second)
     pair_controls = []
     for label, reason, mutate in (
@@ -412,7 +418,8 @@ def main():
     require_isolated_namespace()
     binary = args.daemon.resolve()
     require(binary.is_file(), 'native ECS cap-zero daemon executable missing')
-    no_client, explicit = load_inputs()
+    inputs = load_inputs()
+    no_client, explicit = inputs
     root = ROOT / '.reference/native-ecs-cap-zero-runs'
     root.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix='run.', dir=root))
@@ -430,10 +437,10 @@ def main():
         report = {
             'case': 'S05-ECS-001',
             'path': '--resolver-config/udp',
-            'provenance': provenance(binary),
+            'provenance': provenance(binary, inputs),
             'process_ids': [no_raw['process'], explicit_raw['process']],
             'result': result,
-            'reference_comparison': reference_comparison(result),
+            'reference_comparison': reference_comparison(result, inputs),
             'controls_rejected': list(CONTROLS),
         }
         (folder / 'no-client-raw.json').write_text(json.dumps(no_raw, indent=2) + '\n')

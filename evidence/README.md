@@ -8,25 +8,30 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-The [campaign replay at `915bc8ff`](material-improvements/replay-915bc8ff.json)
-checked the runtime at `6aea7979`. The Q042 shared-host history passed.
-Twenty-six campaigns stopped on source mismatches, the S05 suite needs
-fresh captures and Q042 deployment remains unqualified.
+Three of 29 campaigns passed the [replay at `143fba4d`](material-improvements/replay-143fba4d.json).
+They cover the [native route collector](s05/native-route-pairs-90c79f6e/README.md),
+adaptive health and Q042 shared-host history. Two Q046 test files
+changed the pinned `crates` tree after the [27 passes at `5b3e8045`](material-improvements/replay-5b3e8045.json).
+Twenty-four checks rejected earlier runtime snapshots. Of 43 S05 follow-ups,
+one passed and 42 passed archive checks only. Q042 deployment still lacks
+six input groups.
 
 The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
-also covers the separate Q045 and Q046 checks. The [current Q046 pair](material-improvements/Q046-WARNING-FREE-REPLAY.md)
-retains 13 configured-route mappings and adds candidate iterative root-to-leaf
-rejoin and warm-cache evidence at `47a34919`, rejecting 34 candidate controls.
-Its 2,900 ms client deadline
-differs from the original 10,000 ms deadline. Independent review remains open.
+records the affected builds and the separate Q045 and Q046 checks. The
+[Q046 pair at `47a34919`](material-improvements/Q046-WARNING-FREE-REPLAY.md)
+matched 13 fields and rejected 34 candidate and 14 original controls.
+The candidate used a 2,900 ms iterative deadline and the original used
+10,000 ms. Independent review remains open. See the [route checker and
+collector measurements](s05/EVIDENCE-SYNERGIES.md#route-checker-and-collector)
+for the cost of the evidence tooling.
 
 The [registry](campaign-inputs.json) lists the inputs for each campaign.
 Run `python3 -B tools/reference/replay_campaigns.py --snapshot` to check a
 fixed revision while the branch advances. Use
 `python3 -B tools/reference/verify_s05_followups.py --signed-reference`
 for the nine Q027 and Q040 checks. Omit the flag for all 43 follow-ups.
-The [signed reference replay](s05/signed-original-1618ca97/README.md)
-records the previous runtime at `a286832d`.
+The [signed reference replay](s05/signed-original-e2446ad6/README.md)
+records the nine checks against the `c1ee97d7` runtime.
 
 ## Post-reload evidence before the admission fix
 
@@ -196,12 +201,12 @@ describe earlier builds.
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S01 | [Workspace review](s01/REVIEW.md), [resource reporting v2](material-improvements/README.md#consolidated-resource-reporting-at-909a835d) | Reopened for Q046. The [paired observations](material-improvements/q046-ownership-follow-up.md) await independent review. Coverage and acceptance remain open. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-2cb17e64/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
+| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-c1ee97d7/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |
-| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [integrated forwarding](s05/integrated-forwarder-1618ca97/README.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
-| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-1029825c/report.json), [live handoff](s06/authority-handoff/README.md) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
+| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [integrated forwarding](s05/integrated-forwarder-c1ee97d7/README.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
+| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-636825e2/report.json), [live handoff](s06/authority-handoff/README.md) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
-| S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [dispatcher replay](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](s15/vm108-cache-a7330b6f/README.md), [refactor replay](s15/q042-fd337d68/README.md#warm-cache-repeat-at-a6f57f7d) | Candidate `915263b8` and the `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all timed peer deltas are zero and both injected-query controls are rejected. The refactor replay at `a6f57f7d` added 4,000 samples across all five transports including UDP. Q042, independent review and S15 acceptance remain open. `a7330b6f` remains historical. |
+| S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [dispatcher replay](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](s15/vm108-cache-c1ee97d7/README.md), [refactor replay](s15/q042-fd337d68/README.md#warm-cache-repeat-at-a6f57f7d) | Candidate `915263b8` and the `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all timed peer deltas are zero and both injected-query controls are rejected. The refactor replay at `a6f57f7d` added 4,000 samples across all five transports including UDP. Q042, independent review and S15 acceptance remain open. The [earlier VM108 run](s15/vm108-cache-a7330b6f/README.md) remains historical. |
 | Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/REVIEW.md#decision-replay-at-6d33d34d) and source checks. Review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and
@@ -237,7 +242,9 @@ PYTHONPATH=tools/reference python3 -B -m unittest discover -s tools/reference
 ```
 
 The standalone S05 verifier uses up to three worker processes and reports
-checks in registry order. Use `--jobs 1` to limit memory use or CPU contention.
+checks in registry order. If worker creation runs out of storage for
+semaphores, it reports the error and runs serially. It never retries work
+after the pool starts. Use `--jobs 1` to limit memory use or CPU contention.
 Add `--signed-reference` to check only the nine signed Q027 and Q040 schedules.
 The integrated verifier and `--jobs 1` run serially.
 

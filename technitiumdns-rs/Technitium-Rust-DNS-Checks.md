@@ -6,8 +6,8 @@
 The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. [Q047](#q047--feed-edits-during-refresh) shares `S04-LISTS-001` with Q022. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
 
 The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff)
-links the [62-test forwarding replay](../evidence/s05/integrated-forwarder-0ffdc971/README.md)
-and [live authority checks](../evidence/s06/authority-handoff/README.md) at `0ffdc971`.
+links the [62-test forwarding replay](../evidence/s05/integrated-forwarder-c1ee97d7/README.md)
+and [live authority checks](../evidence/s06/authority-handoff/README.md) at `c1ee97d7`.
 The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
 identifies each companion build. Review [caller deadlines](#q026--client-deadlines-on-a-shared-lookup)
 separately from [stale recovery](#q027--stale-answer-followed-by-recovery).
@@ -16,7 +16,7 @@ The [S06 review](../evidence/s06/EXIT.md) records the native reruns for [Q024](.
 
 For the optional transport, run the [separate DNSCrypt cases](Technitium-Rust-DNSCrypt.md#verification-plan). Review [signed Q021 and Q033, Q031 source binding and overload results](../evidence/dnscrypt/REVIEW.md). Repeat the namespace controls on any change to source handling and retain a separate matched-load S15 run.
 
-The [cache replay at `0ffdc971`](../evidence/s05/cache-state-0ffdc971/report.json)
+The [cache replay at `c1ee97d7`](../evidence/s05/cache-state-c1ee97d7/report.json)
 covers 13 nonvalidating schedules in 52 trials. The [earlier authority-integrated follow-up](../evidence/s05/cache-state/README.md)
 separately covers UDP port reuse and signed A/AAAA stale replay alongside local authority.
 
@@ -60,8 +60,9 @@ The [Rust revalidation](../evidence/S00-S04-REVALIDATION.md#s03-transport) repea
 | [`0ffdc971`](../evidence/s03/multi-interface-udp/paired-interface-report-current-0ffdc971.json) | 16/16 | 8/8 | 5/8 | 8/8 |
 | [`40e09723`](../evidence/s03/multi-interface-udp/paired-interface-report-current-40e09723.json) | 16/16 | 8/8 | 5/8 | 8/8 |
 | [`a286832d`](../evidence/s03/multi-interface-udp/paired-interface-report-current-a286832d.json) | 16/16 | 8/8 | 5/8 | 8/8 |
+| [`c1ee97d7`](../evidence/s03/multi-interface-udp/paired-interface-report-current-c1ee97d7.json) | 16/16 | 8/8 | 5/8 | 8/8 |
 
-The final three rows use fresh Rust repetitions and the same two retained C# captures from `b044931f`. Count the original observations once.
+The final four rows use fresh Rust repetitions and the same two retained C# captures from `b044931f`. Count the original observations once.
 
 C# retained the receiving scope and logged four unscoped bind failures per IPv6 phase. Its counters recorded two IPv4 rows and one unscoped IPv6 row with four events. The paired Rust counters aggregate UDP events. The separate `S03-UDP-DEST-001` ingress probe supplies destination counts. The [Q045 handoff](../evidence/s03/Q045-REVIEW-HANDOFF.md) records the approved deviation, retest conditions and unresolved source variation. Q045 measured release coverage and S03 acceptance remain open.
 

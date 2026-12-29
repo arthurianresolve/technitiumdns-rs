@@ -1,0 +1,425 @@
+{
+  "schema": 3,
+  "case": "S03-UDP-002",
+  "source_commit": "c1ee97d7c64fa59f0283b5e81ceeb27aa713f012",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "04e7b7579869b42163cc2bb2c12ae4996109b132",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "sources": {
+    "fuzz/udp-budget.tsv": "f21f4d6f72942dbf9cd62dde655000d9de422d73343c6c8cc47a3aef86c4b346",
+    "fuzz/udp_budget_cases.py": "eb7ca4568b3230f0c7fad8e2b0a2351066f047e1ec830661e2c26c420ccb5e9c",
+    "fuzz/seed_corpus.py": "88b820622295fa9ef0004a19b92f901d993e0ddcb3579f9d79e15a634beff671",
+    "fuzz/fuzz_targets/udp_response_budget.rs": "94443a7af0224407615c4cba28d658e26b9339e8e0fba037e99ddf9de4b03b0e",
+    "tools/reference/capture_udp_budget.sh": "343d153029862f0886f25fe53c1f48b6efa6e41335e42e264578f279bd56103d",
+    "tools/reference/UdpBudget/Program.cs": "e8eaefa3432fff7d3ca94f9e26ad774cf2a3ee0b7b03a60a1d7bb15e202209a2",
+    "tools/reference/UdpBudget/UdpBudget.csproj": "6d9c7525f220083b76495d2d74ba1454c30fd61d5af5cbc22e55d8926b5af848",
+    "tools/reference/UdpBudget/packages.lock.json": "a29c6aa8cfb81874ff8bb78dc369d7416f28c9b8cc47e99592bfc019b20c41eb",
+    "tools/reference/compare_udp_boundaries.py": "de337b26dd42ca8de6d5949215b38cb211e70e5fbc2ba14ab6001ed5d880e89b",
+    "tools/reference/compare_udp_budget.py": "a89362a21393f38912bfcc0c857657b481ef118a57969b0c18c162a9523cb9c1",
+    "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+    "crates/tdns-transport/tests/udp_budget.rs": "1298cd7d588034a694bafdc409fdf2acc71b744b47e93c78937eff15c8a14fc4",
+    "crates/tdns-wire/src/datagram/encode.rs": "3a176d68389517cdfdae906da5d990b9fcfffacb9d6dea8e9735dc522c3a4813",
+    "fuzz/udp-response-budget-regressions.tsv": "636910081ee2d73ce358052998d620bb5e94452bbde25385b64433afb8c1b6b7",
+    "fuzz/udp-response-budget-dnssec.tsv": "e2bcf01e8057e2e41cf3ab1b865314a01555b48c9fac6984350b78635cd001a7",
+    "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire": "31d937c25be02a3fd716817b3c16733669f58dcd75c1b7ffe44f2d9ee86aea74",
+    "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire": "c13499a11d8932ec1c6800b118504d2a04e2cefb5b9f6e385be52c3912226e17"
+  },
+  "reference_processes": [
+    2507775,
+    2508598
+  ],
+  "assemblies": {
+    "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+    "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+    "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "executable_sha256": {
+    "rust": "e8a35b12d86a440eb4df720d9dbde150e514d71344e47b81c3edeaaa6215c515",
+    "reference": "a2cd0ded88e2f7d9b3cbab81e1e5393440631d2f3d20310851949cc73906d046"
+  },
+  "results": {
+    "cases": 109,
+    "exact_tcp": 109,
+    "udp_counts": {
+      "identical": 80,
+      "S03-UDP-EDE": 27,
+      "S03-UDP-GLUE-NO-OPT": 2
+    },
+    "framed_sha256": {
+      "tcp": "ee2e1240ae7f45e6e82dd835676331b15096b8ab07440a87f74ba7443d23b6cb",
+      "rust_udp": "d9366346013607267b195ee8a898f682316bf08f97ee97fce0b827050baf7132",
+      "reference_udp": "0fc761785a298914f867292bfb893fd4b401f85e5c45304c890f12a230c0de99"
+    },
+    "differences": [
+      {
+        "name": "service-15-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 497,
+        "rust_length": 495,
+        "original_tc": false,
+        "rust_tc": true
+      },
+      {
+        "name": "service-15-after-ede-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-15-after-ede-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-15-after-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 497,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-15-after-both-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-15-after-both-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 497,
+        "rust_length": 495,
+        "original_tc": false,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-after-ede-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-after-ede-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-after-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 497,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-after-both-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-33-after-both-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 497,
+        "rust_length": 495,
+        "original_tc": false,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-after-ede-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-after-ede-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-after-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 497,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-after-both-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-64-after-both-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 497,
+        "rust_length": 495,
+        "original_tc": false,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-after-ede-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-after-ede-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-after-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 497,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-after-both-511",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "service-65-after-both-512",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "soa-marker-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 95,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "nxdomain-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 79,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "prior-tc-ede-513",
+        "deviation": "S03-UDP-EDE",
+        "original_length": 35,
+        "rust_length": 95,
+        "original_tc": true,
+        "rust_tc": true
+      },
+      {
+        "name": "compressed-retry-511",
+        "deviation": "S03-UDP-GLUE-NO-OPT",
+        "original_length": 55,
+        "rust_length": 511,
+        "original_tc": true,
+        "rust_tc": false
+      },
+      {
+        "name": "compressed-retry-512",
+        "deviation": "S03-UDP-GLUE-NO-OPT",
+        "original_length": 55,
+        "rust_length": 512,
+        "original_tc": true,
+        "rust_tc": false
+      }
+    ],
+    "signed_dnssec": {
+      "cases": 6,
+      "reference_runs": 2,
+      "rust_runs": 1,
+      "results": [
+        {
+          "name": "mldsa44-dnskey@1232",
+          "fixture": "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire",
+          "fixture_sha256": "31d937c25be02a3fd716817b3c16733669f58dcd75c1b7ffe44f2d9ee86aea74",
+          "fixture_length": 7625,
+          "rrsig_records": 2,
+          "udp_limit": 1232,
+          "udp_length": 41,
+          "udp_sha256": "35286d19083981ee3791cfbd6552f571505c15306d3a94a378a9a2e97195e5ef",
+          "udp_tc": true,
+          "udp_sections": [
+            0,
+            0,
+            1
+          ],
+          "tcp_length": 7625,
+          "tcp_sha256": "31d937c25be02a3fd716817b3c16733669f58dcd75c1b7ffe44f2d9ee86aea74",
+          "tcp_matches_fixture": true,
+          "pinned_runs_and_rust_match": true
+        },
+        {
+          "name": "mldsa44-dnskey@4095",
+          "fixture": "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire",
+          "fixture_sha256": "31d937c25be02a3fd716817b3c16733669f58dcd75c1b7ffe44f2d9ee86aea74",
+          "fixture_length": 7625,
+          "rrsig_records": 2,
+          "udp_limit": 4095,
+          "udp_length": 41,
+          "udp_sha256": "35286d19083981ee3791cfbd6552f571505c15306d3a94a378a9a2e97195e5ef",
+          "udp_tc": true,
+          "udp_sections": [
+            0,
+            0,
+            1
+          ],
+          "tcp_length": 7625,
+          "tcp_sha256": "31d937c25be02a3fd716817b3c16733669f58dcd75c1b7ffe44f2d9ee86aea74",
+          "tcp_matches_fixture": true,
+          "pinned_runs_and_rust_match": true
+        },
+        {
+          "name": "mldsa44-dnskey@4096",
+          "fixture": "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire",
+          "fixture_sha256": "31d937c25be02a3fd716817b3c16733669f58dcd75c1b7ffe44f2d9ee86aea74",
+          "fixture_length": 7625,
+          "rrsig_records": 2,
+          "udp_limit": 4096,
+          "udp_length": 41,
+          "udp_sha256": "35286d19083981ee3791cfbd6552f571505c15306d3a94a378a9a2e97195e5ef",
+          "udp_tc": true,
+          "udp_sections": [
+            0,
+            0,
+            1
+          ],
+          "tcp_length": 7625,
+          "tcp_sha256": "31d937c25be02a3fd716817b3c16733669f58dcd75c1b7ffe44f2d9ee86aea74",
+          "tcp_matches_fixture": true,
+          "pinned_runs_and_rust_match": true
+        },
+        {
+          "name": "mldsa44-signed-a@1232",
+          "fixture": "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire",
+          "fixture_sha256": "c13499a11d8932ec1c6800b118504d2a04e2cefb5b9f6e385be52c3912226e17",
+          "fixture_length": 7486,
+          "rrsig_records": 3,
+          "udp_limit": 1232,
+          "udp_length": 45,
+          "udp_sha256": "c651138ce71b66acb7eb564082a934029c82c6f1c0550cd9700ec23d7045b6b5",
+          "udp_tc": true,
+          "udp_sections": [
+            0,
+            0,
+            1
+          ],
+          "tcp_length": 7486,
+          "tcp_sha256": "c13499a11d8932ec1c6800b118504d2a04e2cefb5b9f6e385be52c3912226e17",
+          "tcp_matches_fixture": true,
+          "pinned_runs_and_rust_match": true
+        },
+        {
+          "name": "mldsa44-signed-a@4095",
+          "fixture": "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire",
+          "fixture_sha256": "c13499a11d8932ec1c6800b118504d2a04e2cefb5b9f6e385be52c3912226e17",
+          "fixture_length": 7486,
+          "rrsig_records": 3,
+          "udp_limit": 4095,
+          "udp_length": 45,
+          "udp_sha256": "c651138ce71b66acb7eb564082a934029c82c6f1c0550cd9700ec23d7045b6b5",
+          "udp_tc": true,
+          "udp_sections": [
+            0,
+            0,
+            1
+          ],
+          "tcp_length": 7486,
+          "tcp_sha256": "c13499a11d8932ec1c6800b118504d2a04e2cefb5b9f6e385be52c3912226e17",
+          "tcp_matches_fixture": true,
+          "pinned_runs_and_rust_match": true
+        },
+        {
+          "name": "mldsa44-signed-a@4096",
+          "fixture": "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire",
+          "fixture_sha256": "c13499a11d8932ec1c6800b118504d2a04e2cefb5b9f6e385be52c3912226e17",
+          "fixture_length": 7486,
+          "rrsig_records": 3,
+          "udp_limit": 4096,
+          "udp_length": 45,
+          "udp_sha256": "c651138ce71b66acb7eb564082a934029c82c6f1c0550cd9700ec23d7045b6b5",
+          "udp_tc": true,
+          "udp_sections": [
+            0,
+            0,
+            1
+          ],
+          "tcp_length": 7486,
+          "tcp_sha256": "c13499a11d8932ec1c6800b118504d2a04e2cefb5b9f6e385be52c3912226e17",
+          "tcp_matches_fixture": true,
+          "pinned_runs_and_rust_match": true
+        }
+      ]
+    }
+  }
+}

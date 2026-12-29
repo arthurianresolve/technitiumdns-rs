@@ -14,7 +14,7 @@ from verify_s03_followup import CHECKSUMS as S03_CHECKSUMS, TOP_LEVEL as S03_FOL
 
 
 ARCHIVED_S05_RUNTIME = '23bea8491506a89e0a2f135f2fae78118318fb2b'
-LATEST_PQ_REPLAY = '0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee'
+LATEST_PQ_REPLAY = 'c1ee97d7c64fa59f0283b5e81ceeb27aa713f012'
 ARCHIVED_STALE_REFERRAL_REPLAY = '48bbec43efb606c7927a1295417c72f0898d4ff9'
 ARCHIVED_SIGNED_DOH = '32ebddce9b707354c0ad2e0b26066ac4e6278a1e'
 
@@ -239,8 +239,10 @@ def verify_s04_refresh(root, paths):
     verify_group(root, [pre_admission], 'a3708262be39efbef03a6aa3079e9d432d38d75f2866a352abe3fabac4dd7751', 'S04 feed at 1029825c')
     pre_descriptors = folder / 'decisions-7212323b.json'
     verify_group(root, [pre_descriptors], 'ba04a21f1ee7ab4951e336d78574694fb190a8e478165b1269175660639489b1', 'S04 feed at 7212323b')
-    current = folder / 'decisions-2cb17e64.json'
-    verify_group(root, [current], '4449b3f481dbb8c1cb5cb65d3434c07dd25686ee6031426a4d6843f4df9e1feb', 'S04 feed at 2cb17e64')
+    pre_pool = folder / 'decisions-2cb17e64.json'
+    verify_group(root, [pre_pool], '4449b3f481dbb8c1cb5cb65d3434c07dd25686ee6031426a4d6843f4df9e1feb', 'S04 feed at 2cb17e64')
+    current = folder / 'decisions-c1ee97d7.json'
+    verify_group(root, [current], '682ef5b36a7153837209607a73baa8691441d1d3fa093fd4788f14a8fc4c2203', 'S04 feed at c1ee97d7')
     validate_current_feed(root, json.loads(current.read_bytes()))
 
 

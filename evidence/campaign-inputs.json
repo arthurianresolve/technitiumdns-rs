@@ -8,7 +8,7 @@
         "S05-ADMISSION-001",
         "S05-ADMISSION-002"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -61,7 +61,9 @@
         "evidence/s05/native-waiter-lifecycle-7212323b/report.json",
         "evidence/s05/native-waiter-lifecycle-7212323b/inputs.json",
         "evidence/s05/native-waiter-lifecycle-2cb17e64/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-2cb17e64/report.json"
+        "evidence/s05/native-waiter-lifecycle-2cb17e64/report.json",
+        "evidence/s05/native-waiter-lifecycle-c1ee97d7/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py"
     },
@@ -72,7 +74,7 @@
         "S05-STALE-001",
         "S05-POS-EDE-ADMISSION"
       ],
-      "baseline": "fa527be69acbeed3efd46636ce60e132a45dc58b",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -104,7 +106,8 @@
         "evidence/s05/admission-cache-current/report.json",
         "evidence/s05/admission-cache-d91aae8d/report.json",
         "evidence/s05/admission-cache-f698fba4/report.json",
-        "evidence/s05/admission-cache-material-refresh/report.json"
+        "evidence/s05/admission-cache-material-refresh/report.json",
+        "evidence/s05/admission-cache-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py"
     },
@@ -115,7 +118,7 @@
         "S06-LOCAL-001",
         "S06-LOCAL-002"
       ],
-      "baseline": "fa527be69acbeed3efd46636ce60e132a45dc58b",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -162,7 +165,9 @@
         "evidence/s06/native-integration-admission-refresh/report.json",
         "evidence/s06/native-integration-f698fba4/report.json",
         "evidence/s06/native-integration-lifecycle/report.json",
-        "evidence/s06/native-integration-material-refresh/report.json"
+        "evidence/s06/native-integration-material-refresh/report.json",
+        "evidence/s06/native-integration-636825e2/report.json",
+        "evidence/s05/waiter-deadlines-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py"
     },
@@ -173,7 +178,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -235,7 +240,9 @@
         "evidence/s05/waiter-deadlines-7212323b/report.json",
         "evidence/s05/waiter-deadlines-7212323b/inputs.json",
         "evidence/s05/waiter-deadlines-2cb17e64/report.json",
-        "evidence/s05/waiter-deadlines-2cb17e64/inputs.json"
+        "evidence/s05/waiter-deadlines-2cb17e64/inputs.json",
+        "evidence/s05/waiter-deadlines-c1ee97d7/inputs.json",
+        "evidence/s05/waiter-deadlines-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py"
     },
@@ -245,7 +252,7 @@
       "cases": [
         "S05-FORWARD-001"
       ],
-      "baseline": "fa527be69acbeed3efd46636ce60e132a45dc58b",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -308,7 +315,10 @@
         "evidence/s05/waiter-deadlines-admission-refresh/report.json",
         "evidence/s05/waiter-deadlines-bfd3ce04/report.json",
         "evidence/s05/waiter-deadlines-f698fba4/report.json",
-        "evidence/s05/waiter-deadlines-material-refresh/report.json"
+        "evidence/s05/waiter-deadlines-material-refresh/report.json",
+        "evidence/s05/forwarding-index-636825e2/inputs.json",
+        "evidence/s05/forwarding-index-636825e2/report.json",
+        "evidence/s05/waiter-deadlines-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py"
     },
@@ -322,7 +332,7 @@
         "S05-STALE-ZERO-DENIAL",
         "S05-ECS-001"
       ],
-      "baseline": "2b997483539abce036dd23b92794ba9240bed362",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -632,7 +642,22 @@
         "evidence/s05/resolver-signed-stale-retry-inputs.json",
         "evidence/s05/resolver-signed-stale-retry-reference.json",
         "evidence/s05/resolver-validation-inputs.json",
-        "evidence/s05/resolver-validation-reference.json"
+        "evidence/s05/resolver-validation-reference.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/build.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/cache.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/candidate-a.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/candidate-b.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/comparison.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/ecs-doh-exact.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/ecs-doh-overlap.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/ecs-doh-zero-cap.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/ecs-dot-exact.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/ecs-dot-overlap.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/ecs-dot-zero-cap.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/integrated-a.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/integrated-b.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/run-a.json",
+        "evidence/s05/integrated-forwarder-c1ee97d7/run-b.json"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py"
     },
@@ -642,7 +667,7 @@
       "cases": [
         "S03-CURRENT-REFRESH-001"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -666,7 +691,8 @@
         "evidence/s03/current-refresh-a7330b6f",
         "evidence/s03/current-refresh-d08ea0f9",
         "evidence/s03/current-refresh-d91aae8d",
-        "evidence/s03/current-refresh-f698fba4"
+        "evidence/s03/current-refresh-f698fba4",
+        "evidence/s03/current-refresh-c1ee97d7"
       ],
       "checker": "tools/reference/verify_s03_refresh_inventory.py"
     },
@@ -676,7 +702,7 @@
       "cases": [
         "S03-MAPPING-DISPOSITION-001"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -691,7 +717,8 @@
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
-        "evidence/s03/current-refresh-2cb17e64"
+        "evidence/s03/current-refresh-2cb17e64",
+        "evidence/s03/current-refresh-c1ee97d7"
       ],
       "checker": "tools/reference/s03_mapping_dispositions.py"
     },
@@ -701,7 +728,7 @@
       "cases": [
         "S03-CLIENT-FAIRNESS-001"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -717,7 +744,8 @@
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
-        "evidence/s03/current-refresh-2cb17e64"
+        "evidence/s03/current-refresh-2cb17e64",
+        "evidence/s03/current-refresh-c1ee97d7"
       ],
       "checker": "tools/reference/verify_s03_client_admission_cli.py"
     },
@@ -727,7 +755,7 @@
       "cases": [
         "S03-LISTENER-SOCKET-001"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -743,7 +771,8 @@
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
-        "evidence/s03/current-refresh-2cb17e64"
+        "evidence/s03/current-refresh-2cb17e64",
+        "evidence/s03/current-refresh-c1ee97d7"
       ],
       "checker": "tools/reference/verify_s03_listener_socket.py"
     },
@@ -753,7 +782,7 @@
       "cases": [
         "S03-HTTP-PHYSICAL-001"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -770,7 +799,8 @@
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
-        "evidence/s03/current-refresh-2cb17e64"
+        "evidence/s03/current-refresh-2cb17e64",
+        "evidence/s03/current-refresh-c1ee97d7"
       ],
       "checker": "tools/reference/verify_s03_http_physical.py"
     },
@@ -781,7 +811,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "fa527be69acbeed3efd46636ce60e132a45dc58b",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -877,7 +907,10 @@
         "evidence/s05/waiter-deadlines-1029825c/report.json",
         "evidence/s05/waiter-retry-deadlines-6952ac57/report.json",
         "evidence/s05/waiter-retry-deadlines-6952ac57/inputs.json",
-        "evidence/s05/waiter-deadlines-7212323b/report.json"
+        "evidence/s05/waiter-deadlines-7212323b/report.json",
+        "evidence/s05/waiter-retry-deadlines-636825e2/inputs.json",
+        "evidence/s05/waiter-retry-deadlines-636825e2/report.json",
+        "evidence/s05/waiter-deadlines-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/verify_waiter_retry_deadlines.py"
     },
@@ -888,7 +921,7 @@
         "S05-VIEW-001",
         "S05-VIEW-002"
       ],
-      "baseline": "fa527be69acbeed3efd46636ce60e132a45dc58b",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -964,7 +997,10 @@
         "evidence/s05/waiter-deadlines-admission-refresh/report.json",
         "evidence/s05/waiter-deadlines-bfd3ce04/report.json",
         "evidence/s05/waiter-deadlines-f698fba4/report.json",
-        "evidence/s05/waiter-deadlines-material-refresh/report.json"
+        "evidence/s05/waiter-deadlines-material-refresh/report.json",
+        "evidence/s05/doq-views-636825e2/inputs.json",
+        "evidence/s05/doq-views-636825e2/report.json",
+        "evidence/s05/waiter-deadlines-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/doq_views_evidence.py"
     },
@@ -975,7 +1011,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "fa527be69acbeed3efd46636ce60e132a45dc58b",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -1073,7 +1109,11 @@
         "evidence/s05/waiter-deadlines-admission-refresh/report.json",
         "evidence/s05/waiter-deadlines-bfd3ce04/report.json",
         "evidence/s05/waiter-deadlines-f698fba4/report.json",
-        "evidence/s05/waiter-deadlines-material-refresh/report.json"
+        "evidence/s05/waiter-deadlines-material-refresh/report.json",
+        "evidence/s05/cache-maintenance-636825e2/inputs.json",
+        "evidence/s05/cache-maintenance-636825e2/report.json",
+        "evidence/s05/waiter-deadlines-c1ee97d7/report.json",
+        "evidence/s05/native-waiter-lifecycle-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/cache_maintenance_evidence.py"
     },
@@ -1084,7 +1124,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "fa527be69acbeed3efd46636ce60e132a45dc58b",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -1216,7 +1256,8 @@
         "evidence/s05/resolver-ecs-v6-cap-wire-inputs.json",
         "evidence/s05/resolver-ecs-v6-cap-wire-reference.json",
         "evidence/s05/resolver-views-inputs.json",
-        "evidence/s05/resolver-views-reference.json"
+        "evidence/s05/resolver-views-reference.json",
+        "evidence/s05/cache-state-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py"
     },
@@ -1229,7 +1270,7 @@
         "S03-TLS-POLICY-001",
         "S03-TLS-POLICY-002"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -1266,7 +1307,9 @@
         "evidence/s03/release-harness-current-d91aae8d/a.json",
         "evidence/s03/release-harness-current-d91aae8d/b.json",
         "evidence/s03/release-harness-e2918637/a.json",
-        "evidence/s03/release-harness-e2918637/b.json"
+        "evidence/s03/release-harness-e2918637/b.json",
+        "evidence/s03/release-harness-current-c1ee97d7/a.json",
+        "evidence/s03/release-harness-current-c1ee97d7/b.json"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
     },
@@ -1278,7 +1321,7 @@
         "S03-UDP-DEST-RECEIVE-CONCRETE",
         "S03-UDP-DEST-RECEIVE-TRUNCATED"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -1316,7 +1359,9 @@
         "evidence/s03/receive-harness-b272ca45/a.json",
         "evidence/s03/receive-harness-b272ca45/b.json",
         "evidence/s03/receive-harness-d91aae8d/a.json",
-        "evidence/s03/receive-harness-d91aae8d/b.json"
+        "evidence/s03/receive-harness-d91aae8d/b.json",
+        "evidence/s03/receive-harness-c1ee97d7/a.json",
+        "evidence/s03/receive-harness-c1ee97d7/b.json"
       ],
       "checker": "tools/reference/verify_s03_receive_harness.py"
     },
@@ -1330,7 +1375,7 @@
         "S03-LISTENER-TLS-DOT-BAD-CLIENT",
         "S03-LISTENER-TLS-DOT-TIMEOUT"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -1360,7 +1405,9 @@
         "evidence/s03/listener-tls-current-a7330b6f/a.json",
         "evidence/s03/listener-tls-current-a7330b6f/b.json",
         "evidence/s03/listener-tls-current-d91aae8d/a.json",
-        "evidence/s03/listener-tls-current-d91aae8d/b.json"
+        "evidence/s03/listener-tls-current-d91aae8d/b.json",
+        "evidence/s03/listener-tls-current-c1ee97d7/a.json",
+        "evidence/s03/listener-tls-current-c1ee97d7/b.json"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
     },
@@ -1377,7 +1424,7 @@
         "S06-PUBLISH-001",
         "S06-PUBLISH-002"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -1394,7 +1441,8 @@
         "evidence/s06/authority-handoff/0ffdc971-report.json.gz",
         "evidence/s06/authority-handoff/1029825c-report.json.gz",
         "evidence/s06/authority-handoff/7212323b-report.json.gz",
-        "evidence/s06/authority-handoff/2cb17e64-report.json.gz"
+        "evidence/s06/authority-handoff/2cb17e64-report.json.gz",
+        "evidence/s06/authority-handoff/c1ee97d7-report.json.gz"
       ],
       "checker": "tools/reference/verify_authority_handoff.py"
     },
@@ -1404,7 +1452,7 @@
       "cases": [
         "S05-VALIDATION-002"
       ],
-      "baseline": "2b997483539abce036dd23b92794ba9240bed362",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -1427,7 +1475,8 @@
         "evidence/s05/denial-handoff/444c2cfe-report.json.gz",
         "evidence/s05/denial-handoff/2cb17e64-report.json.gz",
         "evidence/s05/denial-handoff/ad6263d4-report.json.gz",
-        "evidence/s05/denial-handoff/1618ca97-report.json.gz"
+        "evidence/s05/denial-handoff/1618ca97-report.json.gz",
+        "evidence/s05/denial-handoff/e2446ad6-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py"
     },
@@ -1437,7 +1486,7 @@
       "cases": [
         "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral"
       ],
-      "baseline": "2b997483539abce036dd23b92794ba9240bed362",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -1467,7 +1516,9 @@
         "evidence/s05/insecure-child-control/ad6263d4-report.json.gz",
         "evidence/s05/denial-corpus-e0250dfb/build.json",
         "evidence/s05/insecure-child-control/1618ca97-report.json.gz",
-        "evidence/s05/denial-corpus-a286832d/build.json"
+        "evidence/s05/denial-corpus-a286832d/build.json",
+        "evidence/s05/insecure-child-control/e2446ad6-report.json.gz",
+        "evidence/s05/denial-corpus-c1ee97d7/build.json"
       ],
       "checker": "tools/reference/verify_insecure_child.py"
     },
@@ -1477,7 +1528,7 @@
       "cases": [
         "S01-RESOURCE-001"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -1491,7 +1542,8 @@
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
-        "evidence/s03/current-refresh-2cb17e64"
+        "evidence/s03/current-refresh-2cb17e64",
+        "evidence/s03/current-refresh-c1ee97d7"
       ],
       "checker": "tools/reference/verify_quiescence_copies.py"
     },
@@ -1525,7 +1577,7 @@
         "S04-ROUTE-001",
         "S04-LISTENER-001"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "crates",
         "vendor",
@@ -1540,7 +1592,8 @@
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
         "evidence/s03/current-refresh-7212323b",
-        "evidence/s03/current-refresh-2cb17e64"
+        "evidence/s03/current-refresh-2cb17e64",
+        "evidence/s03/current-refresh-c1ee97d7"
       ],
       "checker": "tools/reference/verify_current_policy.py"
     },
@@ -1560,7 +1613,7 @@
         "S15-IO-001",
         "S15-IO-002"
       ],
-      "baseline": "2b997483539abce036dd23b92794ba9240bed362",
+      "baseline": "143fba4d471fb2d0598bd2fe5e4b7aeb1b29a442",
       "inputs": [
         "tools/perf",
         ".github/workflows/performance-report.yml",
@@ -1577,6 +1630,7 @@
         "evidence/s15/doq-cache-qualification",
         "evidence/s15/vm108-cache-a7330b6f",
         "evidence/s15/vm108-cache-0ffdc971",
+        "evidence/s15/vm108-cache-c1ee97d7",
         "evidence/s15/warm-cache-bb474db3",
         "evidence/s15/warm-cache-multitransport-915263b8",
         "evidence/s03/udp-shards-evaluation",
@@ -1657,7 +1711,7 @@
         "S03-UDP-002",
         "Q021"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
       "inputs": [
         "fuzz/Cargo.toml",
         "fuzz/Cargo.lock",
@@ -1703,7 +1757,8 @@
         "evidence/s03/udp-boundaries/requalification-1029825c",
         "evidence/s03/udp-boundaries/requalification-7212323b",
         "evidence/s03/udp-boundaries/requalification-2cb17e64",
-        "evidence/s04/core-wire-reference.json"
+        "evidence/s04/core-wire-reference.json",
+        "evidence/s03/udp-boundaries/requalification-c1ee97d7"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     },
@@ -1714,7 +1769,7 @@
         "S05-FAILURE-001",
         "S05-FORWARD-002"
       ],
-      "baseline": "d92a1ebbc14075830d5c95f601d4bc8de4a79f2e",
+      "baseline": "143fba4d471fb2d0598bd2fe5e4b7aeb1b29a442",
       "inputs": [
         "Cargo.toml",
         "Cargo.lock",
@@ -1732,7 +1787,13 @@
         ".cargo",
         "tools/reference/runtime_source.py",
         "evidence/s05/adaptive-health-regressions-e0250dfb.json",
-        "evidence/s05/adaptive-health-regressions-a286832d.json"
+        "evidence/s05/adaptive-health-regressions-a286832d.json",
+        "evidence/s05/adaptive-health-regressions-c1ee97d7.json",
+        "evidence/s05/adaptive-health-regressions-0901609b.json",
+        "evidence/s05/adaptive-health-regressions-881ed37d.json",
+        "evidence/s05/adaptive-health-regressions-a6c4c725.json",
+        "evidence/s05/adaptive-health-regressions-458cdc94.json",
+        "evidence/s05/adaptive-health-regressions-47a34919.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },
@@ -1743,7 +1804,7 @@
         "S05-ECS-001",
         "S05-NEG-MINIMIZED-001"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "143fba4d471fb2d0598bd2fe5e4b7aeb1b29a442",
       "inputs": [
         "crates",
         "vendor",
@@ -1785,7 +1846,13 @@
         "tools/reference/replay_daemon_dnssec.py",
         "evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json",
         "evidence/s05/resolver-iterative-unsolicited-ecs-reference.json",
-        "evidence/s05/native-route-pairs-2cb17e64"
+        "evidence/s05/native-route-pairs-2cb17e64",
+        "evidence/s05/native-route-pairs-c1ee97d7",
+        "tools/reference/committed_sources.py",
+        "evidence/s05/native-route-pairs-87a08498",
+        "evidence/s05/native-route-pairs-873d46f8",
+        "evidence/s05/native-route-pairs-458cdc94",
+        "evidence/s05/native-route-pairs-90c79f6e"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     }

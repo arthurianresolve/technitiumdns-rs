@@ -49,10 +49,15 @@ PRE_REFRESH = Replay(
     '2c56a1d9eb2015eeb508728d1fd8ae152cc955c6af638884f798edd17b0703cf',
     '5f34b4c6f0df17ece5fc9e2e331d7cf371cfe11bd3fd25dacf7a7363218ae8cc',
 )
-CURRENT = Replay(
+PRE_RELOAD = Replay(
     '0ffdc971',
     'b61ffa110fb168b98b6e3353650e8cfa7077e04355dc05ece0209ab4874a5690',
     'c4a873e01c75d191bb2c8dac30b736aba0b423316b0f598fbab3970601678290',
+)
+CURRENT = Replay(
+    'c1ee97d7',
+    '56568cb336550a3eb52147b392b0f5692b81394cce3f012a8ce15397661d8826',
+    '2cb648a44ab45ad612a6b319edca463d608d7c54c826e7e63fa545f0b7004ee5',
 )
 SOURCES = ('tools/perf/qualify_vm108_cache.py', 'tools/perf/qualify_doq_cache.py',
            'tools/perf/socket_trial.py', 'tools/perf/profile_forwarding_tls.py',
@@ -110,7 +115,7 @@ def validate(record, *, require_current=True):
 def validate_run(record, replay):
     commit = record['source_commit']
     validate_builds(record, replay)
-    paired = replay in (PRE_EXPIRY, PRE_REFRESH, CURRENT)
+    paired = replay in (PRE_EXPIRY, PRE_REFRESH, PRE_RELOAD, CURRENT)
     require(type(record['schema']) is int and record['schema'] == (2 if paired else 1) and
             record['case'] == 'S15-IO-001' and
             record['host_label'] == 'VM108' and record['machine'] == 'x86_64' and
@@ -242,12 +247,15 @@ def verify(folder=FOLDER, *, require_current=True):
     prior = checked_run(PRE_REFRESH.folder, PRE_REFRESH)
     require(same_record(prior['sources_sha256'], paired['sources_sha256']),
             'VM108 previous workload differs from paired memory sampling')
+    pre_reload = checked_run(PRE_RELOAD.folder, PRE_RELOAD)
+    require(same_record(pre_reload['sources_sha256'], paired['sources_sha256']),
+            'VM108 pre-reload workload differs from paired memory sampling')
     record = archive
     if require_current:
         record = checked_run(CURRENT.folder, CURRENT)
         require(same_record(record['sources_sha256'], paired['sources_sha256']),
                 'VM108 workload changed since paired memory sampling')
-    for replay in (previous, paired, prior, record):
+    for replay in (previous, paired, prior, pre_reload, record):
         require(same_record(replay['builds']['baseline'], archive['builds']['baseline']) and
                 replay['rustc'] == archive['rustc'], 'VM108 retained baseline or compiler differs')
     return sum(run['matched'] for run in record['runs'])

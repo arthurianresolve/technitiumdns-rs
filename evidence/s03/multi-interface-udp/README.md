@@ -238,3 +238,17 @@ No runtime or observer change was necessary. The verifier checks all three
 records, and the same five unit controls apply to each cohort. These Rust-only
 observations supply no MC/DC pairs. The [paired observations and disposition](../Q045-REVIEW-HANDOFF.md)
 are recorded separately.
+
+## Requalification at `c1ee97d7`
+
+Two [fresh Rust repetitions](paired-interface-report-current-c1ee97d7.json)
+preserved all 16 queried endpoints, including eight scoped IPv6 replies.
+All 16 DNS replies matched the two retained Technitium runs from `b044931f`.
+The original used an ephemeral port for all eight IPv6 replies and a
+different address for three of them. The [handoff](../Q045-REVIEW-HANDOFF.md)
+distinguishes those observations from the Rust replays.
+
+The private raw replay and pinned report check both passed. The earlier
+attempt at `0901609b` had the same runtime sources but could not create a
+network namespace and produced no observations. Structural coverage and
+slice acceptance remain open.

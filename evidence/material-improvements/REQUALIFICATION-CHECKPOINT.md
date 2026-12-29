@@ -2,72 +2,89 @@
 
 ## Current replay
 
-At candidate `47a34919`, `evidence_freshness.py --committed-only` marks all
-29 registered campaigns as requiring requalification; none has missing
-registry inputs. A full direct replay on earlier candidate `a33eb949` confirmed
-that most current-source checkers reject reports tied to older runtime or
-producer snapshots. It did not advance any campaign baseline. The isolated
-snapshot attempt could not create its temporary worktree because the
-configured temporary filesystem was full.
+The [detached replay at `143fba4d`](replay-143fba4d.json) ran all 29
+registered campaigns. Three passed. No registered input path was missing.
+The [earlier replay at `5b3e8045`](replay-5b3e8045.json) passed 27 of 29
+on the `c1ee97d7` runtime. Between those two checks the only changes to
+the [pinned runtime inputs](../../tools/reference/runtime_source.py) were
+the [Q046 integration test](../../crates/tdnsd/tests/q046_resource_comparison.rs)
+and its [peer](../../crates/tdnsd/tests/support/q046_peer.rs). The checker
+compares the entire `crates` tree, including tests. Earlier captures still
+describe their recorded builds.
 
-A later direct replay attempt on local candidate `9d1187d0` was invalidated
-when `origin/dev` advanced during the run and the shared checkout entered a
-rebase. The S04 archived-worktree check failed, and the runner's final
-candidate check exited 2. That attempt produced no valid campaign report and
-changed no baseline. The `2792a5d4` freshness result is input-only; a complete
-campaign replay remains outstanding.
+| Result at `143fba4d` | Campaigns | Evidence and remaining work |
+|---|---:|---|
+| Passed | 3 | [Native route pairs](../s05/native-route-pairs-90c79f6e/README.md), [adaptive health](../s05/adaptive-health-regressions-47a34919.json) and Q042 shared-host history. These were the only three baselines advanced. The shared-host input change was a [VM108 documentation update](../s15/vm108-cache-c1ee97d7/README.md). |
+| Source mismatch | 24 | All 24 rejected an earlier runtime, including the MI-006 UDP fuzz run. Repeat the affected schedules before advancing their baselines. |
+| Requalification required | 1 | The original waiter lifecycle passed. The other 42 S05 checks passed their archive controls only. None failed the archive check. |
+| Unqualified | 1 | The [Q042 deployment plan](../performance/q042-qualification-plan.json) still lacks six target input groups. |
 
-Focused candidate regressions were rerun with Rust 1.99.1 and locked
-dependencies against the current workspace runtime. MI-067 passed 6/6
-forwarding reload tests; MI-070 passed 6/6 physical-peer tests and 8/8
-resolver-health tests; MI-071 passed its 1/1 full-daemon distinct-EDNS test.
-The current runtime tree matches the tree recorded at `47a34919`. These
-candidate-only runs do not supply original-server parity, performance, MC/DC
-or independent-review credit.
+At `5b3e8045` the S05 split was 24 passed, 19 stale and zero failed.
+That included the [nine signed comparisons](../s05/signed-original-e2446ad6/README.md).
+The [comparisons-only verifier](../../tools/reference/verify_evidence.py)
+now stops at [integrated forwarding](../s05/integrated-forwarder-c1ee97d7/README.md)
+on the runtime mismatch. The [route measurements](../s05/EVIDENCE-SYNERGIES.md#route-checker-and-collector)
+cover verification and collection costs. They confer no deployment credit.
 
-After the Q046 assertion/documentation correction, all three focused reports
-were collected again at `47a34919`. The MI-070 default selects that new report.
-The current-source checker and its nine source/scope rejection tests pass.
-The registered campaign remains stale until its baseline is requalified.
+### Focused checks on the Q046 tree
 
-The [Q046 checker](../../tools/reference/verify_q046_current.py) passes on the
-current [`47a34919` candidate pair](Q046-WARNING-FREE-REPLAY.md).
-Two independent, isolated Rust 1.99.1
-captures retain all 13 mapped fields and reject 34 candidate plus 14 original
-controls. The iterative lifecycle sends the recorded five-question
-QNAME-minimization sequence and one held terminal A query before rejoin. The
-surviving reply matches the pinned original wire, and neither release nor the
-candidate warm read causes extra peer work. The original used one bootstrap NS
-query and a 10-second client deadline; Rust used five and a 2.9-second
-deadline. These counts and deadlines do not claim parity. The original did not
-observe a warm iterative read. Independent review and unmeasured-owner
-follow-up remain open.
+The locked Rust 1.99.1 repeat at `47a34919` passed all 21 regressions
+after the Q046 peer assertion and test documentation changed. The earlier
+runs at `881ed37d` and `a6c4c725` covered the same cases before those edits.
+The [intermediate Q046 pair](https://github.com/arthurianresolve/technitiumdns-rs/blob/79be7a348926a6e3623ae9c96eef311bb64e4ce9/evidence/material-improvements/candidate-resource-comparison.json)
+and [native routes](../s05/native-route-pairs-458cdc94/README.md) at
+`458cdc94` include the assertion fix and predate the documentation edit.
+The [reload](../s05/forwarding-reload-current-458cdc94.json),
+[health](../s05/adaptive-health-regressions-458cdc94.json) and
+[distinct EDNS](../s05/resolver-multi-target-option-sharing-candidate-current-458cdc94.json)
+repeats at that revision also passed.
+The [adaptive-health verifier](../../tools/reference/verify_adaptive_health_regressions.py)
+defaults to the `47a34919` repeat. The earlier tree at `0901609b` predates
+the Q046 test extension.
 
-The [warning-free replay](Q046-WARNING-FREE-REPLAY.md) records a locked
-workspace build and all-target clippy pass with debug information and
-incremental compilation disabled, using a private build overlay. The normal
-build and the full workspace test attempt exhausted storage; the latter
-stopped during compilation and earns no full-suite credit. Focused tests and
-paired captures were repeated after discarding only private overlay outputs.
-The Q046 Python suite passed 11 tests; the adaptive-health evidence suite
-passed nine. Plan, API-plan and Rust format checks passed. No independent
-review or slice gate was closed.
+| Recommendation | `47a34919` | `881ed37d` | `a6c4c725` | Earlier run | Still open |
+|---|---|---|---|---|---|
+| MI-067 | [6 passed](../s05/forwarding-reload-current-47a34919.json) | [6 reload tests](../s05/forwarding-reload-current-881ed37d.json) | [6 passed](../s05/forwarding-reload-current-a6c4c725.json) | [`0901609b`](../s05/forwarding-reload-current-0901609b.json) | Original-server reload comparison, performance threshold, MC/DC and independent review. |
+| MI-070 | [14 passed](../s05/adaptive-health-regressions-47a34919.json) | [6 peer and 8 health tests](../s05/adaptive-health-regressions-881ed37d.json) | [14 passed](../s05/adaptive-health-regressions-a6c4c725.json) | [`0901609b`](../s05/adaptive-health-regressions-0901609b.json) | Original-server comparison, matched load, client TTL disposition and independent review. |
+| MI-071 | [1 passed](../s05/resolver-multi-target-option-sharing-candidate-current-47a34919.json) | [Distinct EDNS options](../s05/resolver-multi-target-option-sharing-candidate-current-881ed37d.json) | [1 passed](../s05/resolver-multi-target-option-sharing-candidate-current-a6c4c725.json) | [`0901609b`](../s05/resolver-multi-target-option-sharing-candidate-current-0901609b.json) | Independent compatibility review, signed-request parity and original same-client policy-view comparison. |
 
-Focused MI reports and repeated executions use `47a34919` with Rust 1.99.1:
+The [Q046 checker](../../tools/reference/verify_q046_current.py) verified
+the [pair at `47a34919`](Q046-WARNING-FREE-REPLAY.md). Two isolated
+captures matched all 13 configured-route fields. The comparator rejected
+34 candidate and 14 original controls. Both candidate runs preserved the
+iterative reply through rejoin and served the warm read without more peer
+work. Rust used five bootstrap NS queries and a 2,900 ms deadline. The
+original used one and 10,000 ms and did not measure a warm iterative read.
+Timeout parity, unmeasured owners and independent review remain open.
 
-| Recommendation | Current result | Qualification still open |
-|---|---|---|
-| MI-067 | [Six forwarding reload daemon tests](../s05/forwarding-reload-current-47a34919.json) passed. | Original-server reload comparison, performance threshold, MC/DC and independent review. |
-| MI-070 | [Six physical-peer and eight resolver-health tests](../s05/adaptive-health-regressions-47a34919.json) passed. | Original-server comparison, matched load, client TTL disposition and independent review. |
-| MI-071 | [Distinct-EDNS full-daemon regression](../s05/resolver-multi-target-option-sharing-candidate-current-47a34919.json) passed. | Independent compatibility review, signed-request parity and original same-client policy-view comparison. |
+For MI-066 the [Q045 rerun at `c1ee97d7`](../s03/multi-interface-udp/README.md#requalification-at-c1ee97d7)
+preserved all 16 queried endpoints and matched the retained Technitium
+replies from `b044931f`. A prior attempt lacked network namespace access
+and produced no observations. MI-068's warm-cache transport runs remain
+tied to their cited builds. They establish no latency or capacity limit.
 
-MI-066's latest committed paired candidate report remains at `a286832d`; the
-pinned Q045 report checker passes, but no new daemon capture was made at
-`a33eb949`. That earlier capture attempt stopped before collection
-because the runner's `unshare --net` call was denied with `Operation not
-permitted`. The reproduction gap is retained outside Git; no raw capture was
-produced. MI-068's latest committed warm-cache multi-transport runs remain tied
-to their cited earlier builds. They establish no latency or capacity claim.
+### Reproduction limits
+
+The `9d1187d0` attempt exited 2 when a concurrent rebase changed the
+checkout. It produced no valid report. Other attempts exhausted temporary
+or Git index storage.
+The completed replay used a detached checkout with disk-backed temporary
+storage and separate Git metadata. At `8e208c00`, shared memory filled
+while S05 was allocating worker semaphores. The [runner](../../tools/reference/verify_s05_followups.py)
+now falls back to serial checks only when pool construction returns
+`ENOSPC`. The [regressions](../../tools/reference/test_s05_followups.py)
+also check that other startup errors propagate and started work never repeats.
+A separate replay with a private 4 KiB `/dev/shm` triggered this fallback.
+All 43 verdicts matched the ordinary replay in order, including exit 3.
+
+An earlier workspace build exhausted storage while creating the resolver
+archive. An empty-cache MI-070 attempt also exhausted storage. The focused repeat used cached dependencies.
+A reload filter that selected zero tests earned no credit. The corrected
+`--test forwarding_reload` command passed all six. The locked offline workspace
+build, formatting and all-target Clippy passed with debug information and
+incremental compilation disabled. The [full workspace test attempt](Q046-WARNING-FREE-REPLAY.md#remaining-verification)
+ran out of storage during compilation. Independent review and slice
+acceptance remain open.
 
 ### Historical registered replay at `915bc8ff`
 

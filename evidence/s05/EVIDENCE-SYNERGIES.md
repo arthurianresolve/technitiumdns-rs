@@ -4,9 +4,47 @@ Use the [adjudication queue](COMPATIBILITY-ADJUDICATION.md) for case-specific
 gaps and independent decisions. Check [runtime qualification](../README.md#current-runtime-qualification)
 before reusing a build.
 
+## Route checker and collector
+
+The [native route replay](native-route-pairs-87a08498/README.md#checker-workload)
+checked three archived cohorts with 141 subprocess calls, down from 2,064.
+It loaded the cap-zero inputs once per comparison. The two live passes
+ran concurrently in separate namespaces. The collector waits for both even if one fails early.
+It compares reports only after both passes succeed. The [build cache](native-route-pairs-873d46f8/README.md#build-reuse)
+keeps subsequent builds separate from the private executables being measured.
+The [replay after the Q046 assertion fix](native-route-pairs-458cdc94/README.md)
+and the [merged replay](native-route-pairs-90c79f6e/README.md) verified
+the same three executable hashes across different test trees.
+
+The [ECS exporter](../../tools/reference/export_ecs_route_replay.py)
+checks and compresses one role report or witness at a time. It opens
+the destination only after all privacy checks pass. The [regressions](../../tools/reference/test_ecs_route_reports.py)
+cover escaping, ordering and private data in the last report.
+
+| Source-zero view export | Peak traced bytes at `38098392` | Peak traced bytes at `b35c8f07` |
+|---|---:|---:|
+| [Rust reports](source-zero-views/rust-0ffdc971.json.gz) | 101,880,221 | 29,543,818 |
+| [Witnesses](source-zero-views/witnesses-0ffdc971.json.gz) | 2,228,551 | 493,711 |
+
+On Linux x86-64 with Python 3.13.5, four fresh processes ran in baseline,
+candidate, candidate, baseline order. Each loaded the JSON before starting
+`tracemalloc`, called `export` once per file and read the peak immediately
+after each call. Both repetitions gave the reported values. All gzip bytes
+matched the archived files. This measures Python allocations during export
+only. Capture time, process RSS and daemon performance were outside the test.
+
+The raw audit also streams each executable into SHA-256. With the same
+two role binaries and 192 source-zero route trials from `c1ee97d7`,
+peak traced bytes in `audit_records` fell from 58,529,569 and 58,529,657
+at `9f5e0139` to 6,689,899 and 6,690,691 at `e0639e75`. The audit used
+the same Python version and run order as the export check. Tracing began
+after loading the verifiers and stopped before export. All four exports
+matched the private capture byte for byte. This measurement evaluates the
+collector on the recorded inputs. It grants no new runtime qualification.
+
 ## Shared setup for the next replay
 
-The [signed replays at `1618ca97`](signed-original-1618ca97/README.md)
+The [signed replays at `e2446ad6`](signed-original-e2446ad6/README.md)
 used one audited fixture-root daemon for eight Rust schedules. The paired
 alias and MX controls reused the successful reference fixture for each
 candidate process. For timed captures, use the [window helper](../../tools/reference/signed_reference_window.py)

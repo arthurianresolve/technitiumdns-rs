@@ -224,6 +224,7 @@ ARCHIVES = (
     (ROOT/'evidence/s03/current-refresh-0ffdc971', '443420f7be3708901f0f9a15c6f6284b2d652a52bcc4f36c24d938f6eed326a1'),
     (ROOT/'evidence/s03/current-refresh-1029825c', 'e8d83184a74088ffa42de1e64bf2fabaac9ecf7c3fa68d7a9e5050949c0dea8e'),
     (ROOT/'evidence/s03/current-refresh-7212323b', '5f91ea7df81154b67d84eaaee816fbabf0cfc0c44b59676c9d6863a9903ea6ab'),
+    (ROOT/'evidence/s03/current-refresh-2cb17e64', '344869fbe343f745894312bc4d7e99f6f38301e620d8371bf75f8dbaa166bfd9'),
     (PREVIOUS, '1acf9c9557846518cda763f89c84868c4b1379dc715c2c7a4e3e3c9967d592dc'),
     (ROOT/'evidence/s03/current-refresh-875966b3', 'a7241f33252f294d3e91b760948691c78a3cfcafd926ec1c0e3ec46d2a81078b'),
     (ROOT/'evidence/s03/current-refresh-f698fba4',

@@ -1,7 +1,8 @@
 """Both entry points must run the same source-bound comparisons."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack, redirect_stdout
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
+import errno
 from io import StringIO
 from threading import Event
 from types import SimpleNamespace
@@ -124,6 +125,33 @@ class FollowupTests(unittest.TestCase):
             'PASS second',
             '1 passed, 1 failed',
         ])
+
+    def test_pool_storage_exhaustion_runs_each_check_once_in_order(self):
+        stale = SimpleNamespace(__name__='old', verify=Mock(side_effect=[ValueError(followups.RUNTIME_DRIFT), 0]))
+        later = SimpleNamespace(__name__='later', verify=Mock(return_value=0))
+        with (patch.object(followups, 'CHECKS', ((stale, ''), (later, ''))),
+              patch.object(followups, 'ProcessPoolExecutor', side_effect=OSError(errno.ENOSPC, 'full')),
+              redirect_stderr(StringIO()) as errors, redirect_stdout(StringIO()) as output):
+            self.assertEqual(followups.diagnose(jobs=2), followups.STALE_EXIT)
+        self.assertIn('serially', errors.getvalue())
+        self.assertEqual(stale.verify.call_args_list, [call(), call(require_current=False)])
+        later.verify.assert_called_once_with()
+        self.assertEqual(output.getvalue().splitlines(), [
+            f'STALE old {followups.RUNTIME_DRIFT}', 'ARCHIVE PASS old', 'PASS later',
+            '1 passed, 0 failed, 1 stale (archive checks passed)',
+        ])
+
+    def test_pool_errors_other_than_storage_exhaustion_propagate(self):
+        with patch.object(followups, 'ProcessPoolExecutor', side_effect=PermissionError(errno.EACCES, 'denied')):
+            with self.assertRaises(PermissionError):
+                list(followups._results([0], 2))
+
+    def test_started_pool_never_retries_checks_on_storage_failure(self):
+        with patch.object(followups, 'ProcessPoolExecutor') as pool, patch.object(followups, '_diagnose_one') as check:
+            pool.return_value.__enter__.return_value.map.side_effect = OSError(errno.ENOSPC, 'full')
+            with self.assertRaisesRegex(OSError, 'full'):
+                list(followups._results([0], 2))
+        check.assert_not_called()
 
     def test_serial_subset_avoids_pool_and_keeps_stale_exit(self):
         with ExitStack() as stack, redirect_stdout(StringIO()) as output:

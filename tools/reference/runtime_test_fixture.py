@@ -20,12 +20,10 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-# The default-cache, padding and plain-retry fixtures predate the integrated replay.
-FORWARDER = '52284a60c1bd4c27cfd12381459fc1c01e9eb54f'
-INTEGRATED_FORWARDER = '28f04c7aef9c8771129e620c504365de33d1017a'
-REQUALIFIED = 'd49d0bc5681f48ca3f26da84e7433f426545aedb'
-DESCRIPTOR_REPORTING = '6adf35355c8158f04c1d70f06bab39ff7b3d8130'
-COMPANIONS = '84009b9d0fa0c8fddb46b1acf04b426e101ec765'
+NATIVE_ROUTE_PAIRS = '3d36f47571f8d3c53ec5bf954d4140d5aaf32d4d'
+# One reviewed tree supplies the transport, cache and forwarding fixtures.
+DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
+FORWARDER = INTEGRATED_FORWARDER = REQUALIFIED = COMPANIONS = DESCRIPTOR_REPORTING
 
 
 @cache
@@ -37,9 +35,12 @@ def checkout(commit):
                    cwd=ROOT, check=True, capture_output=True)
     atexit.register(subprocess.run, ['git', 'worktree', 'remove', str(root)], cwd=ROOT)
     if commit != ROUTES:
-        # Keep the large paired ECS matrices in just the one tree that needs them.
-        subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*',
-                        '!/evidence/s05/*-views/', '!/evidence/s05/*-routes/'],
+        # Only the broad ECS tests need the large route and view matrices.
+        patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
+        if commit == NATIVE_ROUTE_PAIRS:
+            patterns = ['!/evidence/s03/', '!/evidence/s15/', '!/evidence/s05/*/',
+                        '/evidence/s05/native-route-pairs-*/']
+        subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*', *patterns],
                        cwd=root, check=True, capture_output=True)
     subprocess.run(['git', 'reset', '--quiet', '--hard', commit], cwd=root, check=True, capture_output=True)
     if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() != commit:

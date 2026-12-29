@@ -61,15 +61,19 @@ nor the two pending deviations change with this evidence.
 ## Repeated native UDP observations
 
 The [source check](../PLAN-HISTORY.md#q027-source-check) rejected the
-`a60e9b9` pair after the resolver changed. Two separate captures with the
-same runtime sources and matching stock and observer executable hashes
-reproduced the following results. Each capture used two stock daemons,
+`a60e9b9` pair after the resolver changed. The first two rows below
+retain the earlier results. The last two captures, at `87a08498` and
+`38098392`, repeated the schedule after descriptor reporting. Both
+used identical runtime sources. Their stock hashes matched each other,
+as did their observer hashes. Each capture used two stock daemons,
 two cache observers and four further processes for recovery.
 
 | Source | Stock replies | Instrumented replies | Cache state | Recovery |
 | --- | --- | --- | --- | --- |
 | `5cc9549` | [A](resolver-stale-referral-daemon-current-5cc9549-a.json), [B](resolver-stale-referral-daemon-current-5cc9549-b.json) | [A](resolver-stale-referral-cache-5cc9549-a.json), [B](resolver-stale-referral-cache-5cc9549-b.json) | [Publication and reads](resolver-stale-referral-cache-5cc9549.json) | [Both orders](resolver-stale-referral-recovery-5cc9549.json) |
 | `83c70a1` | [A](resolver-stale-referral-daemon-current-83c70a1-a.json), [B](resolver-stale-referral-daemon-current-83c70a1-b.json) | [A](resolver-stale-referral-cache-83c70a1-a.json), [B](resolver-stale-referral-cache-83c70a1-b.json) | [Publication and reads](resolver-stale-referral-cache-83c70a1.json) | [Both orders](resolver-stale-referral-recovery-83c70a1.json) |
+| `87a0849` | [A](resolver-stale-referral-daemon-current-87a0849-a.json), [B](resolver-stale-referral-daemon-current-87a0849-b.json) | [A](resolver-stale-referral-cache-87a0849-a.json), [B](resolver-stale-referral-cache-87a0849-b.json) | [Publication and reads](resolver-stale-referral-cache-87a0849.json) | [Both orders](resolver-stale-referral-recovery-87a0849.json) |
+| `3809839` | [A](resolver-stale-referral-daemon-current-3809839-a.json), [B](resolver-stale-referral-daemon-current-3809839-b.json) | [A](resolver-stale-referral-cache-3809839-a.json), [B](resolver-stale-referral-cache-3809839-b.json) | [Publication and reads](resolver-stale-referral-cache-3809839.json) | [Both orders](resolver-stale-referral-recovery-3809839.json) |
 
 1. The peer primed `192.0.2.1` with TTL 1. Its next reply contained only
    an NS referral. Both stale reads returned the original A with EDE 3

@@ -14,13 +14,15 @@ from runtime_qualification import qualify_runtime_source
 from stale_ttl_cases import EVENTS, REFERENCE, ROOT, ROLES, original, schedule, sha, sources
 
 
-CAPTURE = '502ece5a50c3453bc8fa3ce96a81a97903f69ba8'
+CAPTURE = 'c1ee97d7c64fa59f0283b5e81ceeb27aa713f012'
 ARCHIVE = ROOT / 'evidence/s05/stale-ttl-d465cf5e/report.json.gz'
 ARCHIVE_SHA = '8acd8eb8c2cf0dbeb19d588a1a5b660929aae4611134326182b4d06575c26344'
-REPORT = ROOT / 'evidence/s05/stale-ttl-502ece5a/report.json.gz'
-REPORT_SHA = '48d6944cb0d56122d9d3b74eeb634c4bf699aea83cbfc9fdb5b233457dc89a98'
-BUILDS = ROOT / 'evidence/s05/cache-default-0ffdc971/schedules.json.gz'
-BUILDS_SHA = 'a30f5fd1a1ab3782f5f45fb6fa894d89bf96a78e43311bb75e4d5e2711d5a6cc'
+PRE_RELOAD = ROOT / 'evidence/s05/stale-ttl-502ece5a/report.json.gz'
+PRE_RELOAD_SHA = '48d6944cb0d56122d9d3b74eeb634c4bf699aea83cbfc9fdb5b233457dc89a98'
+REPORT = ROOT / 'evidence/s05/stale-ttl-c1ee97d7/report.json.gz'
+REPORT_SHA = '3650205a11228510a8b937d44e66d4a5d1b2ca67b9fbcf783c33b0cc5953069c'
+BUILDS = ROOT / 'evidence/s05/cache-default-c1ee97d7/schedules.json.gz'
+BUILDS_SHA = '6c30ef1a1c41052b33b07be4e23828b7177b0317d24d33f17d20400f5a34fa1a'
 AUTHORITY_SHA = '73a399bdd15b63951820b817d5ee80c2d4ebddd221a0b7d4082e6a70c9046224'
 INVALID_SHA = 'bb969c0722b5769e3d2558d313b43c333e8756bf5b814fc52b8e2854d0ae4826'
 SECOND = 10**9
@@ -220,6 +222,7 @@ def validate(report, *, require_current=True):
 
 def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
+    pinned(PRE_RELOAD, PRE_RELOAD_SHA)
     report = pinned(REPORT, REPORT_SHA)
     result = validate(report, require_current=require_current)
     spec, _ = original()

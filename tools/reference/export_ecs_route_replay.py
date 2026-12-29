@@ -3,6 +3,7 @@
 import argparse
 import gzip
 import hashlib
+import io
 from importlib import import_module
 import json
 from pathlib import Path
@@ -52,7 +53,8 @@ def audit_records(campaign, raw_root, executables):
     reports, witnesses, ids, sources = {}, [], set(), set()
     for role in ('stock', 'observer'):
         binary = executables[role]
-        binary_digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+        with binary.open('rb') as stream:
+            binary_digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         build = None
         for position in POSITIONS:
             key = f'{role}-{position}'
@@ -87,12 +89,32 @@ def audit_records(campaign, raw_root, executables):
     return reports, witnesses
 
 
-def export(path, data):
-    encoded = (json.dumps(data, separators=(',', ':')) + '\n').encode()
+def checked_json(data):
+    """Scan complete JSON values so private markers cannot straddle chunks."""
+    encoded = json.dumps(data, separators=(',', ':')).encode()
     require(not any(marker in encoded for marker in (b'/home/', b'/tmp/', b'/dev/shm/', b'PRIVATE KEY',
                                                      b'password', b'Authorization:')),
             'unexpected local path or private data in ECS replay')
-    compressed = gzip.compress(encoded, mtime=0)
+    return encoded
+
+
+def export(path, data):
+    """Compress one role and position at a time before creating the destination."""
+    buffer = io.BytesIO()
+    with gzip.GzipFile(fileobj=buffer, mode='wb', mtime=0) as archive:
+        reports = isinstance(data, dict)
+        require(reports or isinstance(data, list), 'expected ECS reports or witnesses')
+        archive.write(b'{' if reports else b'[')
+        for index, item in enumerate(data):
+            if index:
+                archive.write(b',')
+            if reports:
+                # Keep JSON's escaping for the position key and drop the outer braces.
+                archive.write(memoryview(checked_json({item: data[item]}))[1:-1])
+            else:
+                archive.write(checked_json(item))
+        archive.write(b'}\n' if reports else b']\n')
+    compressed = buffer.getvalue()
     with path.open('xb') as stream:
         stream.write(compressed)
     print(hashlib.sha256(compressed).hexdigest(), path.name)
