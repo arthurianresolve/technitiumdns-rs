@@ -12,6 +12,9 @@ use tokio::task::JoinSet;
 use tokio::time::timeout;
 use tokio_rustls::TlsAcceptor;
 
+#[path = "doh_raw_peer/stream.rs"]
+mod stream;
+
 pub(super) struct Identity {
     pub(super) ca: String,
     config: Arc<ServerConfig>,
@@ -49,6 +52,8 @@ struct Counts {
     authenticated: AtomicUsize,
     rejected: AtomicUsize,
     live: AtomicUsize,
+    headers: AtomicUsize,
+    complete: AtomicUsize,
 }
 
 struct Owner(Arc<Counts>);
@@ -62,16 +67,17 @@ impl Drop for Owner {
 #[derive(Default)]
 struct Progress {
     data: AtomicUsize,
+    settings: AtomicUsize,
     changed: Notify,
 }
 
 impl Progress {
-    async fn until(&self, wanted: usize) {
+    async fn until(&self, counter: &AtomicUsize, wanted: usize) {
         loop {
             let changed = self.changed.notified();
             tokio::pin!(changed);
             changed.as_mut().enable();
-            if self.data.load(Ordering::SeqCst) >= wanted {
+            if counter.load(Ordering::SeqCst) >= wanted {
                 return;
             }
             changed.await;
@@ -79,17 +85,26 @@ impl Progress {
     }
 }
 
-/// Count DATA payload bytes accepted by TLS, excluding all HTTP/2 framing and
-/// control traffic. A subsequent PING cannot overtake bytes already written.
+/// Observe DATA payload bytes and complete non-ACK SETTINGS accepted by TLS.
+/// A subsequent PING cannot overtake bytes already written.
 struct Frames {
     header: [u8; 9],
     used: usize,
     remaining: usize,
     data: bool,
+    settings: bool,
     progress: Arc<Progress>,
 }
 
 impl Frames {
+    fn complete(&mut self) {
+        if self.settings {
+            self.progress.settings.fetch_add(1, Ordering::SeqCst);
+            self.progress.changed.notify_waiters();
+        }
+        self.used = 0;
+    }
+
     fn observe(&mut self, mut bytes: &[u8]) {
         while !bytes.is_empty() {
             if self.used < self.header.len() {
@@ -104,8 +119,9 @@ impl Frames {
                     | (usize::from(self.header[1]) << 8)
                     | usize::from(self.header[2]);
                 self.data = self.header[3] == 0;
+                self.settings = self.header[3] == 4 && self.header[4] & 1 == 0;
                 if self.remaining == 0 {
-                    self.used = 0;
+                    self.complete();
                     continue;
                 }
             }
@@ -117,7 +133,7 @@ impl Frames {
             bytes = &bytes[count..];
             self.remaining -= count;
             if self.remaining == 0 {
-                self.used = 0;
+                self.complete();
             }
         }
     }
@@ -204,23 +220,50 @@ impl Request {
     }
 }
 
+/// A peer receipt for a POST blocked by zero or one byte of stream credit.
+pub(super) struct PartialPost {
+    pub(super) connection: usize,
+    pub(super) wire: Vec<u8>,
+    pub(super) declared_length: usize,
+    reset: oneshot::Sender<()>,
+}
+
+impl PartialPost {
+    pub(super) fn reset(self) {
+        self.reset.send(()).unwrap();
+    }
+}
+
 pub(super) struct RawPeer {
     pub(super) address: SocketAddr,
     identity: Arc<RwLock<Arc<ServerConfig>>>,
     counts: Arc<Counts>,
     observed: mpsc::Receiver<Request>,
+    partial: mpsc::Receiver<PartialPost>,
     shutdown: Option<oneshot::Sender<()>>,
     worker: Option<thread::JoinHandle<()>>,
 }
 
 impl RawPeer {
     pub(super) fn start(identity: &Identity) -> Self {
+        Self::start_inner(identity, None)
+    }
+
+    /// Hold the second POST on connection one at the declared stream window.
+    /// A priming exchange establishes the window before that POST is issued.
+    pub(super) fn with_incomplete_post(identity: &Identity, window: u32) -> Self {
+        assert!(window <= 1);
+        Self::start_inner(identity, Some(window))
+    }
+
+    fn start_inner(identity: &Identity, window: Option<u32>) -> Self {
         let configuration = Arc::new(RwLock::new(identity.config.clone()));
         let current = configuration.clone();
         let counts = Arc::new(Counts::default());
         let tally = counts.clone();
         let (ready, readiness) = mpsc::channel();
         let (seen, observed) = mpsc::channel();
+        let (partial, fragments) = mpsc::channel();
         let (shutdown, mut stop) = oneshot::channel();
         let worker = thread::spawn(move || {
             tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap()
@@ -241,6 +284,7 @@ impl RawPeer {
                                 let acceptor = TlsAcceptor::from(current.read().unwrap().clone());
                                 let tally = tally.clone();
                                 let seen = seen.clone();
+                                let partial = partial.clone();
                                 tasks.spawn(async move {
                                     tally.live.fetch_add(1, Ordering::SeqCst);
                                     let _owner = Owner(tally.clone());
@@ -251,61 +295,8 @@ impl RawPeer {
                                     assert_eq!(stream.get_ref().1.alpn_protocol(), Some(b"h2".as_slice()));
                                     tally.authenticated.fetch_add(1, Ordering::SeqCst);
                                     let progress = Arc::new(Progress::default());
-                                    let stream = Observed { stream, frames: Frames { header: [0; 9], used: 0, remaining: 0, data: false, progress: progress.clone() }};
-                                    let mut connection = h2::server::handshake(stream).await.unwrap();
-                                    let mut ping = connection.ping_pong().unwrap();
-                                    while let Some(Ok((request, mut response))) = connection.accept().await {
-                                        assert_eq!(request.method(), http::Method::POST);
-                                        assert_eq!(request.uri().path(), "/dns-query");
-                                        let mut body = request.into_body();
-                                        let mut wire = Vec::new();
-                                        loop {
-                                            let chunk = tokio::select! {
-                                                chunk = body.data() => chunk,
-                                                extra = connection.accept() => panic!("concurrent request before full body: {extra:?}"),
-                                            };
-                                            let Some(chunk) = chunk else { break };
-                                            let chunk = chunk.unwrap();
-                                            wire.extend_from_slice(&chunk);
-                                            body.flow_control().release_capacity(chunk.len()).unwrap();
-                                        }
-                                        let query = Message::from_vec(&wire).unwrap();
-                                        assert_eq!(query.metadata.id, 0);
-                                        assert_eq!(query.queries.len(), 1);
-                                        let (reply, result) = oneshot::channel();
-                                        seen.send(Request { connection: id, query, response: reply }).unwrap();
-                                        let action = tokio::select! {
-                                            action = result => action.unwrap(),
-                                            extra = connection.accept() => { assert!(!matches!(extra, Some(Ok(_)))); break; }
-                                        };
-                                        match action {
-                                            Action::Reset => response.send_reset(h2::Reason::INTERNAL_ERROR),
-                                            Action::Answer(wire) => {
-                                                let headers = http::Response::builder().header("content-type", "application/dns-message").body(()).unwrap();
-                                                response.send_response(headers, false).unwrap().send_data(bytes::Bytes::from(wire), true).unwrap();
-                                            }
-                                            Action::HoldEnd { wire, witnessed, release } => {
-                                                let wanted = progress.data.load(Ordering::SeqCst) + wire.len();
-                                                let headers = http::Response::builder().header("content-type", "application/dns-message").body(()).unwrap();
-                                                let mut body = response.send_response(headers, false).unwrap();
-                                                body.send_data(bytes::Bytes::from(wire), false).unwrap();
-                                                tokio::select! {
-                                                    _ = progress.until(wanted) => {},
-                                                    extra = connection.accept() => panic!("connection ended before DATA write: {extra:?}"),
-                                                }
-                                                tokio::select! {
-                                                    pong = ping.ping(h2::Ping::opaque()) => { pong.unwrap(); }
-                                                    extra = connection.accept() => panic!("connection ended before DATA/PING witness: {extra:?}"),
-                                                }
-                                                witnessed.send(()).unwrap();
-                                                tokio::select! {
-                                                    reset = release => reset.unwrap(),
-                                                    extra = connection.accept() => panic!("connection changed before controlled reset: {extra:?}"),
-                                                }
-                                                body.send_reset(h2::Reason::INTERNAL_ERROR);
-                                            }
-                                        }
-                                    }
+                                    let stream = Observed { stream, frames: Frames { header: [0; 9], used: 0, remaining: 0, data: false, settings: false, progress: progress.clone() }};
+                                    stream::serve(stream, id, window, tally.clone(), seen, partial, progress).await;
                                 });
                             }
                         }
@@ -318,6 +309,7 @@ impl RawPeer {
             identity: configuration,
             counts,
             observed,
+            partial: fragments,
             shutdown: Some(shutdown),
             worker: Some(worker),
         }
@@ -336,10 +328,23 @@ impl RawPeer {
         request
     }
 
+    pub(super) fn partial(&self) -> PartialPost {
+        self.partial.recv_timeout(WAIT).unwrap()
+    }
+
+    pub(super) fn posts(&self, headers: usize, complete: usize) {
+        assert_eq!(self.counts.headers.load(Ordering::SeqCst), headers);
+        assert_eq!(self.counts.complete.load(Ordering::SeqCst), complete);
+    }
+
     pub(super) fn quiet(&self) {
         assert!(matches!(
             self.observed.recv_timeout(Duration::from_millis(50)),
             Err(mpsc::RecvTimeoutError::Timeout)
+        ));
+        assert!(matches!(
+            self.partial.try_recv(),
+            Err(mpsc::TryRecvError::Empty)
         ));
     }
 
@@ -387,6 +392,7 @@ fn s05_forward_003_data_witness_excludes_headers_and_control_frames() {
         used: 0,
         remaining: 0,
         data: false,
+        settings: false,
         progress: progress.clone(),
     };
     // SETTINGS, DATA(abc), PING, and DATA(de), with every header fragmented.
@@ -398,4 +404,29 @@ fn s05_forward_003_data_witness_excludes_headers_and_control_frames() {
         frames.observe(&[byte]);
     }
     assert_eq!(progress.data.load(Ordering::SeqCst), 5);
+    assert_eq!(progress.settings.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn s05_forward_003_settings_witness_requires_complete_non_ack_frame() {
+    let progress = Arc::new(Progress::default());
+    let mut frames = Frames {
+        header: [0; 9],
+        used: 0,
+        remaining: 0,
+        data: false,
+        settings: false,
+        progress: progress.clone(),
+    };
+    // INITIAL_WINDOW_SIZE=0 is not witnessed until its entire frame is written.
+    let settings = [0, 0, 6, 4, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0];
+    for byte in &settings[..settings.len() - 1] {
+        frames.observe(&[*byte]);
+        assert_eq!(progress.settings.load(Ordering::SeqCst), 0);
+    }
+    frames.observe(&settings[settings.len() - 1..]);
+    assert_eq!(progress.settings.load(Ordering::SeqCst), 1);
+    frames.observe(&[0, 0, 0, 4, 1, 0, 0, 0, 0]);
+    assert_eq!(progress.settings.load(Ordering::SeqCst), 1);
+    assert_eq!(progress.data.load(Ordering::SeqCst), 0);
 }

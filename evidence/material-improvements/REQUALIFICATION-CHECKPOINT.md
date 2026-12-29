@@ -1,5 +1,30 @@
 # Requalification checkpoint
 
+## DoH request-write boundaries at `62763f96`
+
+Two [MI-003 daemon regressions](../s05/DOH-CONNECTION-PROFILE.md#resets-before-post-body-completion)
+verify retirement after headers with zero DATA and after one flow-controlled
+body byte. They assert pending daemon ownership, no premature reply, SERVFAIL
+after reset, no automatic POST replay, explicit retry on a new connection,
+warm-cache silence and shutdown quiescence. Each accepts three POST headers
+but only two complete DNS bodies across two successful TLS connections.
+
+Together with the four retained reset/trust schedules, all six passed 20
+executions of fixed test/daemon artifacts: 120 passing schedule executions,
+including 40 at the new boundaries, with unchanged hashes after every run.
+The wider DoH filter passed 15 tests, including two byte-witness controls.
+All 1,223 default workspace tests passed with zero failures and 16 ignored
+checks; locked/offline build, all-target Clippy and formatting passed on Rust
+1.99.1. Q046's scoped-source verifier and five scope regressions still pass.
+The [execution record](../s05/doh-request-write-boundaries-62763f96.json)
+retains the source, artifact and log identities plus the initial fixture's
+`SendSettingsWhilePending` failure and corrected acknowledgement ordering.
+
+No production defect was found. Other socket-write failure boundaries,
+immediate FIN, native/resumed TLS variants, original DoH counts, matched load,
+integrated replay and independent review remain open. No registered baseline
+advances; 28 of 29 campaign inputs still require requalification.
+
 ## Full registered replay at `2c46096e`
 
 The [full replay report](replay-2c46096e.json) ran all 29 registered checkers

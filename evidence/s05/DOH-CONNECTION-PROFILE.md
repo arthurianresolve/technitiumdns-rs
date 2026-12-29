@@ -201,3 +201,65 @@ original timeout; all seven counter tests and the final full suite pass.
 The execution record preserves both runs and the lack of a deterministic
 signal reproduction. Production source did not change after the fixed-artifact
 DoH candidate; Q046 still passes and no campaign baseline advances.
+
+## Resets before POST body completion
+
+Two additional [daemon schedules](../../crates/tdnsd/tests/forwarding_config/doh_sessions.rs)
+exercise `S05-FORWARD-003` while the POST body remains blocked by stream flow
+control. The controlled peer first completes a priming exchange. It then
+withholds stream credit on the second POST on that same authenticated
+connection:
+
+| Request-write boundary | Required observation and result |
+| --- | --- |
+| Headers with zero DATA bytes | The peer lowers the stream window to zero, witnesses the complete SETTINGS frame accepted by TLS, then receives a later PING acknowledgement before completing the prime. The next POST contains headers with a positive declared body length and no DATA. |
+| One DATA byte | The peer advertises a one-byte stream window and receives exactly `[0]`, the first byte of the normalized DNS ID. It withholds WINDOW_UPDATE, so the remaining DNS header and question cannot arrive. |
+
+Both schedules observe one worker, flight, waiter and endpoint reservation
+while the body is incomplete, and a 50 ms UDP window contains no response.
+The controlled reset yields SERVFAIL with no answers. The daemon releases its
+worker, flight, waiter and connection reservation; the peer observes zero live
+TCP owners. No automatic POST follows. A new caller explicitly retries on
+connection two, receives the declared synthetic answer, and warms the cache.
+Each schedule accepts three POST headers but only two complete DNS bodies
+across two successful TLS connections. Shutdown retains those counts and
+releases all owners.
+
+The [HTTP/2 actions](../../crates/tdnsd/tests/forwarding_config/doh_raw_peer/stream.rs)
+now live separately from peer startup, byte observation and owner accounting.
+The SETTINGS witness counts a frame only after its complete payload was
+accepted by TLS and excludes ACK frames; a byte-fragmented control checks both
+properties. The earlier DATA witness still checks five payload bytes while
+excluding framing and control traffic. Witnessing the SETTINGS write before
+queueing PING prevents the acknowledgement from overtaking the configuration
+change. A complete prime can precede the initial SETTINGS acknowledgement, so
+the fixture first drives that acknowledgement before publishing another
+window setting. The initial fixture run omitted that wait and failed with
+`SendSettingsWhilePending`; its observation and source digests are retained
+in the execution record rather than attributed to the daemon.
+
+Reproduce the session schedules and their wider fixture controls with:
+
+```sh
+python3 -B tools/run_workspace_tests.py -- -p tdnsd --test forwarding_config doh_sessions::
+python3 -B tools/run_workspace_tests.py -- -p tdnsd --test forwarding_config doh_
+```
+
+These are candidate functional regressions. Immediate FIN, other socket-write
+failure boundaries, native/resumed TLS variants, original connection counts,
+matched load and independent review remain open. No campaign baseline,
+performance, MC/DC or slice-acceptance credit is granted.
+
+At committed candidate `62763f96`, the two new write-boundary schedules and
+four retained reset/trust schedules passed 20 executions of fixed test/daemon
+artifacts: 120 schedule executions, including 40 at the new boundaries. Both
+executable hashes remained unchanged after every execution. The wider `doh_`
+filter passed 15 tests, including both byte-witness controls and the earlier
+lifecycle regressions. All 1,223 default workspace tests passed with zero
+failures and 16 ignored checks; locked/offline workspace build, all-target
+Clippy and formatting passed on Rust 1.99.1. Q046's scoped-source verifier and
+five scope regressions pass without recapture. The
+[normalized execution record](doh-request-write-boundaries-62763f96.json)
+retains source, runtime, toolchain, executable and log identities, including
+the initial fixture failure. No registered campaign baseline advances;
+28 of 29 campaign inputs still require requalification.
