@@ -318,6 +318,8 @@ class CampaignManifestInputs(unittest.TestCase):
             check(name, report['build']['source_sha256'])
         forward = json.loads((verify_forwarder_trials.FOLDER / 'build.json').read_bytes())
         check('integrated-forwarder', forward['inputs_sha256'])
+        check('integrated-forwarder', [p.relative_to(evidence_freshness.ROOT).as_posix()
+                                        for p in verify_forwarder_trials.FOLDER.glob('*.json')])
         for name, report, field in (
             ('transport-mapping', 'mapping-dispositions.json', 'tool_sha256'),
             ('transport-admission-options', 'client-admission-cli.json', 'helper_sha256'),
