@@ -7,9 +7,11 @@ import subprocess
 
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
+from q046_source_scope import project_source
 
 
 def checked_sources(root, report, current):
+    """Keep the measured blob exact and allow comment-only current Rust edits."""
     commit = report['commit']
     require(re.fullmatch('[0-9a-f]{40}', commit), 'invalid S04 commit')
     files = {}
@@ -17,7 +19,12 @@ def checked_sources(root, report, current):
         data = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=root)
         require(hashlib.sha256(data).hexdigest() == digest, f'{path} differs at measured commit')
         if current:
-            require((root / path).read_bytes() == data, f'{path} changed since S04 measurement')
+            current_data = (root / path).read_bytes()
+            if path.endswith('.rs'):
+                require(project_source(path, current_data) == project_source(path, data),
+                        f'{path} has code changes since S04 measurement')
+            else:
+                require(current_data == data, f'{path} changed since S04 measurement')
         if path.endswith('.rs'):
             files[path] = data.decode().splitlines()
     if 'decisions' in report:

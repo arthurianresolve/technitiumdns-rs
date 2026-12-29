@@ -160,7 +160,8 @@ The focused [`S01-RESOURCE-001` regressions](../../crates/tdns-resolver/src/back
 hold a truncated UDP reply's TCP retry through native request-budget expiry
 and explicit future cancellation. Both check the owner transition from one
 UDP socket to one TCP stream, zero remaining owners, and peer-observed EOF
-after the terminal event. The Rust-only runs passed with:
+after the terminal event. The four isolated quiescence truth-vector cases and
+the Rust-only retry runs passed with:
 
 ```sh
 cargo +1.99.1 test -p tdns-resolver --lib \
@@ -169,13 +170,15 @@ cargo +1.99.1 test -p tdns-resolver --lib \
 cargo +1.99.1 test -p tdns-resolver --lib \
   s01_resource_001_cancelled_native_tc_retry_releases_tcp_ownership \
   --locked --offline
+cargo +1.99.1 test -p tdns-resolver --lib \
+  s01_resource_001_native_quiescence_ --locked --offline
 cargo +1.99.1 test -p tdns-resolver --lib --locked --offline
 ```
 
-Each focused run reported one passed test and zero failures. The
-complete resolver library run passed 165 tests with one existing ignored
-profiling test. The
-Q046 boundary regression suite passed all seven tests, and
+The two retry-focused runs each reported one passed test; the quiescence-vector
+run passed four tests. The complete resolver library run passed 169 tests with
+one existing ignored profiling test. The Q046 boundary regression suite passed
+all seven tests, and
 `verify_q046_current.py` retained 13 field mappings, two captures, 43 rejected
 candidate controls and 14 rejected original controls. No candidate recapture
 was needed: the added code is test-only and the production runtime projection
@@ -193,14 +196,15 @@ tests, cancellation now has candidate regressions at all three transport phases.
 Unmeasured owners, compiled MC/DC, independent review, and S01 acceptance remain
 open.
 
-The focused quiescence-vector regression passes `(udp, tcp, connecting)` owner
-counts `(0, 0, 0)` to `true`, then each single-owner vector `(1, 0, 0)`,
-`(0, 1, 0)`, and `(0, 0, 1)` to `false` through the same
-`NativeSocketSnapshot::quiescent` body. This is candidate functional evidence,
-not compiled-condition coverage. An isolated nightly condition-instrumented
-attempt failed while building `quinn-proto` with `No space left on device`; it
-produced no coverage report or compiled occurrence IDs. Re-run the optional
-instrumented job when build storage is available. The [decision-scope entry](../../technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv)
+Four separately invocable tests pass `(udp, tcp, connecting)` owner counts
+`(0, 0, 0)` to `true`, then `(1, 0, 0)`, `(0, 1, 0)`, and `(0, 0, 1)` to
+`false` through the same `NativeSocketSnapshot::quiescent` body. This is
+candidate functional evidence, not compiled-condition coverage. An initial
+nightly condition-instrumented attempt used the nearly full `/tmp` tmpfs and
+failed while compiling `quinn-proto` with `No space left on device`. It
+produced no coverage report or compiled occurrence IDs. The optional
+instrumented run remains to be retried with build and temporary files on the
+workspace filesystem. The [decision-scope entry](../../technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv)
 therefore remains open for all compiled occurrences and reviewed pairs.
 
 ## Current-source input boundary
