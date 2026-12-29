@@ -2,6 +2,17 @@
 
 ## Current replay
 
+The admission documentation change at `e0250dfb` changed the Rust source
+snapshot. The [nine signed comparisons](../s05/signed-original-ad6263d4/README.md)
+and original waiter lifecycle passed on this revision. The other 33 of
+43 S05 follow-ups require new candidate observations. Each stopped on a
+source mismatch before comparing behavior. The [Q040 review](../s05/RFC8198-REVIEW.md)
+still has three differences and seven scope gaps.
+
+The [integrated forwarding replay](../s05/integrated-forwarder-ad6263d4/README.md)
+on the same source passed 62 release tests and verified 94 authority
+controls, 512 signed ECS replies, 256 selections and 16 denial publications.
+
 The [Q046 descriptor change](q046-ownership-follow-up.md#current-candidate-replay-at-0d270f58)
 at `0d270f58` changed the daemon and the resource observer. Two release
 captures matched all 13 paired fields and rejected 27 candidate and 14

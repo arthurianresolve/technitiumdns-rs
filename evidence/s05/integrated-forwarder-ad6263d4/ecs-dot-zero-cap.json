@@ -1,0 +1,2540 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "ad6263d41cdb154d25613daa16d7ff14de238541",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "0a446cdc395945b2a349440ad48bbb16dd863fbb",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "tools_tree": "50d3cf2ed86629811be9ce989394f6227c4d3a5b",
+  "dnspython": "2.9.2",
+  "cryptography": "51.0.1",
+  "transport": "dot",
+  "schedule": "zero-cap",
+  "stock": {
+    "daemon_sha256": "8c747efab864ffdf691288ec384825450d804e18c6fe68ca579ea39292c61e7e",
+    "trials": [
+      {
+        "family": 4,
+        "first": null,
+        "daemon_pid": 1395484,
+        "replies": [
+          {
+            "phase": "prime-capped",
+            "view": 0,
+            "client": "198.51.100.10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 63
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 0,
+            "client": "203.0.113.190",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 65
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 0,
+            "client": "0.0.0.0",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 67
+          },
+          {
+            "phase": "prime-capped",
+            "view": 1,
+            "client": "198.51.100.10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 83
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 1,
+            "client": "203.0.113.190",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 84
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 1,
+            "client": "0.0.0.0",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 86
+          }
+        ],
+        "namespace": "net:[4026532713]",
+        "outer_namespace": "net:[4026531840]",
+        "anchor_sha256": "82be88d378f77b6cc30fb060ec87f790695a5c5cd3dae74eb9c5290473877e03",
+        "queries": [
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "0.0.0.0/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00010000"
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "0.0.0.0/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00010000"
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          }
+        ],
+        "cache": []
+      },
+      {
+        "family": 4,
+        "first": null,
+        "daemon_pid": 1395506,
+        "replies": [
+          {
+            "phase": "prime-capped",
+            "view": 0,
+            "client": "198.51.100.10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 58
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 0,
+            "client": "203.0.113.190",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 59
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 0,
+            "client": "0.0.0.0",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 61
+          },
+          {
+            "phase": "prime-capped",
+            "view": 1,
+            "client": "198.51.100.10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 76
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 1,
+            "client": "203.0.113.190",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 78
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 1,
+            "client": "0.0.0.0",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 80
+          }
+        ],
+        "namespace": "net:[4026532768]",
+        "outer_namespace": "net:[4026531840]",
+        "anchor_sha256": "74e2fbd67821a149be511d4feb8f92da65561936f5fb88fed1928bfae9aea3c5",
+        "queries": [
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "0.0.0.0/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00010000"
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "0.0.0.0/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00010000"
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          }
+        ],
+        "cache": []
+      },
+      {
+        "family": 6,
+        "first": null,
+        "daemon_pid": 1395542,
+        "replies": [
+          {
+            "phase": "prime-capped",
+            "view": 0,
+            "client": "2001:db8:1:100::10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 59
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 0,
+            "client": "2001:db8:2:1d0::10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 61
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 0,
+            "client": "::",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 63
+          },
+          {
+            "phase": "prime-capped",
+            "view": 1,
+            "client": "2001:db8:1:100::10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 76
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 1,
+            "client": "2001:db8:2:1d0::10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 78
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 1,
+            "client": "::",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 80
+          }
+        ],
+        "namespace": "net:[4026532713]",
+        "outer_namespace": "net:[4026531840]",
+        "anchor_sha256": "bc2dc6aec23c2d8c6d115e837ecbf3eefdb335257c0b43352b343c8803873538",
+        "queries": [
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "::/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00020000"
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "::/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00020000"
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          }
+        ],
+        "cache": []
+      },
+      {
+        "family": 6,
+        "first": null,
+        "daemon_pid": 1395592,
+        "replies": [
+          {
+            "phase": "prime-capped",
+            "view": 0,
+            "client": "2001:db8:1:100::10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 60
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 0,
+            "client": "2001:db8:2:1d0::10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 61
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 0,
+            "client": "::",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 63
+          },
+          {
+            "phase": "prime-capped",
+            "view": 1,
+            "client": "2001:db8:1:100::10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 79
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 1,
+            "client": "2001:db8:2:1d0::10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 81
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 1,
+            "client": "::",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 82
+          }
+        ],
+        "namespace": "net:[4026532768]",
+        "outer_namespace": "net:[4026531840]",
+        "anchor_sha256": "00fb95aafa42acc92fd1c76a3a9a411a1c35ad16b7d4c8a9707ee37152fbbd82",
+        "queries": [
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "::/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00020000"
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "::/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00020000"
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          }
+        ],
+        "cache": []
+      }
+    ]
+  },
+  "overlay_sha256": "98c8e31341d99650f7a9f0f44bad0da01ae278f132c66ba16dad4c7b605881c3",
+  "observer": {
+    "daemon_sha256": "c36690afecc2a8d986d3a8b8cf809012bd6a1ac481f5de0f76b7a90412e305db",
+    "trials": [
+      {
+        "family": 4,
+        "first": null,
+        "daemon_pid": 1440401,
+        "replies": [
+          {
+            "phase": "prime-capped",
+            "view": 0,
+            "client": "198.51.100.10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 58
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 0,
+            "client": "203.0.113.190",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 60
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 0,
+            "client": "0.0.0.0",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 61
+          },
+          {
+            "phase": "prime-capped",
+            "view": 1,
+            "client": "198.51.100.10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 75
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 1,
+            "client": "203.0.113.190",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 77
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 1,
+            "client": "0.0.0.0",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 79
+          }
+        ],
+        "namespace": "net:[4026532658]",
+        "outer_namespace": "net:[4026531840]",
+        "anchor_sha256": "cd3b54eb2c4778fc5f2bb384da0fef02800073a4f502fc6c1ddad5b9d7d7c868",
+        "queries": [
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "0.0.0.0/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00010000"
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "0.0.0.0/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00010000"
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          }
+        ],
+        "cache": [
+          {
+            "client": "198.51.100.10",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440401,
+            "route": 0,
+            "selected": {
+              "cached_hit": false,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "203.0.113.190",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440401,
+            "route": 0,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "127.0.0.31",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440401,
+            "route": 0,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "198.51.100.10",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440401,
+            "route": 1,
+            "selected": {
+              "cached_hit": false,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "203.0.113.190",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440401,
+            "route": 1,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "127.0.0.32",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440401,
+            "route": 1,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          }
+        ]
+      },
+      {
+        "family": 4,
+        "first": null,
+        "daemon_pid": 1440614,
+        "replies": [
+          {
+            "phase": "prime-capped",
+            "view": 0,
+            "client": "198.51.100.10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 62
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 0,
+            "client": "203.0.113.190",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 64
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 0,
+            "client": "0.0.0.0",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 65
+          },
+          {
+            "phase": "prime-capped",
+            "view": 1,
+            "client": "198.51.100.10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 81
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 1,
+            "client": "203.0.113.190",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 32,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 83
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 1,
+            "client": "0.0.0.0",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 85
+          }
+        ],
+        "namespace": "net:[4026532767]",
+        "outer_namespace": "net:[4026531840]",
+        "anchor_sha256": "000cbbd03fefcc39f7d81861bf70a82697f42a416c40906738f3c74c590b5cb0",
+        "queries": [
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "0.0.0.0/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00010000"
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "0.0.0.0/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00010000"
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          }
+        ],
+        "cache": [
+          {
+            "client": "198.51.100.10",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440614,
+            "route": 0,
+            "selected": {
+              "cached_hit": false,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "203.0.113.190",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440614,
+            "route": 0,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "127.0.0.31",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440614,
+            "route": 0,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "198.51.100.10",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440614,
+            "route": 1,
+            "selected": {
+              "cached_hit": false,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "203.0.113.190",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440614,
+            "route": 1,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "127.0.0.32",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440614,
+            "route": 1,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "0.0.0.0/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          }
+        ]
+      },
+      {
+        "family": 6,
+        "first": null,
+        "daemon_pid": 1440855,
+        "replies": [
+          {
+            "phase": "prime-capped",
+            "view": 0,
+            "client": "2001:db8:1:100::10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 66
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 0,
+            "client": "2001:db8:2:1d0::10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 68
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 0,
+            "client": "::",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 69
+          },
+          {
+            "phase": "prime-capped",
+            "view": 1,
+            "client": "2001:db8:1:100::10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 86
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 1,
+            "client": "2001:db8:2:1d0::10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 89
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 1,
+            "client": "::",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 91
+          }
+        ],
+        "namespace": "net:[4026532658]",
+        "outer_namespace": "net:[4026531840]",
+        "anchor_sha256": "5683660d1a0a8ba85bd6543b1672120cc7cff0b470267d67f8c9265d38b22dde",
+        "queries": [
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "::/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00020000"
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "::/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00020000"
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          }
+        ],
+        "cache": [
+          {
+            "client": "2001:db8:1:100::10",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440855,
+            "route": 0,
+            "selected": {
+              "cached_hit": false,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "2001:db8:2:1d0::10",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440855,
+            "route": 0,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "::",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440855,
+            "route": 0,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "2001:db8:1:100::10",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440855,
+            "route": 1,
+            "selected": {
+              "cached_hit": false,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "2001:db8:2:1d0::10",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440855,
+            "route": 1,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "::",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1440855,
+            "route": 1,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          }
+        ]
+      },
+      {
+        "family": 6,
+        "first": null,
+        "daemon_pid": 1441144,
+        "replies": [
+          {
+            "phase": "prime-capped",
+            "view": 0,
+            "client": "2001:db8:1:100::10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 56
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 0,
+            "client": "2001:db8:2:1d0::10",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 58
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 0,
+            "client": "::",
+            "address": "192.0.2.11",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 8,
+            "elapsed_ms": 60
+          },
+          {
+            "phase": "prime-capped",
+            "view": 1,
+            "client": "2001:db8:1:100::10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 73
+          },
+          {
+            "phase": "reuse-disjoint",
+            "view": 1,
+            "client": "2001:db8:2:1d0::10",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 128,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 75
+          },
+          {
+            "phase": "explicit-source-zero",
+            "view": 1,
+            "client": "::",
+            "address": "192.0.2.21",
+            "scope": 0,
+            "source": 0,
+            "ttl": 60,
+            "ad": true,
+            "rcode": 0,
+            "peer_queries": 16,
+            "elapsed_ms": 77
+          }
+        ],
+        "namespace": "net:[4026532767]",
+        "outer_namespace": "net:[4026531840]",
+        "anchor_sha256": "3eb46901fddf56a7156a7c2a48d2a5c43e99993b9fcf1bb18f4d6cf762307e05",
+        "queries": [
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "::/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00020000"
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::22",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "A",
+            "ecs": "::/0",
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true,
+            "ecs_wire": "00020000"
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "lab.example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "example.com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": "com.",
+            "type": "DS",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          },
+          {
+            "source": "2001:db8::23",
+            "name": ".",
+            "type": "DNSKEY",
+            "ecs": null,
+            "transport": "dot",
+            "rd": true,
+            "cd": true,
+            "do": true
+          }
+        ],
+        "cache": [
+          {
+            "client": "2001:db8:1:100::10",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1441144,
+            "route": 0,
+            "selected": {
+              "cached_hit": false,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "2001:db8:2:1d0::10",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1441144,
+            "route": 0,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "::",
+            "entries": 1,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1441144,
+            "route": 0,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 0,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "2001:db8:1:100::10",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1441144,
+            "route": 1,
+            "selected": {
+              "cached_hit": false,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "2001:db8:2:1d0::10",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1441144,
+            "route": 1,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          },
+          {
+            "client": "::",
+            "entries": 2,
+            "failures": 0,
+            "flights": 0,
+            "pid": 1441144,
+            "route": 1,
+            "selected": {
+              "cached_hit": true,
+              "covering": true,
+              "diagnostic": false,
+              "fresh": true,
+              "network": "::/0",
+              "retry_set": false,
+              "route": 1,
+              "scope": 0,
+              "stale_allowed": true,
+              "ttl": 60
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

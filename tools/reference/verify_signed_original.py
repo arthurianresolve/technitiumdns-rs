@@ -17,9 +17,11 @@ ARCHIVE = ROOT / 'evidence/s05/signed-original-90402015/report.json.gz'
 ARCHIVE_SHA = '82fbfea1309d5f70ce79db91a7ddcb04ddcd92f6f819ccb0624720fcb0ba6a9c'
 PRE_RELOAD = ROOT / 'evidence/s05/signed-original-36937aa4/report.json.gz'
 PRE_RELOAD_SHA = '9d9808ff589e16659781c0db7e5abd969b949dfee4fd143a36979980ff1fa602'
-REPORT = ROOT / 'evidence/s05/signed-original-444c2cfe/report.json.gz'
-REPORT_SHA = '0170153449dc4493a1d0611ae83cefcf8d64b105096bd2efc1fa1fa38a91239d'
-DRIVER_SHA = '29cd4bd03c8654d30e72ba813e677925bd64e65cbab7c21272ec9c97309fa171'
+PRE_DESCRIPTORS = ROOT / 'evidence/s05/signed-original-444c2cfe/report.json.gz'
+PRE_DESCRIPTORS_SHA = '0170153449dc4493a1d0611ae83cefcf8d64b105096bd2efc1fa1fa38a91239d'
+REPORT = ROOT / 'evidence/s05/signed-original-ad6263d4/report.json.gz'
+REPORT_SHA = 'b0d8268cc0ec33aab4cd335bd402d432a3ab2c9bf522482b79ce6fd1dabea68a'
+DRIVER_SHA = '05fb9b81a7aa4648205f1098c7f896d96ad5b1d6ae67e41d8baefcdc065f91bd'
 
 # Observations on the pinned original. The independent RFC verdicts for
 # ordinary validation remain in RFC8198-REVIEW-CORPUS.json.
@@ -244,6 +246,7 @@ def validate(record, *, require_current=True):
 def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
     pinned(PRE_RELOAD, PRE_RELOAD_SHA)
+    pinned(PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

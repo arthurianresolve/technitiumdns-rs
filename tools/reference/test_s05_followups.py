@@ -1,6 +1,6 @@
 """Both entry points must run the same source-bound comparisons."""
 
-from contextlib import redirect_stdout
+from contextlib import ExitStack, redirect_stdout
 from io import StringIO
 from types import SimpleNamespace
 import unittest
@@ -30,6 +30,24 @@ class FollowupTests(unittest.TestCase):
         later.verify.assert_called_once_with(route)
         self.assertIn('FAIL stale ValueError runtime changed', output.getvalue())
         self.assertIn('PASS later (private-tcp-routes)', output.getvalue())
+
+    def test_signed_diagnosis_keeps_all_nine_checks_and_reports_failures(self):
+        names = ['verify_denial_corpus', 'verify_denial_handoff', 'verify_insecure_child',
+                 'verify_validation_lifetimes', 'verify_denial_bounds', 'verify_signed_stale_ttl',
+                 'verify_signed_original', 'verify_signed_shapes', 'verify_integrated_bounds']
+        subset = followups.DENIAL_CHECKS + followups.SIGNED_EXPIRY_CHECKS
+        self.assertEqual([entry for entry in followups.CHECKS if entry in subset], list(subset))
+        with ExitStack() as stack, redirect_stdout(StringIO()) as output:
+            mocks = {checker.__name__: stack.enter_context(patch.object(checker, 'verify'))
+                     for checker in dict.fromkeys(entry[0] for entry in followups.CHECKS)}
+            mocks['verify_signed_original'].side_effect = ValueError('driver changed')
+            self.assertEqual(followups.diagnose(signed_reference=True), 1)
+        self.assertEqual([name for name, check in mocks.items() if check.called], names)
+        for name in names:
+            mocks[name].assert_called_once_with()
+        self.assertIn('Signed reference subset (9 of ', output.getvalue())
+        self.assertIn('FAIL verify_signed_original ValueError driver changed', output.getvalue())
+        self.assertIn('8 passed, 1 failed', output.getvalue())
 
     def test_measured_zero_is_a_success_in_both_modes(self):
         checker = SimpleNamespace(__name__='zero', verify=Mock(return_value=0))

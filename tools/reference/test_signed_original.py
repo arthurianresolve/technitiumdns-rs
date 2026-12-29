@@ -86,6 +86,18 @@ class SignedComparisonTests(unittest.TestCase):
         self.reject(shapes, 2, lambda r: r['replies'][2].update(ede=[]), 'diagnostic')
         self.reject(shapes, 3, lambda r: r['fresh'][1].update(data='2001:db8::1'), 'data differs')
 
+    def test_integrated_boundary_requires_the_timing_helper_and_both_timestamps(self):
+        report = self.reports[integrated]
+        sources = dict(report['sources'])
+        sources.pop('tools/reference/signed_reference_window.py')
+        with self.assertRaisesRegex(ValueError, 'integrated source differs'):
+            integrated.validate(dict(report, sources=sources), require_current=False)
+        index = next(i for i, row in enumerate(report['rows']) if row['profile']['value'] == 'expiration')
+        self.reject(integrated, index, lambda r: r['replies'][1].update(
+            after_ns=(r['generated'] + 1) * 10**9), 'signature boundary missed')
+        self.reject(integrated, index, lambda r: r['replies'][0].update(
+            before_ns=r['generated'] * 10**9 - 1), 'integrated time invalid')
+
     def test_integrated_authority_and_ttl(self):
         self.reject(integrated, 0, lambda r: r['replies'][1].update(local_sha256='0'*64), 'local authority')
         self.reject(integrated, 4, lambda r: r['replies'][2]['authority'][0].update(ttl=3), 'proof or TTL')

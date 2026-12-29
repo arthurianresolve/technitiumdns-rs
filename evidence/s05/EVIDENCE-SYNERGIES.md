@@ -6,7 +6,7 @@ before reusing a build.
 
 ## Shared setup for the next replay
 
-The [post-admission signed replays](signed-original-444c2cfe/README.md)
+The [signed replays at `ad6263d4`](signed-original-ad6263d4/README.md)
 used one audited fixture-root daemon for eight Rust schedules. The paired
 alias and MX controls reused the successful reference fixture for each
 candidate process. For timed captures, use the [window helper](../../tools/reference/signed_reference_window.py)
@@ -33,6 +33,11 @@ checks the tracked input and report pairs against the verifier selections.
 Before the fix, the checks found omissions in all three campaigns,
 including the [missing archive pin](waiter-deadlines-fc809037/report.json).
 All 82 focused tests passed after the repair.
+
+Run `python3 -B tools/reference/verify_s05_followups.py --signed-reference`
+to check all nine Q027 and Q040 comparisons independently. The reporting-off
+authority run shares the reference scheduler and records each missed UTC
+window privately. Verify the complete schedule after a successful capture.
 
 Run `python3 -B tools/reference/verify_s05_followups.py` to see each
 result. This [diagnostic command](../../tools/reference/verify_s05_followups.py)

@@ -7,7 +7,7 @@ import unittest
 
 from runtime_test_fixture import check_replay
 from denial_corpus_cases import CANDIDATE
-from denial_replay import PRE_RELOAD
+from denial_replay import PRE_DESCRIPTORS, PRE_RELOAD
 from validation_lifetime_cases import BEFORE
 from verify_validation_lifetimes import validate, validate_before_rebuild, verify
 
@@ -32,11 +32,13 @@ class ValidationLifetimeTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_before_rebuild(changed)
 
-    def test_pre_reload_capture_cannot_qualify_the_current_daemon(self):
-        previous = json.loads(gzip.decompress((PRE_RELOAD / 'lifetimes.json.gz').read_bytes()))
-        self.assertEqual(validate(previous, require_current=False)['processes'], 104)
-        with self.assertRaisesRegex(ValueError, 'denial capture identity differs'):
-            validate(previous)
+    def test_prior_capture_cannot_qualify_the_current_daemon(self):
+        for folder in (PRE_RELOAD, PRE_DESCRIPTORS):
+            with self.subTest(folder=folder.name):
+                previous = json.loads(gzip.decompress((folder / 'lifetimes.json.gz').read_bytes()))
+                self.assertEqual(validate(previous, require_current=False)['processes'], 104)
+                with self.assertRaisesRegex(ValueError, 'denial capture identity differs'):
+                    validate(previous)
 
     def test_paired_results(self):
         expected = dict(processes=104, replies=392, peers=dict(before=446, after=448), anchors=52)

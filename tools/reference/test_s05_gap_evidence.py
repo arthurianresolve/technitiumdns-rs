@@ -63,6 +63,20 @@ class S05GapEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'peer-reported scope'):
             validate_suite('ecs_v6_cap', rows, report)
 
+    def test_integrated_inputs_cannot_be_omitted_or_reclassified(self):
+        for field in ('source_sha256', 'fixtures_sha256'):
+            with self.subTest(field=field):
+                record = json.loads((FOLDER / 'integrated-a.json').read_bytes())
+                with self.assertRaisesRegex(ValueError, 'inventory differs'):
+                    validate_integrated(dict(record, **{field: None}), require_current=False)
+                name, digest = record[field].popitem()
+                with self.assertRaisesRegex(ValueError, 'inventory differs'):
+                    validate_integrated(record, require_current=False)
+                other = 'fixtures_sha256' if field == 'source_sha256' else 'source_sha256'
+                record[other][name] = digest
+                with self.assertRaisesRegex(ValueError, 'inventory differs'):
+                    validate_integrated(record, require_current=False)
+
     def test_missing_integrated_authority_control_is_rejected(self):
         record = json.loads((FOLDER / 'integrated-a.json').read_bytes())
         record['local_authority_controls'] -= 1

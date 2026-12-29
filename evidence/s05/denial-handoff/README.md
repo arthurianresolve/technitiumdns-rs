@@ -1,5 +1,13 @@
 # Complementary Q040 ordinary-path observations
 
+The [handoff at `ad6263d4`](ad6263d4-report.json.gz) used the
+[stock build from `e0250dfb`](../denial-corpus-e0250dfb/build.json)
+shared with the [signed comparisons](../signed-original-ad6263d4/README.md).
+The 26 questions ran in both orders, followed by 14 iteration controls.
+Three differences and seven scope gaps remain open.
+
+## Before the admission documentation update
+
 The [descriptor-reporting replay](2cb17e64-report.json.gz) at `2cb17e64`
 verified 52 processes, 142 replies, 142 local controls and 442 peer
 exchanges. All 14 iteration controls repeated. Bare referrals, truncated
