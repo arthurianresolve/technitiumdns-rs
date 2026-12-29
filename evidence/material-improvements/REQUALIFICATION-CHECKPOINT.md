@@ -1,5 +1,28 @@
 # Requalification checkpoint
 
+## HTTP retry publication at `e15ff9d9`
+
+The [verification record](verification-e15ff9d9-http-reconciliation.json) records
+1,296 passing Rust workspace tests, zero failures and 16 ignores across 100
+result groups. Rust 1.99.1 formatting, locked offline build, all-target Clippy
+and DNSCrypt checks pass; the feature-filtered and package tests pass seven
+and eleven tests respectively. The Rust inputs match the final merged runtime.
+The corrected 181-test Python batch and 63 final merge tests pass.
+
+The [clean 27-campaign replay](replay-025a9594-http-reconciliation.json) passes
+at `025a9594`. The subsequent merge includes remote `dfda40dd` and changes
+no Rust runtime inputs. That remote also restores the historical negative
+admission files which stopped the aggregate check. Their pinned digest and
+independent comparison now pass. The full aggregate was not rerun after the
+restoration. Q046 still matches 13 original fields and records 25 candidate-only
+fields, with 63 candidate and 14 original controls rejected.
+
+At the final merge, **two campaign input sets are unchanged and 29 require
+requalification**, with no missing inputs. No baselines advance in this
+publication. The successful user-requested HTTP retry below remains evidence
+for its schema-six producer; newer schema-seven captures retain their selectors.
+Independent review, remaining owning cases, MC/DC and slice acceptance stay open.
+
 ## Q046 schema seven at `66f007e0`
 
 The [clean replay](replay-66f007e0.json) passed all 27 selected campaigns
@@ -41,8 +64,8 @@ The earlier successful HTTP run remains separate and is not counted twice.
 See the [S03 execution record](s03-4d5426ec-execution.json).
 
 These retained observations do not requalify schema seven. The canonical FIN
-checker retains the incoming independent cohort; both original cohorts and
-all producer identities remain unchanged. No campaign baseline advances from
+checker retains the incoming independent cohort; both independent Rust cohorts,
+their frozen original inputs and all producer identities remain unchanged. No campaign baseline advances from
 this reconciliation. The newer incoming `bc8be5d9` cohorts supply schema-seven
 observations and retain the current selectors. Their 27-campaign replay is
 recorded above; publication checks must recheck the combined inputs. Current
