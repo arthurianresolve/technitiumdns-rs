@@ -2,7 +2,7 @@
 
 ## Current replay
 
-At candidate `05642dfc`, `evidence_freshness.py --committed-only` marks all
+At candidate `47a34919`, `evidence_freshness.py --committed-only` marks all
 29 registered campaigns as requiring requalification; none has missing
 registry inputs. A full direct replay on earlier candidate `a33eb949` confirmed
 that most current-source checkers reject reports tied to older runtime or
@@ -14,20 +14,17 @@ Focused candidate regressions were rerun with Rust 1.99.1 and locked
 dependencies against the current workspace runtime. MI-067 passed 6/6
 forwarding reload tests; MI-070 passed 6/6 physical-peer tests and 8/8
 resolver-health tests; MI-071 passed its 1/1 full-daemon distinct-EDNS test.
-The current runtime tree matches the tree recorded at `881ed37d`. These
+The current runtime tree matches the tree recorded at `47a34919`. These
 candidate-only runs do not supply original-server parity, performance, MC/DC
 or independent-review credit.
 
-The MI-070 default report at `0901609b` no longer matched the current crates
-tree after the Q046 integration-test extension. The default now selects the
-source-bound `881ed37d` report. Its six physical-peer and eight health tests
-were repeated successfully against the existing cached build with locked,
-offline Rust 1.99.1, incremental compilation off and debug information off.
+After the Q046 assertion/documentation correction, all three focused reports
+were collected again at `47a34919`. The MI-070 default selects that new report.
 The current-source checker and its nine source/scope rejection tests pass.
 The registered campaign remains stale until its baseline is requalified.
 
 The [Q046 checker](../../tools/reference/verify_q046_current.py) passes on the
-current [`c43e137d` candidate pair](Q046-DESCRIPTOR-AVAILABILITY.md).
+current [`47a34919` candidate pair](Q046-WARNING-FREE-REPLAY.md).
 Two independent, isolated Rust 1.99.1
 captures retain all 13 mapped fields and reject 34 candidate plus 14 original
 controls. The iterative lifecycle sends the recorded five-question
@@ -39,24 +36,23 @@ deadline. These counts and deadlines do not claim parity. The original did not
 observe a warm iterative read. Independent review and unmeasured-owner
 follow-up remain open.
 
-The full normal workspace build failed with `No space left on device` while
-creating the resolver archive. An initial MI-070 repeat in the isolated
-checkout's empty build cache also stopped on storage exhaustion; its newly
-created cache was removed before using the shared cache. An initial reload
-filter selected zero tests and earned no credit; the corrected
-`--test forwarding_reload` command passed all six. Full workspace tests and
-clippy remain unverified for this correction. The Q046 Python suite passed
-11 tests; the adaptive-health evidence suite passed nine. Plan, API-plan and
-Rust format checks passed. No independent review or slice gate was closed.
+The [warning-free replay](Q046-WARNING-FREE-REPLAY.md) records a locked
+workspace build and all-target clippy pass with debug information and
+incremental compilation disabled, using a private build overlay. The normal
+build and the full workspace test attempt exhausted storage; the latter
+stopped during compilation and earns no full-suite credit. Focused tests and
+paired captures were repeated after discarding only private overlay outputs.
+The Q046 Python suite passed 11 tests; the adaptive-health evidence suite
+passed nine. Plan, API-plan and Rust format checks passed. No independent
+review or slice gate was closed.
 
-Focused MI reports at `881ed37d` remain source-applicable to `05642dfc` and
-were independently rerun against the cached build with Rust 1.99.1:
+Focused MI reports and repeated executions use `47a34919` with Rust 1.99.1:
 
 | Recommendation | Current result | Qualification still open |
 |---|---|---|
-| MI-067 | [Six forwarding reload daemon tests](../s05/forwarding-reload-current-881ed37d.json) passed. | Original-server reload comparison, performance threshold, MC/DC and independent review. |
-| MI-070 | [Six physical-peer and eight resolver-health tests](../s05/adaptive-health-regressions-881ed37d.json) passed. | Original-server comparison, matched load, client TTL disposition and independent review. |
-| MI-071 | [Distinct-EDNS full-daemon regression](../s05/resolver-multi-target-option-sharing-candidate-current-881ed37d.json) passed. | Independent compatibility review, signed-request parity and original same-client policy-view comparison. |
+| MI-067 | [Six forwarding reload daemon tests](../s05/forwarding-reload-current-47a34919.json) passed. | Original-server reload comparison, performance threshold, MC/DC and independent review. |
+| MI-070 | [Six physical-peer and eight resolver-health tests](../s05/adaptive-health-regressions-47a34919.json) passed. | Original-server comparison, matched load, client TTL disposition and independent review. |
+| MI-071 | [Distinct-EDNS full-daemon regression](../s05/resolver-multi-target-option-sharing-candidate-current-47a34919.json) passed. | Independent compatibility review, signed-request parity and original same-client policy-view comparison. |
 
 MI-066's latest committed paired candidate report remains at `a286832d`; the
 pinned Q045 report checker passes, but no new daemon capture was made at

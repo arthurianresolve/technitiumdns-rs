@@ -1,9 +1,10 @@
 # Q046 ownership follow-up
 
-The [descriptor-availability and namespace correction](Q046-DESCRIPTOR-AVAILABILITY.md)
-records the current paired replay at `c43e137d`: 13 field mappings, 34
-candidate rejection controls and 14 original controls. Earlier observations
-below retain their recorded revisions and scope. Independent review remains open.
+The [warning-free iterative replay](Q046-WARNING-FREE-REPLAY.md) records the
+current pair at `47a34919`: 13 field mappings, 34 candidate rejection controls
+and 14 original controls. The [descriptor and namespace correction](Q046-DESCRIPTOR-AVAILABILITY.md)
+retains its earlier `c43e137d` scope. Earlier observations below retain their
+recorded revisions. Independent review remains open.
 
 ## Iterative path qualification at `dc200fcf`
 
@@ -433,7 +434,7 @@ python3 -B tools/reference/compare_q046_resource_reporting.py \
 cmp "$base/candidate-resource-comparison.json" "$out/candidate-resource-comparison.json"
 ```
 
-Each candidate run sampled 35 checkpoints and the replay rejected 25
+Each current candidate run samples 42 checkpoints and the replay rejects 34
 candidate mutations and 14 original mutations. The [checkpoint](REQUALIFICATION-CHECKPOINT.md)
 records the workspace checks. Independent review, unmeasured owners,
 condition-level coverage and S01 acceptance remain open.
