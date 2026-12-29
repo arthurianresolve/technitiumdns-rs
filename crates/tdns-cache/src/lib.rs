@@ -12,13 +12,106 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use ecs_cache::{
     ScopeUse, ScopedEntry, UpstreamEcsScope, classify_stored_scope, public_response_scope,
-    select_scope, select_scope_by,
+    select_scope_by,
 };
 use ipnet::IpNet;
 
 /// Maximum number of second chances per admission, shared by every live
 /// eviction needed to fit the new answer. The cache is locked throughout.
 const SIEVE_SKIP_LIMIT: usize = 256;
+/// Keep linear lookup for small scope vectors; promote larger vectors to the
+/// prefix-key search only after the measured 16-entry crossover.
+const ECS_SCOPE_INDEX_THRESHOLD: usize = 16;
+
+type EcsScopeKey = (u8, IpNet, Option<u8>);
+
+fn ecs_scope_key<T>(entry: &ScopedEntry<T>) -> EcsScopeKey {
+    let source = match entry.use_as {
+        ScopeUse::Covering => None,
+        ScopeUse::ExactSource(source) => Some(source),
+    };
+    (entry.network.prefix_len(), entry.network, source)
+}
+
+/// Retain append-only behavior for small vectors and sort once on promotion.
+/// Indexed vectors then use binary insertion until they shrink below threshold.
+fn insert_ecs_scope<T>(entries: &mut Vec<ScopedEntry<T>>, entry: ScopedEntry<T>) {
+    if entries.len() + 1 < ECS_SCOPE_INDEX_THRESHOLD {
+        entries.push(entry);
+    } else if entries.len() + 1 == ECS_SCOPE_INDEX_THRESHOLD {
+        entries.push(entry);
+        entries.sort_unstable_by_key(ecs_scope_key);
+    } else {
+        let index = entries
+            .binary_search_by_key(&ecs_scope_key(&entry), ecs_scope_key)
+            .unwrap_or_else(|index| index);
+        entries.insert(index, entry);
+    }
+}
+
+/// Search one sorted ECS vector by retained prefix widths, most specific first.
+/// Covering answers outrank every exact-source fallback, regardless of width.
+fn select_indexed_ecs_scope_by<T>(
+    entries: &[ScopedEntry<T>],
+    client: IpAddr,
+    source_prefix: Option<u8>,
+    eligible: impl Fn(&ScopedEntry<T>) -> bool,
+) -> Option<&ScopedEntry<T>> {
+    let mut remaining = entries;
+    let mut fallback = None;
+    while let Some(last) = remaining.last() {
+        let width = last.network.prefix_len();
+        let Ok(network) = IpNet::new(client, width) else {
+            let end = remaining.partition_point(|entry| entry.network.prefix_len() < width);
+            remaining = &remaining[..end];
+            continue;
+        };
+        let network = network.trunc();
+        let find = |usage| {
+            let key = (width, network, usage);
+            let index = remaining.binary_search_by_key(&key, ecs_scope_key).ok()?;
+            let entry = &remaining[index];
+            if eligible(entry) {
+                return Some(entry);
+            }
+
+            // Cache admission replaces equal scope keys, but keep selection
+            // equivalent to the linear reference if a sorted vector contains
+            // duplicate keys (for example, during an internal transition).
+            let start =
+                remaining[..index].partition_point(|candidate| ecs_scope_key(candidate) < key);
+            let end = index
+                + 1
+                + remaining[index + 1..]
+                    .partition_point(|candidate| ecs_scope_key(candidate) <= key);
+            remaining[start..end]
+                .iter()
+                .find(|candidate| eligible(candidate))
+        };
+        if let Some(hit) = find(None) {
+            return Some(hit);
+        }
+        if source_prefix == Some(width) {
+            fallback = find(source_prefix);
+        }
+        let end = remaining.partition_point(|entry| entry.network.prefix_len() < width);
+        remaining = &remaining[..end];
+    }
+    fallback
+}
+
+fn select_cache_ecs_scope_by<T>(
+    entries: &[ScopedEntry<T>],
+    client: IpAddr,
+    source_prefix: Option<u8>,
+    eligible: impl Fn(&ScopedEntry<T>) -> bool,
+) -> Option<&ScopedEntry<T>> {
+    if entries.len() >= ECS_SCOPE_INDEX_THRESHOLD {
+        select_indexed_ecs_scope_by(entries, client, source_prefix, eligible)
+    } else {
+        select_scope_by(entries, client, source_prefix, eligible)
+    }
+}
 
 /// A private cache namespace. None of these fields is a public ECS prefix.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -166,13 +259,30 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         let Some(entries) = self.entries.get_mut(key) else {
             return false;
         };
-        let Some(index) = entries
-            .iter()
-            .position(|entry| entry.network == network && entry.use_as == use_as)
-        else {
+        let indexed = entries.len() >= ECS_SCOPE_INDEX_THRESHOLD;
+        let scope_key = (
+            network.prefix_len(),
+            network,
+            match use_as {
+                ScopeUse::Covering => None,
+                ScopeUse::ExactSource(source) => Some(source),
+            },
+        );
+        let index = if indexed {
+            entries.binary_search_by_key(&scope_key, ecs_scope_key).ok()
+        } else {
+            entries
+                .iter()
+                .position(|entry| entry.network == network && entry.use_as == use_as)
+        };
+        let Some(index) = index else {
             return false;
         };
-        let entry = entries.swap_remove(index);
+        let entry = if indexed {
+            entries.remove(index)
+        } else {
+            entries.swap_remove(index)
+        };
         let empty = entries.is_empty();
         self.forget_entry(entry);
         if empty {
@@ -356,11 +466,6 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
             return false;
         };
         let network = network.trunc();
-        let replacing = self.entries.get(&key).is_some_and(|entries| {
-            entries
-                .iter()
-                .any(|entry| entry.network == network && entry.use_as == scope.use_as)
-        });
         if bytes > self.limits.bytes.get() || self.next_sequence == u128::MAX {
             return false;
         }
@@ -368,9 +473,7 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
             .entries
             .get_key_value(&key)
             .map_or_else(|| Arc::new(key), |(stored, _)| Arc::clone(stored));
-        if replacing {
-            self.remove_scope(&key, network, scope.use_as);
-        }
+        self.remove_scope(&key, network, scope.use_as);
         let mut skips = SIEVE_SKIP_LIMIT;
         while self.entry_count >= self.limits.entries.get()
             || self.byte_count > self.limits.bytes.get() - bytes
@@ -394,10 +497,7 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
                 sequence,
             },
         };
-        self.entries
-            .entry(Arc::clone(&key))
-            .or_default()
-            .push(new_entry);
+        insert_ecs_scope(self.entries.entry(Arc::clone(&key)).or_default(), new_entry);
         let index = IndexedScope {
             key,
             network,
@@ -425,7 +525,10 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         if client_source.is_some_and(|source| source > family_bits) {
             return None;
         }
-        let entry = select_scope(self.entries.get(key)?, client, client_source, now)?;
+        let entry =
+            select_cache_ecs_scope_by(self.entries.get(key)?, client, client_source, |entry| {
+                now < entry.expires_at
+            })?;
         if self.sieve_hand.is_some()
             && let Some((_, visited)) = self.oldest.get(&entry.value.sequence)
         {
@@ -454,9 +557,10 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         if client_source.is_some_and(|source| source > family_bits) {
             return None;
         }
-        let entry = select_scope_by(self.entries.get(key)?, client, client_source, |entry| {
-            now >= entry.expires_at && now < entry.value.stale_until
-        })?;
+        let entry =
+            select_cache_ecs_scope_by(self.entries.get(key)?, client, client_source, |entry| {
+                now >= entry.expires_at && now < entry.value.stale_until
+            })?;
         Some(StaleHit {
             answer: &entry.value.answer,
             public_scope: public_response_scope(client_source, entry.value.upstream_ecs),
@@ -476,7 +580,7 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         let Some(entries) = self.entries.get_mut(key) else {
             return false;
         };
-        let Some(selected) = select_scope_by(entries, client, client_source, |entry| {
+        let Some(selected) = select_cache_ecs_scope_by(entries, client, client_source, |entry| {
             now >= entry.expires_at && now < entry.value.stale_until
         }) else {
             return false;
@@ -534,6 +638,187 @@ mod tests {
             entries: NonZeroUsize::new(4).unwrap(),
             bytes: NonZeroUsize::new(40).unwrap(),
         })
+    }
+
+    // S05-ECS-001: threshold promotion preserves replacement and expiry state.
+    #[test]
+    fn ecs_scope_index_promotes_at_threshold_and_preserves_cache_lifecycle() {
+        let limits = CacheLimits {
+            entries: NonZeroUsize::new(32).unwrap(),
+            bytes: NonZeroUsize::new(512).unwrap(),
+        };
+        let mut cache: ScopedCache<&'static str, usize> = ScopedCache::new(limits);
+        for subnet in 0..ECS_SCOPE_INDEX_THRESHOLD {
+            let address = format!("198.51.{subnet}.8").parse().unwrap();
+            assert!(cache.insert_with_stale(
+                key(1),
+                address,
+                24,
+                32,
+                UpstreamEcsScope::Reported(24),
+                if subnet % 2 == 0 { 4 } else { 20 },
+                if subnet % 2 == 0 { 8 } else { 30 },
+                10,
+                subnet,
+            ));
+        }
+
+        let entries = cache.entries.get(&key(1)).unwrap();
+        assert_eq!(entries.len(), ECS_SCOPE_INDEX_THRESHOLD);
+        assert!(
+            entries
+                .windows(2)
+                .all(|pair| ecs_scope_key(&pair[0]) <= ecs_scope_key(&pair[1]))
+        );
+        for subnet in 0..ECS_SCOPE_INDEX_THRESHOLD {
+            let client = format!("198.51.{subnet}.9").parse().unwrap();
+            assert_eq!(
+                cache.lookup(&key(1), client, Some(24), 0).unwrap().answer,
+                &subnet
+            );
+        }
+
+        let replacement = "198.51.7.200".parse().unwrap();
+        assert!(cache.insert_with_stale(
+            key(1),
+            replacement,
+            24,
+            32,
+            UpstreamEcsScope::Reported(24),
+            20,
+            30,
+            10,
+            100,
+        ));
+        assert_eq!(cache.len(), ECS_SCOPE_INDEX_THRESHOLD);
+        assert_eq!(
+            *cache
+                .lookup(&key(1), replacement, Some(24), 0)
+                .unwrap()
+                .answer,
+            100
+        );
+        let entries = cache.entries.get(&key(1)).unwrap();
+        assert!(
+            entries
+                .windows(2)
+                .all(|pair| ecs_scope_key(&pair[0]) <= ecs_scope_key(&pair[1]))
+        );
+        cache.purge_expired(8);
+        assert_eq!(cache.len(), ECS_SCOPE_INDEX_THRESHOLD / 2);
+        assert_eq!(cache.bytes(), (ECS_SCOPE_INDEX_THRESHOLD / 2) * 10);
+        for subnet in (1..ECS_SCOPE_INDEX_THRESHOLD).step_by(2) {
+            let client = format!("198.51.{subnet}.9").parse().unwrap();
+            let expected = if subnet == 7 { 100 } else { subnet };
+            assert_eq!(
+                cache.lookup(&key(1), client, Some(24), 8).unwrap().answer,
+                &expected
+            );
+        }
+    }
+
+    // S05-ECS-001: indexed lookup matches the linear ECS precedence oracle.
+    #[test]
+    fn indexed_scope_selection_matches_linear_precedence_and_eligibility() {
+        let mut entries = Vec::new();
+        let mut insert = |network: &str, use_as, expires_at, value| {
+            insert_ecs_scope(
+                &mut entries,
+                ScopedEntry {
+                    network: network.parse().unwrap(),
+                    use_as,
+                    expires_at,
+                    value,
+                },
+            );
+        };
+        for subnet in (0..13).rev() {
+            insert(
+                &format!("198.52.{subnet}.0/24"),
+                ScopeUse::Covering,
+                20,
+                subnet,
+            );
+        }
+        insert("198.51.0.0/16", ScopeUse::Covering, 20, 20);
+        insert("198.51.100.0/24", ScopeUse::Covering, 2, 21);
+        insert("203.0.113.0/24", ScopeUse::ExactSource(24), 20, 22);
+        insert("198.51.100.0/24", ScopeUse::ExactSource(24), 30, 23);
+        assert_eq!(entries.len(), ECS_SCOPE_INDEX_THRESHOLD + 1);
+        assert!(
+            entries
+                .windows(2)
+                .all(|pair| ecs_scope_key(&pair[0]) <= ecs_scope_key(&pair[1]))
+        );
+
+        let clients = [
+            "198.51.100.8".parse().unwrap(),
+            "198.51.101.8".parse().unwrap(),
+            "198.52.7.8".parse().unwrap(),
+            "203.0.113.8".parse().unwrap(),
+            "192.0.2.8".parse().unwrap(),
+            "2001:db8::8".parse().unwrap(),
+        ];
+        for client in clients {
+            for source in [
+                None,
+                Some(0),
+                Some(16),
+                Some(24),
+                Some(25),
+                Some(32),
+                Some(128),
+            ] {
+                for now in [0, 2, 20] {
+                    let eligible = |entry: &ScopedEntry<usize>| now < entry.expires_at;
+                    let linear = select_scope_by(&entries, client, source, eligible)
+                        .map(|entry| entry.value);
+                    let indexed = select_indexed_ecs_scope_by(&entries, client, source, eligible)
+                        .map(|entry| entry.value);
+                    assert_eq!(indexed, linear, "{client} source={source:?} now={now}");
+                }
+            }
+        }
+        assert_eq!(
+            select_indexed_ecs_scope_by(
+                &entries,
+                "198.51.100.8".parse().unwrap(),
+                Some(24),
+                |entry| { 2 < entry.expires_at }
+            )
+            .map(|entry| entry.value),
+            Some(20)
+        );
+        assert_eq!(
+            select_indexed_ecs_scope_by(
+                &entries,
+                "198.51.100.8".parse().unwrap(),
+                Some(24),
+                |entry| 20 < entry.expires_at
+            )
+            .map(|entry| entry.value),
+            Some(23)
+        );
+        assert_eq!(
+            select_indexed_ecs_scope_by(
+                &entries,
+                "198.51.100.8".parse().unwrap(),
+                Some(16),
+                |entry| 20 < entry.expires_at
+            )
+            .map(|entry| entry.value),
+            None
+        );
+        assert_eq!(
+            select_indexed_ecs_scope_by(
+                &entries,
+                "203.0.113.8".parse().unwrap(),
+                Some(24),
+                |entry| { 0 < entry.expires_at }
+            )
+            .map(|entry| entry.value),
+            Some(22)
+        );
     }
 
     #[test]

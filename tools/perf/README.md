@@ -20,6 +20,7 @@ artifact paths. Its scope is always `shared-host-loopback-diagnostic`.
 | S05-ADMISSION-001, S05-FAILURE-001 | PROXY client fairness and route health off/on | Answer and peer counts, unanswered requests, recovery time |
 | Q025 | 2,048 sequential cold lookups, 256 excess requests over eight windows | Existing recursive peer observer, p99, child RSS, recovered lookup |
 | S05-ECS-001, S05-CACHE-ADMISSION-001 | 20 family/size/insertion-order combinations and two synthetic positive records across restart | Nanoseconds per cache lookup, policy identity, remaining TTL and admission checks |
+| S05-ECS-001, MI-028 | Source-bound linear versus hybrid ECS lookup at 1/2/4/16/64 scopes per key in IPv4 and IPv6 | Paired lookup, admission, replacement and expiry ratios; synthetic correctness contract; diagnostic only |
 | S05-ECS-001, MI-028 | Real `tdnsd` UDP resolution through a controlled synthetic peer, with 1/4/16/64 policy views, 1/2/4/16/64 ECS scopes, cold fill, warm hits, 90/10 warm/miss traffic and new-scope churn in IPv4 and IPv6 | Raw client latency, verified peer-query counts, process RSS and high-water RSS; diagnostic only |
 | S15-IO-001 diagnostic | Separate authority, policy, positive and negative warm, and cold batches, then an equal mix | 16 batches of eight per scenario, correlated DNS replies, question, flags, EDNS, TTL, source, upstream work, raw latency, CPU ticks and RSS |
 | S15-IO-001 warm-cache gate | Positive A and NXDOMAIN with SOA primed through controlled peers in two source-selected UDP views, then 100 timed reads per view and answer type | 400 verified client answers, zero timed peer queries per view and answer type, binary/source/harness identity and negative-control rejection |
@@ -91,6 +92,37 @@ tail latency and memory are measured.
 The recorded [release profile](../../evidence/s05/ecs-daemon-profile/README.md)
 passed the full verifier. Its individual samples and exact peer counts remain
 in the linked report; the measurements are not production qualification.
+
+### Hybrid ECS scope index
+
+The paired [scope-index profile](ecs_scope_index_profile.py) builds the
+pre-change scanner and the current committed cache implementation separately
+from pinned source revisions. It uses the same fixed dual-stack workloads,
+alternating process order and seven samples per workload. The candidate keeps
+the linear path below 16 scopes and uses ordered insertion/removal plus
+prefix-key lookup at and above that threshold. It records lookup, admission,
+replacement and expiry costs, reserved vector capacity, source hashes and raw
+logs. This comparison checks the implementation crossover; it does not supply
+representative deployment distributions or target-host qualification.
+
+Run only from a clean committed candidate tree. By default the scanner source
+is `HEAD^`; use `--baseline` to name another reviewed scanner commit.
+
+```sh
+python3 -B tools/perf/ecs_scope_index_profile.py --record \
+  --folder .reference/ecs-hybrid-rerun
+python3 -B tools/perf/ecs_scope_index_profile.py \
+  --folder .reference/ecs-hybrid-rerun
+python3 -B tools/perf/ecs_scope_index_profile.py
+```
+
+The [hybrid cache trial](../../evidence/s05/ecs-hybrid-trial/README.md)
+compares the prior scanner with the 16-scope promotion threshold using four
+fresh processes and seven samples per workload. Its report binds both source
+versions, runs the same correctness contract in each binary and retains the
+raw output digests. The measured high-cardinality lookup gain is paired with
+higher admission or expiry cost in some workloads; it does not qualify
+deployment traffic.
 
 To inspect archived DoT measurements independently:
 
