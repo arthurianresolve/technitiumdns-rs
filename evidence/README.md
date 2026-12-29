@@ -8,6 +8,18 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 request-write boundaries](s05/DOH-CONNECTION-PROFILE.md#resets-before-post-body-completion)
+at `62763f96` verify reset retirement after headers with zero DATA and after
+one flow-controlled body byte. Six reset/trust schedules passed 120
+fixed-artifact executions, including 40 at the new boundaries. All 1,223
+default workspace tests passed with 16 ignored checks, alongside build,
+all-target Clippy and formatting. Q046's scoped-source check and five
+regressions pass. The [execution record](s05/doh-request-write-boundaries-62763f96.json)
+retains artifact identities and the corrected fixture's initial SETTINGS
+ordering failure. Original counts, matched load, other socket-write failures,
+immediate FIN, native/resumed TLS variants and independent review remain open.
+No campaign baseline advances.
+
 The [MI-003 POST-reset and trust-rotation schedules](s05/DOH-CONNECTION-PROFILE.md#post-resets-and-same-endpoint-trust-rotation)
 at `4dfe8d36` passed 80 fixed-artifact schedule executions across 20 independent
 test processes. They verify retirement after full-POST and incomplete-body
