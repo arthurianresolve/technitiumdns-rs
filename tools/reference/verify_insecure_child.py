@@ -15,13 +15,13 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import objects
 
 
-CAPTURE = 'e2446ad6a15ee5d70c4a9eddf4fafefde901a3fc'
-REPORT = FOLDER / 'e2446ad6-report.json.gz'
+CAPTURE = 'bf58869fa2c46b5e9db5c4754aa408e362c40453'
+REPORT = ROOT / 'evidence/s05/insecure-child-control/bf58869f-report.json.gz'
 PRE_RELOAD_BUILD = FOLDER / '0ffdc971-build.json'
 PRE_RELOAD_BUILD_SHA = '45491fe7499e1c9b438512744985225b303637be15b8a68d18f8f501104f3d9b'
-BUILD = ROOT / 'evidence/s05/denial-corpus-c1ee97d7/build.json'
-BUILD_SHA = '426bb50482e409c466e25cea8ed4fde2fd1a872eaa055ff7e9e97b46d775e6c5'
-REPORT_SHA = 'f7ae2364cfa8dccc87bbafa99b4d72a8bd8bca052bb4d86cb83d2d5a8c545474'
+BUILD = ROOT / 'evidence/s05/insecure-child-control/bf58869f-build.json'
+BUILD_SHA = '00127b5651f7aae2fe96d05625aeda2dbc1ebda91c0a509c977942ea9e983adf'
+REPORT_SHA = 'b67cb01ec95e6760a9ad6e071cc3ad0a7900b1037a98006ee82294064f60088d'
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,21 @@ class Cohort:
 
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA),
+    'pre-doh-write': Cohort('d6f5698051106494fc0ed7c0199a3ffbd8b2685b',
+        ROOT / 'evidence/s05/insecure-child-control/d6f56980-report.json.gz',
+        '7f3cfa26f763e9c107c578af57b2ef9184c1ecee20a59d1082de4cd1af3c18b3',
+        ROOT / 'evidence/s05/insecure-child-control/d6f56980-build.json',
+        '1da9833c02093c60a56501ec3ed2398a24f941decd8914a70df20dd86ea0b54d'),
+    'pre-doh-sessions': Cohort('9ee95f1229f8f432aac60c831e853b13819ab065',
+        ROOT / 'evidence/s05/insecure-child-control/9ee95f12-report.json.gz',
+        'd5aa3636d18269a4f9ce30abaaecb55957a2b1db3f5704635750675fef768c7e',
+        ROOT / 'evidence/s05/insecure-child-control/9ee95f12-build.json',
+        'f60ff406961c0b62804a9d33ab31a5415a7ba4d696929c004c0d01cdeee09bb9'),
+    'pre-sockets': Cohort('e2446ad6a15ee5d70c4a9eddf4fafefde901a3fc',
+        FOLDER / 'e2446ad6-report.json.gz',
+        'f7ae2364cfa8dccc87bbafa99b4d72a8bd8bca052bb4d86cb83d2d5a8c545474',
+        ROOT / 'evidence/s05/denial-corpus-c1ee97d7/build.json',
+        '426bb50482e409c466e25cea8ed4fde2fd1a872eaa055ff7e9e97b46d775e6c5'),
     'pool-docs': Cohort('1618ca97119c959e620a15f0b0f9c437fa0e0a25',
         FOLDER / '1618ca97-report.json.gz', 'd95b532b2e376a66602008ea66d736d7c0f1234ca45fc1d5873c55d03d0903d8',
         ROOT / 'evidence/s05/denial-corpus-a286832d/build.json', 'd808c3aac0e2620460b1dd2e23e92f333e488b3392a750412a62ee2253781700'),

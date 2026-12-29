@@ -1,0 +1,45 @@
+{
+  "schema": "technitiumdns-rs.forwarding-reload-current-evidence.v2",
+  "candidate_commit": "c354f47fd8d15c5e4a6cec4147ae7144d3c6a229",
+  "case_id": "S05-MULTI-CAP",
+  "runtime_source": {
+    "crates": "40f6e9b1a52563c1348d123b84fa36b67f9ccfc4",
+    "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03"
+  },
+  "target": "x86_64-unknown-linux-gnu",
+  "toolchain": {
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)"
+  },
+  "command": [
+    "cargo",
+    "+1.99.1",
+    "test",
+    "--locked",
+    "--offline",
+    "-p",
+    "tdnsd",
+    "--test",
+    "forwarding_reload",
+    "--",
+    "--test-threads=1"
+  ],
+  "environment": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_TARGET_DIR": "private ignored Cargo target outside this checkout"
+  },
+  "test_binary": {
+    "path": "target/debug/deps/forwarding_reload-ce751cbae8b9d339",
+    "sha256": "cff6bc991f00919f58b3cab3978e1843c4cc8af693cf266dcf5c2b3d543ad425"
+  },
+  "result": {
+    "tests": 6,
+    "passed": 6,
+    "failed": 0,
+    "ignored": 0
+  },
+  "run_log_sha256": "b63b698f647d47b37d765edeea41c3b195cdd32c97d71e0b577f9098d3c65a47",
+  "qualification_credit": 0,
+  "scope": "Candidate reload regressions only; no original-server reload comparison, performance threshold, MC/DC or independent review."
+}

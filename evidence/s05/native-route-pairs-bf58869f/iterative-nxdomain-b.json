@@ -1,0 +1,2677 @@
+{
+  "schema": 1,
+  "case": "S05-NEG-MINIMIZED-001",
+  "source_commit": "bf58869fa2c46b5e9db5c4754aa408e362c40453",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "f1a103a1a85ca55e746f2b425499d4272817110e",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "runner_pid": 1819367,
+  "namespace": "net:[4026532658]",
+  "parent_namespace": "net:[4026531840]",
+  "tools_trees": {
+    "tools/reference": "f63b7c63d19e3ffdfb92066cc5293ba3982e4bad",
+    "tools/resolver-spike": "2bdcc238c8fe5add93ed1da1d715d5e016b26978"
+  },
+  "daemon_sha256": "95496c5ef50b54df18f895d2a5b302b6627e896657627b9f3be481cb89fb7801",
+  "peer_sha256": "3ceba34093b8a4deede918c40e6305876a67bbf517533c12284d7174d789c1e7",
+  "cases": [
+    {
+      "workload": "signed",
+      "validate": false,
+      "daemon_pid": 1819731,
+      "peer_pid": 1819680,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "signed",
+      "validate": true,
+      "daemon_pid": 1819792,
+      "peer_pid": 1819772,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "altered_signature",
+      "validate": false,
+      "daemon_pid": 1819865,
+      "peer_pid": 1819842,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "altered_signature",
+      "validate": true,
+      "daemon_pid": 1819939,
+      "peer_pid": 1819907,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 11,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 11,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 11,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 11,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "nodata",
+      "validate": false,
+      "daemon_pid": 1820018,
+      "peer_pid": 1819993,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "nodata",
+      "validate": true,
+      "daemon_pid": 1820090,
+      "peer_pid": 1820059,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 11,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "bad_denial",
+      "validate": false,
+      "daemon_pid": 1820168,
+      "peer_pid": 1820134,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 4,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "bad_denial",
+      "validate": true,
+      "daemon_pid": 1820247,
+      "peer_pid": 1820227,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 13,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 13,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 17,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 17,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 17,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "nxdomain",
+      "validate": false,
+      "daemon_pid": 1820342,
+      "peer_pid": 1820307,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 4,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 4,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 4,
+          "rcode": 3,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 4,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 4,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "nxdomain",
+      "validate": true,
+      "daemon_pid": 1820435,
+      "peer_pid": 1820403,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 11,
+          "rcode": 3,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 11,
+          "rcode": 3,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 11,
+          "rcode": 3,
+          "ad": true,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 11,
+          "rcode": 3,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 11,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "bad_nxdomain",
+      "validate": false,
+      "daemon_pid": 1820512,
+      "peer_pid": 1820485,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 4,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 4,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 4,
+          "rcode": 3,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 4,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 4,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "bad_nxdomain",
+      "validate": true,
+      "daemon_pid": 1820580,
+      "peer_pid": 1820555,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 14,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 14,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 18,
+          "rcode": 3,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": false
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 18,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 18,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18",
+      "validate": false,
+      "daemon_pid": 1820676,
+      "peer_pid": 1820630,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18",
+      "validate": true,
+      "daemon_pid": 1820765,
+      "peer_pid": 1820720,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18_invalid",
+      "validate": false,
+      "daemon_pid": 1820878,
+      "peer_pid": 1820815,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18_invalid",
+      "validate": true,
+      "daemon_pid": 1820971,
+      "peer_pid": 1820924,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 13,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 13,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 13,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 13,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18_nodata",
+      "validate": false,
+      "daemon_pid": 1821088,
+      "peer_pid": 1821035,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18_nodata",
+      "validate": true,
+      "daemon_pid": 1821231,
+      "peer_pid": 1821160,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18_bad_denial",
+      "validate": false,
+      "daemon_pid": 1821354,
+      "peer_pid": 1821300,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18_bad_denial",
+      "validate": true,
+      "daemon_pid": 1821460,
+      "peer_pid": 1821417,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 15,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 15,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 20,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 20,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 20,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18_nxdomain",
+      "validate": false,
+      "daemon_pid": 1821573,
+      "peer_pid": 1821536,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18_nxdomain",
+      "validate": true,
+      "daemon_pid": 1821676,
+      "peer_pid": 1821633,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 13,
+          "rcode": 3,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 13,
+          "rcode": 3,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 13,
+          "rcode": 3,
+          "ad": true,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 13,
+          "rcode": 3,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 13,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18_bad_nxdomain",
+      "validate": false,
+      "daemon_pid": 1821769,
+      "peer_pid": 1821730,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_18_bad_nxdomain",
+      "validate": true,
+      "daemon_pid": 1821860,
+      "peer_pid": 1821817,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 17,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 17,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 22,
+          "rcode": 3,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 22,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 22,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19",
+      "validate": false,
+      "daemon_pid": 1821976,
+      "peer_pid": 1821937,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19",
+      "validate": true,
+      "daemon_pid": 1822057,
+      "peer_pid": 1822015,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19_invalid",
+      "validate": false,
+      "daemon_pid": 1822146,
+      "peer_pid": 1822107,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [
+            1
+          ],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19_invalid",
+      "validate": true,
+      "daemon_pid": 1822227,
+      "peer_pid": 1822186,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 13,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 13,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [
+            1,
+            46
+          ],
+          "authority": [],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 13,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 13,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19_nodata",
+      "validate": false,
+      "daemon_pid": 1822320,
+      "peer_pid": 1822273,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19_nodata",
+      "validate": true,
+      "daemon_pid": 1822442,
+      "peer_pid": 1822400,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 13,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19_bad_denial",
+      "validate": false,
+      "daemon_pid": 1822554,
+      "peer_pid": 1822525,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 0,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19_bad_denial",
+      "validate": true,
+      "daemon_pid": 1822645,
+      "peer_pid": 1822595,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 15,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 15,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 20,
+          "rcode": 0,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 20,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 20,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19_nxdomain",
+      "validate": false,
+      "daemon_pid": 1822745,
+      "peer_pid": 1822709,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19_nxdomain",
+      "validate": true,
+      "daemon_pid": 1822833,
+      "peer_pid": 1822797,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 13,
+          "rcode": 3,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 13,
+          "rcode": 3,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 13,
+          "rcode": 3,
+          "ad": true,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 13,
+          "rcode": 3,
+          "ad": true,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 13,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19_bad_nxdomain",
+      "validate": false,
+      "daemon_pid": 1822943,
+      "peer_pid": 1822898,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 5,
+          "rcode": 3,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [
+            6
+          ],
+          "tcp": false
+        }
+      ]
+    },
+    {
+      "workload": "dnssec_algorithm_19_bad_nxdomain",
+      "validate": true,
+      "daemon_pid": 1823020,
+      "peer_pid": 1822999,
+      "phases": [
+        {
+          "phase": "cold",
+          "peer_queries": 17,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "warm",
+          "peer_queries": 17,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "cd",
+          "peer_queries": 22,
+          "rcode": 3,
+          "ad": false,
+          "cd": true,
+          "answers": [],
+          "authority": [
+            6,
+            46,
+            47,
+            46
+          ],
+          "tcp": true
+        },
+        {
+          "phase": "checked-after-cd",
+          "peer_queries": 22,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        },
+        {
+          "phase": "no-do",
+          "peer_queries": 22,
+          "rcode": 2,
+          "ad": false,
+          "cd": false,
+          "answers": [],
+          "authority": [],
+          "tcp": false
+        }
+      ]
+    }
+  ]
+}

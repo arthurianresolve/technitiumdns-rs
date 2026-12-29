@@ -17,7 +17,7 @@ class QuiescenceCopiesTests(unittest.TestCase):
         report = copy.deepcopy(self.report)
         mutate(report)
         with self.assertRaises((ValueError, KeyError)):
-            validate(report)
+            validate(report, require_current=False)
 
     def test_pinned_archive(self):
         # This archive is intentionally historical. The CLI gate separately
@@ -32,8 +32,8 @@ class QuiescenceCopiesTests(unittest.TestCase):
         expected = report.pop("physical_records")
         self.assertEqual(validate(report, require_current=False)["reconciled_copies"], expected)
 
-    def test_swapped_blocks(self):
-        self.reject(lambda r: r['rows'][1]['copies'].reverse())
+    def test_substituted_block(self):
+        self.reject(lambda r: r['rows'][1]['copies'][0].update(physical_record=0))
 
     def test_missing_process(self):
         self.reject(lambda r: r['rows'].pop())
@@ -56,11 +56,16 @@ class QuiescenceCopiesTests(unittest.TestCase):
             row['observations']['frames'][0]['native'] = None
         self.reject(mutate)
 
-    def test_merged_counters(self):
+    def test_shared_record_cannot_claim_separate_copies(self):
+        self.reject(lambda r: r['physical_records'].update(native=1))
+
+    def test_duplicated_physical_record(self):
+        self.reject(lambda r: r['rows'][1]['copies'].extend(r['rows'][1]['copies'][:]))
+
+    def test_missing_active_counts(self):
         def mutate(r):
             row = next(x for x in r['rows'] if x['mode'] == 'native' and x['reporting'] and x['role'] == 'instrumented')
-            row['copies'][0]['counters'] = row['copies'][1]['counters'][:]
-            row['copies'][0]['branches'] = copy.deepcopy(row['copies'][1]['branches'])
+            row['copies'][0].update(counters=[0] * 6, branches=[[0, 0]] * 5)
         self.reject(mutate)
 
     def test_unmeasured_zero(self):

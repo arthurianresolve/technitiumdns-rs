@@ -12,7 +12,7 @@ import sys
 from runtime_source import objects, validate_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-444142c3.json"
+DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-df0cf46b.json"
 INPUTS = (
     "crates/tdns-resolver/src/health/adaptive.rs",
     "crates/tdns-resolver/tests/adaptive_forwarding.rs",
@@ -39,6 +39,11 @@ HEALTH_TESTS_V3 = (
     *HEALTH_TESTS_V2,
     "health::adaptive::tests::s05_failure_001_expired_history_cannot_block_first_request_after_backoff",
 )
+HEALTH_TESTS_V5 = (
+    *HEALTH_TESTS_V3,
+    "health::tests::s05_multi_cap_target_mask_rejects_unrepresentable_indices",
+)
+INPUTS_V5 = (*INPUTS, "crates/tdns-resolver/src/health.rs", "crates/tdns-resolver/src/health/encrypted.rs")
 COMMANDS = {
     "technitiumdns-rs.s05-adaptive-health-regressions.v2": (
         (
@@ -77,6 +82,10 @@ COMMANDS = {
 COMMANDS["technitiumdns-rs.s05-adaptive-health-regressions.v4"] = COMMANDS[
     "technitiumdns-rs.s05-adaptive-health-regressions.v3"
 ]
+# The health:: filter also runs the target-mask boundary regression on MI-067 trees.
+V5 = "technitiumdns-rs.s05-adaptive-health-regressions.v5"
+PEERS, UNITS = COMMANDS["technitiumdns-rs.s05-adaptive-health-regressions.v4"]
+COMMANDS[V5] = (PEERS, (UNITS[0], UNITS[1], HEALTH_TESTS_V5, len(HEALTH_TESTS_V5)))
 SCOPE = (
     "Candidate regressions only. The caller-owned cancellation control uses AAAA so it does not cancel "
     "the detached shared unsigned-A worker. No pinned-original comparison or matched-load measurement was performed."
@@ -120,8 +129,11 @@ def verify(report, *, root=ROOT, require_current=False):
     require(report.get("runtime_source") == expected_runtime, "runtime source tree differs")
     if require_current:
         validate_runtime_source({"schema": 1, "objects": objects(root, commit)}, root, commit)
+    if require_current:
+        require(report["schema"] == V5, "current adaptive-health evidence requires the complete health suite")
+    inputs = INPUTS_V5 if report["schema"] == V5 else INPUTS
     expected_inputs = {
-        path: hashlib.sha256(git_bytes(root, commit, path)).hexdigest() for path in INPUTS
+        path: hashlib.sha256(git_bytes(root, commit, path)).hexdigest() for path in inputs
     }
     require(report.get("input_sha256") == expected_inputs, "adaptive-health source digest differs")
 
@@ -129,14 +141,14 @@ def verify(report, *, root=ROOT, require_current=False):
     require(isinstance(executions, list) and len(executions) == len(commands),
             "adaptive-health execution count differs")
     environment = {"CARGO_INCREMENTAL": "0"}
-    if report["schema"].endswith(".v4"):
+    if report["schema"].endswith((".v4", ".v5")):
         environment["CARGO_PROFILE_DEV_DEBUG"] = "0"
     total = 0
     for row, (label, command, tests, passed) in zip(executions, commands, strict=True):
         require(type(row) is dict and row.get("label") == label and
                 row.get("command") == list(command) and row.get("tests") == list(tests),
                 f"{label}: command or case IDs differ")
-        if report["schema"].endswith((".v3", ".v4")):
+        if report["schema"].endswith((".v3", ".v4", ".v5")):
             require(row.get("environment") == environment,
                     f"{label}: build environment differs")
         summary = row.get("summary")

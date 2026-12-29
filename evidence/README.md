@@ -8,6 +8,12 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [retry and route checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#retry-and-route-checks-at-6416ab61)
+records seven passing checks on `6416ab61`. The [retry matrix](s05/waiter-retry-deadlines/README.md#twelve-second-worker-replay)
+matched all 56 paired replies with the 12,000 ms worker default. Independent
+review, the other campaigns and Q042 target-host qualification remain open.
+Earlier results below apply to the revisions named in each entry.
+
 The [MI-003 qualification at `80925c08`](s05/doh-reuse-original-comparison/current-80925c08/README.md)
 preserves the original expectations below byte for byte and refreshes four
 Rust processes after incoming API documentation changes. Counts remain

@@ -69,7 +69,13 @@ def prepare(work, reference, legacy, stock, stock_record, target):
     with (work / 'original-build.log').open('w') as stream:
         subprocess.run(command, env=case.original.environment(), stdout=stream, stderr=subprocess.STDOUT, check=True)
     checkout = work / 'rust-checkout'
-    subprocess.run(['git', 'worktree', 'add', '--detach', str(checkout), commit], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    # The observer only builds the daemon. Keep the evidence archive out of
+    # this checkout, including during initial creation on small capture hosts.
+    subprocess.run(['git', 'worktree', 'add', '--detach', '--no-checkout', str(checkout), commit],
+                   cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo'],
+                   cwd=checkout, check=True)
+    subprocess.run(['git', 'checkout', '--detach', commit], cwd=checkout, check=True, stdout=subprocess.DEVNULL)
     for path, modifier in ((case.POOL, case.pool_source), (case.NATIVE, case.native_source)):
         p = checkout / path; p.write_text(modifier(p.read_text()))
     require(subprocess.check_output(['git', 'diff', '--name-only'], cwd=checkout, text=True).splitlines() == [case.NATIVE, case.POOL],

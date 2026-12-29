@@ -39,11 +39,15 @@ PRE_DEADLINES = case.ROOT / 'evidence/s05/admission-cache-27f3905a'
 PRE_DEADLINES_SHA = '9096438b759cad3878b1e8175622d18629a5751fea7229ea8bfd4e52d653b90c'
 PRE_RESPONSE_MARGIN = case.ROOT / 'evidence/s05/admission-cache-c2b04fd5'
 PRE_RESPONSE_MARGIN_SHA = '5ec18bdcd3e6b74bfddcff7f6c00b0ac46ae7344139169ce030fbdbc8b1b2782'
-FOLDER = case.ROOT / 'evidence/s05/admission-cache-444142c3'
+PRE_TARGET_MASK = case.ROOT / 'evidence/s05/admission-cache-444142c3'
+PRE_TARGET_MASK_SHA = '9c195233882fa5def43bb3e7fb76938518598b6f5d98ea49bf5290b96d706895'
+PRE_DOH_SESSIONS = case.ROOT / 'evidence/s05/admission-cache-09b11c12'
+PRE_DOH_SESSIONS_SHA = 'b5068b7faf723be5a324cdbb4db7dec13fd5ddf1631f03340edac39801cc0067'
+FOLDER = case.ROOT / 'evidence/s05/admission-cache-d6f56980'
 PREVIOUS_SHA = '4d7e7a7c7cf6913171b2cc02579717e2387ece488040b0579a0ecc0b0f5cbc88'
 ACCOUNTING_SHA = '6d971bb08a3c2780068df33cde9099f26cc3206d7c7eeb43fec8b258d7fc39f2'
 MATERIAL_SHA = 'd88fb4dce15f74de8827b8ad1c4a7bfe2ee6e7ae4917450753ccd51c544dedf0'
-GROUP_SHA = '9c195233882fa5def43bb3e7fb76938518598b6f5d98ea49bf5290b96d706895'
+GROUP_SHA = '068a5c3f5c09f2f992c78b68bbfff29d3a5bebcfdc5bfc6f9e637ad03d3627f8'
 
 
 def validate(report, *, current=True):
@@ -64,7 +68,9 @@ def verify():
             (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA), (PRE_RELOAD, PRE_RELOAD_SHA), (PRE_ADMISSION, PRE_ADMISSION_SHA),
             (PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA), (PRE_SOCKETS, PRE_SOCKETS_SHA),
             (PRE_DEADLINES, PRE_DEADLINES_SHA),
-            (PRE_RESPONSE_MARGIN, PRE_RESPONSE_MARGIN_SHA)):
+            (PRE_RESPONSE_MARGIN, PRE_RESPONSE_MARGIN_SHA),
+            (PRE_TARGET_MASK, PRE_TARGET_MASK_SHA),
+            (PRE_DOH_SESSIONS, PRE_DOH_SESSIONS_SHA)):
         report = folder / 'report.json'
         verify_group(case.ROOT, [report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), current=False) == 8,

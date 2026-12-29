@@ -13,7 +13,7 @@ class AdaptiveHealthEvidenceTests(unittest.TestCase):
 
     def test_source_bound_candidate_regressions(self):
         result = verify(self.report)
-        self.assertEqual(result["regressions"], 14)
+        self.assertEqual(result["regressions"], 15)
         self.assertEqual(result["qualification_credit"], 0)
         self.assertEqual(result["original_comparison"], "not performed")
 
@@ -42,6 +42,23 @@ class AdaptiveHealthEvidenceTests(unittest.TestCase):
         self.assertEqual(verify(old)["regressions"], 14)
         with self.assertRaisesRegex(ValueError, "runtime source differs from current"):
             verify(old, require_current=True)
+
+    def test_v4_archive_keeps_its_original_eight_health_cases(self):
+        old = json.loads((DEFAULT_REPORT.parent / "adaptive-health-regressions-444142c3.json").read_bytes())
+        self.assertEqual(verify(old)["regressions"], 14)
+
+    def test_target_mask_regression_and_source_are_required(self):
+        report = deepcopy(self.report)
+        units = report["executions"][1]
+        units["tests"].remove("health::tests::s05_multi_cap_target_mask_rejects_unrepresentable_indices")
+        units["summary"]["passed"] -= 1
+        with self.assertRaisesRegex(ValueError, "command or case IDs differ"):
+            verify(report)
+        for path in ("health.rs", "health/encrypted.rs"):
+            report = deepcopy(self.report)
+            del report["input_sha256"][f"crates/tdns-resolver/src/{path}"]
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "source digest differs"):
+                verify(report)
 
     def test_profile_override_must_be_retained(self):
         report = deepcopy(self.report)

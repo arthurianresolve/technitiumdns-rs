@@ -38,6 +38,15 @@ saturation were not measured. The Rust [admission review](RESOLVER-ADMISSION.md)
 has separate queue and waiter-cap regressions. `S05-WAITER-CAP` remains
 pending independent adjudication and current integrated S05 acceptance.
 
+## Current default-worker schedule
+
+The [32-process deadline comparison](waiter-deadlines-df0cf46b/report.json)
+uses an explicit 6,000 ms worker budget. The separate
+[retry comparison](waiter-retry-deadlines/README.md#twelve-second-worker-replay)
+omits that override and observes the 12,000 ms default. Its 48 deadline trials
+and eight controls matched all 56 paired client replies. The upstream DO bit
+differed in 18 comparisons. Both reports remain pending independent review.
+
 ## Exact packet replay through the Rust daemon
 
 The [frozen native input](resolver-waiter-cap-native-inputs.json) contains the
@@ -102,7 +111,7 @@ repeats the deadline matrix at `bd76b9df`: 32 fresh processes and 104 client
 reply records matching the frozen campaign exactly. Library waiter-limit and
 cancellation evidence is supplied separately by the counter-runtime refresh.
 
-The [default-worker retry matrix](waiter-retry-deadlines/README.md) adds 56 fresh
+The [historical retry matrix](waiter-retry-deadlines/README.md#historical-capture) adds 56 fresh
 processes at `3db346c4`, including both late-EDNS response orders and all four
 UDP/TCP caller pairings. Default-worker trials omit `worker_ms` and directly
 observe 4,000 ms. Fifty-six paired replies match byte-for-byte; the survivor

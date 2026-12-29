@@ -33,12 +33,22 @@ ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-6d33d34d'] = 'c986724
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-1029825c'] = '1581b09aef8de453e8223662a0a6943a30b453274d08e6d644847f173a42c0f9'
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-7212323b'] = '1d8f415bed455bde86357cbe49ab09be87cfdf8da139a202848b72974c1b3c2b'
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-2cb17e64'] = 'ee9953a11caedff2c1a1a16b5d65cea2273c6955686a83d0fbf1736288ae70c7'
-FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-c1ee97d7'
-GROUP_SHA = '5ef571c0a5d9662a00b331042df4fde0505e75accabc7d91ca6cbb506598d6f2'
+ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-c1ee97d7'] = '5ef571c0a5d9662a00b331042df4fde0505e75accabc7d91ca6cbb506598d6f2'
+ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-1f1f9700'] = '955721bd455e38c9c9384bea2237a6dfc813bdf8a811a2d1caa10d1016610fd0'
+FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-beb8f437'
+GROUP_SHA = 'e5f7b493cef5bd4f06fbd04a0cb66e5e5e2a42981b05d28fdad0f192153c94f2'
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-admission-refresh'] = '7b097e7ce4839bd470dce6557436e2d5e65931b67ff2d6844c7a44f0cbb7e261'
 
 
-def validate_rows(row):
+def client_limit_ms(commit):
+    """The test pool inherits the resolver default. Explicit caller deadlines stay fixed."""
+    change = 'f78dac808c9992153685e9c7464c2db4d34877e9'
+    result = subprocess.run(['git', 'merge-base', '--is-ancestor', change, commit], cwd=case.ROOT)
+    require(result.returncode in (0, 1), 'cannot identify the native waiter deadline revision')
+    return 10_000 if result.returncode == 0 else 2500
+
+
+def validate_rows(row, *, client_ms=10_000):
     mode, pid, rows = row['mode'], row['process']['pid'], row['observations']
     if mode.startswith('capacity-'):
         limit = int(mode.split('-')[1]); name = case.spec()['held_name']
@@ -79,7 +89,7 @@ def validate_rows(row):
                             receivers=None if complete else waiting + 1,
                             task_finished=None if complete else False, entries=int(complete), order=int(complete),
                             bytes=sum(charges), charges=charges, failures=0,
-                            limits=dict(workers=1, queue=0, waiters=limit, client_ms=2500, worker_ms=case.spec()['worker_ms']))
+                            limits=dict(workers=1, queue=0, waiters=limit, client_ms=client_ms, worker_ms=case.spec()['worker_ms']))
         require(snapshot == expected_row, 'native waiter attachment, task, deadline or retained state differs')
 
 
@@ -114,6 +124,7 @@ def validate(record, *, require_current=True):
             build['environment'] == dict(CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0', CARGO_BUILD_JOBS='4'),
             'native waiter toolchain, configuration or build command differs')
     require([(r['role'], r['mode'], r['repeat']) for r in record['results']] == case.profiles(), 'native waiter profile missing')
+    client_ms = client_limit_ms(commit)
     ids = set()
     for row in record['results']:
         process = row['process']; pid = process['pid']
@@ -123,7 +134,7 @@ def validate(record, *, require_current=True):
                 type(row['exit_code']) is int and row['exit_code'] == 0 and
                 type(row['tests_passed']) is int and row['tests_passed'] == 1 and
                 re.fullmatch('[a-f0-9]{64}', row['log_sha256']) is not None, 'native waiter execution identity differs')
-        validate_rows(row)
+        validate_rows(row, client_ms=client_ms)
     require(record['scope'] == 'default Linux library test configuration; synthetic loopback peers; no daemon socket or release coverage credit',
             'native waiter scope differs')
     return len(ids)

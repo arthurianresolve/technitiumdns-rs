@@ -60,6 +60,17 @@ def fields(line):
     return result
 
 
+def check_native_sockets(line):
+    """Consume the native owner sample without treating it as a pool reservation."""
+    require(line.startswith('native_socket_ownership '), 'native socket sample missing')
+    sample = fields(line)
+    counts = [sample.pop(key, '') for key in ('udp_sockets', 'tcp_streams', 'tcp_connecting')]
+    require(all(value.isascii() and value.isdecimal() for value in counts), 'invalid native socket counts')
+    require(sample == dict(version='1', sampling='best_effort', scope='native_non_pool_udp_tcp',
+                           quiescent=str(not any(map(int, counts))).lower(), other_transports='unavailable'),
+            'invalid native socket sample')
+
+
 def read_lines(pipe, events):
     for line in pipe:
         events.put(line.strip())
@@ -103,6 +114,7 @@ class Daemon:
         line = self.next_line()
         require(line.startswith('native_resource_budget version=4 '), line)
         # Consume the entire frame before accepting a reload acknowledgement.
+        check_native_sockets(self.next_line())
         require(self.next_line() == 'forwarder_resource_budget unavailable=true', 'unexpected forwarder')
         require(self.next_line().startswith('resource_unmeasured version=2 '), 'incomplete report')
         require(self.next_line().startswith('process_descriptors version=1 '), 'process descriptor sample missing')

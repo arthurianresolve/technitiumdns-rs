@@ -30,8 +30,13 @@ ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-17dca879'] = '7b7458f2
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-6d33d34d'] = '29bcd34e4c73d24873becb35aa7095c4f94728863e189b214e5fa1d190679a7d'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-e4534fe5'] = '6830885b96aa9b10052787e0805e709058bec618b8654c544861b89abbc045e5'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-6952ac57'] = '88032678059bb3a2317f0438fd21ec8bb371928060c1b3f2cbeeb066d427316d'
-FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-636825e2'
-GROUP_SHA = 'b54a5d3b3753d7e0bea23d715d07f871a6346e4f143dcaacafa5a13fb2900420'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-636825e2'] = 'b54a5d3b3753d7e0bea23d715d07f871a6346e4f143dcaacafa5a13fb2900420'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-d6f56980'] = '05490b6850caffdcc293e1a6142fbffda08378b9cb3b79f9580bd43789245bd1'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-bc41bb91'] = '2ed67a092e68489c6197f5e4bdbb24760b0eb714279309bf5b55f9f32474b04b'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-4a8358b3'] = '51ea18a90eb52a62a6443dc92e3faa4fa4db4353272bf9319489c81e9a24b2d9'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-retry-deadlines-980a959c'] = 'f41b4f26c6d66b00763c13818a16adafe52f66def08347e5ad3280a187dea4e7'
+FOLDER = case.ROOT / 'evidence/s05/waiter-retry-deadlines-228c44ed'
+GROUP_SHA = '69d47d572d20358735d3bcb3400c2269973cf0e677c3d706036e78396fc0960c'
 
 
 def finite(value):
@@ -62,10 +67,11 @@ def request(value, native):
                 query_sha256=hashlib.sha256(wire).hexdigest(), do=edns and native)
 
 
-def response(value, requests):
+def response(value, requests, spec):
     late = value['kind'] == 'late-edns'; original = requests[0 if late else 1]
     require(value['kind'] in ('late-edns', 'plain'), 'retry peer response kind differs')
-    expected = case.response(original['id'].to_bytes(2, 'big'), case.spec()['late_answer'] if late else case.spec()['answer'], edns=late)
+    expected = case.response(original['id'].to_bytes(2, 'big'), spec['late_answer'] if late else spec['answer'],
+                             edns=late, ttl=spec['ttl'])
     wire = bytes.fromhex(value['wire_hex'])
     require(wire == expected and value['sent_bytes'] == len(wire) and type(value['sent_bytes']) is int,
             'retry independent response or UDP send differs')
@@ -78,7 +84,8 @@ def normalize_original(path, mode, pair, order):
     header, rows = read_capture(path); row, = rows; held = row['held']
     require(header['netns'] != header['parent_netns'], 'retry original namespace differs')
     requests = [request(value, False) for value in held['peer_events']]
-    responses = [response(value, requests) for value in held['response_events']]
+    spec = case.spec()
+    responses = [response(value, requests, spec) for value in held['response_events']]
     require(held['response_order'] == order and endpoint(held['response_endpoint']) == requests[1]['endpoint'], 'retry original response endpoint/order differs')
     for index, value in enumerate([*row['client_queries'], row['warm_query_hex']]):
         require(hashlib.sha256(bytes.fromhex(value)).hexdigest() == previous.query_sha(index), 'retry original client query differs')
@@ -109,9 +116,10 @@ def normalize_native(trial, mode, pair, order):
     require(bytes.fromhex(warm['query_hex']) == case.parent.query_wire(2) and
             late['no_unread_client_reply'] is True and late['no_extra_peer'] is True, 'retry native late/warm control differs')
     requests = [request(v, True) for v in events if v['event'] == 'peer-query']
-    responses = [response(v, requests) for v in events if v['event'] == 'peer-response']
+    spec = case.spec()
+    responses = [response(v, requests, spec) for v in events if v['event'] == 'peer-response']
     states = [json.loads(line[len(previous.MARKER):]) for line in (trial / 'daemon.stderr').read_text().splitlines() if line.startswith(previous.MARKER)]
-    require(json.loads((trial / 'resolver.json').read_bytes()) == case.native_config(), 'retry default-worker configuration changed')
+    require(json.loads((trial / 'resolver.json').read_bytes()) == case.native_config(caller_ms=spec['caller_ms']), 'retry default-worker configuration changed')
     return dict(pid=ready['pid'], isolated_loopback=True, header=dict(peer_observer_control=ready['peer_observer_control']),
                 replies=[previous.reply(bytes.fromhex(v['wire_hex']), v['index']) for v in events if v['event'] in ('client-reply-before-release', 'client-reply')]
                         + [previous.reply(bytes.fromhex(warm['reply_hex']), 2)],
@@ -125,7 +133,7 @@ def validate_retry(value, order, native, *, spec=None):
     if spec is None:
         spec = case.spec()
     held = value['held']; clock = held['clocks']; peers = value['peer']
-    previous.validate_clock(clock)
+    previous.validate_clock(clock, caller_ms=spec['caller_ms'])
     require(clock['second_sent_ms'] >= spec['second_delay_ms'] and peers['exchanges'] == 2 and
             peers['source'] == '127.0.0.1' and peers['do'] is native, 'retry schedule or peer work differs')
     first, retry = peers['requests']
@@ -134,8 +142,9 @@ def validate_retry(value, order, native, *, spec=None):
                 endpoint([entry['endpoint']['address'], entry['endpoint']['port']]) == entry['endpoint'] and finite(entry['elapsed_ms']) and
                 entry['do'] is (edns and native) and entry['query_sha256'] == hashlib.sha256(query_wire(entry['id'], edns, native)).hexdigest(),
                 'retry request identity, endpoint or wire digest differs')
+    attempt = spec['native_edns_attempt_ms' if native else 'original_peer_ms']
     require(0 <= first['elapsed_ms'] < clock['second_sent_ms'] < retry['elapsed_ms'] < clock['first_reply_ms'] and
-            1800 <= retry['elapsed_ms'] - first['elapsed_ms'] <= 2100, 'retry did not occur before first caller timeout')
+            attempt - 75 <= retry['elapsed_ms'] - first['elapsed_ms'] <= attempt + 225, 'retry did not occur before first caller timeout')
     require(native or first['id'] == retry['id'], 'original retry ID contract changed')
     kinds = ['late-edns', 'plain'] if order == 'edns-before-plain' else ['plain', 'late-edns']
     require([r['kind'] for r in peers['responses']] == kinds, 'retry response order changed')
@@ -169,8 +178,8 @@ class RetryExpectations:
     used the same paths in the same process.
     """
 
-    def __init__(self):
-        self.spec = case.spec()
+    def __init__(self, *, legacy=False):
+        self.spec = case.spec(legacy=legacy)
         self.deadline = previous.DeadlineExpectations()
         reference = case.ROOT / self.spec['parents']['reference']['path']
         self.assemblies = json.loads(reference.read_bytes())['process_headers'][0]['assemblies']
@@ -199,13 +208,14 @@ def validate_observation(row, build, *, expected=None):
                     header['client_timeout_ms'] == (spec['caller_ms'] if mode == 'deadline' else 3000) and
                     header['forwarder_timeout_ms'] == (spec['original_peer_ms'] if mode == 'deadline' else 1000), 'retry original settings/observer differ')
         if mode == 'deadline':
-            previous.validate_original_state(value, row['transports'], expected=expected.deadline)
+            previous.validate_original_state(value, row['transports'], expected=expected.deadline,
+                                             caller_ms=spec['caller_ms'])
         else:
             require(value['common_parent_equal'] is True, 'retry original common input changed')
     else:
         require(value['cleanup'] == dict(exit_code=0, no_late_work=True) and type(value['cleanup']['exit_code']) is int and
                 value['cleanup']['no_late_work'] is True, 'retry native cleanup differs')
-        previous.validate_native_state(value, mode, role, worker_ms=spec['worker_ms'])
+        previous.validate_native_state(value, mode, role, worker_ms=spec['worker_ms'], caller_ms=spec['caller_ms'])
         if mode == 'deadline':
             previous.validate_clients(value['held']['clients'], row['transports'], expected=expected.deadline)
     if mode == 'deadline':
@@ -236,12 +246,14 @@ def comparison(rows):
 
 
 def validate(report, *, require_current=True):
-    expected = RetryExpectations()
+    require(type(report['schema']) is int and report['schema'] in (1, 2), 'unknown retry schedule')
+    expected = RetryExpectations(legacy=report['schema'] == 1)
     spec = expected.spec
     build = report['build']; commit = build['source_commit']
-    require((report['schema'], report['case'], report['schedule']) == (1, spec['case'], spec['schedule']) and
+    require((report['schema'], report['case'], report['schedule']) == (spec['schema'], spec['case'], spec['schedule']) and
             build['source_sha256'] == case.source(commit, native_parent=build.get('native_parent')), 'retry campaign/source identity differs')
     validate_runtime_source(build['runtime_source'], case.ROOT, commit, require_current=require_current)
+    require(not require_current or report['schema'] == 2, 'current default worker retry schedule required')
     reference = case.native_parent_reference(build.get('native_parent'))
     baseline = json.loads((case.ROOT / reference['path']).read_bytes())['build']
     require(build['native_parent_sha256'] == reference['sha256'] == build['source_sha256'][reference['path']] and
@@ -274,7 +286,7 @@ def verify():
         require(verify_archive(archived) == 56, 'retry deadline historical matrix incomplete')
     require(GROUP_SHA is not None, 'retry deadline campaign not qualified')
     verify_group(case.ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'default-worker caller retry deadlines')
-    require((FOLDER / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
+    require(json.loads((FOLDER / 'inputs.json').read_bytes()) == case.spec(),
             'retry deadline refresh changed the frozen inputs')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
 

@@ -1,8 +1,8 @@
 """Verify per-copy quiescence attribution for the pinned optimized executable.
 
 Physical record IDs are executable-specific, not stable source identifiers.
-The explicit-forwarder and native-resolver copies must retain separate vectors,
-even though their source symbol and control-flow hash match. Idle all-zero
+Keep each physical vector separate. A shared record can only be attributed
+to a resolver mode in a process running that mode alone. Idle all-zero
 ownership exercises only the true path and grants no accepted MC/DC pairs.
 """
 
@@ -16,9 +16,10 @@ from runtime_source import validate_runtime_source
 
 
 REPORT = CURRENT / 'quiescence-copies.json'
-REPORT_SHA = '474bc5b2d8b0a3d35c6c40bece371561f1afd214db97b9fb31de645a4a9e178e'
+REPORT_SHA = '8360be8714c32b9d4ba6dca11dbd6d6b349166cab6538cce8a5f89113945703f'
 IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
 RECORDS = dict(explicit=14269, native=19241)
+SHARED_IMAGE = '4e1300a7763cd3c56c54f9e07573f3652d7d2f3e6cd7fe11d3f1848a755cd18b'
 
 
 def expected_schedule():
@@ -58,8 +59,11 @@ def validate(report, *, cohort=CURRENT, require_current=True):
             report['ordinary_record_sha256'] == sha(cohort / 'multi-interface-udp.json'),
             'quiescence executable, source or mapping differs')
     physical_order = [block['physical_record'] for block in mapping['functions'][symbol]['physical_counter_records']]
-    require(len(physical_order) == 2 and len(set(physical_order)) == 2,
-            'quiescence compiled copies are not two distinct records')
+    if build['binary_sha256'] == SHARED_IMAGE:
+        require(physical_order == [17975], 'shared quiescence record differs')
+    else:
+        require(len(physical_order) == 2 and len(set(physical_order)) == 2,
+                'quiescence compiled copies are not two distinct records')
     observed_records = {}
     for mode in ('explicit', 'native'):
         active = {block['physical_record'] for row in report['rows']
@@ -77,7 +81,7 @@ def validate(report, *, cohort=CURRENT, require_current=True):
         pinned_records = observed_records
     require(type(pinned_records) is dict and set(pinned_records) == {'explicit', 'native'} and
             all(type(value) is int for value in pinned_records.values()) and
-            len(set(pinned_records.values())) == 2 and set(pinned_records.values()) == set(physical_order) and
+            set(pinned_records.values()) == set(physical_order) and
             pinned_records == observed_records,
             'quiescence physical-record attribution is missing or ambiguous')
     require(len(report['rows']) == 48, 'quiescence schedule is incomplete')

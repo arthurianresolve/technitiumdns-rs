@@ -2,6 +2,9 @@
 
 import copy
 import json
+from pathlib import Path
+import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -9,6 +12,83 @@ import capture_waiter_retry_deadlines as capture
 import runtime_source
 
 import verify_waiter_retry_deadlines as evidence
+
+
+class RetryCollectorTests(unittest.TestCase):
+    def setUp(self):
+        self.work = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (self.work / 'build-record.json').write_text(json.dumps(dict(source_commit='test', source_sha256={}, runtime_source={})))
+        self.enterContext(patch.object(capture.os, 'sched_getaffinity', return_value={2, 4}))
+        self.enterContext(patch.object(capture.case, 'source', return_value={}))
+        self.enterContext(patch.object(capture, 'check_binaries'))
+        self.runtime = self.enterContext(patch.object(capture, 'validate_runtime_source'))
+        self.profiles = [(role, 'common', 'control', ['udp', 'udp'], repeat)
+                         for role in ('original', 'stock') for repeat in ('a', 'b')]
+        self.enterContext(patch.object(capture.case, 'profiles', return_value=self.profiles))
+        self.run_trial = self.enterContext(patch.object(capture, 'run_trial'))
+        for method in ('normalize_original', 'normalize_native', 'comparison', 'validate_observation', 'validate'):
+            self.enterContext(patch.object(evidence, method, return_value={}))
+
+    def test_isolated_slots_and_original_first_checkpoint_keep_schedule_order(self):
+        barrier = threading.Barrier(2)
+        cpus = set()
+
+        def run(command, *, log, **kwargs):
+            if log.name.startswith('stock-'):
+                originals = json.loads((self.work / 'original-results.json').read_bytes())
+                self.assertEqual([r['repeat'] for r in originals], ['a', 'b'])
+            else:
+                self.assertFalse((self.work / 'original-results.json').exists())
+                cpus.add(command[2])
+            barrier.wait(timeout=3)
+            log.touch()
+
+        self.run_trial.side_effect = run
+        capture.collect(self.work, workers=2)
+        self.assertEqual(cpus, {'2', '4'})
+        rows = json.loads((self.work / 'report.json').read_bytes())['results']
+        self.assertEqual([(r['role'], r['repeat']) for r in rows], [(p[0], p[-1]) for p in self.profiles])
+
+    def test_failed_original_never_starts_candidates_or_publishes_success(self):
+        self.run_trial.side_effect = RuntimeError('trial failed')
+        with self.assertRaisesRegex(RuntimeError, 'trial failed'):
+            capture.collect(self.work, workers=2)
+        self.assertTrue(all(call.kwargs['log'].name.startswith('original-') for call in self.run_trial.call_args_list))
+        self.assertFalse((self.work / 'original-results.json').exists())
+        self.assertFalse((self.work / 'report.json').exists())
+
+    def test_stale_candidate_output_rejected_before_first_original(self):
+        path = self.work / (capture.trial_name(self.profiles[-1]) + '.log')
+        path.write_text('retained')
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            capture.collect(self.work)
+        self.run_trial.assert_not_called()
+        self.assertEqual(path.read_text(), 'retained')
+
+    def test_stale_runtime_rejected_before_first_original(self):
+        self.runtime.side_effect = ValueError('runtime changed')
+        with self.assertRaisesRegex(ValueError, 'runtime changed'):
+            capture.collect(self.work)
+        self.runtime.assert_called_once_with({}, capture.ROOT, 'test')
+        self.run_trial.assert_not_called()
+
+    def test_candidate_failure_keeps_originals_without_a_completed_report(self):
+        def run(command, *, log, **kwargs):
+            if log.name.startswith('stock-'):
+                raise RuntimeError('candidate failed')
+            log.touch()
+
+        self.run_trial.side_effect = run
+        with self.assertRaisesRegex(RuntimeError, 'candidate failed'):
+            capture.collect(self.work)
+        self.assertEqual(len(json.loads((self.work / 'original-results.json').read_bytes())), 2)
+        self.assertFalse((self.work / 'report.json').exists())
+
+    def test_worker_limit_respects_affinity_before_launch(self):
+        for count in (True, 0, 3, 9):
+            with self.subTest(workers=count), self.assertRaisesRegex(ValueError, 'available CPUs'):
+                capture.collect(self.work, workers=count)
+        self.run_trial.assert_not_called()
 
 
 class WaiterRetryDeadlineControls(unittest.TestCase):
@@ -64,8 +144,15 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
         for folder in evidence.ARCHIVES:
             archived = json.loads((folder / 'report.json').read_bytes())
             self.assertEqual(evidence.verify_archive(folder), 56)
-            with self.subTest(folder=folder), self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
-                evidence.validate(archived)
+            # The serial and parallel captures can have identical runtime trees.
+            # Exercise the stale gate independently of which checkout runs this test.
+            actual = runtime_source.objects
+            def changed(root, commit):
+                objects = actual(root, commit)
+                return {**objects, 'crates': '0' * 40} if commit == 'HEAD' else objects
+            with self.subTest(folder=folder), patch.object(runtime_source, 'objects', side_effect=changed):
+                with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                    evidence.validate(archived)
         archived['build']['runtime_source']['objects']['crates'] = '0' * 40
         with self.assertRaisesRegex(ValueError, 'runtime source snapshot differs from its commit'):
             evidence.validate(archived, require_current=False)
@@ -131,7 +218,7 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
 
     def test_a_survivor_does_not_get_a_restarted_deadline(self):
         value = self.row()['observation']
-        clock = value['held']['clocks']; clock['second_reply_ms'] = clock['second_sent_ms'] + 2001
+        clock = value['held']['clocks']; clock['second_reply_ms'] = clock['second_sent_ms'] + evidence.case.spec()['caller_ms'] + 1
         with self.assertRaisesRegex(ValueError, 'independent caller window'):
             evidence.validate_retry(value, 'edns-before-plain', True)
 
@@ -139,7 +226,16 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
         row = self.row(); row['observation']['replies'][-1]['address'] = evidence.case.spec()['late_answer']
         with self.assertRaises(ValueError): evidence.validate_observation(row, self.report['build'])
 
-    def test_default_worker_is_not_the_previous_longer_budget(self):
+    def test_default_worker_and_retry_schedule_are_not_overridden(self):
+        self.assertNotIn('worker_ms', evidence.case.native_config()['limits'])
+        self.assertEqual(self.report['schema'], 2)
+        self.assertEqual(self.row()['observation']['native_states'][0]['worker_ms'], 12_000)
+        value = self.row()['observation']
+        value['peer']['requests'][1]['elapsed_ms'] = 1875
+        with self.assertRaisesRegex(ValueError, 'retry did not occur'):
+            evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_default_worker_rejects_a_different_budget(self):
         row = self.row(); row['observation']['native_states'][0]['worker_ms'] = 6000
         with self.assertRaises(ValueError): evidence.validate_observation(row, self.report['build'])
 
