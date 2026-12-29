@@ -24,6 +24,13 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/native-route-venv"
           "$RUNNER_TEMP/native-route-venv/bin/python" -m pip install --only-binary=:all: -r tools/reference/requirements-verify.txt
           echo "$RUNNER_TEMP/native-route-venv/bin" >> "$GITHUB_PATH"
+      - name: Check user and network namespace isolation before building
+        run: |
+          if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          outer=$(readlink /proc/self/ns/net)
+          unshare -Urn sh -ec 'ip link set lo up; test "$(readlink /proc/self/ns/net)" != "$1"' sh "$outer"
       - run: rustup toolchain install 1.99.1 --profile minimal
       - run: cargo +1.99.1 fetch --locked
       - run: cargo +1.99.1 fetch --manifest-path tools/resolver-spike/Cargo.toml --locked
