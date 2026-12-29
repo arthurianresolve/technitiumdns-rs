@@ -2347,7 +2347,8 @@
         "evidence/s05/doh-fin-original-72762412",
         "evidence/s05/doh-fin-comparison-74dd6c9e",
         "evidence/s05/doh-body-diagnostics-d6285f09.json",
-        "evidence/s05/doh-fin-comparison-d6285f09"
+        "evidence/s05/doh-fin-comparison-d6285f09",
+        "evidence/s05/doh-fin-comparison-444859f0"
       ],
       "checker": "tools/reference/verify_doh_fin_comparison.py"
     }
