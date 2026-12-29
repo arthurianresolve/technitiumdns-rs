@@ -49,3 +49,9 @@ This completes the paired native **default-route** FIN observation. Original
 conditional/named routes, H1/reset/trust reload, other active-close/write
 boundaries, cross-view and ECS variants, MI-009 client FIN, matched load, MC/DC,
 independent review and slice acceptance remain open. No deviation is approved.
+
+
+The later [origin-authority correction](../DOH-ORIGIN-AUTHORITY.md) reproduces
+the omitted-port finding and separates HTTP origin construction from TLS host
+identity. The report above retains its original source scope and measurements;
+new source qualification and the other upstream findings remain separate.

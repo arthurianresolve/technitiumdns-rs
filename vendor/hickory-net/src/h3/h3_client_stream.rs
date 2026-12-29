@@ -238,7 +238,7 @@ impl Display for H3ClientStream {
         write!(
             formatter,
             "H3({},{})",
-            self.name_server, self.context.server_name
+            self.name_server, self.context.authority
         )
     }
 }
@@ -378,6 +378,13 @@ impl H3ClientStreamBuilder {
         server_name: Arc<str>,
         path: Arc<str>,
     ) -> Result<H3ClientStream, NetError> {
+        let context = Arc::new(RequestContext::new(
+            Version::Http3,
+            &server_name,
+            name_server.port(),
+            path,
+            self.set_headers,
+        )?);
         let quic_connection = connect_quic(
             name_server,
             server_name.clone(),
@@ -419,12 +426,7 @@ impl H3ClientStreamBuilder {
         Ok(H3ClientStream {
             name_server,
             send_request,
-            context: Arc::new(RequestContext {
-                version: Version::Http3,
-                server_name,
-                query_path: path,
-                set_headers: self.set_headers,
-            }),
+            context,
             shutdown_tx,
             is_shutdown: false,
             request_timeout: self.request_timeout,

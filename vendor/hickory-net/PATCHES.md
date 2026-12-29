@@ -111,3 +111,16 @@ aggressive synthesis or supply independent review or measured decision coverage.
 The [Q046 observer](../../evidence/material-improvements/Q046-NATIVE-SOCKETS.md)
 reads RRset validation occupancy with a nonblocking lock and forwards MTL
 ladder samples. Configured limits are available even if a lock is busy.
+
+
+## HTTPS origin authority
+
+For `S05-FORWARD-003` / Q033, the shared HTTP request context stores a parsed
+origin authority separately from the TLS host identity. A non-default HTTPS
+port is retained and IPv6 literals are bracketed. TLS name verification and
+SNI continue to receive the host alone. The authority is parsed once per
+connection instead of on every query. Both HTTP/2 and HTTP/3 builders use the
+same constructor. The live TLS 1.2/1.3 regression is in
+`crates/tdns-resolver/tests/doh_authority.rs`; shared default/non-default and
+IPv6 URI controls are in `src/http.rs`. Compiler-attributed decision coverage
+and independent disposition remain separate from functional results.
