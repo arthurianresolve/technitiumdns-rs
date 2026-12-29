@@ -2785,7 +2785,8 @@
         "evidence/s05/doh-fin-comparison-2da0701a/rust-reuse-tls13-1.json",
         "evidence/s05/doh-fin-comparison-2da0701a/rust-reuse-tls13-2.json",
         "evidence/material-improvements/doh-fin-4d5426ec-qualification.json",
-        "evidence/s05/doh-fin-comparison-ca372bd6"
+        "evidence/s05/doh-fin-comparison-ca372bd6",
+        "evidence/s05/doh-fin-comparison-6e772bdb"
       ],
       "checker": "tools/reference/verify_doh_fin_comparison.py"
     },
