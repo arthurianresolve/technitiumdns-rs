@@ -1,5 +1,6 @@
 # Requalification checkpoint
 
+## MI-003 body diagnostic correction at `d6285f09`
 The [DoH body-read diagnostic correction](../s05/doh-fin-comparison-d6285f09/README.md)
 at `d6285f09` matches the frozen original EDE 0/13 pair in eight new Rust
 processes, with zero diagnostic differences. The earlier missing-EDE findings
@@ -9,11 +10,20 @@ Two fresh Q046 captures requalify 13 mapped fields and reject 43 controls.
 Q033/Q046, original native/H1/reset/trust counterparts, remaining lifecycle
 work, load, MC/DC, independent review and slice acceptance remain open.
 
-## MI-003 pinned-original active FIN at `74dd6c9e`
+[Snapshot replay at `2d2d10a7`](replay-2d2d10a7-fin.json)
+passes the corrected FIN comparison after merging remote `db51cdda`.
+The [integration record](replay-2d2d10a7-fin-execution.json) records
+38 rerun Python tests and complete runtime-object equivalence with the
+qualified `d6285f09` source. The registry has one unchanged input set and 30
+requiring requalification out of 31; only the FIN baseline advances.
+The incoming UDP artifact/root/provenance replay fixes are retained, but its
+current-runtime release capture still requires requalification.
+
 Aggregate `verify_evidence.py` still stops at the archived forwarder-trials
 runtime fingerprint. That campaign and later aggregate checks require
 requalification; the focused Rust/FIN/Q046 passes do not establish green CI.
 
+## MI-003 pinned-original active FIN at `74dd6c9e`
 
 After merging remote `9b5702f0`, [FIN snapshot replay at `2a8b6f64`](replay-2a8b6f64-fin.json)
 passes with the stricter runtime-freshness policy. All 98 affected Python tests

@@ -729,3 +729,8 @@ diagnostic omission is corrected, while original native/H1/reset/trust
 counterparts, other boundaries, matched load, MC/DC, independent review and
 slice acceptance remain open. The historical mismatch records above are
 preserved at their original revisions.
+
+The [body diagnostic decision sites](doh-body-diagnostics-decisions-d6285f09.json)
+identify source guards for compiled-occurrence reconciliation. They carry zero
+accepted pair credit; the release denominator and independent MC/DC review
+remain open.

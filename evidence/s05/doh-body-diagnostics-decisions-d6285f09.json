@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "area": "S05-FORWARD",
+  "cases": [
+    "S05-FORWARD-003",
+    "S05-FAILURE-001"
+  ],
+  "source_commit": "d6285f096deed03bd5d58d86c864927bc9e4a7a4",
+  "profile": "Rust 1.99.1 default functional builds; no instrumented release coverage execution",
+  "sites": [
+    {
+      "id": "S05-DOH-BODY-D01",
+      "path": "crates/tdns-transport/src/doh_client/body_error.rs",
+      "source_sha256": "38ce1fc4407f2131bd36f8d60be8b88da9a3434005268dc89cb9b5446b32dc50",
+      "line": 28,
+      "symbol": "is_doh_body_error",
+      "expression": "error.get_ref().is_some_and(|error| error.is::<BodyError>())",
+      "kind": "phase-marker predicate",
+      "status": "Unmeasured; compiled occurrence inventory and independent pair review pending",
+      "accepted_pairs": 0
+    },
+    {
+      "id": "S05-DOH-BODY-D02",
+      "path": "crates/tdnsd/src/dns.rs",
+      "source_sha256": "468c8f1c8264f0ef557b59fe7a9701a1b95a8121d46759e46825a6f40a82414b",
+      "line": 604,
+      "symbol": "ConfiguredResolver::resolve_outcome",
+      "expression": "Err(ResolveError::Io(error)) if is_doh_body_error(&error) => {",
+      "kind": "match guard",
+      "status": "Unmeasured; compiled occurrence inventory and independent pair review pending",
+      "accepted_pairs": 0
+    },
+    {
+      "id": "S05-DOH-BODY-D03",
+      "path": "crates/tdnsd/src/dns.rs",
+      "source_sha256": "468c8f1c8264f0ef557b59fe7a9701a1b95a8121d46759e46825a6f40a82414b",
+      "line": 605,
+      "symbol": "ConfiguredResolver::resolve_outcome",
+      "expression": "let Some((name, class, kind)) = request.single_question() else {",
+      "kind": "optional-question branch",
+      "status": "Unmeasured; compiled occurrence inventory and independent pair review pending",
+      "accepted_pairs": 0
+    },
+    {
+      "id": "S05-DOH-BODY-D04",
+      "path": "crates/tdnsd/src/dns.rs",
+      "source_sha256": "468c8f1c8264f0ef557b59fe7a9701a1b95a8121d46759e46825a6f40a82414b",
+      "line": 611,
+      "symbol": "ConfiguredResolver::resolve_outcome",
+      "expression": "if reply.append_response_ede(&data).is_err() {",
+      "kind": "encoding-error predicate",
+      "status": "Unmeasured; compiled occurrence inventory and independent pair review pending",
+      "accepted_pairs": 0
+    },
+    {
+      "id": "S05-DOH-BODY-D05",
+      "path": "crates/tdns-resolver/src/backend.rs",
+      "source_sha256": "f813de264a072c90d0eb894b58d2276ce5a8dab42b366b6a6881e83bf6a279db",
+      "line": 1250,
+      "symbol": "translate",
+      "expression": "NetError::Io(error) if tdns_transport::is_doh_body_error(&error) => Err(Failure::DohBody),",
+      "kind": "match guard",
+      "status": "Unmeasured; compiled occurrence inventory and independent pair review pending",
+      "accepted_pairs": 0
+    },
+    {
+      "id": "S05-DOH-BODY-D06",
+      "path": "vendor/hickory-net/src/error.rs",
+      "source_sha256": "4a29327589b5d705e408d34c154dd3e2b295891346750cdacb98d577520d1171",
+      "line": 297,
+      "symbol": "NetError::is_connection_closed",
+      "expression": "err.is_io() || err.is_go_away() || err.reason() == Some(h2::Reason::REFUSED_STREAM)",
+      "kind": "existing retry predicate now shared by H2Body",
+      "status": "Unmeasured; compiled occurrence inventory and independent pair review pending",
+      "accepted_pairs": 0
+    }
+  ],
+  "scope": "Source sites requiring classification; this is not a complete compiled release denominator. Enum match arms for body rendering and transport categorization also require compiled inventory reconciliation.",
+  "functional_evidence": "evidence/s05/doh-body-diagnostics-d6285f09.json",
+  "condition_occurrences": "Pending compiler mapping. No condition pairs are inferred from function calls, error variants or fixture outcomes.",
+  "accepted_mcdc_credit": 0
+}

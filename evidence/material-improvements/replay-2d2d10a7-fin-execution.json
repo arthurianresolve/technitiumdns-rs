@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "candidate": "2d2d10a7b767038d2b08bd9887c3625651c0b079",
+  "qualified_rust_source": "d6285f096deed03bd5d58d86c864927bc9e4a7a4",
+  "merged_remote": "db51cddad0c5a9955ed0a4cc7018fd54e22fb8a9",
+  "runtime_objects_unchanged_after_merge": true,
+  "replay": {
+    "command": [
+      "python",
+      "-B",
+      "tools/reference/replay_campaigns.py",
+      "--snapshot",
+      "--only",
+      "s05-doh-fin-explicit-comparison"
+    ],
+    "environment": {
+      "TMPDIR": "/var/tmp"
+    },
+    "exit_code": 0,
+    "report_sha256": "96d6c75deb9af19a75139ece55b8b7e2ae43bb892de3d0c95d58eabcf8299a99"
+  },
+  "integration_tests": [
+    {
+      "test": "test_replay_campaigns.py",
+      "passed": 12,
+      "log_sha256": "d6ba8acba14e2a1f4e8b0004413688de3439c2678fb03f33be8a2a832be4dfde"
+    },
+    {
+      "test": "test_s03_udp_destination_current_release.py",
+      "passed": 2,
+      "log_sha256": "57ad002550c350fa1e84b8ea9f6c45097249a7802fed1655811e49009939f5e0"
+    },
+    {
+      "test": "test_verify_doh_fin_comparison.py",
+      "passed": 5,
+      "log_sha256": "a313f951d2777a35ddd6eb0a192117cc682272bfa2c24bba9792b87759556e4c"
+    },
+    {
+      "test": "test_verify_q046_current.py",
+      "passed": 19,
+      "log_sha256": "4edf58f003cf6956e5b3a5b060819832f5f69cc95e1208843f3bf6c92fdf84e7"
+    }
+  ],
+  "total_python_tests_rerun": 38,
+  "freshness": {
+    "campaigns": 31,
+    "unchanged_inputs": 1,
+    "requalification_required": 30
+  },
+  "current_q046": {
+    "candidate_source_commit": "d6285f096deed03bd5d58d86c864927bc9e4a7a4",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  },
+  "remaining": "Forwarder-trials is the first failing aggregate runtime fingerprint. Requalify it and remaining campaign input sets. UDP replay portability fixes were merged, but no current-runtime UDP release replay or new coverage credit is claimed. Other lifecycle/original counterparts, load, MC/DC, independent review and slice acceptance remain open."
+}
