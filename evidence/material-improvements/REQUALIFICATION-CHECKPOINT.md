@@ -1,5 +1,23 @@
 # Requalification checkpoint
 
+## Q046 recapture after MI-067 mask safety
+
+The current [schema-4 Q046 pair](Q046-NATIVE-SOCKETS.md#current-capture-at-9b8eed2e)
+binds two isolated Rust 1.99.1 captures to
+`9b8eed2ef896d4eb7ba1dcda2b283bb16185418d`. Both resolver and listener
+deadlines match the original's recorded 10,000 ms window; the terminal flight
+is held for 3,200 ms and the original rejoin wire matches. At `56bc0ed0`, the
+current-source verifier passes with 13 mapped fields, 42 native-owner
+checkpoints, and 43 candidate plus 14 original controls rejected. Changes
+after the capture did not alter the Rust runtime or Q046 verifier inputs.
+Bootstrap requests, warm-read work, original production defaults, other
+transports and cache owners remain outside parity.
+
+The full registered replay at `5e86237f` predates MI-067's mask-safety source
+change. Its four passing campaign records therefore need replay on the
+reconciled candidate before they can qualify the current source. Other stale
+campaign results and the six missing Q042 target-host inputs remain open.
+
 ## Current replay
 
 The [corrected full replay at `5e86237f`](replay-5e86237f.json) ran all
@@ -63,6 +81,8 @@ expanded native follow-up capture at `13737268` retains normalized
 publications and diagnostics. None grants independent-review credit.
 
 
+### Earlier response-margin checkpoint
+
 The later runtime change `6cc28344`, reconciled through `3deec1bc`, adds
 the [configured-forwarder response reserve](../s05/SHARED-WAITER-RESPONSE-MARGIN.md).
 The cache, route and DNSCrypt captures at `c2b04fd5` retain that earlier
@@ -71,9 +91,7 @@ new reports preserve successful independent execution and the original
 expectations. Seven route-checker tests and all twelve admission/cache
 checker tests passed against their source-bound fixture snapshots; the
 cache tests completed in 201.551 seconds after relocating their private
-checkout from full shared memory. The current Q046 pair supplied by the
-other session binds to `6cc28344` and passes locally. No registry baseline
-has been advanced for an invalidated current-source report.
+The pair supplied at that checkpoint was bound to `6cc28344` and was current for the `c804cb28` merge. The mask-safety correction later changed resolver and daemon source; the current-source pair is now at `9b8eed2e`. No registry baseline was advanced for the superseded report.
 
 
 After merging `origin/dev` at `2afd3329`, the local candidate is
@@ -173,9 +191,9 @@ The runtime change reopens affected source qualification below. The focused
 records do not advance registered campaign baselines or close Q046/S01.
 The current adaptive-health pointer selects the `efee20a1` repeat.
 
-### Q046 deadline and ownership requalification at `6cc28344`
+### Historical Q046 deadline and ownership requalification at `6cc28344`
 
-The [current schema-4 Q046 pair](Q046-NATIVE-SOCKETS.md#current-capture-at-6cc28344)
+The [historical schema-4 Q046 pair](Q046-NATIVE-SOCKETS.md#current-capture-at-6cc28344)
 binds two isolated Rust 1.99.1 captures to
 `6cc283447127ea5260a43e8682a8f5dde43d3a25`. The iterative candidate sets both
 the resolver client and DNS listener deadlines to the pinned original's
@@ -191,12 +209,14 @@ The focused deadline comparator tests, resolver limit tests and isolated Q046
 lifecycle and listener-default tests passed. The shared-waiter response-margin
 correction also passed one process test, five multi-target tests, four
 one-second admission tests, two encrypted-sharing tests, one helper test, and
-seven transport-counter tests. A full workspace test attempt stopped while
-linking unrelated tests because the filesystem ran out of space. The
-committed-input check reports 28 of 29 registered campaigns requiring
-requalification and one unchanged. Q046 did not advance those registry
-baselines. Broader ownership, MC/DC, independent review, and S01 acceptance
-remain open.
+seven transport-counter tests. After removing 37.3 GiB of generated Cargo
+artifacts, the complete locked Rust 1.99.1 workspace suite passed at
+`c804cb28` with `python3 -B tools/run_workspace_tests.py --workspace
+--no-fail-fast` (exit code 0). This supersedes the earlier link failure
+caused by insufficient free space. The committed-input check reports 28 of
+29 registered campaigns requiring requalification and one unchanged. Q046
+did not advance those registry baselines. Broader ownership, MC/DC,
+independent review, and S01 acceptance remain open.
 
 At the preceding remote tip `27f3905a`, the hosted [native-cache capture]
 (https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52458628093)

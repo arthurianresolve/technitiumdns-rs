@@ -10,7 +10,7 @@ use http::Uri;
 use sha2::{Digest, Sha256};
 use tdns_config::forwarding::{ForwardingConfig, MAX_CONFIG_BYTES, Protocol};
 use tdns_policy::forwarding::{ForwardTarget, ForwardTransport, ForwardingPolicy};
-use tdns_resolver::PeerProtocol;
+use tdns_resolver::{MAX_MULTI_TARGETS, PeerProtocol};
 use tdns_transport::{DoqTrust, TlsTrust};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -82,8 +82,10 @@ impl Prepared {
                     if count == 0 {
                         continue;
                     }
-                    if count > 64 {
-                        return Err(invalid("route exceeds 64 configured forward targets"));
+                    if count > MAX_MULTI_TARGETS {
+                        return Err(invalid(format!(
+                            "route exceeds {MAX_MULTI_TARGETS} configured forward targets"
+                        )));
                     }
                     for &index in &rule.forwarders {
                         let forwarder = &config.forwarders[index];
@@ -344,8 +346,8 @@ fn parse_peer(endpoint: &str, default_port: u16) -> io::Result<SocketAddr> {
     Ok(address)
 }
 
-fn invalid(message: &'static str) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidInput, message)
+fn invalid(message: impl Into<String>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, message.into())
 }
 
 #[cfg(test)]
