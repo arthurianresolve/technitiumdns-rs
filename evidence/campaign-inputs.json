@@ -2040,7 +2040,8 @@
         "evidence/s05/denial-handoff/d6f56980-report.json.gz",
         "evidence/s05/denial-handoff/bf58869f-report.json.gz",
         "evidence/s05/denial-handoff/bc8be5d9-report.json.gz",
-        "evidence/s05/denial-handoff/ff1933d3-report.json.gz"
+        "evidence/s05/denial-handoff/ff1933d3-report.json.gz",
+        "evidence/s05/denial-handoff/37f77426-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py",
       "exclude_inputs": [
