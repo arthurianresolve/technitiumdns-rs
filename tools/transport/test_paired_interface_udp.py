@@ -56,8 +56,16 @@ class PairedInterfaceUdpTests(unittest.TestCase):
     def test_current_source_report_is_exactly_pinned(self):
         evidence.load_pinned_report(evidence.CURRENT_REPORT)
 
-    def test_latest_source_report_is_exactly_pinned(self):
-        evidence.load_pinned_report(evidence.REQUALIFIED_REPORT)
+    def test_each_paired_build_has_one_pinned_report(self):
+        commits = [evidence.load_pinned_report(evidence.DEFAULT_REPORT.parent / name)['candidate']['commit']
+                   for name in evidence.REPORT_DIGESTS]
+        self.assertCountEqual(commits, [evidence.HISTORICAL_CANDIDATE_COMMIT, *evidence.PAIRED_BUILDS])
+
+    def test_executable_cannot_move_between_same_profile_builds(self):
+        altered = copy.deepcopy(self.requalified_report)
+        altered['candidate']['commit'] = '40e09723fc9ec9ac4d648a8c5588492f22b73955'
+        with self.assertRaisesRegex(ValueError, 'current Rust runtime or build identity'):
+            evidence.validate_report(altered)
 
     def test_latest_source_report_binds_its_build_identity(self):
         altered = copy.deepcopy(self.requalified_report)

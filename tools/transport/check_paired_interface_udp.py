@@ -44,6 +44,13 @@ REQUALIFIED_RUST_BUILD = {
     'rustc': 'rustc 1.99.1 (58cf8f9c3 2026-10-13)',
     'target': 'x86_64-unknown-linux-gnu',
 }
+# Every non-historical capture binds the executable and the complete build together.
+PAIRED_BUILDS = {
+    CURRENT_CANDIDATE_COMMIT: (CURRENT_CANDIDATE_SHA256, CURRENT_RUST_BUILD),
+    REQUALIFIED_CANDIDATE_COMMIT: (REQUALIFIED_CANDIDATE_SHA256, REQUALIFIED_RUST_BUILD),
+    '40e09723fc9ec9ac4d648a8c5588492f22b73955': (
+        '22a52cf42a16fee1d446b706eb95aae22ad3d3489ffb9227f5d9504fccc8300e', REQUALIFIED_RUST_BUILD),
+}
 HISTORICAL_CAPTURE_HARNESS_SHA256 = 'bb550dffebb71d13a2da51ca4a8943ecf5cfcd80331db0f76a46f04f9d09be47'
 REFERENCE_HOST_SHA256 = '288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf'
 REFERENCE_PROBE_SHA256 = 'bb151b85cdfea803b95a64960d74b37a3c5b41027bca0846e20d1ebd90ed9f98'
@@ -62,6 +69,7 @@ task_failure upstream_connect_failure upstream_source_failure upstream_timeout m
 http_rejected
 '''.split())
 REPORT_DIGESTS = {
+    'paired-interface-report-current-40e09723.json': '7e2887c3c75d60cd833337735146fea512eec2b2d762c3634242f44505efd592',
     DEFAULT_REPORT.name: HISTORICAL_REPORT_SHA256,
     CURRENT_REPORT.name: '4b85b149ba120fbe3f3cb4fae2dc981b936f28ecc5f891f16dbcf2aa22c2a139',
     REQUALIFIED_REPORT.name: 'eb6ea29fa333786ebc79d9c0967e56b6871240b207e81b89107eb9fe5923a307',
@@ -404,12 +412,8 @@ def build_report(raw_dir, reference_probe=None, candidate_commit=None):
         'binary_sha256': next(iter(rust_binary_hashes)),
         'commit': candidate_commit or HISTORICAL_CANDIDATE_COMMIT,
     }
-    builds = {
-        CURRENT_CANDIDATE_COMMIT: CURRENT_RUST_BUILD,
-        REQUALIFIED_CANDIDATE_COMMIT: REQUALIFIED_RUST_BUILD,
-    }
-    if candidate['commit'] in builds:
-        candidate['build'] = builds[candidate['commit']]
+    if candidate['commit'] in PAIRED_BUILDS:
+        candidate['build'] = PAIRED_BUILDS[candidate['commit']][1]
     reference = load_manifest()
     for name, raw in raw_records.items():
         if raw['actor'] != 'reference':
@@ -508,9 +512,7 @@ def validate_report(report):
     })
     require(report.get('reference') == expected_reference, 'pinned C# identities differ from the S00 manifest')
     candidate = report.get('candidate', {})
-    require(candidate.get('commit') in {HISTORICAL_CANDIDATE_COMMIT,
-                                        CURRENT_CANDIDATE_COMMIT,
-                                        REQUALIFIED_CANDIDATE_COMMIT} and
+    require(candidate.get('commit') in {HISTORICAL_CANDIDATE_COMMIT, *PAIRED_BUILDS} and
             isinstance(candidate.get('binary_sha256'), str),
             'Rust candidate identity is not a recorded Q045 candidate')
     is_historical = candidate['commit'] == HISTORICAL_CANDIDATE_COMMIT
@@ -523,11 +525,7 @@ def validate_report(report):
         require('capture_provenance' not in report,
                 'historical report unexpectedly claims capture provenance')
     else:
-        expected_candidate = {
-            CURRENT_CANDIDATE_COMMIT: (CURRENT_CANDIDATE_SHA256, CURRENT_RUST_BUILD),
-            REQUALIFIED_CANDIDATE_COMMIT: (REQUALIFIED_CANDIDATE_SHA256, REQUALIFIED_RUST_BUILD),
-        }
-        binary_sha256, build = expected_candidate[candidate['commit']]
+        binary_sha256, build = PAIRED_BUILDS[candidate['commit']]
         require(candidate == {'binary_sha256': binary_sha256,
                               'commit': candidate['commit'], 'build': build},
                 'current Rust runtime or build identity differs')
@@ -782,9 +780,9 @@ def main(argv=None):
         require(args.raw_dir is not None and args.report is not None,
                 '--write-from-raw requires --raw-dir and --report')
         report = build_report(args.raw_dir, args.reference_probe, args.candidate_commit)
+        validate_report(report)
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
-        validate_report(report)
     else:
         paths = [args.report] if args.report is not None else [
             ROOT / 'evidence/s03/multi-interface-udp' / name for name in REPORT_DIGESTS

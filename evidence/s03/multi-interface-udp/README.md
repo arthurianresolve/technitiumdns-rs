@@ -76,6 +76,22 @@ reconciliation. The later deviation disposition is in
 [`Q045-DEVIATION-DISPOSITION-REVIEW.md`](../Q045-DEVIATION-DISPOSITION-REVIEW.md);
 Q045 coverage and S03 acceptance remain open.
 
+## Rust candidate requalification at `40e09723`
+
+The [paired report](paired-interface-report-current-40e09723.json) uses the
+`e0250dfb` daemon sources and a new locked, offline Rust 1.99.1 development
+build with incremental compilation and debug information disabled. Two
+fresh Rust captures repeated both reply orders on two links. The original
+raw observations from the `b044931f` cohort passed their pinned comparison
+before reuse. All 16 client-facing DNS response pairs matched. Rust kept
+all 16 source endpoints, including eight scoped IPv6 endpoints. Both actors
+shut down and released their sockets in all eight phases.
+
+The original IPv6 ports were ephemeral. Five replies used `fe80::53`
+and three used other link-local addresses. The reason for that variation
+remains unknown. Run `python3 -B tools/transport/check_paired_interface_udp.py`
+to check all four pinned reports. Coverage and S03 acceptance remain open.
+
 ## Rust candidate requalification at `0ffdc971`
 
 The [new report](paired-interface-report-current-0ffdc971.json) binds two
