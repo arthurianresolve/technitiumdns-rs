@@ -85,7 +85,7 @@ def response(query, address, *, edns, ttl=None):
     return header + question + answer + option
 
 
-def native_config():
+def native_config(*, caller_ms=None):
     # Omit worker_ms so the daemon's actual default is exercised.
     return dict(views=[dict(clients='127.0.0.0/8', default=dict(address='127.0.0.12:8854', mode='udp', validate=False))],
-                limits=dict(workers=1, queue=0, waiters=4, entries=1, client_ms=spec()['caller_ms']))
+                limits=dict(workers=1, queue=0, waiters=4, entries=1, client_ms=spec()['caller_ms'] if caller_ms is None else caller_ms))

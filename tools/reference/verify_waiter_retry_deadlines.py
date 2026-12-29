@@ -63,10 +63,11 @@ def request(value, native):
                 query_sha256=hashlib.sha256(wire).hexdigest(), do=edns and native)
 
 
-def response(value, requests):
+def response(value, requests, spec):
     late = value['kind'] == 'late-edns'; original = requests[0 if late else 1]
     require(value['kind'] in ('late-edns', 'plain'), 'retry peer response kind differs')
-    expected = case.response(original['id'].to_bytes(2, 'big'), case.spec()['late_answer'] if late else case.spec()['answer'], edns=late)
+    expected = case.response(original['id'].to_bytes(2, 'big'), spec['late_answer'] if late else spec['answer'],
+                             edns=late, ttl=spec['ttl'])
     wire = bytes.fromhex(value['wire_hex'])
     require(wire == expected and value['sent_bytes'] == len(wire) and type(value['sent_bytes']) is int,
             'retry independent response or UDP send differs')
@@ -79,7 +80,8 @@ def normalize_original(path, mode, pair, order):
     header, rows = read_capture(path); row, = rows; held = row['held']
     require(header['netns'] != header['parent_netns'], 'retry original namespace differs')
     requests = [request(value, False) for value in held['peer_events']]
-    responses = [response(value, requests) for value in held['response_events']]
+    spec = case.spec()
+    responses = [response(value, requests, spec) for value in held['response_events']]
     require(held['response_order'] == order and endpoint(held['response_endpoint']) == requests[1]['endpoint'], 'retry original response endpoint/order differs')
     for index, value in enumerate([*row['client_queries'], row['warm_query_hex']]):
         require(hashlib.sha256(bytes.fromhex(value)).hexdigest() == previous.query_sha(index), 'retry original client query differs')
@@ -110,9 +112,10 @@ def normalize_native(trial, mode, pair, order):
     require(bytes.fromhex(warm['query_hex']) == case.parent.query_wire(2) and
             late['no_unread_client_reply'] is True and late['no_extra_peer'] is True, 'retry native late/warm control differs')
     requests = [request(v, True) for v in events if v['event'] == 'peer-query']
-    responses = [response(v, requests) for v in events if v['event'] == 'peer-response']
+    spec = case.spec()
+    responses = [response(v, requests, spec) for v in events if v['event'] == 'peer-response']
     states = [json.loads(line[len(previous.MARKER):]) for line in (trial / 'daemon.stderr').read_text().splitlines() if line.startswith(previous.MARKER)]
-    require(json.loads((trial / 'resolver.json').read_bytes()) == case.native_config(), 'retry default-worker configuration changed')
+    require(json.loads((trial / 'resolver.json').read_bytes()) == case.native_config(caller_ms=spec['caller_ms']), 'retry default-worker configuration changed')
     return dict(pid=ready['pid'], isolated_loopback=True, header=dict(peer_observer_control=ready['peer_observer_control']),
                 replies=[previous.reply(bytes.fromhex(v['wire_hex']), v['index']) for v in events if v['event'] in ('client-reply-before-release', 'client-reply')]
                         + [previous.reply(bytes.fromhex(warm['reply_hex']), 2)],
