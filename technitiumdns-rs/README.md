@@ -37,14 +37,24 @@ Read the [evidence index](../evidence/README.md) for tested builds and the
 A passing replay can reproduce a known difference. Acceptance requires a
 [review record](Technitium-Rust-Architecture.md#slice-acceptance-record).
 
-From the repository root, run these offline checks before publishing a plan change.
+## Check which results still apply
+
+The [requalification checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
+identifies the last tested builds and which campaigns need another run.
+The [Q046 resource comparison](../evidence/material-improvements/q046-ownership-follow-up.md)
+has its own verifier outside the campaign registry.
+
+Run these offline checks from the repository root before publishing a plan change.
 
 ```sh
 python3 -B tools/check_migration_plan.py --base origin/dev
 python3 -B tools/check_api_plan.py
 python3 -B tools/reference/evidence_freshness.py
+python3 -B tools/reference/verify_q046_current.py
 ```
 
 Choose the commit before your edits for `--base` to check question revisions.
-Omit it to check the current files alone. The freshness report identifies changed
-inputs. Repeat the affected comparisons before carrying results forward.
+Omit it to check the current files alone. The freshness report includes local
+changes by default. Add `--committed-only` to assess the committed revision.
+A changed input calls for another comparison. Only a replay can establish
+whether the observed behaviour changed.
