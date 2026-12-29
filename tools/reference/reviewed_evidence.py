@@ -232,44 +232,16 @@ def verify_s04_policy(root, paths):
 
 
 def verify_s04_refresh(root, paths):
+    import feed_replays
+
     verify_s04_policy(root, paths)
     feed = root / 'evidence/s04/feed-status/decisions.json'
     verify_group(root, [feed], '0acb59ed39f660446787cb4d4b443d50f7a4d11c21dc0462e94f3aa778a1b207', 'S04 daemon feed paths')
     validate_feed_decisions(archived_root(), json.loads(feed.read_bytes()))
     folder = feed.parent
-    for revision, digest in (
-            ('06127c1f', 'c8e9c7e818be9024f3a4fae211558b5a20bc006131271449ed45238c32c36ce3'),
-            ('13a8b0b8', '811205a01797e4712e8658fd1ac7d0a273dfb8bf753b09de3ef688d541e91b8d'),
-            ('d91aae8d', '51e8cf440ddcfe52616f3b35c5d39dfafe3af49d860d9b88b1c543d4824de364')):
+    for revision, digest in (*feed_replays.ARCHIVES, feed_replays.CURRENT):
         verify_group(root, [folder / f'decisions-{revision}.json'], digest, f'S04 feed at {revision}')
-    verify_group(root, [folder / 'decisions-a7330b6f.json'],
-                 'b7e95ea2694bbe25622f8deb1f372b6f8684cfe814c92c7072debccea2cd9535', 'S04 feed before Q046')
-    previous = folder / 'decisions-68dc24e0.json'
-    verify_group(root, [previous], 'de96151e95687e19aeb08dd84fb2b2ea7147ac3c56a46ec3cb7cd0cf91f10123', 'S04 feed refresh')
-    pre_reload = folder / 'decisions-0ffdc971.json'
-    verify_group(root, [pre_reload], 'bd3b5f2f27eadb1cbe3a710cd230a24d536a013f83fa2c6df34bad7db55006e4', 'S04 feed at 0ffdc971')
-    pre_admission = folder / 'decisions-1029825c.json'
-    verify_group(root, [pre_admission], 'a3708262be39efbef03a6aa3079e9d432d38d75f2866a352abe3fabac4dd7751', 'S04 feed at 1029825c')
-    pre_descriptors = folder / 'decisions-7212323b.json'
-    verify_group(root, [pre_descriptors], 'ba04a21f1ee7ab4951e336d78574694fb190a8e478165b1269175660639489b1', 'S04 feed at 7212323b')
-    pre_pool = folder / 'decisions-2cb17e64.json'
-    verify_group(root, [pre_pool], '4449b3f481dbb8c1cb5cb65d3434c07dd25686ee6031426a4d6843f4df9e1feb', 'S04 feed at 2cb17e64')
-    pre_sockets = folder / 'decisions-c1ee97d7.json'
-    verify_group(root, [pre_sockets], '682ef5b36a7153837209607a73baa8691441d1d3fa093fd4788f14a8fc4c2203', 'S04 feed at c1ee97d7')
-    previous_runtime = folder / 'decisions-d6f56980.json'
-    verify_group(root, [previous_runtime], 'df30a869d0fdfc5b1e98e234d594fda5c55f25dde7f6a113527b89af99b11af1', 'S04 feed at d6f56980')
-    pre_schema_seven = folder / 'decisions-0679be00.json'
-    verify_group(root, [pre_schema_seven], '9151ab8db4137e26ea16450ce8ced950ba04b56afef59790e5f6e1357ec0dc3a', 'S04 feed at 0679be00')
-    pre_dnscrypt_report = folder / 'decisions-bc8be5d9.json'
-    verify_group(root, [pre_dnscrypt_report], 'b1176a0d9c8ec299e209adbe2f914d76a8e4b322f81a1640a83daec657690723', 'S04 feed at bc8be5d9')
-    pre_hybrid_index = folder / 'decisions-10f2e50c.json'
-    verify_group(root, [pre_hybrid_index], '60be242366e4176c0ee4a92a75ebb6ab0f445f64b5f44c305ac15b9d79699585', 'S04 feed at 10f2e50c')
-    pre_nsec3_docs = folder / 'decisions-dab34453.json'
-    verify_group(root, [pre_nsec3_docs], 'bea273a3f95f7eac149c8e618a2e115cdd752194ae82ffc2986a3a265d289476', 'S04 feed at dab34453')
-    pre_https_origin = folder / 'decisions-989de08f.json'
-    verify_group(root, [pre_https_origin], 'e7243a5c9d283a24cd7b87f0208a2cdab969e958a152e1ca3f917defdc102356', 'S04 feed at 989de08f')
-    current = folder / 'decisions-7664bbfc.json'
-    verify_group(root, [current], '054eea57c0b967547eacfc7895227ef64eed86a4e42d1f010823a8db6258a2a5', 'S04 feed at 7664bbfc')
+    current = folder / f'decisions-{feed_replays.CURRENT[0]}.json'
     validate_current_feed(root, json.loads(current.read_bytes()))
 
 
