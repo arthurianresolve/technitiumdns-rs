@@ -45,6 +45,7 @@ class DohReuseComparison(unittest.TestCase):
             ('cold silence', 'original', ['queries', 0, 'peer_delta'], 0),
             ('missing peer', 'rust-default', ['peer_requests'], []),
             ('missing handshake', 'original', ['handshakes'], []),
+            ('reference dependency drift', 'original', ['reference_files_sha256', 'TechnitiumLibrary'], '0' * 64),
             ('wrong answer', 'rust-reuse', ['queries', 0, 'answers'], ['192.0.2.46']),
             ('wrong owner', 'original', ['queries', 0, 'answer_owners'], ['other.example.']),
             ('changed flags', 'rust-default', ['queries', 0, 'flags'], 0x81a0),

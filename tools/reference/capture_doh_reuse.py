@@ -24,6 +24,7 @@ import dns.message
 import dns.rcode
 
 from compare_resolver_multi_target import expected_assemblies
+from compare_doh_reuse import expected_reference_files
 from doh_reuse_peer import peer
 from replay_daemon_dnssec import certificates
 
@@ -36,6 +37,13 @@ SCHEDULE = [(client, f'{label}.reuse.example.') for client, label in
 
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def reference_files(runner):
+    expected = expected_reference_files()
+    actual = {name: sha(runner.parent / f'{name}.dll') for name in expected}
+    assert actual == expected, 'reference binary inputs differ from frozen manifests'
+    return actual
 
 
 def forwarding():
@@ -60,6 +68,7 @@ def capture(args):
         config = directory / 'forwarding.json'
         config.write_text(json.dumps(forwarding()))
         if args.mode == 'original':
+            record['reference_files_sha256'] = reference_files(args.runner)
             inputs = directory / 'inputs.json'
             inputs.write_text(json.dumps(dict(listener='127.0.0.1:53054', route=forwarding())))
             command = [str(args.reference_root / '.reference/dotnet/dotnet'), str(args.runner),
@@ -136,6 +145,8 @@ def capture(args):
                     assert process.wait(timeout=10) == 0
                     reader.join(timeout=3)
                     assert not reader.is_alive()
+                    if args.mode == 'original':
+                        assert reference_files(args.runner) == record['reference_files_sha256']
                     upstream.quiescent()
                     assert upstream.connections == record['tls_connections']
                     assert upstream.requests == record['peer_requests']

@@ -16,6 +16,13 @@ SCHEDULE = [('127.0.0.1', 'one-a.reuse.example.'), ('127.0.0.1', 'one-b.reuse.ex
 CONNECTIONS = {'original': [1, 1, 1, 1], 'rust-default': [1, 2, 3, 4], 'rust-reuse': [1, 1, 2, 2]}
 
 
+def expected_reference_files():
+    manifest = json.loads((ROOT / 'evidence/s00/review-2026-12-15/reproduction.json').read_text())
+    libraries = {name: digest for name, digest in manifest['build_sha256'].items()
+                 if name.startswith('TechnitiumLibrary')}
+    return libraries | expected_assemblies()
+
+
 def load_original(path, expected_sha256):
     raw = Path(path).read_bytes()
     require(hashlib.sha256(raw).hexdigest() == expected_sha256, 'original observation digest differs')
@@ -39,6 +46,8 @@ def validate_run(run, mode):
     if mode == 'original':
         require(run['assemblies'] == expected_assemblies() and run['runtime'] == '10.0.16',
                 'pinned reference assemblies or runtime differ')
+        require(run['reference_files_sha256'] == expected_reference_files(),
+                'available reference assembly files differ')
     else:
         require(len(run['daemon_sha256']) == 64, 'missing Rust executable identity')
     require(len(run['queries']) == 8 and len(run['peer_requests']) == 4, 'missing or extra query observation')
