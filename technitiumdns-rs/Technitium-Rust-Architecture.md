@@ -271,10 +271,12 @@ within the acceptable recovery delay. The upstream retry timer is separate.
 
 ### S05 verification and S06 handoff
 
-**S05 and S06 remain open.** The forwarding, authority and cache results
-at `1029825c` predate the [UDP admission correction](../evidence/s15/UDP-ADMISSION-RECHECK.md)
-at `e3326582`. Use the [requalification checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
-to identify which comparisons to repeat. The [route replay at `0ffdc971`](../evidence/s05/ROUTE-REPLAY-0FFDC971.md)
+**S05 and S06 remain open.** The [native route replay](../evidence/s05/native-route-pairs-873d46f8/README.md)
+and [adaptive health regressions](../evidence/s05/adaptive-health-regressions-a6c4c725.json)
+include the Q046 test changes. Those changes altered the complete `crates`
+tree used to qualify the earlier forwarding, authority and cache captures.
+The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
+identifies the affected comparisons. The [route replay at `0ffdc971`](../evidence/s05/ROUTE-REPLAY-0FFDC971.md)
 covers twelve earlier ECS schedules.
 
 Q042 separates [regression, dedicated

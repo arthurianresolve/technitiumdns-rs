@@ -30,6 +30,15 @@ after each call. Both repetitions gave the reported values. All gzip bytes
 matched the archived files. This measures Python allocations during export
 only. Capture time, process RSS and daemon performance were outside the test.
 
+The raw audit also streams each executable into SHA-256. With the same
+two role binaries and 192 source-zero route trials from `c1ee97d7`,
+peak traced bytes in `audit_records` fell from 58,529,569 and 58,529,657
+at `9f5e0139` to 6,689,899 and 6,690,691 at `e0639e75`. The audit used
+the same Python version and run order as the export check. Tracing began
+after loading the verifiers and stopped before export. All four exports
+matched the private capture byte for byte. This measurement evaluates the
+collector on the recorded inputs. It grants no new runtime qualification.
+
 ## Shared setup for the next replay
 
 The [signed replays at `e2446ad6`](signed-original-e2446ad6/README.md)

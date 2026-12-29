@@ -12,7 +12,9 @@ and response-wide ladder selection. Rust deduplicates authenticated ladders in o
 
 The [Rust replay at `c1ee97d7`](../evidence/s05/DNSSEC-REPLAY-C1EE97D7.md) passed the
 [42-workload algorithm suite](../evidence/s05/pq-dnssec-algorithms-c1ee97d.json)
-twice. The suite covers algorithms 14–19, valid
+twice. The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
+tracks the later change to the runtime source snapshot. The suite covers
+algorithms 14–19, valid
 and bogus chains, DNSKEY and leaf expiry, signed denial, mixed classical/PQ
 signatures and large-answer TCP fallback.
 
