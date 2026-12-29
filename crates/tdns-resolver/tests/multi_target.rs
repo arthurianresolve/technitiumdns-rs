@@ -36,6 +36,245 @@ async fn s05_multi_cap_resolver_rejects_target_count_above_mask_width() {
     assert!(matches!(result, Err(ResolveError::InvalidLimits)));
 }
 
+/// Prove the 65-target rejection leaves the shared resolver usable, then
+/// exercise the last accepted mask indices with real UDP sends and replies.
+#[tokio::test]
+async fn s05_multi_cap_63_and_64_targets_dispatch_and_recover_after_65_rejection() {
+    let peer_socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let mut capacity = limits();
+    capacity.active = NonZeroUsize::new(MAX_MULTI_TARGETS).unwrap();
+    let peer = UdpForwarder::new(
+        peer_socket.local_addr().unwrap(),
+        OutboundSources::default(),
+        capacity,
+    )
+    .unwrap();
+
+    let invalid = resolve_first_success(
+        vec![(peer.clone(), namespace(1)); MAX_MULTI_TARGETS + 1],
+        &query_with_unknown_option(43_065, 65065),
+        IpAddr::V4(Ipv4Addr::LOCALHOST),
+        Instant::now() + Duration::from_secs(2),
+    )
+    .await;
+    assert!(matches!(invalid, Err(ResolveError::InvalidLimits)));
+    let mut wire = [0; 4096];
+    assert!(
+        timeout(Duration::from_millis(30), peer_socket.recv_from(&mut wire))
+            .await
+            .is_err()
+    );
+
+    for (count, id, option, route_base) in [
+        (MAX_MULTI_TARGETS - 1, 43_066, 65066, 100),
+        (MAX_MULTI_TARGETS, 43_067, 65067, 1_000),
+    ] {
+        let query = query_with_unknown_option(id, option);
+        let expected_questions = Message::from_vec(&query.encode_internal().unwrap())
+            .unwrap()
+            .queries;
+        let task = tokio::spawn({
+            let candidates = (0..count)
+                .map(|index| (peer.clone(), namespace(index as u64 + route_base)))
+                .collect();
+            async move {
+                resolve_first_success(
+                    candidates,
+                    &query,
+                    IpAddr::V4(Ipv4Addr::LOCALHOST),
+                    Instant::now() + Duration::from_secs(2),
+                )
+                .await
+            }
+        });
+
+        let mut first = None;
+        for observed in 0..count {
+            let (size, source) = timeout(Duration::from_secs(1), peer_socket.recv_from(&mut wire))
+                .await
+                .unwrap_or_else(|_| {
+                    panic!("received {observed} of {count} admitted target queries")
+                })
+                .unwrap();
+            let request = Message::from_vec(&wire[..size]).unwrap();
+            assert_eq!(request.metadata.id, id);
+            assert_eq!(request.queries, expected_questions);
+            assert_eq!(
+                request
+                    .edns
+                    .as_ref()
+                    .unwrap()
+                    .options()
+                    .get(EdnsCode::Unknown(option)),
+                Some(&EdnsOption::Unknown(option, vec![option as u8]))
+            );
+            first.get_or_insert_with(|| (wire[..size].to_vec(), source));
+        }
+
+        let (request, source) = first.unwrap();
+        peer_socket
+            .send_to(&answer(&request, Ipv4Addr::new(192, 0, 2, 63)), source)
+            .await
+            .unwrap();
+        let result = task.await.unwrap().unwrap();
+        let response = Message::from_vec(&result.encode_public().unwrap()).unwrap();
+        assert_eq!(response.metadata.id, id);
+        assert_eq!(
+            response.answers[0].data,
+            RData::A(A(Ipv4Addr::new(192, 0, 2, 63)))
+        );
+    }
+}
+
+/// A saturated legal route must release bounded work so a competing route
+/// can dispatch and complete without leaking active or queued permits.
+#[tokio::test]
+async fn s05_multi_cap_competing_route_recovers_after_saturated_fanout() {
+    let saturated_peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let competing_peers = [
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+        UdpSocket::bind("127.0.0.1:0").await.unwrap(),
+    ];
+    let mut capacity = limits();
+    capacity.active = NonZeroUsize::new(MAX_MULTI_TARGETS).unwrap();
+    let first = UdpForwarder::new(
+        saturated_peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        capacity,
+    )
+    .unwrap();
+    let saturated = (0..MAX_MULTI_TARGETS)
+        .map(|index| (first.clone(), namespace(index as u64 + 2_000)))
+        .collect();
+    let saturated_query = query_with_unknown_option(43_070, 65070);
+    let saturated_task = tokio::spawn({
+        let query = saturated_query.clone();
+        async move {
+            resolve_first_success(
+                saturated,
+                &query,
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                Instant::now() + Duration::from_secs(3),
+            )
+            .await
+        }
+    });
+    let mut wire = [0; 4096];
+    let mut saturated_requests = Vec::with_capacity(MAX_MULTI_TARGETS);
+    for _ in 0..MAX_MULTI_TARGETS {
+        let (size, source) = timeout(Duration::from_secs(2), saturated_peer.recv_from(&mut wire))
+            .await
+            .unwrap()
+            .unwrap();
+        let request = Message::from_vec(&wire[..size]).unwrap();
+        assert_eq!(request.metadata.id, 43_070);
+        saturated_requests.push((wire[..size].to_vec(), source));
+    }
+
+    let second = first
+        .for_peer(competing_peers[0].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let third = first
+        .for_peer(competing_peers[1].local_addr().unwrap(), PeerProtocol::Udp)
+        .unwrap();
+    let competing = vec![(second, namespace(3_000)), (third, namespace(3_001))];
+    let competing_query = query_with_unknown_option(43_071, 65071);
+    let competing_task = tokio::spawn({
+        let query = competing_query.clone();
+        async move {
+            resolve_first_success(
+                competing,
+                &query,
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                Instant::now() + Duration::from_secs(3),
+            )
+            .await
+        }
+    });
+    timeout(Duration::from_secs(1), async {
+        while first.work_counts().queued < 2 {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    for peer in &competing_peers {
+        assert!(
+            timeout(Duration::from_millis(20), peer.recv_from(&mut wire))
+                .await
+                .is_err()
+        );
+    }
+
+    let (release_packet, release_source) = &saturated_requests[0];
+    saturated_peer
+        .send_to(
+            &answer(release_packet, Ipv4Addr::new(192, 0, 2, 70)),
+            release_source,
+        )
+        .await
+        .unwrap();
+    let saturated_result = saturated_task.await.unwrap().unwrap();
+    assert_eq!(saturated_result.id(), 43_070);
+
+    let mut competing_requests = Vec::new();
+    for peer in &competing_peers {
+        let (size, source) = timeout(Duration::from_secs(2), peer.recv_from(&mut wire))
+            .await
+            .unwrap()
+            .unwrap();
+        let request = Message::from_vec(&wire[..size]).unwrap();
+        assert_eq!(request.metadata.id, 43_071);
+        competing_requests.push((wire[..size].to_vec(), source));
+    }
+    let (release_packet, release_source) = &competing_requests[0];
+    competing_peers[0]
+        .send_to(
+            &answer(release_packet, Ipv4Addr::new(192, 0, 2, 71)),
+            release_source,
+        )
+        .await
+        .unwrap();
+    let competing_result = competing_task.await.unwrap().unwrap();
+    assert_eq!(competing_result.id(), 43_071);
+    assert_eq!(first.work_counts().active, 0);
+    assert_eq!(first.work_counts().queued, 0);
+
+    let recovered_query = query_with_unknown_option(43_072, 65072);
+    let recovered = tokio::spawn({
+        let first = first.clone();
+        let query = recovered_query.clone();
+        async move {
+            resolve_first_success(
+                vec![(first, namespace(3_100))],
+                &query,
+                IpAddr::V4(Ipv4Addr::LOCALHOST),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+        }
+    });
+    let (size, source) = timeout(Duration::from_secs(1), saturated_peer.recv_from(&mut wire))
+        .await
+        .unwrap()
+        .unwrap();
+    let recovered_packet = wire[..size].to_vec();
+    assert_eq!(
+        Message::from_vec(&recovered_packet).unwrap().metadata.id,
+        43_072
+    );
+    saturated_peer
+        .send_to(
+            &answer(&recovered_packet, Ipv4Addr::new(192, 0, 2, 72)),
+            source,
+        )
+        .await
+        .unwrap();
+    assert_eq!(recovered.await.unwrap().unwrap().id(), 43_072);
+    assert_eq!(first.work_counts().active, 0);
+    assert_eq!(first.work_counts().queued, 0);
+}
+
 #[tokio::test]
 async fn identical_clients_share_a_route_worker_after_the_first_wait_expires() {
     let peers = [
