@@ -21,10 +21,13 @@ remaining 26 IDs have a [current-source complementary handoff](denial-handoff/37
 in 52 fresh processes with 142 interleaved local authority replies. Its two
 schedule orders also repeat the 14 iteration-boundary controls. The current
 handoff covers the previously library-only child-apex and mixed parent/child
-DS-cut denials through the daemon and live local authority. Three differences
-and seven scope gaps remain. Matching pinned-original observations for those
-two DS-cut cases and independent review remain open; no new corpus IDs were
-accepted and aggressive synthesis remains disabled.
+DS-cut denials through the daemon and live local authority. Three corpus
+differences and seven scope gaps remain. The [pinned-original comparison]
+(denial-handoff/DS-CUT-ORIGINAL-COMPARISON.md) now records both DS-cut cases:
+RCODE and AD agree, while EDE and cold upstream exchange counts differ. The
+candidate source fingerprint has not been refreshed to the current checkout,
+and independent review remains open. No new corpus IDs were accepted and
+aggressive synthesis remains disabled.
 
 The [reference replay](signed-original-1618ca97/README.md) separates early and late reads in the expiration second. It covers
 the same 77 ordinary profiles in both orders. Review the 48 cold AD

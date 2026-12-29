@@ -81,7 +81,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -147,7 +149,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -228,7 +232,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -328,7 +334,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -427,7 +435,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -1021,7 +1031,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -1070,7 +1082,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -1110,7 +1124,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -1151,7 +1167,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -1192,7 +1210,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -1234,7 +1254,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -1375,7 +1397,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -1494,7 +1518,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -1632,7 +1658,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -1798,7 +1826,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -2034,7 +2064,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -2079,7 +2111,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -2135,7 +2169,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -2174,7 +2210,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
@@ -2209,7 +2247,13 @@
         "technitiumdns-rs/Technitium-Rust-Decision-Coverage.md",
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py",
+        "evidence/s05/denial-handoff/DS-CUT-ORIGINAL-COMPARISON.md",
+        "evidence/s05/denial-handoff/README.md",
+        "evidence/s05/RFC8198-REVIEW.md",
+        "evidence/s05/RFC8198-IMPLEMENTATION-CORRECTIONS.md"
       ]
     },
     {
@@ -2251,7 +2295,9 @@
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
-        "tools/reference/test_evidence_freshness.py"
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
       ]
     },
     {
