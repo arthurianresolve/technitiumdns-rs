@@ -1,6 +1,6 @@
-//! Q046 pairs the same caller and peer schedule across two daemon paths.
-//! The native resolver here uses configured routes. Iterative root priming
-//! belongs to the original-only observation and has a separate peer count.
+//! Q046 compares configured native and explicit-peer lifecycles with the
+//! pinned original. The optional isolated iterative schedule reports its
+//! root-query counts and shorter client deadline separately from the original.
 
 #[path = "support/q046_peer.rs"]
 mod q046_peer;

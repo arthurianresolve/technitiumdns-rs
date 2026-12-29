@@ -14,9 +14,9 @@ Twenty-six campaigns stopped on source mismatches, the S05 suite needs
 fresh captures and Q042 deployment remains unqualified.
 
 The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
-also covers the separate Q045 and Q046 checks. The [current Q046 pair](material-improvements/Q046-DESCRIPTOR-AVAILABILITY.md)
+also covers the separate Q045 and Q046 checks. The [current Q046 pair](material-improvements/Q046-WARNING-FREE-REPLAY.md)
 retains 13 configured-route mappings and adds candidate iterative root-to-leaf
-rejoin and warm-cache evidence at `c43e137d`, rejecting 34 candidate controls.
+rejoin and warm-cache evidence at `47a34919`, rejecting 34 candidate controls.
 Its 2,900 ms client deadline
 differs from the original 10,000 ms deadline. Independent review remains open.
 
