@@ -8,6 +8,14 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+At the [reconciled `a390bd40` publication](material-improvements/REQUALIFICATION-CHECKPOINT.md#reconciled-doh-publication-at-a390bd40),
+the DoH comparison still passes its current-source check and four comparator
+test methods. Runtime and producer inputs match the recorded `80925c08`
+qualification. Current registry freshness is three unchanged and 26 requiring
+requalification: four incoming baselines detect the five new DoH development
+files under their broader reference-tool scopes. No observed response mismatch
+or new baseline approval is inferred from that source gap.
+
 The [retry and route checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#retry-and-route-checks-at-6416ab61)
 records seven passing checks on `6416ab61`. The [retry matrix](s05/waiter-retry-deadlines/README.md#twelve-second-worker-replay)
 matched all 56 paired replies with the 12,000 ms worker default. Independent

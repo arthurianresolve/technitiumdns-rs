@@ -1,5 +1,21 @@
 # Requalification checkpoint
 
+## Reconciled DoH publication at `a390bd40`
+
+The [current DoH comparison](../s05/doh-reuse-original-comparison/current-80925c08/README.md)
+and all four comparator test methods pass after the incoming campaign/checker
+publications are merged. Its complete runtime objects and listed producer
+inputs are unchanged from `80925c08`; original observations remain frozen.
+Q046 and plan/API consistency checks also pass.
+
+Current input freshness is three unchanged and 26 requiring requalification.
+The incoming authority-routing, caller-deadlines, waiter-retry and doq-views
+baselines each now detect the five newly added DoH development capture/checker
+files under their broad `tools/reference` scope. This is a source-applicability
+gap, not an observed response mismatch. Those baselines were not advanced by
+this publication. Their earlier executions and the seven-baseline publication
+below retain their named source scopes.
+
 ## Retry and route checks at `6416ab61`
 
 All seven [selected checks](replay-6416ab61.json) passed after the Q046 update

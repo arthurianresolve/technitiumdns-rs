@@ -175,5 +175,53 @@
     },
     "q046_scope_tests_passed": 5,
     "q046_scope_test_log_sha256": "2856e63941e8880bab591a6d82ad5f5c44298e629e4d5b610317ec09d7dd2eab"
+  },
+  "publication_follow_up": {
+    "source_commit": "a390bd4086a814a015e8d73e89ac853d60722f8a",
+    "runtime_and_producer_source_check": "Current comparator passes: complete runtime objects and every listed producer/input digest match the qualified 80925c08 snapshot. Incoming campaign evidence and checker edits do not change this case.",
+    "campaign_status_counts": {
+      "requalification_required": 26,
+      "unchanged_inputs": 3
+    },
+    "incoming_baselines_requiring_requalification_after_merge": {
+      "authority-routing": [
+        "tools/reference/capture_doh_reuse.py",
+        "tools/reference/compare_doh_reuse.py",
+        "tools/reference/doh_reuse_peer.py",
+        "tools/reference/requirements-doh-reuse.txt",
+        "tools/reference/test_compare_doh_reuse.py"
+      ],
+      "caller-deadlines": [
+        "tools/reference/capture_doh_reuse.py",
+        "tools/reference/compare_doh_reuse.py",
+        "tools/reference/doh_reuse_peer.py",
+        "tools/reference/requirements-doh-reuse.txt",
+        "tools/reference/test_compare_doh_reuse.py"
+      ],
+      "waiter-retry": [
+        "tools/reference/capture_doh_reuse.py",
+        "tools/reference/compare_doh_reuse.py",
+        "tools/reference/doh_reuse_peer.py",
+        "tools/reference/requirements-doh-reuse.txt",
+        "tools/reference/test_compare_doh_reuse.py"
+      ],
+      "doq-views": [
+        "tools/reference/capture_doh_reuse.py",
+        "tools/reference/compare_doh_reuse.py",
+        "tools/reference/doh_reuse_peer.py",
+        "tools/reference/requirements-doh-reuse.txt",
+        "tools/reference/test_compare_doh_reuse.py"
+      ]
+    },
+    "comparison_log_sha256": "f76ee6280e9b9af63b067f25b5a0258084c5eb8acd3ffba17c2959f40ab68b3e",
+    "comparator_unittest_methods_passed": 4,
+    "q046_current": {
+      "candidate_source_commit": "827fec39d026a7be7ed336c30ed696280ba1818c",
+      "field_mappings": 13,
+      "candidate_captures": 2,
+      "candidate_controls_rejected": 43,
+      "original_controls_rejected": 14,
+      "independent_review": "pending"
+    }
   }
 }
