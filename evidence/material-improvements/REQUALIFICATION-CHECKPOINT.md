@@ -1,5 +1,31 @@
 # Requalification checkpoint
 
+## Live DoH lifecycle and Q046 repeat at `a8413e1b`
+
+The [MI-003 live pool schedules](../s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close)
+passed 20 independent executions, covering 40 physical TLS/HTTP2 trials.
+Cancellation after the full POST and idle peer GOAWAY both recovered with
+one endpoint capacity slot, exact peer questions and no duplicate POST.
+The same committed candidate passed 1,209 workspace tests, with zero failures
+and 16 ignored checks, plus workspace build, all-target Clippy and formatting
+on Rust 1.99.1. The [execution record](../s05/doh-pool-lifecycle-a8413e1b.json)
+binds these results to source, binaries, lockfile, toolchain and log digests.
+
+The source-tree change invalidated the previous Q046 binding. Two fresh
+isolated [Q046 captures](Q046-NATIVE-SOCKETS.md#recapture-after-live-doh-lifecycle-regressions)
+restored qualification at the recorded `a8413e1b` revision: 13 field mappings,
+42 owner checkpoints, 43 candidate and 14 original controls. All 19 comparator
+and two verifier tests passed there. The current publications use the later
+`2254d3c6` scoped-source pair described below. No registered campaign baseline advances; 28 of 29 still require
+requalification. Original DoH connection counts, daemon cancellation/reload
+races, matched-load evidence, independent review and acceptance remain open.
+
+The reconciled `e34b5985` tree repeats all 1,209 workspace tests successfully,
+plus build, all-target Clippy and formatting. Its current Q046 verification
+uses the incoming `2254d3c6` scoped-source pair, and all 24 comparator/verifier
+regressions pass. The execution record retains the historical `a8413e1b`
+capture separately from this merged verification.
+
 ## Native follow-up refresh at `c2d4fbab`
 
 The [versioned native evidence set](../s05/native-source-c2d4fbab/README.md)
@@ -33,10 +59,10 @@ Bootstrap requests, warm-read work, original production defaults, other
 transports and cache owners remain outside parity. Independent review and S01
 acceptance remain open.
 
-The full registered replay at `5e86237f` predates MI-067's mask-safety source
-change. Its four passing campaign records therefore need replay on the
-reconciled candidate before they can qualify the current source. Other stale
-campaign results and the six missing Q042 target-host inputs remain open.
+The full replay at `e50e693f` below reran all 29 registered checks after the
+MI-067 mask-safety change and the latest reconciled dev updates. It did not
+advance campaign baselines: retained source fingerprints were rejected and
+the Q042 target-host inputs remain incomplete.
 
 ## Scoped registered replay at `c2d4fbab`
 
@@ -51,7 +77,24 @@ campaign baseline advanced. Freshness remains 28 of 29 campaigns requiring
 requalification, with Q042 shared-host history unchanged and the six Q042
 target-host input groups still missing.
 
-## Current replay
+## Full registered replay at `e50e693f`
+
+The [full replay report](replay-e50e693f.json) ran all 29 registered
+checks from a clean worktree at the latest reconciled `dev` tip. Twenty-six
+checkers rejected retained runtime or producer fingerprints. S05 follow-ups
+remained stale despite passing archive checks, the unchanged Q042 shared-host
+history passed, and Q042 target qualification remained unqualified with six
+missing input groups. No campaign baseline advanced. These are provenance
+and qualification failures, not measured response mismatches. The dedicated
+native-source cohort and the Q046 pair pass separately; neither advances the
+registered campaign baselines.
+
+Committed-input freshness at `e50e693f` remains 28 of 29 campaigns requiring
+requalification, with one unchanged.
+
+## Earlier replay at `5e86237f`
+
+<a name="current-replay"></a>
 
 The [corrected full replay at `5e86237f`](replay-5e86237f.json) ran all
 29 registered campaigns in a clean detached snapshot with sparse selection

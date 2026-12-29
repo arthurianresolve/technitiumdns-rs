@@ -6,6 +6,25 @@ ownership sampling for the native resolver's non-pool UDP/TCP transports.
 The Q046 verifier at `7cf91d8e` also requires the new observation scope;
 an older comparison schema cannot satisfy the current verifier.
 
+## Recapture after live DoH lifecycle regressions
+
+A historical pair of fresh isolated captures at `a8413e1b216d5e7ceaaeaad50c0ed4e04705b25d`
+qualify the tree containing the [live DoH pool regressions](../s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close).
+The source change first caused the retained current-source verifier to reject
+its older binding. Running `capture_q046_candidate_resource.sh` twice in new
+network namespaces restored the current-source comparison without changing
+the original observations or assertions. Both captures retain 13 original
+field mappings and 42 owner checkpoints, with 43 candidate and 14 original
+controls rejected. All 19 comparator and both current-source verifier tests
+pass. The historical paired reports in commit `78fcf87e` name this exact committed source. The current publications below bind to `2254d3c6` under the merged source-scope checker.
+
+The same candidate passed all 1,209 default workspace tests with zero failures
+and 16 ignored checks, the locked offline workspace build, all-target Clippy
+with warnings denied, and formatting. Rust 1.99.1, debug information zero and
+incremental compilation disabled were used. This repeat preserves the existing
+Q046 scope: bootstrap work, warm-read work, original production defaults,
+unmeasured owners, MC/DC, independent review and acceptance remain open.
+
 ## Operator-visible behavior
 
 With `--resource-report`, running and shutdown reports include:
@@ -106,7 +125,7 @@ replace independent review.
 The current schema-4 pair binds two isolated Rust 1.99.1 captures to
 `2254d3c60c6ce16c9a50c41b43dafe9b88799bd3`. Both candidate runs used daemon
 SHA-256 `7c55588f87c1efba1f49219a4d0ce1aef570d50c23d7454c3dae9e4ed7abcd31`
-and distinct network namespaces `net:[4026532658]` and `net:[4026532713]`.
+and distinct network namespaces `net:[4026532768]` and `net:[4026532658]`.
 The iterative lifecycle retains the 10,000 ms resolver and listener deadlines,
 holds the terminal flight for 3,200 ms, and matches the original rejoin wire.
 

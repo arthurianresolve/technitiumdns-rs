@@ -30,3 +30,51 @@ the focused cancellation test, the full `tdns-transport` test suite, and the
 daemon same-view reuse test passed under Rust 1.99.1. Daemon cancellation and
 reconnect tests, a pinned-original connection count, dedicated-host load
 measurements, and independent review remain open. Keep reuse opt-in.
+
+## Live cancellation and peer idle close
+
+At `a8413e1b216d5e7ceaaeaad50c0ed4e04705b25d`, the
+[physical lifecycle regressions](../../crates/tdns-transport/tests/doh_pool_lifecycle.rs)
+exercise the public pool against a controlled TLS/HTTP/2 peer on loopback.
+Each endpoint permits one connection and one idle session. Each accepted
+connection authenticates the synthetic `localhost` certificate, negotiates
+`h2`, and retains the expected loopback client source.
+
+- The cancellation schedule first completes a query and reuses that session.
+  The peer receives the complete second POST and holds its response. Dropping
+  the caller closes the peer session and returns all managed capacity before
+  a recovery lookup opens the second TLS connection. The peer observes exactly
+  three distinct questions; it cannot mistake a replay for the recovery query.
+- The idle-close schedule completes a query, then the peer sends graceful
+  GOAWAY while idle. After that connection terminates, the next query opens a
+  second TLS connection. The peer observes exactly two distinct questions.
+
+Both schedules verify the complete successful DNS answer, reject any extra
+stream on a closing connection, and observe a 30 ms window with no additional
+TCP connection after final pool shutdown. The managed reservation snapshot
+must be quiescent after cancellation and final shutdown. The peer accepts a
+normal HTTP/2 terminal result or a transport error at shutdown; it never
+accepts an additional application request as closure.
+
+Twenty independent executions of the committed two-test binary passed, giving
+40 physical lifecycle trials. These assertions cover the transport pool, not
+the daemon's separate rule for preserving an admitted resolver worker when a
+client disconnects. Pinned-original connection counts, daemon cancellation
+and reload races, dedicated-host measurements, integrated source-bound replay
+and independent review remain open under `S05-DOH-REUSE`. The
+[execution record](doh-pool-lifecycle-a8413e1b.json) retains the source and build
+identity and the applicable checks. This adds no performance, MC/DC or slice
+acceptance claim.
+
+After reconciliation with `dev`, `e34b5985` again passed all 1,209 workspace
+tests, workspace build, all-target Clippy and formatting. The incoming Q046
+pair at `2254d3c6` passes its scoped current-source verifier on this merged
+tree; all 19 comparator and five verifier regressions pass. The execution
+record keeps both tested revisions and their Q046 results separate. The
+earlier `a8413e1b` paired reports remain in commit `78fcf87e`.
+
+Reproduce the focused schedules with the locked MSRV runner:
+
+```sh
+python3 -B tools/run_workspace_tests.py -- -p tdns-transport --test doh_pool_lifecycle
+```

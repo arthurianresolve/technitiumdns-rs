@@ -1,0 +1,264 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "source_commit": "a8413e1b216d5e7ceaaeaad50c0ed4e04705b25d",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "6947b258199872d664f985227992a8404d710a1b",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "crates/tdns-transport/Cargo.toml": "02c9b3205c80ee18b597dc5ce35be770298cc61d487c8fdda1d595978dba140c",
+    "crates/tdns-transport/src/doh_pool.rs": "e16d7b6f8de2966e37dad339490cc91891ac35fb2d30790b66df1b64244e030b",
+    "crates/tdns-transport/src/doh_client.rs": "d78fe21b2751cc8f31861354860e98cecea062d9f6f726330e168039be032b2e",
+    "crates/tdns-transport/src/connection_pool.rs": "b25b89a5908e86f7d8bdfcdc90a8d651f996b0a98097180b8e77133c03010c29",
+    "crates/tdns-transport/src/connection_pool/exclusive.rs": "e8038ff8c066029290667fc9a9bb12a069d0b7f60728e75dd06cbd1ca97a689c",
+    "crates/tdns-transport/tests/doh_pool_lifecycle.rs": "0cea46236c467fc2d3be36ce281545f779685b3a38b143da36cc5a66a14cd732"
+  },
+  "build": {
+    "rustc_verbose": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "target": "x86_64-unknown-linux-gnu",
+    "features": "default package features; dependencies unified across the workspace in the workspace suite",
+    "profile": "test, unoptimized, debug information disabled",
+    "environment": {
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0"
+    },
+    "focused_binary_sha256": "871c45524cdd095430b386f7fca10fbf11cb471e99a7780194ce68df47f2d6f8",
+    "workspace_binary_sha256": "a6443add42512ed5c4a9706260d9a4aeb5e20ae84dc6e1bec08417c2429b2180",
+    "dirty_runtime": false
+  },
+  "checks": [
+    {
+      "command": "cargo +1.99.1 fetch --locked",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "cargo +1.99.1 build --workspace --locked --offline",
+      "exit_code": 0,
+      "log_sha256": "ee5e47fcce90f3ffd17c847f379274ffbd991fa615ff12349167c26e93eaef24"
+    },
+    {
+      "command": "cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings",
+      "exit_code": 0,
+      "log_sha256": "dbbdd252c5bace3813b59a5aba63c1d56e9fbda4bcc185562aad1d157052060f"
+    },
+    {
+      "command": "python3 -B tools/run_workspace_tests.py",
+      "exit_code": 0,
+      "log_sha256": "343bd4043dad6e05c6df8b2bbcc9831e247f4a86ff8d8132675b20f0b04798c1"
+    },
+    {
+      "command": "20 executions: python3 -B tools/run_workspace_tests.py -- -p tdns-transport --test doh_pool_lifecycle",
+      "exit_code": 0,
+      "log_sha256": "7758a87193e2f7530266b387630031f82bc3a0a25d38c271a472aba5909d3a09"
+    },
+    {
+      "command": "bash tools/reference/capture_q046_candidate_resource.sh",
+      "exit_code": 0,
+      "log_sha256": "8af5392a2afb60dc7a838bfd0f4f16bcb7fcad406eed949c23b952ecfc547760"
+    },
+    {
+      "command": "python3 -B tools/reference/verify_q046_current.py",
+      "exit_code": 0,
+      "log_sha256": "7043e708756ebd8709416edaf33c8b01a67b19f633054da6cf21647031a152f9"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tools/reference -p test_compare_q046_resource_reporting.py",
+      "exit_code": 0,
+      "log_sha256": "2156b828ab1e4244256993eddce37def4171ccc6bae53a3ddd3647fbdca6ef8e"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tools/reference -p test_verify_q046_current.py",
+      "exit_code": 0,
+      "log_sha256": "a00815eb17f1f4d9c0f476fc54b9b7fedb096755a64cabb75b235f94cf83714b"
+    }
+  ],
+  "workspace_tests": {
+    "passed": 1209,
+    "failed": 0,
+    "ignored": 16
+  },
+  "lifecycle_repeats": {
+    "independent_test_binary_executions": 20,
+    "physical_trials": 40,
+    "passed": 40,
+    "failed": 0
+  },
+  "asserted_schedules": [
+    {
+      "test": "s05_forward_003_cancel_after_send_closes_tls_and_recovers_with_one_slot",
+      "tls_connections": 2,
+      "post_questions": [
+        "prime.example.",
+        "cancelled.example.",
+        "recovery.example."
+      ],
+      "endpoint_capacity": 1,
+      "cancelled_after_full_post": true,
+      "quiescent_before_recovery": true,
+      "quiescent_after_shutdown": true
+    },
+    {
+      "test": "s05_forward_003_peer_idle_close_reconnects_without_replaying_a_post",
+      "tls_connections": 2,
+      "post_questions": [
+        "prime.example.",
+        "reconnected.example."
+      ],
+      "endpoint_capacity": 1,
+      "peer_idle_goaway": true,
+      "quiescent_after_shutdown": true
+    }
+  ],
+  "shared_assertions": {
+    "tls_name": "localhost",
+    "negotiated_alpn": "h2",
+    "source_ip": "127.0.0.1",
+    "post_shutdown_no_extra_connection_window_ms": 30
+  },
+  "scope": "Controlled TLS/HTTP2 transport-pool regressions, not a pinned-original or dedicated-host comparison. No performance, independent-review, MC/DC or slice-acceptance credit. Daemon cancellation/reload races and integrated replay remain open.",
+  "q046_comparison": {
+    "candidate_source_commit": "a8413e1b216d5e7ceaaeaad50c0ed4e04705b25d",
+    "candidate_captures": 2,
+    "field_mappings": 13,
+    "native_owner_checkpoints": 42,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "comparator_tests_passed": 19,
+    "verifier_tests_passed": 2,
+    "independent_review": "pending"
+  },
+  "reconciled_verification": {
+    "source_commit": "e34b598594b3d36901374a343af1f8b5cb91f1d9",
+    "runtime_source": {
+      "schema": 1,
+      "objects": {
+        "crates": "8329b44dcab4f31a1f41ea29d393e2eb7716806b",
+        "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+        "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+        "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+        "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+        ".cargo": null,
+        "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+      }
+    },
+    "checks": [
+      {
+        "command": [
+          "python3",
+          "-B",
+          "tools/check_migration_plan.py",
+          "--base",
+          "5013cc87"
+        ],
+        "exit_code": 0,
+        "log_sha256": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "tools/check_api_plan.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8"
+      },
+      {
+        "command": [
+          "/home/developer/technitiumdns-rs/.reference/forwarder-5105-venv/bin/python",
+          "-B",
+          "tools/reference/verify_q046_current.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "4881cbac03cd9c8dab1e7561570617df186fdacc702fa71214d6dcad16319def"
+      },
+      {
+        "command": [
+          "/home/developer/technitiumdns-rs/.reference/forwarder-5105-venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tools/reference",
+          "-p",
+          "test_verify_q046_current.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "4ab0677a16713de06b1d14e49820176b6ad19fbb836219ac2ceae9c0394421cd"
+      },
+      {
+        "command": [
+          "/home/developer/technitiumdns-rs/.reference/forwarder-5105-venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tools/reference",
+          "-p",
+          "test_compare_q046_resource_reporting.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "d604d5b4a307d14f9b407f9dc4ec3c155113ee4ba72b98ed71fc618e7f6974db"
+      },
+      {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": "cargo +1.99.1 build --workspace --locked --offline",
+        "exit_code": 0,
+        "log_sha256": "c73493497a5fb607dfdae2895b8f6ce3be8eed0a2d06fe2bef98a596daffc44a"
+      },
+      {
+        "command": "cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings",
+        "exit_code": 0,
+        "log_sha256": "cb3e890cc5030fbaad5b745c69cf31f02c39f21cb4ba56d6a55edd44dd568919"
+      },
+      {
+        "command": "python3 -B tools/run_workspace_tests.py",
+        "exit_code": 0,
+        "log_sha256": "98b32ced59713d1fe8da56c6577aa1fdf90660505826b3763a2d7990593189f1"
+      }
+    ],
+    "workspace_tests": {
+      "passed": 1209,
+      "failed": 0,
+      "ignored": 16
+    },
+    "q046_current": {
+      "candidate_source_commit": "2254d3c60c6ce16c9a50c41b43dafe9b88799bd3",
+      "field_mappings": 13,
+      "candidate_captures": 2,
+      "candidate_controls_rejected": 43,
+      "original_controls_rejected": 14,
+      "independent_review": "pending"
+    },
+    "q046_comparator_tests_passed": 19,
+    "q046_verifier_tests_passed": 5,
+    "historical_q046_reports_commit": "78fcf87e",
+    "note": "The a8413e1b reports remain in their committed historical snapshot. The current Q046 publications use the incoming scoped-source 2254d3c6 pair, which passes on the reconciled tree."
+  }
+}

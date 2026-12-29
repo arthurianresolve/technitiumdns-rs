@@ -1,9 +1,9 @@
 # Q046 ownership follow-up
 
 The [native socket ownership extension](Q046-NATIVE-SOCKETS.md) records the
-current schema-4 pair at `9b8eed2e`: 13 original field mappings, 42 native-owner
+current schema-4 pair at `2254d3c6`: 13 original field mappings, 42 native-owner
 checkpoints, 43 candidate and 14 original controls. Its verifier passes at
-`c2d4fbab`. Both iterative resolver
+`5013cc87`. Both iterative resolver
 and DNS listener deadlines match the pinned original's 10,000 ms window; the
 held flight is released after 3,200 ms and the rejoin reply matches. Candidate
 bootstrap work and warm-read observations remain separate from original

@@ -10,6 +10,7 @@ use crate::connection_pool::{Checkout, ExclusivePool, PoolKey};
 use crate::doh_client::{H2Connection, check_endpoint, check_query, exchange_h1_with_permit};
 use crate::{ConnectionBudget, ConnectionPoolSettings, OutboundSources, TlsTrust, Transport};
 
+/// Authenticated HTTP endpoint and source binding for one forwarding hop.
 pub struct DohEndpoint<'a> {
     pub sources: OutboundSources,
     pub peer: SocketAddr,
@@ -44,6 +45,9 @@ impl<K: Eq + Send + 'static> DohPool<K> {
         }
     }
 
+    /// Send one POST with default pool limits. `finish` returns the caller's
+    /// result and whether the fully consumed HTTP/2 session may be reused.
+    /// HTTP/1.1 fallback always retires its connection after the exchange.
     pub async fn exchange<T>(
         &self,
         scope: K,
@@ -64,7 +68,10 @@ impl<K: Eq + Send + 'static> DohPool<K> {
     }
 
     /// Only connection setup before a query is sent may replace a closed session.
-    /// Cancellation or an exchange error drops the checked-out connection.
+    /// Cancellation or an exchange error drops the checked-out connection;
+    /// neither resends a POST whose outcome may be ambiguous. A false reuse
+    /// decision from `finish` also retires the session. A background driver
+    /// retains its capacity reservation until its socket work has stopped.
     pub async fn exchange_with_settings<T>(
         &self,
         scope: K,
