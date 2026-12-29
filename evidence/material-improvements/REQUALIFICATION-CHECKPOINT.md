@@ -2,13 +2,20 @@
 
 ## Current replay
 
-At candidate `05642dfc`, `evidence_freshness.py --committed-only` marks all
+At candidate `2792a5d4`, `evidence_freshness.py --committed-only` marks all
 29 registered campaigns as requiring requalification; none has missing
 registry inputs. A full direct replay on earlier candidate `a33eb949` confirmed
 that most current-source checkers reject reports tied to older runtime or
 producer snapshots. It did not advance any campaign baseline. The isolated
 snapshot attempt could not create its temporary worktree because the
 configured temporary filesystem was full.
+
+A later direct replay attempt on local candidate `9d1187d0` was invalidated
+when `origin/dev` advanced during the run and the shared checkout entered a
+rebase. The S04 archived-worktree check failed, and the runner's final
+candidate check exited 2. That attempt produced no valid campaign report and
+changed no baseline. The `2792a5d4` freshness result is input-only; a complete
+campaign replay remains outstanding.
 
 Focused candidate regressions were rerun with Rust 1.99.1 and locked
 dependencies against the current workspace runtime. MI-067 passed 6/6
@@ -49,7 +56,7 @@ clippy remain unverified for this correction. The Q046 Python suite passed
 11 tests; the adaptive-health evidence suite passed nine. Plan, API-plan and
 Rust format checks passed. No independent review or slice gate was closed.
 
-Focused MI reports at `881ed37d` remain source-applicable to `05642dfc` and
+Focused MI reports at `881ed37d` remain source-applicable to `2792a5d4` and
 were independently rerun against the cached build with Rust 1.99.1:
 
 | Recommendation | Current result | Qualification still open |
