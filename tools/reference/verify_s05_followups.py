@@ -1,5 +1,7 @@
 """Run the S05 comparisons that follow the DNSSEC policy replay."""
 
+import argparse
+
 from compare import ROOT
 import observe_multi_ede_cache
 import verify_absent_peer_ecs_views
@@ -44,6 +46,20 @@ import verify_vm108_cache
 import verify_zero_coexistence
 
 
+DENIAL_CHECKS = (
+    (verify_denial_corpus, 'ordinary denial observations verified. Independent review remains open.'),
+    (verify_denial_handoff, 'complementary Q040 observations reconciled. Product and scope findings remain open.'),
+    (verify_insecure_child, 'independent insecure-child completion and checked/CD isolation verified. Bare-referral review remains open.'),
+    (verify_validation_lifetimes, 'paired authenticated lifetime controls verified. Independent review remains open.'),
+    (verify_denial_bounds, 'signed denial bounds and mixed NSEC3 controls verified. Review remains open.'),
+)
+SIGNED_EXPIRY_CHECKS = (
+    (verify_signed_stale_ttl, 'signed A, AAAA, NSEC and NSEC3 expiry and recovery verified.'),
+    (verify_signed_original, 'pinned denial, lifetime, peer-work and signed outage observations verified.'),
+    (verify_signed_shapes, 'paired signed alias and MX outages and replacement reads verified.'),
+    (verify_integrated_bounds, 'reporting-off lifetime boundaries and local authority controls verified.'),
+)
+
 CHECKS = (
     (verify_authority_handoff, 'live authority, shared ownership and native stale referral route pairs verified.'),
     (verify_s05_gap_evidence, 'paired S05 cache schedules and both signed authority-integrated runs verified.'),
@@ -55,11 +71,7 @@ CHECKS = (
     (verify_iterative_cache_boundary, 'iterative daemons matched across stock and observer pairs.'),
     (verify_udp_checked_ecs_cache, 'signed UDP daemons matched the frozen six-query schedule.'),
     (verify_vm108_cache, 'VM108 mixed-TTL replies verified; service-limit decisions remain open.'),
-    (verify_denial_corpus, 'ordinary denial observations verified. Independent review remains open.'),
-    (verify_denial_handoff, 'complementary Q040 observations reconciled. Product and scope findings remain open.'),
-    (verify_insecure_child, 'independent insecure-child completion and checked/CD isolation verified. Bare-referral review remains open.'),
-    (verify_validation_lifetimes, 'paired authenticated lifetime controls verified. Independent review remains open.'),
-    (verify_denial_bounds, 'signed denial bounds and mixed NSEC3 controls verified. Review remains open.'),
+    *DENIAL_CHECKS,
     (verify_encrypted_padding, 'pinned encrypted-padding replies and the Rust regression verified.'),
     (verify_do_signature, 'original and Rust DO/signature and signed-negative integration processes verified.'),
     (verify_plain_retry, 'original/stock/observer sequential plain-retry processes verified.'),
@@ -85,10 +97,7 @@ CHECKS = (
     (verify_source_zero_views, 'source-zero view coexistence, independent expiry, exact cleanup and original controls verified.'),
     (verify_original_waiter_lifecycle, 'original caller continuations, bounded admission and unchanged common-input controls verified.'),
     (verify_stale_ttl, 'native stale TTL, retry deadlines, cache state and resolver counters verified.'),
-    (verify_signed_stale_ttl, 'signed A, AAAA, NSEC and NSEC3 expiry and recovery verified.'),
-    (verify_signed_original, 'pinned denial, lifetime, peer-work and signed outage observations verified.'),
-    (verify_signed_shapes, 'paired signed alias and MX outages and replacement reads verified.'),
-    (verify_integrated_bounds, 'reporting-off lifetime boundaries and local authority controls verified.'),
+    *SIGNED_EXPIRY_CHECKS,
     (verify_background, 'foreground reservation, background caps, queue pressure and sharing verified.'),
 )
 
@@ -99,10 +108,14 @@ def verify():
         print(checker.verify(*args), message)
 
 
-def diagnose():
+def diagnose(*, signed_reference=False):
     """Report each comparison independently without relaxing source checks."""
+    checks = CHECKS
+    if signed_reference:
+        checks = DENIAL_CHECKS + SIGNED_EXPIRY_CHECKS
+        print(f'Signed reference subset ({len(checks)} of {len(CHECKS)} checks)')
     failures = 0
-    for checker, _, *args in CHECKS:
+    for checker, _, *args in checks:
         name = checker.__name__
         if args:
             name += f' ({args[0].name})'
@@ -113,9 +126,13 @@ def diagnose():
             print(f'FAIL {name} {type(error).__name__} {error}')
         else:
             print(f'PASS {name}')
-    print(f'{len(CHECKS) - failures} passed, {failures} failed')
+    print(f'{len(checks) - failures} passed, {failures} failed')
     return failures
 
 
 if __name__ == '__main__':
-    raise SystemExit(1 if diagnose() else 0)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--signed-reference', action='store_true',
+                        help='diagnose only the signed Q027 and Q040 comparisons')
+    args = parser.parse_args()
+    raise SystemExit(1 if diagnose(signed_reference=args.signed_reference) else 0)

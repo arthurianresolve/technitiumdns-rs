@@ -13,8 +13,9 @@ import dns.name
 from dns.rdatatype import NS
 
 from background_cases import CONTROL
-from capture_denial_bounds import fixtures
+from capture_denial_bounds import fixture_for, fixtures
 from capture_denial_corpus import exchange, records
+from committed_sources import source_digests
 from compare_policy_lists import require
 from denial_bound_cases import APEX, INPUTS, QUESTION, ROOT, schedule, sha
 from denial_corpus_fixture import projection
@@ -22,6 +23,7 @@ from native_stock_build import audit
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel, daemon, quiet, receive, send, target
 from runtime_source import capture_runtime_source
+from signed_reference_window import check_window, timed_trial
 
 
 def trial(binary, profile, index, fixture):
@@ -38,6 +40,10 @@ def trial(binary, profile, index, fixture):
                     validation_reuse_entries=0, validation_reuse_bytes=65536) as (client, _):
             proc, = processes
             require(Path(f'/proc/{proc.pid}/exe').samefile(binary), 'wrong daemon')
+            boundary = profile['value'] in ('inception', 'expiration')
+            if boundary:
+                # The signed second starts after daemon startup and key generation.
+                time.sleep(max(0, fixture.generated - time.time()))
             started = time.monotonic_ns()
             phases = ['cold', 'repeat', 'aged', 'expired'] if profile['value'] == 3 else ['cold', 'repeat']
             for offset, phase in enumerate(phases):
@@ -49,8 +55,8 @@ def trial(binary, profile, index, fixture):
                 reply = exchange(client, peer, dict(input_rcode='NXDOMAIN', case_suffix='bounds'), served,
                                  phase, QUESTION, ident)
                 after = time.time_ns()
-                if profile['value'] in ('inception', 'expiration'):
-                    require(before // 10**9 == after // 10**9 == fixture.generated, 'signature boundary missed')
+                if boundary:
+                    check_window(dict(phase=phase, before_ns=before, after_ns=after), fixture.generated)
                 control = receive(client, send(client, CONTROL, ident + 1000))
                 quiet(peer, 0.01)
                 replies.append(dict(reply, offset_ns=elapsed, before_ns=before, after_ns=after,
@@ -62,13 +68,32 @@ def trial(binary, profile, index, fixture):
                 authority=projection(fixture.authority), supplied=records(fixture.authority), replies=replies)
 
 
+def trials(binary, output, start, order):
+    """Retry only a missed UTC window, preserving the shared NSEC3 chain controls."""
+    controls = fixtures([p for p in order if p['value'] not in ('inception', 'expiration')])
+    for index, profile in enumerate(order, start):
+        if profile['value'] not in ('inception', 'expiration'):
+            yield trial(binary, profile, index, next(controls))
+            continue
+
+        def run(fixture):
+            # Keep diagnostics in the same private layout as the reference host.
+            (output / str(index)).mkdir()
+            return trial(binary, profile, index, fixture)
+
+        row, _ = timed_trial(output, index, profile['kind'] + '/' + profile['value'],
+                             lambda second: fixture_for(profile, now=second), run)
+        yield row
+
+
 def capture(binary, output):
     require_isolated_namespace()
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     paths = (*INPUTS, 'tools/reference/capture_integrated_bounds.py', 'tools/reference/background_cases.py',
+             'tools/reference/signed_reference_window.py', 'tools/reference/committed_sources.py',
              'tools/reference/stale_ttl_cases.py', 'tools/reference/compare_resolver_sharing.py',
              'tools/reference/compare_resolver_stale.py', 'tools/reference/policy_report_wire.py')
-    inputs = {p: sha(subprocess.check_output(['git', 'show', commit + ':' + p], cwd=ROOT)) for p in paths}
+    inputs = source_digests(ROOT, commit, paths)
     build = audit(binary.parent)
     require(build['runtime_source'] == capture_runtime_source(ROOT, commit) and
             build['binary_sha256'] == sha(binary.read_bytes()) and
@@ -78,8 +103,7 @@ def capture(binary, output):
     rows = []
     with (output / 'trials.jsonl').open('x') as log:
         for order in (profiles, profiles[::-1]):
-            for profile, fixture in zip(order, fixtures(order), strict=True):
-                row = trial(binary, profile, len(rows), fixture)
+            for row in trials(binary, output, len(rows), order):
                 log.write(json.dumps(row) + '\n')
                 log.flush()
                 rows.append(row)
