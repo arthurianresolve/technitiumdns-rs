@@ -29,5 +29,5 @@ This observation covers build reuse on one checkout. It establishes no
 capture throughput or DNS performance result.
 
 Run `python3 -B tools/reference/verify_native_route_pairs.py` to check all
-five cohorts. The [previous replay](../native-route-pairs-87a08498/README.md)
+cohorts, including the [repeat after the Q046 assertion fix](../native-route-pairs-458cdc94/README.md). The [previous replay](../native-route-pairs-87a08498/README.md)
 records the checker workload. Independent review remains open.

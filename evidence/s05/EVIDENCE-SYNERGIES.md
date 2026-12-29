@@ -12,6 +12,8 @@ It loaded the cap-zero inputs once per comparison. The two live passes
 ran concurrently in separate namespaces. The collector waits for both even if one fails early.
 It compares reports only after both passes succeed. The [build cache](native-route-pairs-873d46f8/README.md#build-reuse)
 keeps subsequent builds separate from the private executables being measured.
+The [replay after the Q046 assertion fix](native-route-pairs-458cdc94/README.md)
+verified the same three executable hashes across different test trees.
 
 The [ECS exporter](../../tools/reference/export_ecs_route_replay.py)
 checks and compresses one role report or witness at a time. It opens
