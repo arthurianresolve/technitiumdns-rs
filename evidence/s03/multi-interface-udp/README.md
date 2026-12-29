@@ -76,6 +76,14 @@ reconciliation. The later deviation disposition is in
 [`Q045-DEVIATION-DISPOSITION-REVIEW.md`](../Q045-DEVIATION-DISPOSITION-REVIEW.md);
 Q045 coverage and S03 acceptance remain open.
 
+## Connection pool documentation at `a286832d`
+
+Two [new Rust repetitions](paired-interface-report-current-a286832d.json)
+matched all 16 retained original client replies. All 16 Rust endpoints
+and eight scoped IPv6 sources were exact. The original, build settings
+and schedule are the same as in the preceding `40e09723` comparison.
+The daemon digest and process observations are specific to this build.
+
 ## Rust candidate requalification at `40e09723`
 
 The [paired report](paired-interface-report-current-40e09723.json) uses the
@@ -90,7 +98,7 @@ shut down and released their sockets in all eight phases.
 The original IPv6 ports were ephemeral. Five replies used `fe80::53`
 and three used other link-local addresses. The reason for that variation
 remains unknown. Run `python3 -B tools/transport/check_paired_interface_udp.py`
-to check all four pinned reports. Coverage and S03 acceptance remain open.
+to check all five pinned reports. Coverage and S03 acceptance remain open.
 
 ## Rust candidate requalification at `0ffdc971`
 

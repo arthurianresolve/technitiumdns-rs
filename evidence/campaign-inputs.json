@@ -1349,7 +1349,8 @@
         "vendor",
         ".cargo",
         "tools/reference/runtime_source.py",
-        "evidence/s05/adaptive-health-regressions-e0250dfb.json"
+        "evidence/s05/adaptive-health-regressions-e0250dfb.json",
+        "evidence/s05/adaptive-health-regressions-a286832d.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },

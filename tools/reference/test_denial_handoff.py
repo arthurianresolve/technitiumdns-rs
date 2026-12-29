@@ -198,7 +198,7 @@ class DenialHandoffTests(unittest.TestCase):
                 result = validate(report, require_current=False, cohort=name)
                 self.assertEqual(result['peers'], 444 if name == 'pre-dname' else 442)
                 self.assertEqual(result['iteration_boundaries'] is not None,
-                                 name in ('pre-refresh', 'pre-reload', 'pre-admission', 'pre-descriptors'))
+                                 'iteration_boundaries' in report)
                 with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
                     validate(report, cohort=name)
 

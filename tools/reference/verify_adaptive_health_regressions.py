@@ -12,7 +12,7 @@ import sys
 from runtime_source import objects, validate_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-e0250dfb.json"
+DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-a286832d.json"
 INPUTS = (
     "crates/tdns-resolver/src/health/adaptive.rs",
     "crates/tdns-resolver/tests/adaptive_forwarding.rs",
@@ -73,6 +73,10 @@ COMMANDS = {
         ),
     ),
 }
+# The two debug settings affect the built daemon even when the test names agree.
+COMMANDS["technitiumdns-rs.s05-adaptive-health-regressions.v4"] = COMMANDS[
+    "technitiumdns-rs.s05-adaptive-health-regressions.v3"
+]
 SCOPE = (
     "Candidate regressions only. The caller-owned cancellation control uses AAAA so it does not cancel "
     "the detached shared unsigned-A worker. No pinned-original comparison or matched-load measurement was performed."
@@ -125,14 +129,14 @@ def verify(report, *, root=ROOT, require_current=False):
     require(isinstance(executions, list) and len(executions) == len(commands),
             "adaptive-health execution count differs")
     environment = {"CARGO_INCREMENTAL": "0"}
-    if commit == "e0250dfb8f27895c8aa409a95d28fa0ba78fbae2":
+    if report["schema"].endswith(".v4"):
         environment["CARGO_PROFILE_DEV_DEBUG"] = "0"
     total = 0
     for row, (label, command, tests, passed) in zip(executions, commands, strict=True):
         require(type(row) is dict and row.get("label") == label and
                 row.get("command") == list(command) and row.get("tests") == list(tests),
                 f"{label}: command or case IDs differ")
-        if report["schema"].endswith(".v3"):
+        if report["schema"].endswith((".v3", ".v4")):
             require(row.get("environment") == environment,
                     f"{label}: build environment differs")
         summary = row.get("summary")

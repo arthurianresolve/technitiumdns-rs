@@ -1,5 +1,5 @@
 {
-  "schema": "technitiumdns-rs.s05-adaptive-health-regressions.v3",
+  "schema": "technitiumdns-rs.s05-adaptive-health-regressions.v4",
   "case_ids": [
     "S05-FAILURE-001",
     "S05-FORWARD-002"

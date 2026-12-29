@@ -1,6 +1,26 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `0d270f58`
+## Current candidate replay at `a286832d`
+
+After the connection pool documentation changed, two locked offline
+Rust 1.99.1 test runs repeated the configured UDP, DoT and deadline
+schedules. The [comparison](candidate-resource-comparison.json) binds
+the test daemon to `e3d96d90c4d65990471fd508b0087c186b3e152afb4bcc2a587cb9f165611e07`.
+All 13 mapped fields matched the retained original. The comparator
+rejected 27 candidate and 14 original controls. Process-wide descriptor
+counts remain outside the paired fields. Resource ownership review,
+decision coverage and S01 acceptance remain open.
+
+## Archived candidate replay at `e0250dfb`
+
+The [admission documentation replay](q046-e0250dfb/candidate-resource-comparison.json)
+also matched the 13 mapped fields in two locked test runs and rejected
+the same 41 controls. The original measurements came from `68857437`.
+
+## Archived candidate replay at `0d270f58`
+
+The [descriptor reporting comparison](q046-0d270f58/candidate-resource-comparison.json)
+records the first pair with process-wide descriptor samples.
 
 Two locked Rust 1.99.1 candidate captures at
 `0d270f580b3018455ae187adf1b17adbcb03e486` matched all 13 mapped fields
@@ -19,7 +39,7 @@ coverage and S01 acceptance remain open.
 After the [UDP admission correction](../s15/UDP-ADMISSION-RECHECK.md),
 two locked offline Rust 1.99.1 release captures at
 `e33265826e5b08bd3291e92888f517bb3dde659f` matched all 13 mapped
-fields in the [paired comparison](candidate-resource-comparison.json).
+fields in the [paired comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/b2bc163b/evidence/material-improvements/candidate-resource-comparison.json).
 The native and explicit UDP/DoT checks covered deadline rejoin, retained
 work, warm replies and same-stream reuse. The test daemon SHA-256 was
 `9cf1307e34018658025b395f2d2bda3fef442d7ec951c78b36fe574d9df778e5`.
