@@ -10,6 +10,10 @@ more overload replies. Keep both factors in the dedicated comparison.
 These shared-host results leave [Q042](../../../tools/perf/Q042.md)
 open with zero target qualification credit.
 
+The [latency follow-up](LATENCY.md) measures memory retained after idle
+and tests whether completing ready requests on the listener helps with
+the 5% low-load limit.
+
 ## Paired results
 
 Each cell gives the paired median change against stock in A / B, rounded
