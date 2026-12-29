@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "candidate": "30757360294e25daaa1f9563eb2be82ca3859595",
+  "campaigns": [
+    {
+      "id": "integrated-forwarder",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "s05-doh-fin-explicit-comparison",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "candidate": "30757360294e25daaa1f9563eb2be82ca3859595",
+  "runtime_source_commit": "d063d3e0a9fccc5076a8be37381541d772e5909d",
+  "replay": "evidence/material-improvements/replay-30757360-forwarder-fin.json",
+  "selected_campaigns": [
+    "integrated-forwarder",
+    "s05-doh-fin-explicit-comparison"
+  ],
+  "previous_baselines": {
+    "integrated-forwarder": "4975924f359a17d10cf192eac8f63b05e3afd4e6",
+    "s05-doh-fin-explicit-comparison": "4975924f359a17d10cf192eac8f63b05e3afd4e6"
+  },
+  "verification": {
+    "clean_snapshot_replay": "Both selected checks passed before advancing only their baselines.",
+    "forwarding_checker_tests": 33,
+    "fin_and_campaign_checker_tests": 58,
+    "current_q046": "13 mapped fields, 46 candidate controls and 14 original controls pass; independent review pending.",
+    "aggregate": "Q046/Q045 and forwarding pass, then stale S03 refresh-inventory source is rejected."
+  },
+  "private_log_sha256": {
+    "integrated-verifier.log": "fc8e02e18162fcaf327909b49b4f41b2591be552f949bf716c0c49d30a3bfed2",
+    "q046-current.log": "aefd3c70fca105c2535c5ca19884ffb862742667a84b79837c3aa7b273b40b66",
+    "aggregate-qualified.log": "825ae19f2fecd3a2da317349d862ab1984e12e7d46cdaedcc563eb5ec7bafa73",
+    "tdns-mi003-d063d3e0-forwarder-fin-replay.log": "f956637a95fecd1a21ab4a0b2fd44e4f7edce2def0f610d3033be27554216416",
+    "forwarder-checker-units.log": "833cf587e21fa6e513cf08bd612e684b9b1e0b2c3214064fbe295a8d0a475182",
+    "fin-checker-units.log": "399bf547c02c475f662483eca0109a352f008379fd835fd2ff5b2e548ddccd2a"
+  },
+  "review_status": "Independent review pending",
+  "qualification_limits": [
+    "Other 29 campaigns are not requalified by this replay.",
+    "No performance qualification, MC/DC acceptance, deviation approval or slice acceptance.",
+    "No original FIN processes rerun; frozen original observations remain unchanged."
+  ],
+  "freshness": {
+    "unchanged_inputs": 2,
+    "requalification_required": 29,
+    "total_campaigns": 31
+  }
+}

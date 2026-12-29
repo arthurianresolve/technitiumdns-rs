@@ -1,5 +1,22 @@
 # Requalification checkpoint
 
+## Forwarding and FIN snapshot replay at `30757360`
+
+[Both selected campaign checks pass](replay-30757360-forwarder-fin.json)
+on a clean snapshot. Only their baselines advance: **two unchanged input sets
+and 29 requiring requalification out of 31**. The [execution record](replay-30757360-forwarder-fin-execution.json)
+records 33 forwarding/parser/source tests, 58 FIN/campaign tests and current
+Q046 verification. The aggregate stop remains stale S03 refresh-inventory
+source. A matching S03 build and ordinary baseline are in progress separately;
+its current pointer and baseline remain unchanged.
+
+The [new FIN cohort](../s05/doh-fin-comparison-d063d3e0/README.md)
+verifies eight new Rust processes against four retained original processes,
+72 replies and zero diagnostic differences. Its qualification record preserves
+the final controller commit-identity assertion and successful independent
+post-run audit. Native/H1/reset/trust original counterparts, other lifecycle
+cases, load, MC/DC, independent review and slice acceptance remain open.
+
 ## Fresh forwarding cohort at `d063d3e0`
 
 The [new cohort](../s05/integrated-forwarder-d063d3e0/README.md)
@@ -11,9 +28,8 @@ records all 118 source inputs and private log digests. No workload attempts
 failed. Frozen originals and archived producer identities are unchanged.
 
 Aggregate verification passes Q046/Q045 and forwarding, then rejects stale
-S03 refresh-inventory source. All campaign baselines remain unchanged pending
-clean-snapshot replay. FIN needs current-runtime candidates; S03 still needs
-a complete matching cohort. Independent review, MC/DC, broader lifecycle
+S03 refresh-inventory source. The snapshot replay above subsequently advances
+only forwarding and FIN. S03 still needs a complete matching cohort. Independent review, MC/DC, broader lifecycle
 counterparts and slice acceptance remain open.
 
 ## Ownership merge and provenance corrections at `61ac5547`
