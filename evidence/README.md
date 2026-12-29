@@ -8,6 +8,13 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The registry now contains **31 campaigns**. The new
+`s05-doh-fin-explicit-comparison` campaign checks the paired functional
+assertions and preserves all eight open diagnostic differences. Its baseline
+contains the published normalized cohort and strict replay wrapper. Other
+campaign baselines retain their prior scope; a passing FIN checker does not
+approve the diagnostic difference or accept S03/S05.
+
 The [paired original/Rust active FIN comparison](s05/doh-fin-comparison-74dd6c9e/README.md)
 at capture source `74dd6c9e` verifies 12 fresh processes across TLS 1.2/1.3:
 72 replies, 48 POSTs, 12 FIN commands and 24 silent warm reads. Functional

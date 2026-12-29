@@ -2,6 +2,11 @@
 
 ## MI-003 pinned-original active FIN at `74dd6c9e`
 
+The registry now has 31 campaigns, including
+`s05-doh-fin-explicit-comparison`, baselined at the paired publication commit.
+This adds replay for the measured explicit-route scope without advancing other
+campaign baselines or adjudicating the missing EDE diagnostics.
+
 The [paired explicit-route comparison](../s05/doh-fin-comparison-74dd6c9e/README.md)
 verifies 12 isolated processes: 72 replies, 48 complete POSTs, 12 TCP write-half
 shutdown commands and 24 silent warm reads across TLS 1.2/1.3 and original,

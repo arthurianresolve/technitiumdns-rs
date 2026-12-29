@@ -8,7 +8,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 
 | Slice | Work | Evidence or implementation | Remaining work |
 |---|---|---|---|
-| S00 | Campaign freshness | The [registry](../evidence/campaign-inputs.json) tracks 30 campaigns and their inputs. | Repeat affected runs. Keep missing historical host identities explicit. |
+| S00 | Campaign freshness | The [registry](../evidence/campaign-inputs.json) tracks 31 campaigns and their inputs. | Repeat affected runs. Keep missing historical host identities explicit. |
 | S01 | Resource reporting | [Q046](#resource-reports) separates [native UDP/TCP ownership](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md) from managed reservations. | Review unmeasured Hickory cache and pool residency, DNSCrypt, QUIC and explicit-peer sockets outside pools. |
 | S02 | Expand codec property testing and fuzzing | A deterministic 10,000-example test checks ANAME, FWD and APP fields and opaque extensions through decode and re-encode. | Independent signed-message and transfer-boundary extensions belong to S07. Existing bounded fuzz targets remain available. |
 | S03 | DoT handshake | The [listener TLS campaign](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) isolated deadline expiry and handshake success in 20 profiles across two builds. | Independently review four candidate pairs. Q037 and daemon coverage remain open. |
