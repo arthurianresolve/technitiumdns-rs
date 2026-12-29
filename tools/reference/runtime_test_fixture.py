@@ -28,8 +28,8 @@ DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
 FORWARDER = REQUALIFIED = DESCRIPTOR_REPORTING
 INTEGRATED_FORWARDER = '2af5eaf6c6ced2636a399a449cd59328ce4ea212'
 COMPANIONS = 'a807b76241ac6d325362a48509cbd4246bdcff90'
-TRANSPORT_INVENTORY = '5b3cdb7c73480cd13ffc40607ea9526cd2ebb131'
-DOH_FIN = 'cda5a7b807dab6ee756773926703b6ca712e0d86'
+TRANSPORT_INVENTORY = '63fa3e8585d33df40e43153fb740c9538ad5fd51'
+DOH_FIN = '63fa3e8585d33df40e43153fb740c9538ad5fd51'
 
 
 @cache
@@ -45,11 +45,6 @@ def checkout(commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
                         'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
-    elif commit == DOH_FIN:
-        subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
-                        'tools/reference', 'evidence/s00/review-2026-12-15', 'evidence/s04/feed-status',
-                        'evidence/s05/doh-fin-comparison-444859f0'],
-                       cwd=root, check=True, capture_output=True)
     elif commit != ROUTES:
         # Only the broad ECS tests need the large route and view matrices.
         patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
