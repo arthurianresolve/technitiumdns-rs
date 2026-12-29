@@ -20,11 +20,9 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-# The default-cache, padding and plain-retry fixtures predate the integrated replay.
-FORWARDER = '52284a60c1bd4c27cfd12381459fc1c01e9eb54f'
-# One replay checkout supplies the refreshed transport, cache and forwarding fixtures.
-DESCRIPTOR_REPORTING = '60381e31412873a89eeb9d10a179bea823d64ec4'
-INTEGRATED_FORWARDER = REQUALIFIED = COMPANIONS = DESCRIPTOR_REPORTING
+# One reviewed tree supplies the transport, cache, route and forwarding fixtures.
+DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
+FORWARDER = INTEGRATED_FORWARDER = REQUALIFIED = COMPANIONS = DESCRIPTOR_REPORTING
 
 
 @cache
