@@ -39,6 +39,14 @@ class FinPublicationTests(unittest.TestCase):
         self.assertTrue(all(row['disposition'] == 'open compatibility finding'
                             for row in result['diagnostic_differences']))
 
+    def test_independent_schema_six_repetition_preserves_frozen_originals(self):
+        result = publication.check_publication(
+            publication.ROOT / 'evidence/s05/doh-fin-comparison-2da0701a', {
+                'execution.json': 'a2eca3c3ef73cfbef488347936f79a526934bda69893fef6c4a023732a2d7156',
+                'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
+            }, current=False)
+        self.assertEqual(result['diagnostic_differences'], [])
+
     def test_replacing_execution_metadata_is_rejected(self):
         self.reject_replacement('execution.json')
 

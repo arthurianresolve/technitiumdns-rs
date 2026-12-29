@@ -156,10 +156,10 @@ class MappingDispositionControls(unittest.TestCase):
         cls.enterClassContext(recorded_runtime(TRANSPORT_INVENTORY, 's03_mapping_dispositions'))
         cls.report = json.loads(evidence.REPORT.read_bytes())
 
-    def test_all_seven_names_reconcile_without_physical_copy_or_coverage_transfer(self):
-        self.assertEqual(evidence.validate(self.report), dict(duplicate_mapping_names=7,
-            explained_zero_counter_placeholders=7, exported_branches=18,
-            unique_physical_symbols=3, duplicate_physical_symbols=4, counterless_functions_retained=128))
+    def test_recorded_names_reconcile_without_physical_copy_or_coverage_transfer(self):
+        self.assertEqual(evidence.validate(self.report), dict(duplicate_mapping_names=6,
+            explained_zero_counter_placeholders=6, exported_branches=15,
+            unique_physical_symbols=3, duplicate_physical_symbols=3, counterless_functions_retained=128))
         self.assertEqual(evidence.controls(self.report), 13)
 
     def test_connection_budget_quiescence_has_no_observation_credit(self):

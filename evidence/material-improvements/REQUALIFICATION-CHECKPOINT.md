@@ -45,8 +45,19 @@ checker retains the incoming independent cohort; both original cohorts and
 all producer identities remain unchanged. No campaign baseline advances from
 this reconciliation. The newer incoming `bc8be5d9` cohorts supply schema-seven
 observations and retain the current selectors. Their 27-campaign replay is
-recorded above; publication checks must recheck the combined inputs. Independent
-review, remaining owning cases, MC/DC and slice acceptance remain open. Older
+recorded above; publication checks must recheck the combined inputs. Current
+capture producers retain their incoming bytes: merging the schema-six layout
+entries into those files made their source digests stale. The original readers
+remain pinned at `63fa3e85`; they are not substituted into current captures.
+
+The first reconciled Python batch passed 170 of 171 tests. The remaining
+mapping assertion still expected seven duplicate LLVM names from schema six.
+The schema-seven inventory has six: `NativeSocketSnapshot::quiescent` now has
+one mapping with five physical records instead of two mappings with four
+records. The fixed regression expects six names, six placeholders, 15 branches
+and three duplicate physical symbols, with all 128 counterless functions still
+visible. Neither observation grants coverage credit. Independent review,
+remaining owning cases, MC/DC and slice acceptance remain open. Older
 checkpoints describe their named revisions.
 
 ## Schema-six replay at `1a0084a3`

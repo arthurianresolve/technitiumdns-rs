@@ -15,7 +15,7 @@ and links the new 134-test release forwarding run. Forwarding and FIN now
 cover the same schema-six runtime. Historical observations remain unchanged.
 
 ```sh
-python3 -B tools/reference/verify_doh_fin_comparison.py
+python3 -B tools/reference/compare_doh_fin.py --archived evidence/s05/doh-fin-comparison-2da0701a
 ```
 
 Only synthetic normalized observations and build/log digests are published.

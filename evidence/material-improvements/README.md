@@ -1,5 +1,10 @@
 # Material improvement implementation evidence
 
+The [HTTP capture retry and source reconciliation](REQUALIFICATION-CHECKPOINT.md#schema-seven-reconciliation-and-schema-six-http-retry)
+retains 72 fresh HTTP/2 and HTTP/3 daemon processes and 36 raw reconstructions
+at the schema-six runtime. The newer schema-seven cohorts remain selected;
+independent review and slice acceptance remain open.
+
 The [schema-7 Q046 pair](candidate-resource-comparison.json) at `4bd0c3b0`
 checks 42 owner checkpoints in each capture. It maps 13 original fields and
 records 25 candidate-only owner fields. The [source-bound verifier](../../tools/reference/verify_q046_current.py)
