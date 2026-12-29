@@ -1,5 +1,64 @@
 # Requalification checkpoint
 
+## CI and resolver verification after the HTTPS changes
+
+[Verify 52612613481](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52612613481)
+caught a missing Q040 archive in the freshness registry. Adding the DS-cut
+report restored all 29 freshness tests. In
+[Verify 52612915360](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52612915360)
+the runtime, package, DNSCrypt and reference jobs passed, including 1,811
+offline reference tests. The evidence job rejected the old S03 inventory.
+
+The [replacement inventory](../s03/current-refresh-7664bbfc/summary.json)
+at `7664bbfc` matched the executable, compiler exports and raw profiles.
+The quiescence counter moved to record 18808 in both copies. There are
+still 137 counterless functions. No MC/DC credit was assigned. The
+[detached replay at 53fb2b64](replay-53fb2b64.json) passed 24 of 32
+campaigns, including transport, feed and integrated forwarding.
+Native audits covered 26 waiter trials, 32 caller-deadline trials, 56 retry
+trials, eight DoQ processes, eight maintenance processes, 38 routing
+processes and ten forwarding-index trials.
+
+### HTTP/2 body handling and renewed evidence
+
+The subsequent Hickory changes altered daemon inputs. A detached replay
+at `4b559b6c` passed two campaigns and rejected 28. S05 followups required
+fresh observations and Q042 remained unqualified. The older evidence
+retains its own producer revisions, including the VM108 measurements below.
+
+- The first merged Q046 check identified the changed resolver manifest.
+  [Two new trials](candidate-resource-comparison.json) at `bb7b3d53`
+  reproduced 13 shared and 25 candidate-only field mappings and rejected
+  all 63 Rust and 14 original controls. The distinct EDNS option sharing
+  regression and [15 adaptive forwarding and health tests](../s05/adaptive-health-regressions-c21f28de.json)
+  passed. The two focused test groups passed 169 and 183 tests respectively.
+- The [route](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52614735563),
+  [cache](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52614735285)
+  and [DNSCrypt](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52614735215)
+  artifacts from `5957fe79` matched their archive digests and source.
+  Local checks verified three route pairs, eight admission processes,
+  13 cache schedules and the DNSCrypt decision identities.
+- Changing a shared feed input required a [fresh native FIN comparison](../s05/native-doh-fin-8bc1440b/README.md).
+  Four original processes completed before eight Rust processes ran. All 84
+  replies matched. The upstream DNSSEC OK difference remains open.
+  A new registry test caught three missing cohort paths before registration.
+  The merged freshness, FIN, feed, Q046 and aggregate checks passed 115 tests.
+
+### Merged replay at `4dd03f7d`
+
+The [clean snapshot](replay-4dd03f7d.json) passed six campaigns. These
+covered native admission, cache state, native routes, adaptive health,
+native HTTPS FIN and the shared-host Q042 history. The 24 failed campaigns
+rejected stale runtime bindings. The separate S05 audit passed the original
+waiter lifecycle and rejected 42 stale captures. All 42 archive checks
+passed. [Q042 target qualification](../performance/q042-qualification-plan.json)
+still lacks six deployment input groups.
+
+The aggregate comparison accepted the new Q046 pair, then rejected the
+integrated forwarder built before the HTTP/2 change. No baseline is
+advanced here. Current-source replay, independent review and deployment
+qualification remain open.
+
 ## HTTPS origin and hybrid cache replay
 
 [Verify 52608295209](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52608295209)
