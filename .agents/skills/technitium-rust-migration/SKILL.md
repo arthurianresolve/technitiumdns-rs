@@ -3,9 +3,10 @@ name: technitium-rust-migration
 description: >-
   Use for arthurianresolve/technitiumdns-rs and its working copies when planning,
   reviewing, implementing or verifying the Rust port of Technitium DNS Server.
-  Covers S00–S15, behaviour questions and case IDs, reference capture, offline
-  replay, DNS and API compatibility, MSRV 1.99.1 and MC/DC. Exclude general
-  Rust work and administration of running DNS servers.
+  Covers S00–S15, behaviour questions, case IDs, material improvements (MI),
+  reference capture, offline replay, campaign requalification, DNS and API
+  compatibility, MSRV 1.99.1 and MC/DC. Exclude general Rust work and
+  administration of running DNS servers.
 ---
 
 # Technitium Rust migration
@@ -15,24 +16,26 @@ description: >-
 | Request | Action |
 |---|---|
 | Status, evaluation, explanation or review | Read existing evidence. Report the answer or findings with file locations, impact and missing proof. For external recommendations, use the [comparison checks](references/slice-checks.md#comparative-reviews). Leave files unchanged unless edits are requested. |
-| Refine a plan or design tests | For a proposal, describe the changes without editing. When asked to edit, update affected gates, questions and decision areas together. Check links and IDs. Keep proposed tests distinct from executions. |
+| Refine a plan or design tests | For a proposal, describe the changes without editing. When asked to edit, update affected gates, questions and decision areas together. Run the [plan checks](references/evidence.md#check-a-plan-edit). Keep proposed tests distinct from executions. |
 | Implement or resume | Check prerequisites and reproduce the next unverified behaviour. Implement and verify each increment against the requested scope. Preserve unrelated work. |
-| Verify or diagnose | Reproduce the first discrepancy with a focused case. Distinguish product, fixture, observer and environment failures before proposing a correction. |
+| Verify or diagnose | Use the [campaign and specialist checks](references/evidence.md#requalify-campaigns) for the claim. Reproduce the first discrepancy and distinguish stale inputs, product, fixture, observer and environment failures. |
 
 Follow explicit scope. A question about design alone does not authorise a build, deployment or toolchain change. Use [slice checks](references/slice-checks.md) for the selected behaviour, [evidence procedures](references/evidence.md) for capture and replay, and [qualification checks](references/qualification.md) for coverage, performance or acceptance.
 
 ### Complete or resume a multi-slice request
 
-Recover the requested recommendations and their priorities from the conversation and the [slice ledgers](references/slice-checks.md#first-checks-and-follow-through). Map each to its case IDs, existing implementation, missing regression or comparison and completion criterion. Plan shared captures before making changes.
+Recover the requested priorities from the conversation. For material improvements, reconcile the requested MI IDs with `technitiumdns-rs/Technitium-Material-Improvements.md` and the [slice records](references/slice-checks.md#first-checks-and-follow-through). Separate implementation status from the remaining comparisons, regressions and decisions. Plan shared captures before making changes.
 
 Track each item through implementation, verification and any required review. At a handoff, record the tested revision, evidence links, failed or interrupted runs and the next outstanding check in the existing ledger or task summary. On resume, recheck changed inputs and continue through all feasible items. Report progress against the full request, including blocked items and the exact decision or observation still needed.
 
 ## Locate the correct plan
 
 1. Confirm the working directory, target and applicable `AGENTS.md` files. In a checkout inspect `git status --short --branch`, `git rev-parse HEAD` and relevant staged and unstaged diffs. Preserve the active branch and user edits. Treat a supplied snapshot as a snapshot.
-2. Locate `technitiumdns-rs/Technitium-Rust-Architecture.md`. Use the requested revision. If the candidate lacks planning files, resolve an available local `plan` or `origin/plan` to one commit and read all plan files at that commit. Read refs directly so the checkout stays in place. Distinguish the plan commit, candidate commit, local edits and pinned upstreams.
+2. Locate `technitiumdns-rs/Technitium-Rust-Architecture.md`. Use the requested revision and its `technitiumdns-rs/README.md` index. If the candidate lacks planning files, resolve an available local `plan` or `origin/plan` to one commit and read its files directly without switching branches.
 3. Read the selected slice in section 5, its design and verification rules in sections 6–8, and relevant rows of `Technitium-Rust-Behaviour-Questions.tsv`. Check the first gate, later integration reruns and actual linked acceptance evidence. Reopen affected conclusions if inputs have changed. The plan governs if these notes drift. Follow a case through the register even when its prefix differs from its first gate.
 4. For an unspecified implementation task, start at the earliest unmet prerequisite. While S00 is open, limit implementation to reference capture, evidence and the test harness. Later design and review can proceed. If the plan is unavailable, state which evidence is missing and continue independent analysis.
+
+On the standalone `plan` branch, resolve the `dev` commit linked in the root README. Use that exact tree for linked evidence, runtime paths and replay commands. Keep plan-only edits and checks on `plan`. Compare with live `dev` separately when requested. Matching architecture revisions can have different registers and capabilities. If a pin or review is unavailable, report the gap.
 
 ### Work against the current branch
 
@@ -49,10 +52,15 @@ python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT"
 python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" --ref "$PLAN_SHA" S05-ECS-001
 python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" --open-questions
 python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" --ref "$PLAN_SHA" --reopened-slices "$BASE_SHA"
+python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" --improvements
+python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" MI-067
+python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" S03-UDP-LINK-LOCAL
 python3 "$SKILL_DIR/scripts/inspect_plan.py" --root "$PROJECT" --pending-deviations
 ```
 
-With no selector, inspect the first unaccepted slice. A case lists all owning questions. Use a single question or slice for a narrower view. The default source is the working tree. Supply `--ref` to read a local Git revision. The reopened view compares the selected plan with a named earlier revision. Pending deviations are a search of review text. Check the original records and specialist inventories before drawing conclusions about acceptance or coverage.
+With no selector, inspect the first unaccepted slice. A case lists every owning question. An MI, deviation or question shows related records, including IDs used in multiple roles. Use `--improvements` for implementation totals and outstanding checks. Supply `--ref` to pin every lookup to one local Git revision. The default is the working tree. The reopened view compares the selected plan with an earlier revision.
+
+`--pending-deviations` groups review signals for triage. Check the linked disposition, reviewed candidate and recheck conditions before relying on a scoped approval. Inspect ambiguous records manually. The helper does not grant acceptance or run any verifier.
 
 ## Keep the Rust implementation independent
 
