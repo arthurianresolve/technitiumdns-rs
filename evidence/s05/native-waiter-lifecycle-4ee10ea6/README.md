@@ -36,3 +36,13 @@ executables and the two-file observer checkout remain outside Git. Existing
 workspace test executables were archived and each decompressed member rehashed
 before their unused task-owned cached copies were reclaimed for build space;
 no live capture, source, unrelated target or reference state was removed.
+
+
+A concurrent update supplied another fresh matrix at `6e772bdb`. Both complete
+matrices are retained and verified with current runtime checks, for 52 distinct
+processes. The primary `4ee10ea6` report retains its exact source and build;
+the other matrix is not treated as an archive with relaxed current-source
+requirements. Twenty-one tests pass after reconciliation, including changed
+additional digests, distinct producers/processes and refusal of stale runtime
+credit. The default verifier keeps its primary count of 26 and explicitly
+reports the additional current matrix separately.

@@ -2404,3 +2404,12 @@ reference state were left intact. The subsequent stock/observer build completed
 with the original locked/offline MSRV recipe. The ten frozen real-hour Q047
 periodic-edit trials continue separately and remain unqualified until terminal
 execution and comparison.
+
+
+The native lifecycle reconciliation also retains the incoming `6e772bdb`
+matrix. Both 26-process matrices now require current source qualification;
+52 process identities are distinct. Twenty-one rejection/regression tests
+pass, including mandatory additional digest checks and refusal to downgrade
+the additional matrix to archive scope. The primary report still returns its
+26-process count. This preserves both executions without changing their
+producers or granting additional ownership, performance or acceptance scope.

@@ -360,7 +360,8 @@
     "tdns-native-waiter-lifecycle-verify-4ee10ea6.log": "4c07802e1b74de9bbf8c2e735be25af187b09bfd725805637c1055b41d51f4dc",
     "tdns-native-waiter-lifecycle-tests-4ee10ea6.log": "82ea652dbd99e0e7c9469800227b22fbb900679851585a988448d2faeb062f4e",
     "tdns-native-waiter-lifecycle-plan-4ee10ea6.log": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43",
-    "tdns-replay-4ee10ea6.log": "b83204b97454be24a0972cddf525ee824d8c821327014b4155eb179c91b9dce5"
+    "tdns-replay-4ee10ea6.log": "b83204b97454be24a0972cddf525ee824d8c821327014b4155eb179c91b9dce5",
+    "tdns-native-waiter-lifecycle-reconciled-tests.log": "15dcc91fe10cf7edab4d83a0df5aac418e38a292a8511e9d4a9998b0a7365343"
   },
   "private_cache_reclamation": {
     "inventory_sha256": "14aaf2863c1cd73a370d80a833c38999ce82567ce4b4e6f96db23aa66c66740f",
@@ -377,5 +378,15 @@
     "failed": 0
   },
   "plan_check": "passed: 49 questions, 121 deviations, 61 decision areas",
-  "review_status": "Pending independent review"
+  "review_status": "Pending independent review",
+  "reconciled_current_matrices": {
+    "primary_source": "4ee10ea600cb114411a73c53ee02fec86c6516ac",
+    "additional_source": "6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64",
+    "distinct_processes": 52,
+    "both_require_current_runtime": true,
+    "rejection_and_regression_tests": {
+      "passed": 21,
+      "failed": 0
+    }
+  }
 }

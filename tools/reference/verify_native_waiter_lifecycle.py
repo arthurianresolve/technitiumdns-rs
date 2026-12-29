@@ -175,4 +175,6 @@ def verify(folder=FOLDER):
 
 
 if __name__ == '__main__':
-    print(verify(), 'current-source native waiter processes and the frozen prior matrix verified.')
+    primary = verify()
+    print(primary, 'primary current-source native waiter processes,',
+          26 * len(ADDITIONAL_CURRENT), 'additional current processes and the frozen prior matrices verified.')
