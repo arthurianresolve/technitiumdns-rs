@@ -232,6 +232,7 @@ service is started for this capture.
 
 ```sh
 bash tools/reference/bootstrap.sh
+python3 -B tools/reference/check_s00_reproduction.py
 python3 tools/check_api_plan.py --server .reference/DnsServer
 ```
 
@@ -249,7 +250,13 @@ restore. Runner dependencies are also locked. A changed graph must fail rather
 than silently replace the recorded graph. The library projects build in Release,
 AnyCPU with deterministic compilation and stable source path mapping. An explicit
 full Rebuild verifies six project DLL digests in the same absolute directory.
-This does not prove cross-host or cross-SDK identity.
+The runner omits the checkout revision from its informational version and
+must reproduce its own digest on rebuild. The [S00 workflow](../../.github/workflows/s00-reference.yml)
+checks the six upstream binaries, both new processes, all 24 frozen TTL
+results and five rejection controls. The [second-host run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/51048077644)
+and the local replay both produced runner digest `81917d07…`. The original
+[acceptance](../../evidence/s00/review-2026-12-15/reproduction.json) retains
+its revision-bearing runner digest. Independent review remains open.
 
 The exact executed arguments, exit codes and output digests are in
 `evidence/s00/commands.json`. Unredacted commands and stdout/stderr remain in
