@@ -1,7 +1,6 @@
 """One pinned validating resolver for Q027 outages and Q040 proof controls."""
 
-import subprocess
-
+from committed_sources import source_digests
 from compare_policy_lists import require
 from denial_bound_cases import QUESTION, schedule as bounds
 from denial_corpus_cases import PLAN, ROOT, cases, identity, sha, steps
@@ -14,11 +13,13 @@ REFERENCE_SHA = 'b1700917ebae2623ef765e3e0c5dd35f15ac46831d2d886c96b45e083783227
 INPUTS = (*SOURCES, REFERENCE, str(PLAN.relative_to(ROOT)),
           'tools/reference/ResolverValidation/ResolverValidation.csproj',
           'tools/reference/ResolverSignedHost.cs', 'tools/reference/signed_original_cases.py',
-          'tools/reference/capture_signed_original.py')
+          'tools/reference/capture_signed_original.py', 'tools/reference/signed_reference_window.py',
+          'tools/reference/committed_sources.py')
 
 
-def sources(commit, current):
-    result = {p: sha(subprocess.check_output(['git', 'show', commit + ':' + p], cwd=ROOT)) for p in INPUTS}
+def sources(commit, current, *, extra=()):
+    """Bind the common driver and any paired collector in a single Git read."""
+    result = source_digests(ROOT, commit, (*INPUTS, *extra))
     require(result[REFERENCE] == REFERENCE_SHA, 'reference provenance differs')
     if current:
         require(all(sha((ROOT / p).read_bytes()) == digest for p, digest in result.items()),

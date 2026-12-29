@@ -2,6 +2,7 @@
 
 import argparse
 from dataclasses import replace
+from functools import partial
 import gzip
 import json
 import os
@@ -17,7 +18,7 @@ import dns.message
 import dns.rcode
 import dns.rdatatype
 
-from capture_denial_bounds import fixtures
+from capture_denial_bounds import fixture_for, fixtures
 from capture_denial_corpus import query_for, records
 from capture_signed_stale_ttl import signed_data
 from capture_validation_lifetimes import signed_fixture, supplied
@@ -30,6 +31,7 @@ from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel, quiet
 from runtime_source import capture_runtime_source
 from signed_original_cases import PHASES, REFERENCE, reads, schedule, sources
+from signed_reference_window import check_window, timed_trial
 
 
 def build(private, output):
@@ -157,6 +159,7 @@ def trial(runner, output, index, item, data):
                     asserted = False
                     code = 'NXDOMAIN'
                     second = None
+                    late = None
                     if group == 'outage':
                         second = PHASES[i][1]
                         time.sleep(max(0, prime.generated + second + (0.4 if second == 5 else 0.1) - time.time()))
@@ -173,18 +176,14 @@ def trial(runner, output, index, item, data):
                         time.sleep(1.1 if phase == 'aged' else 2.1)
                     elif profile['value'] in ('inception', 'expiration'):
                         second = 0
-                        if phase == 'cold' and profile['value'] == 'expiration':
-                            # Convert.ToUInt32 rounds UTC at the half-second boundary.
-                            offset = 0.51 if profile.get('late') else 0.01
+                        if phase == 'cold':
+                            if profile['value'] == 'expiration':
+                                late = profile.get('late', False)
+                            offset = 0.51 if late else 0.01
                             time.sleep(max(0, prime.generated + offset - time.time()))
                     reply = exchange(client, peer, phase, query, 50000 + 10 * index + i, fixture, code, asserted)
                     if second is not None:
-                        require(reply['before_ns'] // 10**9 == reply['after_ns'] // 10**9 == prime.generated + second,
-                                'signature boundary missed')
-                    if group == 'bounds' and profile['value'] == 'expiration' and phase == 'cold':
-                        midpoint = prime.generated * 10**9 + 500_000_000
-                        require(reply['before_ns'] > midpoint if profile.get('late') else reply['after_ns'] < midpoint,
-                                'reference expiration read crossed the rounding boundary')
+                        check_window(reply, prime.generated + second, late=late)
                     replies.append(reply)
             finally:
                 anchor.unlink(missing_ok=True)
@@ -213,26 +212,36 @@ def trial(runner, output, index, item, data):
     return row
 
 
-def inputs(order):
+def trials(runner, output, start, order):
+    """Keep paired DS and chain controls together across retries of timed reads."""
     wrong = 'same-leaf-wrong-or-changed-ds'
     pair = generate(next(p[0] for g, _, p in order if g == 'corpus' and p[0]['case_suffix'] == wrong), 'base')
-    controls = fixtures([p for g, _, p in order if g == 'bounds'], prepare_expiration=True)
-    for group, _, profile in order:
+    boundaries = ('inception', 'expiration')
+    controls = fixtures([p for g, _, p in order if g == 'bounds' and p['value'] not in boundaries])
+    for index, item in enumerate(order, start):
+        group, label, profile = item
+        run = partial(trial, runner, output, index, item)
         if group == 'outage':
-            time.sleep(1.02 - time.time() % 1)
-            yield signed_data(profile, int(time.time()))
+            row, _ = timed_trial(output, index, label, partial(signed_data, profile), run)
+            yield row
+        elif group == 'bounds' and profile['value'] in boundaries:
+            def prepare(second, profile=profile):
+                return (fixture_for(profile, now=second),)
+
+            row, _ = timed_trial(output, index, label, prepare, run)
+            yield row
         elif group == 'bounds':
-            yield (next(controls),)
+            yield run((next(controls),))
         elif group == 'positive':
             kind, ttls = profile
             fixture, windows = signed_fixture(kind)
-            yield (supplied(fixture, windows, question(kind, ttls), ttls),)
+            yield run((supplied(fixture, windows, question(kind, ttls), ttls),))
         elif profile[0]['case_suffix'] == wrong:
-            yield (pair,)
+            yield run((pair,))
         elif profile[0]['case_suffix'] == 'anchored-valid':
-            yield (replace(pair, chain=pair.chain | pair.parent_control),)
+            yield run((replace(pair, chain=pair.chain | pair.parent_control),))
         else:
-            yield (generate(*profile),)
+            yield run((generate(*profile),))
 
 
 def capture(private, output):
@@ -248,8 +257,7 @@ def capture(private, output):
     rows = []
     with (output / 'trials.jsonl').open('x') as log:
         for order in (profiles, profiles[::-1]):
-            for item, data in zip(order, inputs(order), strict=True):
-                row = trial(runner, output, len(rows), item, data)
+            for row in trials(runner, output, len(rows), order):
                 log.write(json.dumps(row) + '\n')
                 log.flush()
                 rows.append(row)
