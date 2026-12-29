@@ -174,7 +174,7 @@ impl<P: ConnectionProvider> NameServer<P> {
         policy: ConnectionPolicy,
         cx: &Arc<PoolContext>,
     ) -> (Option<Protocol>, Result<DnsResponse, NetError>) {
-        // Reconnect and retry once if a reused connection was closed mid-flight.
+        // Repair a closed reused connection once, without replaying an HTTP body failure.
         // Caps total retries even when the pool holds several reusable connections.
         let mut reconnect_budget = 1u8;
         loop {
@@ -252,11 +252,11 @@ impl<P: ConnectionProvider> NameServer<P> {
                     meta.set_status(Status::Failed);
 
                     // A reused connection the peer had already closed isn't a server fault.
-                    // Reconnect and retry once without penalizing server selection. The resend
+                    // Reconnect eligible errors once without penalizing server selection. The resend
                     // is at-least-once; the resolver only sends read-only queries through this pool.
                     if reuse == ConnectionReuse::Reused
                         && reconnect_budget > 0
-                        && error.is_connection_closed()
+                        && error.can_retry_on_reused_connection()
                     {
                         #[cfg(feature = "metrics")]
                         // The increment in send() won't occur since we're retrying.
@@ -2602,6 +2602,30 @@ mod reconnect_tests {
             .expect("stale reused connection is transparently reconnected");
 
         // The initial connection plus the post-failure reconnect.
+        assert_eq!(provider.new_connection_calls().len(), 2);
+    }
+
+    /// Once HTTP response headers arrived, repair must not replay the same lookup.
+    /// Its failed connection is replaced for the next independent lookup.
+    #[cfg(feature = "__https")]
+    #[tokio::test]
+    async fn body_failure_does_not_replay_and_the_next_query_reconnects() {
+        let body = NetError::H2Body(Arc::new(h2::Reason::REFUSED_STREAM.into()));
+        let (ns, provider, cx) = name_server_with(VecDeque::from([None, Some(body)]));
+        ns.clone()
+            .send(query(), ConnectionPolicy::default(), &cx)
+            .await
+            .expect("initial lookup establishes the connection");
+        let error = ns
+            .clone()
+            .send(query(), ConnectionPolicy::default(), &cx)
+            .await
+            .expect_err("body failure must reach the lookup policy without replay");
+        assert!(matches!(error, NetError::H2Body(_)));
+        assert_eq!(provider.new_connection_calls().len(), 1);
+        ns.send(query(), ConnectionPolicy::default(), &cx)
+            .await
+            .expect("a separate query can replace the failed connection");
         assert_eq!(provider.new_connection_calls().len(), 2);
     }
 

@@ -287,6 +287,19 @@ impl NetError {
         }
     }
 
+    /// Whether a read-only request may use the one-shot repair of a reused connection.
+    ///
+    /// An HTTP/2 body error means response headers were already received. The
+    /// connection still fails its health check, but transparently replaying that
+    /// exchange would bypass the caller's lookup retry and fallback policy.
+    pub fn can_retry_on_reused_connection(&self) -> bool {
+        #[cfg(feature = "__https")]
+        if matches!(self, Self::H2Body(_)) {
+            return false;
+        }
+        self.is_connection_closed()
+    }
+
     /// Returns true for a transport-level connection error: the connection was
     /// closed, reset, or refused, as opposed to a timeout or a server-side (DNS)
     /// error.
