@@ -1,6 +1,20 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `e3326582`
+## Current candidate replay at `0d270f58`
+
+Two locked Rust 1.99.1 candidate captures at
+`0d270f580b3018455ae187adf1b17adbcb03e486` matched all 13 mapped fields
+against the retained pinned-original observations. The runs covered native
+and explicit UDP and DoT routes, deadline rejoin, retained work, warm replies
+and same-stream DoT reuse. The test daemon SHA-256 was
+`75c4aa9e4e6d4292d2a0afd18df6726563231e9f63d7b8c7fa7ff9601c2ba342`. The
+comparator rejected 27 candidate and 14 original controls. Linux reports add
+best-effort process FD/socket totals, include the sampler's `/proc/self/fd` directory FD in `open_fds`, and do not
+attribute ownership or establish a budget; these totals are outside the
+paired field map. Independent review, remaining resource owners, decision
+coverage and S01 acceptance remain open.
+
+## Archived candidate replay at `e3326582`
 
 After the [UDP admission correction](../s15/UDP-ADMISSION-RECHECK.md),
 two locked offline Rust 1.99.1 release captures at

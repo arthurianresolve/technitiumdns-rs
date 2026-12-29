@@ -137,7 +137,15 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
     active, inactive = (NATIVE, FORWARDER) if native else (FORWARDER, NATIVE)
     reports = parse_report(lines)
     resources = {"resource=connection", "resource=stream", "resource=resolver_waiter"}
-    if set(reports) != resources | {active, inactive, "resource_budget", "resource_unmeasured", "client_admission"}:
+    expected_reports = resources | {
+        active,
+        inactive,
+        "resource_budget",
+        "resource_unmeasured",
+        "process_descriptors",
+        "client_admission",
+    }
+    if set(reports) != expected_reports:
         fail(f"missing or unexpected reports at {label}")
     general = reports["resource_budget"]
     expect(general, label, version=3, phase="shutdown" if shutdown else "running",
@@ -148,6 +156,18 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
            file_descriptor_budget="unconfigured", socket_buffer_budget="unconfigured",
            encrypted_pool_residency="unavailable", hickory_validation_cache="unavailable",
            non_quic_connection_retirement="unavailable")
+    descriptors = reports["process_descriptors"]
+    expect(descriptors, label, version=1, sampling="best_effort", ownership="process_total",
+           sampler_fd_included=1)
+    open_fds = descriptors.get("open_fds")
+    socket_fds = descriptors.get("socket_fds")
+    if open_fds == socket_fds == "unavailable":
+        pass
+    elif (type(open_fds) is int and open_fds >= 1 and type(socket_fds) is int
+          and 0 <= socket_fds <= open_fds):
+        pass
+    else:
+        fail(f"invalid process descriptor sample at {label}")
     expect(reports["client_admission"], label, version=1, registered_clients=0)
     for resource in resources:
         expect(reports[resource], label, active=0, admitted=0, rejected_global=0, rejected_client=0)
@@ -236,6 +256,9 @@ def stable_projection(capture: dict) -> dict:
             for i, line in enumerate(lines):
                 if line.startswith("resource_budget "):
                     lines[i] = re.sub(r"\brss_bytes=\d+\b", "rss_bytes=<sampled>", line)
+                elif line.startswith("process_descriptors "):
+                    lines[i] = re.sub(r"\bopen_fds=(?:\d+|unavailable)\b", "open_fds=<sampled>", line)
+                    lines[i] = re.sub(r"\bsocket_fds=(?:\d+|unavailable)\b", "socket_fds=<sampled>", lines[i])
     return projected
 
 
@@ -257,6 +280,18 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
             lines = data[route]["samples"][phase]
             lines[:] = [line.replace(before, after) for line in lines]
         return mutate
+
+    def remove_descriptor_sample(data):
+        lines = data["native_udp"]["samples"]["after_shutdown"]
+        lines[:] = [line for line in lines if not line.startswith("process_descriptors ")]
+
+    def corrupt_descriptor_counts(data):
+        lines = data["native_udp"]["samples"]["after_shutdown"]
+        index = next(i for i, line in enumerate(lines) if line.startswith("process_descriptors "))
+        fields = lines[index].split()
+        fields = ["open_fds=0" if field.startswith("open_fds=") else
+                  "socket_fds=1" if field.startswith("socket_fds=") else field for field in fields]
+        lines[index] = " ".join(fields)
 
     for route in ROUTES:
         reject(f"{route} post-release repeat", lambda c: c[route].update(post_release_peer_queries=1))
@@ -283,6 +318,8 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
                                         "queued_in_use=1 queued_in_use=0"))
     reject("unavailable represented as zero", replace("native_dot", "after_shutdown",
         "other_upstream_connections=unavailable", "other_upstream_connections=0"))
+    reject("missing process descriptor sample", remove_descriptor_sample)
+    reject("inconsistent process descriptor counts", corrupt_descriptor_counts)
     return rejected
 
 
@@ -319,9 +356,11 @@ def field_mapping(trial: dict, budgets: dict) -> list[dict]:
                 "client_admission / resolver_counters", None, "Different counter scope"),
         mapping("cache.sampled_total_records", "DNS records", "cache_entries and cache_reserved_bytes",
                 "entries and charged bytes", "Different units. Check publication and warm hits separately."),
-        mapping("process.rss_bytes and socket_file_descriptors", "sampled process totals",
-                "resource_budget.rss_bytes", "sampled RSS without a budget",
-                "Rust does not report process socket totals."),
+        mapping("process.rss_bytes, open_file_descriptors and socket_file_descriptors",
+                "sampled process totals",
+                "resource_budget.rss_bytes / process_descriptors.open_fds / process_descriptors.socket_fds",
+                "sampled RSS and process descriptor totals",
+                "Both sides sample process totals, but this comparison does not pair raw counts or infer per-owner parity."),
         mapping("encrypted_connections", "busy and idle TLS entries",
                 "managed_connections_reserved and managed_connections_claimed",
                 "global and per-upstream reservations and claims",
@@ -384,7 +423,7 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
             "Both Rust implementations use the original explicit peer of the same transport as the counterpart.",
             "The deadline schedule compares timeout status, EDE, shared work and both successful UDP wires. Only Rust repeats it warm.",
             "Original forced idle retirement and Rust shutdown release are distinct checks.",
-            "No equivalence inferred for iterative traffic, waiter visibility, RSS, socket totals or performance.",
+            "No equivalence inferred for iterative traffic, waiter visibility, RSS, FD/socket totals or performance.",
         ],
         "compatibility_decision": {
             "deviation_id": "S01-RESOURCE-NATIVE-REPEAT",

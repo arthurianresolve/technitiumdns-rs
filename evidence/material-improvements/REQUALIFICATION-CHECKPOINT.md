@@ -2,27 +2,27 @@
 
 ## Current replay
 
-The [UDP admission correction](../s15/UDP-ADMISSION-RECHECK.md) at
-`e3326582` changed the inputs of 25 campaigns that were current at
-`22f5589d`. With the two existing gaps, 27 of 28 needed requalification.
-The [integrated forwarder](../s05/integrated-forwarder-444c2cfe/README.md),
-[denial handoff](../s05/denial-handoff/README.md) and
-[insecure-child control](../s05/insecure-child-control/README.md) passed
-again. Adaptive health retained unchanged inputs. **24 of 28 campaigns
-still require requalification.**
+The UDP admission correction at `e3326582` changed the inputs of 25 campaigns
+that were current at `22f5589d`; S05 follow-ups and Q042 deployment were already
+open. At candidate `7212323b`, the integrated forwarder, denial handoff and
+insecure-child control passed again, and the nine signed comparisons passed
+against the `7212323b` stock build. Adaptive health and the original waiter
+lifecycle retained unchanged inputs. The checker reported 24 of 28 campaigns
+still needing requalification. The other 33 of 43 S05 checks stopped at runtime
+identity checks before comparing behavior; the full verifier passed Q046,
+Q045 and integrated forwarding, then stopped at the historical S03 inventory.
 
-The [nine signed comparisons](../s05/signed-original-444c2cfe/README.md)
-used producer `444c2cfe` and the `7212323b` stock build. All nine passed. The original waiter
-lifecycle also passed. The other 33 of 43 S05 checks stopped at runtime
-identity checks before comparing behavior. The full verifier passed
-Q046, Q045 and integrated forwarding, then stopped at the historical
-[S03 inventory](../s03/current-refresh-1029825c/README.md). These results
-leave independent review and deployment qualification open.
+At current candidate `0d270f58`, Q046 runtime and observer inputs changed. The
+committed-input freshness check now reports **28 of 28 campaigns require
+requalification**. This indicates stale inputs, not behavioral failures. The
+previous campaign results remain scoped to their recorded candidates.
 
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
-for the affected files and checker for each campaign. The separate
-[Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-e3326582)
-matched all 13 fields on the corrected runtime.
+for the affected files and checker for each campaign. The current [Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-0d270f58)
+matched all 13 mapped fields at candidate `0d270f58` and rejected 27 candidate
+plus 14 pinned-original controls. Process FD/socket totals are best-effort
+candidate-only samples; they are not paired or owner-attributed. Independent
+review, remaining owners, decision coverage and S01 acceptance remain open.
 
 ## Before the UDP admission correction
 

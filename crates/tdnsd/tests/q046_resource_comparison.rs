@@ -217,12 +217,13 @@ impl RunningDaemon {
         let mut lines = Vec::new();
         loop {
             let line = self.reports.recv_timeout(REPORT_TIMEOUT).unwrap();
-            let done = line.starts_with("resource_unmeasured version=");
+            let done = line.starts_with("process_descriptors version=");
             if line.starts_with("resource_budget version=")
                 || line.starts_with("client_admission ")
                 || line.starts_with("resource=")
                 || line.starts_with("native_resource_budget ")
                 || line.starts_with("forwarder_resource_budget ")
+                || line.starts_with("resource_unmeasured version=")
                 || done
             {
                 lines.push(line);

@@ -105,6 +105,7 @@ class Daemon:
         # Consume the entire frame before accepting a reload acknowledgement.
         require(self.next_line() == 'forwarder_resource_budget unavailable=true', 'unexpected forwarder')
         require(self.next_line().startswith('resource_unmeasured version=2 '), 'incomplete report')
+        require(self.next_line().startswith('process_descriptors version=1 '), 'process descriptor sample missing')
         data = fields(line)
         keys = ('workers_in_use', 'flights', 'waiters_in_use', 'cache_entries',
                 'cache_reserved_bytes', 'cache_expiry_reclaims', 'cache_fifo_evictions',
