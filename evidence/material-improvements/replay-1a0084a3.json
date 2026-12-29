@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "candidate": "1a0084a37bef25c6822646e82d87e907e5940595",
+  "campaigns": [
+    {
+      "id": "native-lifecycle",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "native-admission",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "authority-routing",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "caller-deadlines",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "forwarding-index",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "waiter-retry",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "doq-views",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "cache-maintenance",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "cache-state",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "transport-release-harness",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "transport-receive-harness",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "transport-listener-tls-current",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "s05-adaptive-health-regressions",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "s05-native-route-pairs",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "s05-doh-fin-explicit-comparison",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ]
+}

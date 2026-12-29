@@ -1,21 +1,48 @@
 # Q046 native socket ownership
 
-MI-073 / S01-RESOURCE-001. The [schema-6 comparison](candidate-resource-comparison.json)
-covers native UDP/TCP owners, managed reservations and the two Hickory cache
-owner classes. The [source policy](../../tools/reference/q046_source_scope.py)
+MI-073 / S01-RESOURCE-001. The [current schema-7 comparison](candidate-resource-comparison.json)
+covers native UDP/TCP owners, managed reservations, two Hickory cache owner
+classes and direct explicit-peer sockets. The [source policy](../../tools/reference/q046_source_scope.py)
 binds the paired observations to the runtime and observer inputs. The
 [offline verifier](../../tools/reference/verify_q046_current.py) also checks
 the current comparison rules against the retained original observations.
 
-## Schema-6 ownership at `6b5c4855`
+## Schema-7 explicit-peer ownership at `4bd0c3b0`
 
 The [candidate A](candidate-resource-report-a.json) and
-[candidate B](candidate-resource-report-b.json) captures used Rust 1.99.1 on
+[candidate B](candidate-resource-report-b.json) captures bind to
+`4bd0c3b0b761bc063408ec019f453b22763b8fe6`. Both used Rust 1.99.1 on Linux
+x86-64 in separate network namespaces and checked 42 lifecycle checkpoints.
+The comparator matched 13 original fields, recorded 25 candidate-only owner
+fields and rejected 63 candidate controls and 14 original controls. Both
+iterative releases landed at the 3,200 ms target.
+
+The explicit-peer UDP route measured one directly owned UDP socket while the
+request was held, then zero after peer release and shutdown. Its explicit DoT
+route reported zero direct UDP/TCP owners because its connection is accounted
+by the managed pool. A separate [TCP-fallback regression](../../crates/tdns-resolver/tests/tcp_fallback.rs)
+observes the direct TCP stream during fallback and confirms it drains after
+the response. The pending-bind unit regression checks that UDP creation is
+visible to a busy sampler and that cancellation releases its count.
+
+These are candidate-only ownership observations. The original resource report
+has no equivalent explicit-peer socket gauge, so the pair makes no socket
+parity claim and does not infer a process-wide descriptor total. The pair
+requalifies Q046 only. Signed-cache residency under load, DNSCrypt and QUIC
+ownership, raw LLVM profile replay, independent review, measured decision
+coverage and S01 acceptance remain open.
+
+## Schema-6 ownership at `6b5c4855`
+
+The [candidate A](q046-schema-6-6b5c4855/candidate-resource-report-a.json) and
+[candidate B](q046-schema-6-6b5c4855/candidate-resource-report-b.json) captures used Rust 1.99.1 on
 Linux x86-64 in separate network namespaces. Both use the merged resolver at
 `6b5c4855229d685cae36439d2586706fa4797f4f`. Each covers 42 checkpoints.
 The observed iterative release times were 3,202 ms and 3,200 ms.
 The comparator separates 13 original field mappings from 24 candidate-only
 cache gauges. It rejects 59 candidate controls and 14 original controls.
+The immutable [schema-six comparison](q046-schema-6-6b5c4855/candidate-resource-comparison.json)
+remains archived with these captures.
 
 | Running fixture | Recursors | Ordinary Resolvers | Observation |
 |---|---:|---:|---|

@@ -167,7 +167,8 @@ def parse_report(lines: list[str]) -> dict:
 
 def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held: bool,
                     require_sockets: bool = False, require_hickory: bool = False,
-                    extended_hickory: bool = False) -> dict:
+                    extended_hickory: bool = False,
+                    explicit_socket_ownership: bool = False) -> dict:
     """Check ownership without treating an unavailable descriptor sample as a measurement."""
     label = f"{route}/{phase}"
     shutdown = phase == "after_shutdown"
@@ -186,6 +187,8 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
     }
     if require_sockets or "native_socket_ownership" in reports:
         expected_reports.add("native_socket_ownership")
+    if explicit_socket_ownership and route.startswith("explicit_"):
+        expected_reports.add("explicit_peer_socket_ownership")
     if require_hickory:
         expected_reports.add("hickory_cache_ownership")
     if set(reports) != expected_reports:
@@ -199,6 +202,11 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
                    other_transports="unavailable")
         elif set(sockets) != {"unavailable"} or sockets["unavailable"] is not True:
             fail(f"inactive native sockets are not unavailable at {label}")
+    if explicit_socket_ownership and route.startswith("explicit_"):
+        sockets = reports["explicit_peer_socket_ownership"]
+        udp = int(route == "explicit_udp" and held)
+        expect(sockets, label, version=1, sampling="best_effort", udp_sockets=udp,
+               tcp_streams=0, tcp_connecting=0, quiescent=not bool(udp))
     if require_hickory:
         hickory = reports["hickory_cache_ownership"]
         fields = HICKORY_FIELDS if extended_hickory else HICKORY_RECURSOR_FIELDS
@@ -289,7 +297,8 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
 
 def validate_samples(route: str, samples: dict, require_sockets: bool = False,
                      require_hickory: bool = False,
-                     extended_hickory: bool = False) -> dict:
+                     extended_hickory: bool = False,
+                     explicit_socket_ownership: bool = False) -> dict:
     held = (DEADLINE if route == "deadline_rejoin" else
             ITERATIVE_HELD if route == "iterative" else HELD)
     drained = {"after_peer_release", "after_shutdown"}
@@ -300,7 +309,8 @@ def validate_samples(route: str, samples: dict, require_sockets: bool = False,
     if set(samples) != set(held) | drained:
         fail(f"missing or unexpected {route} checkpoints")
     return {phase: validate_sample(route, phase, lines, held.get(phase, 0), phase in held,
-                                   require_sockets, require_hickory, extended_hickory)
+                                   require_sockets, require_hickory, extended_hickory,
+                                   explicit_socket_ownership)
             for phase, lines in samples.items()}
 
 
@@ -325,10 +335,14 @@ def validate_candidate(capture: dict, original: dict) -> dict:
     schema = capture.get("schema")
     require_sockets = schema in ("q046-candidate-resource-capture-v4",
                                  "q046-candidate-resource-capture-v5",
-                                 "q046-candidate-resource-capture-v6")
+                                 "q046-candidate-resource-capture-v6",
+                                 "q046-candidate-resource-capture-v7")
     require_hickory = schema in ("q046-candidate-resource-capture-v5",
-                                 "q046-candidate-resource-capture-v6")
-    extended_hickory = schema == "q046-candidate-resource-capture-v6"
+                                 "q046-candidate-resource-capture-v6",
+                                 "q046-candidate-resource-capture-v7")
+    extended_hickory = schema in ("q046-candidate-resource-capture-v6",
+                                  "q046-candidate-resource-capture-v7")
+    explicit_socket_ownership = schema == "q046-candidate-resource-capture-v7"
     for route, counterpart in ROUTES.items():
         row = capture[route]
         peer = original["lifecycle"][counterpart]
@@ -347,10 +361,12 @@ def validate_candidate(capture: dict, original: dict) -> dict:
         elif "tls_reuse" in row:
             fail(f"unexpected TLS evidence for {route}")
         budgets[route] = validate_samples(route, row["samples"], require_sockets,
-                                          require_hickory, extended_hickory)
+                                          require_hickory, extended_hickory,
+                                          explicit_socket_ownership)
 
     if schema in ("q046-candidate-resource-capture-v3", "q046-candidate-resource-capture-v4",
-                  "q046-candidate-resource-capture-v5", "q046-candidate-resource-capture-v6"):
+                  "q046-candidate-resource-capture-v5", "q046-candidate-resource-capture-v6",
+                  "q046-candidate-resource-capture-v7"):
         iterative = capture.get("iterative")
         if not isinstance(iterative, dict):
             fail("iterative lifecycle report is missing")
@@ -379,7 +395,8 @@ def validate_candidate(capture: dict, original: dict) -> dict:
         reply_ttl(iterative["surviving_udp_reply"], "native")
         reply_ttl(iterative["warm_reply"], "native", warm=True)
         budgets["iterative"] = validate_samples("iterative", iterative["samples"], require_sockets,
-                                                  require_hickory, extended_hickory)
+                                                  require_hickory, extended_hickory,
+                                                  explicit_socket_ownership)
     elif capture.get("schema") != "q046-candidate-resource-capture-v2":
         fail("unsupported candidate resource capture schema")
 
@@ -393,7 +410,8 @@ def validate_candidate(capture: dict, original: dict) -> dict:
            survivor_rcode="NOERROR", rejoin_rcode="NOERROR", warm_lookup_post_release_peer_queries=0)
     reply_ttl(deadline["warm_reply"], "rejoin", warm=True)
     budgets["deadline_rejoin"] = validate_samples("deadline_rejoin", deadline["samples"], require_sockets,
-                                                    require_hickory, extended_hickory)
+                                                    require_hickory, extended_hickory,
+                                                    explicit_socket_ownership)
     return budgets
 
 
@@ -402,7 +420,8 @@ def stable_projection(capture: dict) -> dict:
     projected = copy.deepcopy(capture)
     del projected["capture_process_id"]
     projected.pop("network_namespace", None)
-    if projected["schema"] == "q046-candidate-resource-capture-v6":
+    if projected["schema"] in ("q046-candidate-resource-capture-v6",
+                                "q046-candidate-resource-capture-v7"):
         # validate_candidate independently bounds both clocks before this comparison.
         # Preserve the measured durations in each raw report and the paired summary.
         del projected["iterative"]["release_after_ms"]
@@ -494,7 +513,8 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
         open_fds=3, socket_fds=1, sampler_fd_included="true"))
     if capture.get("schema") in ("q046-candidate-resource-capture-v4",
                                   "q046-candidate-resource-capture-v5",
-                                  "q046-candidate-resource-capture-v6"):
+                                  "q046-candidate-resource-capture-v6",
+                                  "q046-candidate-resource-capture-v7"):
         def remove_native_socket_sample(data):
             lines = data["native_udp"]["samples"]["two_callers"]
             lines[:] = [line for line in lines if not line.startswith("native_socket_ownership ")]
@@ -508,8 +528,33 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
         reject("unmeasured native transports replaced by zero", replace("native_udp", "two_callers", "other_transports=unavailable", "other_transports=0"))
         reject("inactive native sockets replaced by zero", replace("explicit_udp", "two_callers", "native_socket_ownership unavailable=true", "native_socket_ownership udp_sockets=0"))
         reject("numeric inactive native marker", replace("explicit_udp", "two_callers", "native_socket_ownership unavailable=true", "native_socket_ownership unavailable=1"))
+    if capture.get("schema") == "q046-candidate-resource-capture-v7":
+        def mutate_explicit_socket(route, phase, key, value):
+            def mutate(data):
+                lines = data[route]["samples"][phase]
+                index = next(i for i, line in enumerate(lines)
+                             if line.startswith("explicit_peer_socket_ownership "))
+                fields = lines[index].split()
+                fields[:] = [f"{key}={value}" if field.startswith(f"{key}=") else field
+                             for field in fields]
+                lines[index] = " ".join(fields)
+            return mutate
+
+        def remove_explicit_socket_sample(data):
+            lines = data["explicit_udp"]["samples"]["two_callers"]
+            lines[:] = [line for line in lines
+                        if not line.startswith("explicit_peer_socket_ownership ")]
+
+        reject("missing explicit-peer socket ownership", remove_explicit_socket_sample)
+        reject("held explicit UDP owner omitted", mutate_explicit_socket(
+            "explicit_udp", "two_callers", "udp_sockets", 0))
+        reject("explicit UDP owner retained after release", mutate_explicit_socket(
+            "explicit_udp", "after_peer_release", "udp_sockets", 1))
+        reject("managed DoT double counted as explicit TCP", mutate_explicit_socket(
+            "explicit_dot", "after_warm", "tcp_streams", 1))
     if capture.get("schema") in ("q046-candidate-resource-capture-v5",
-                                  "q046-candidate-resource-capture-v6"):
+                                  "q046-candidate-resource-capture-v6",
+                                  "q046-candidate-resource-capture-v7"):
         def mutate_hickory(route, phase, key, value):
             def mutate(data):
                 lines = data[route]["samples"][phase]
@@ -540,7 +585,8 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
             "iterative", "after_peer_release", "recursor_instances", 0))
         reject("Hickory cache entries exceed capacity", mutate_hickory(
             "iterative", "after_peer_release", "name_server_cache_entries", 65))
-        if capture.get("schema") == "q046-candidate-resource-capture-v6":
+        if capture.get("schema") in ("q046-candidate-resource-capture-v6",
+                                      "q046-candidate-resource-capture-v7"):
             reject("iterative release before the 3,200 ms target",
                    lambda c: c["iterative"].update(release_after_ms=ITERATIVE_RELEASE_MS - 1))
             reject("iterative release delayed by a full join interval",
@@ -620,7 +666,8 @@ def field_mapping(trial: dict, budgets: dict) -> list[dict]:
 def hickory_field_mapping(first: dict, second: dict) -> list[dict]:
     """Map candidate-only Hickory cache fields to absent original gauges."""
     schema = first["schema"]
-    if schema != "q046-candidate-resource-capture-v6":
+    if schema not in ("q046-candidate-resource-capture-v6",
+                      "q046-candidate-resource-capture-v7"):
         return []
     routes = (*ROUTES, "iterative", "deadline_rejoin")
     samples = {
@@ -646,6 +693,24 @@ def hickory_field_mapping(first: dict, second: dict) -> list[dict]:
             original=f"original.{owner}.hickory_cache_ownership.{original_field}",
             original_value="not exposed by the original resource report",
             candidate=f"hickory_cache_ownership.{field}",
+            candidate_value=values,
+            result="Candidate-only field. The original has no equivalent gauge; no parity claim is made.",
+        ))
+    if schema == "q046-candidate-resource-capture-v7":
+        values = {
+            label: {
+                route: {
+                    phase: parse_report(lines)["explicit_peer_socket_ownership"]
+                    for phase, lines in capture[route]["samples"].items()
+                }
+                for route in ("explicit_udp", "explicit_dot")
+            }
+            for label, capture in (("a", first), ("b", second))
+        }
+        result.append(dict(
+            original="upstream socket ownership",
+            original_value="not exposed by the original resource report",
+            candidate="explicit_peer_socket_ownership",
             candidate_value=values,
             result="Candidate-only field. The original has no equivalent gauge; no parity claim is made.",
         ))
@@ -701,7 +766,8 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
             "quiescent_after_shutdown": iterative_budgets["after_shutdown"]["quiescent"],
         }
     result = {
-        "schema": ("q046-resource-comparison-v6" if first["schema"].endswith("v6") else
+        "schema": ("q046-resource-comparison-v7" if first["schema"].endswith("v7") else
+                   "q046-resource-comparison-v6" if first["schema"].endswith("v6") else
                    "q046-resource-comparison-v5" if first["schema"].endswith("v5") else
                    "q046-resource-comparison-v4" if first["schema"].endswith("v4") else
                    "q046-resource-comparison-v3" if has_iterative else "q046-resource-comparison-v2"),
@@ -740,7 +806,7 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
         "negative_controls_rejected": controls,
         "independent_review": "pending",
     }
-    if first["schema"].endswith(("v4", "v5", "v6")):
+    if first["schema"].endswith(("v4", "v5", "v6", "v7")):
         result["native_socket_ownership"] = {
             route: {phase: parse_report(lines)["native_socket_ownership"]
                     for phase, lines in first[route]["samples"].items()}
@@ -750,13 +816,13 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
             "Native non-pool UDP/TCP owners and connecting attempts are candidate-only observations. "
             "They are separate from managed encrypted-pool reservations and process-wide descriptors. "
             "This socket record does not measure other transports or internal Hickory cache residency.")
-    if first["schema"].endswith(("v5", "v6")):
+    if first["schema"].endswith(("v5", "v6", "v7")):
         result["hickory_cache_ownership"] = {
             route: {phase: parse_report(lines)["hickory_cache_ownership"]
                     for phase, lines in first[route]["samples"].items()}
             for route in (*ROUTES, "iterative", "deadline_rejoin")
         }
-        if first["schema"].endswith("v6"):
+        if first["schema"].endswith(("v6", "v7")):
             result["candidate_only_field_mapping"] = hickory_field_mapping(first, second)
             lifecycles["iterative"]["release_after_ms"] = {
                 "target": ITERATIVE_RELEASE_MS,
@@ -769,6 +835,14 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
         else:
             result["scope"].append(
                 "The candidate-only Hickory recursor record reports approximate response-cache residency and nonblocking name-server/connection-cache occupancy. It does not report byte charges, process memory, or equivalent Technitium owner gauges.")
+    if first["schema"].endswith("v7"):
+        result["explicit_peer_socket_ownership"] = {
+            route: {phase: parse_report(lines)["explicit_peer_socket_ownership"]
+                    for phase, lines in first[route]["samples"].items()}
+            for route in ("explicit_udp", "explicit_dot")
+        }
+        result["scope"].append(
+            "Direct explicit-peer UDP/TCP socket ownership is measured separately from native Hickory sockets and managed encrypted-pool reservations. The original does not expose an equivalent socket-owner gauge, so these counts are candidate-only.")
     if has_iterative:
         result["candidate_network_namespaces"] = [first["network_namespace"], second["network_namespace"]]
         result["scope"].insert(1,
@@ -794,7 +868,7 @@ def main() -> None:
     schema = first.get("schema")
     if schema not in ("q046-candidate-resource-capture-v2", "q046-candidate-resource-capture-v3",
                       "q046-candidate-resource-capture-v4", "q046-candidate-resource-capture-v5",
-                      "q046-candidate-resource-capture-v6"):
+                      "q046-candidate-resource-capture-v6", "q046-candidate-resource-capture-v7"):
         fail("unsupported candidate resource capture schema")
     for capture in (first, second):
         expect(capture, "candidate", schema=schema, case_id=CASE,
@@ -806,7 +880,7 @@ def main() -> None:
         digest(capture["lockfile_sha256"])
         if type(capture.get("capture_process_id")) is not int or capture["capture_process_id"] <= 0:
             fail("missing candidate process identity")
-    if schema.endswith(("v3", "v4", "v5", "v6")):
+    if schema.endswith(("v3", "v4", "v5", "v6", "v7")):
         paired_candidate_namespaces(first, second)
     budgets = validate_candidate(first, trials["a"])
     validate_candidate(second, trials["b"])

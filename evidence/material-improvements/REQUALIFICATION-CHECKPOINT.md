@@ -1,5 +1,58 @@
 # Requalification checkpoint
 
+## Schema-seven reconciliation and schema-six HTTP retry
+
+The current Q046 runtime uses schema seven. The complete [S03 cohort](../s03/current-refresh-4d5426ec/README.md),
+[fresh forwarding cohort](../s05/integrated-forwarder-4d5426ec/README.md) and
+[independent FIN repetition](../s05/doh-fin-comparison-2da0701a/README.md)
+were produced by the schema-six runtime at `4d5426ec`. The HTTP retry passed
+72 new daemon processes and 36 raw reconstructions, using task-local aioquic
+1.3.0. Its selected complete S03 denominator is 176 distinct processes.
+The earlier successful HTTP run remains separate and is not counted twice.
+See the [S03 execution record](s03-4d5426ec-execution.json).
+
+These retained observations do not requalify schema seven. The canonical FIN
+checker retains the incoming independent cohort; both original cohorts and
+all producer identities remain unchanged. No campaign baseline advances from
+this reconciliation. Current-runtime captures, independent review, MC/DC and
+slice acceptance remain open. The older checkpoints below describe their
+named revisions.
+
+## Schema-six replay at `1a0084a3`
+
+The [clean snapshot replay](replay-1a0084a3.json) passed all 15 selected
+campaigns using three workers. Only those baselines advance to this revision.
+The later Q046 schema-seven change to resolver socket accounting reopens them.
+Reproduce on the named commit with `tools/reference/replay_campaigns.py
+--snapshot --jobs 3` and one `--only` argument per listed campaign.
+
+- The [lifecycle controls](../s05/native-waiter-lifecycle-4d5426ec/report.json)
+  cover 26 executions. The [caller](../s05/waiter-deadlines-4d5426ec/report.json)
+  and [retry](../s05/waiter-retry-deadlines-732b59a2/report.json) comparisons
+  matched 32 and 56 reply hashes with no TTL delta. Original processes ran
+  first. Ten and 18 upstream DO-bit differences still require review.
+- The [cache admission](../s05/admission-cache-4d5426ec/report.json) and
+  [state](../s05/cache-state-4d5426ec/report.json) raw audits passed eight
+  daemon runs and 13 suites with 108 snapshots. Further audits covered
+  eight maintenance processes, eight DoQ processes, 38 routing and referral
+  daemons and ten forwarding-index runs after 14 original controls.
+- Six route observations, 15 adaptive-health regressions and the
+  [FIN comparison](../s05/doh-fin-comparison-4d5426ec/README.md) passed.
+  The latter matched 72 replies and all diagnostics against the four frozen
+  original runs. The S03 release, receive and TLS harnesses recorded eight,
+  12 and 20 executions respectively. No MC/DC credit is claimed.
+- Initial deadline setup lacked the reference runtime path. An admission
+  attempt lacked the scratch directory and stopped before the trial. A
+  duplicate cache preparation refused to overwrite the active collection.
+  Both completed cache reports passed fresh raw audits. A cross-checkout TLS
+  export failed because LLVM filters by source path. Replaying all ten raw
+  profiles in each producing checkout passed, as did the paired build check.
+- [Verify run 52571103010](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52571103010)
+  rejected the cohort selector as a transport report. The regression now
+  checks missing and malformed selectors separately from unexpected transport
+  files and modified supplements. The selector still requires a complete
+  cohort. Review, Q042 target-host qualification and slice acceptance remain open.
+
 ## Fresh forwarding at `4d5426ec`
 
 The [new cohort](../s05/integrated-forwarder-4d5426ec/README.md) passes
@@ -9,18 +62,18 @@ each rebuilt 12 repository artifacts. The [execution record](integrated-forwarde
 retains source, executable and private log identities. No workload attempt
 failed. The frozen original expectations are unchanged.
 
-S03 inventory and ordinary baseline captures are in progress separately; its
-selector remains at the complete historical `0679be00` cohort. Campaign replay,
-FIN, remaining owning cases, independent review, MC/DC and slice acceptance
-remain open. No campaign baseline advances in this publication.
+The subsequently completed S03 cohort is linked above; its selector now points
+to `current-refresh-4d5426ec`. Remaining owning cases, independent review, MC/DC
+and slice acceptance remain open. No campaign baseline advances in this publication.
 
 ## S03 tooling and ownership merge at `873a8b3a`
 
 The [verification record](verification-873a8b3a-s03-merge.json)
 records **1,296 passing workspace tests**, zero failures and 16 ignores in
 100 groups, Rust 1.99.1 formatting/build/Clippy, 113 focused Python tests and
-all DNSCrypt feature checks. The current Q046 pair passes 13 original fields,
-24 candidate-only gauges, 59 candidate controls and 14 original controls.
+all DNSCrypt feature checks. The then-current schema-six Q046 pair passed 13
+original fields, 24 candidate-only gauges, 59 candidate controls and 14
+original controls.
 
 The S03 selector now reads a separate registered input and rejects incomplete
 cohorts. It selects the incoming complete `0679be00` cohort. Source and report
@@ -37,9 +90,27 @@ advances with this merge. The earlier 14 passing campaign replays retain their
 recorded scope. Missing lifecycle/original counterparts, load, MC/DC, independent
 review and slice acceptance remain open.
 
+## Q046 schema-7 capture at `4bd0c3b0`
+
+Two isolated Rust 1.99.1 captures at
+`4bd0c3b0b761bc063408ec019f453b22763b8fe6` checked 42 lifecycle checkpoints
+each. The verifier matched 13 original fields, recorded 25 candidate-only
+owner fields and rejected 63 candidate plus 14 original controls. The
+explicit-peer UDP route measured one owner while held and zero after release
+and shutdown; the direct TCP fallback is covered by a separate regression.
+The original exposes no equivalent socket-owner gauge, so these counts do
+not establish socket parity. This pair requalifies Q046 only. Signed-cache
+residency under load, DNSCrypt, QUIC, raw LLVM profile replay, measured
+decision coverage, independent review and S01 acceptance remain open.
+The campaign-input assessment reports all 31 registered campaigns as needing
+requalification and no missing inputs. The parent at `f7de9d3d` reports the
+same set, so this Q046 pair adds no new stale-campaign status beyond that
+already recorded baseline.
+
+
 ## Q046 schema-6 capture at `6b5c4855`
 
-The [current pair](candidate-resource-comparison.json) covers the merged
+The [historical pair](q046-schema-6-6b5c4855/candidate-resource-comparison.json) covers the merged
 shared-flight and scoped-cache changes. Both isolated trials matched 13
 original fields. The 24 additional Hickory gauges have no original
 counterpart. The [capture record](Q046-NATIVE-SOCKETS.md) documents the

@@ -1,13 +1,13 @@
 # Material improvement implementation evidence
 
-The [schema-6 Q046 pair](candidate-resource-comparison.json) at `6b5c4855`
+The [schema-7 Q046 pair](candidate-resource-comparison.json) at `4bd0c3b0`
 checks 42 owner checkpoints in each capture. It maps 13 original fields and
-records 24 candidate-only cache gauges. The [source-bound verifier](../../tools/reference/verify_q046_current.py)
-rejected 59 candidate and 14 original controls. The [ownership report](Q046-NATIVE-SOCKETS.md)
-describes the 3,200 ms release target, timing bounds and the distinction
-between ordinary and iterative resolver owners. Both candidate deadlines
-match the original capture's 10,000 ms schedule. Production defaults, broader
-transport coverage, independent review and S01 acceptance remain open.
+records 25 candidate-only owner fields. The [source-bound verifier](../../tools/reference/verify_q046_current.py)
+rejected 63 candidate and 14 original controls. The [ownership report](Q046-NATIVE-SOCKETS.md)
+describes the 3,200 ms release target, timing bounds, ordinary and iterative
+resolver owners, and explicit-peer socket ownership. Both candidate deadlines
+match the original capture's 10,000 ms schedule. Signed-load residency,
+DNSCrypt, QUIC, independent review and S01 acceptance remain open.
 
 The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitiumdns-rs/Technitium-Material-Improvements.md) describes the completed scope and all remaining recommendations. Tests use synthetic inputs, local stores and loopback sockets. No production service, DHCP segment or cluster is exercised.
 
@@ -15,7 +15,7 @@ The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitium
 |---|---|---|
 | S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | [Regression tests](../../tools/reference/test_evidence_freshness.py) check tracked archives, shared inputs, verifier sources, worktree edits, ignored Cargo configuration and literal paths. The [registry](../campaign-inputs.json) covers 29 campaigns. Q045 and Q046 run separately. |
 | S05-SHARING-001 | `crates/tdnsd/src/dns.rs` reserves bounded response time for eligible shared lookups. | [Response-margin follow-up](../s05/SHARED-WAITER-RESPONSE-MARGIN.md): process, multi-target, one-second admission and encrypted-sharing cases pass with the original 1,000 ms input schedule. Original EDE completion timing remains unmeasured; independent review is pending. |
-| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](Q046-NATIVE-SOCKETS.md) retains 13 mapped fields and 42 owner checkpoints. Its bounded iterative lifecycle sets resolver and listener deadlines to the original capture's 10,000 ms schedule, releases the A flight after 3,200–3,299 ms, then checks UDP rejoin, wire identity and shutdown. Five minimized NS names, peer counts and warm read remain candidate-only. Original default values were not captured. Linux process FD/socket totals remain unattributed; the separate Hickory gauges measure cache owners. Other transport residency remains unavailable. Independent review and complete owner accounting remain open. |
+| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | The [schema-7 Q046 pair](Q046-NATIVE-SOCKETS.md) retains 13 original mappings, 25 candidate-only owner fields and 42 checkpoints per capture. Its bounded iterative lifecycle matches the original 10,000 ms deadline and holds the A flight for 3,200–3,299 ms before UDP rejoin and shutdown. Direct explicit-peer UDP measures one owner while held and zero after release; TCP fallback ownership has a separate regression. Five minimized NS names, peer counts and warm read remain candidate-only. Original defaults and equivalent socket-owner gauges were not captured. Linux process FD/socket totals remain unattributed. Signed-load residency, DNSCrypt, QUIC, independent review and complete owner accounting remain open. |
 | S02-DECODE-001 | Existing private record codecs | Seeded property test generates 10,000 ANAME/FWD/APP examples and checks fields and encoded bytes after decode/re-encode. This adds property evidence, without an additional original capture. |
 | S04-LISTS-001 | ManagedFeed configuration generations | Held HTTP tests cover URL replacement, A-to-B-to-A edits, disabled refresh with zero accepted peer connections in a 50 ms window, re-enable, source-specific validators and independent cache recovery. The [original management workflow](../s04/FEED-PUBLICATION.md#url-edits-during-a-held-download) published a delayed A response after A-to-B-to-A edits. The [scoped Q047 review](../s04/Q047-DEVIATION-DISPOSITION-REVIEW.md) approves only the two measured manual URL schedules; parser/enabled held-request behavior and S09 group/edit transactions remain open. |
 | S06-LOCAL-001/002 | Snapshot authoritative views and daemon lookup | Longest-prefix selection is invariant to input order for IPv4/IPv6. Mapped clients share IPv4 selection. An empty view does not fall back to default authority. Real daemon UDP clients receive distinct default and scoped answers. |
