@@ -2376,3 +2376,31 @@ input classifications, not 31 reproduced regressions; private artifact and
 runtime checks retain their own requirements. The incoming campaign reruns
 and their failures/limits remain separately recorded. This work supplies no
 new performance, MC/DC, independent-review or slice-acceptance credit.
+
+## Full replay and first fresh parent at `4ee10ea6`
+
+The [complete registered replay](replay-4ee10ea6.json) ran all 32 campaigns on
+a clean `4ee10ea6` checkout. Six passed, 24 failed current runtime-source
+bindings, one returned archive-passing/requalification-required status, and
+target-host qualification remained unqualified with six missing target inputs.
+This preserves the full failed run; it does not turn source refusals into
+runtime regressions or silently close followup/deployment requirements.
+
+The first failed campaign, native caller lifecycle, now has
+[fresh stock/observer builds and measurements](../s05/native-waiter-lifecycle-4ee10ea6/README.md)
+at that exact commit. All 26 isolated processes and 2,128 direct observations
+pass against unchanged inputs. The raw audit matched actual executables,
+compiler artifacts, every log and exactly the two allowed test-only overlays.
+Eighteen rejection/regression tests pass; the current-source verifier retains
+the prior `7664bbfc` parent as an immutable archive. No source binding was
+relabeled or weakened. The qualification remains Linux library/default-feature
+scope, with no daemon socket, performance, release coverage, independent-review
+or slice-acceptance credit.
+
+Unused old task-owned workspace test executables were retained in chunked
+archives. Every decompressed member was rehashed before its unused cached
+original was unlinked; live executables, source, unrelated targets and raw
+reference state were left intact. The subsequent stock/observer build completed
+with the original locked/offline MSRV recipe. The ten frozen real-hour Q047
+periodic-edit trials continue separately and remain unqualified until terminal
+execution and comparison.
