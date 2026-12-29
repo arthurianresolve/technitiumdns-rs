@@ -8,7 +8,7 @@
         "S05-ADMISSION-001",
         "S05-ADMISSION-002"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -78,7 +78,7 @@
         "S05-STALE-001",
         "S05-POS-EDE-ADMISSION"
       ],
-      "baseline": "5e86237ffeba2c33166947639f299e35cc3e69a1",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -127,7 +127,7 @@
         "S06-LOCAL-001",
         "S06-LOCAL-002"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -191,7 +191,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -259,7 +259,9 @@
         "evidence/s05/waiter-deadlines-09b11c12/inputs.json",
         "evidence/s05/waiter-deadlines-09b11c12/report.json",
         "evidence/s05/waiter-deadlines-beb8f437/inputs.json",
-        "evidence/s05/waiter-deadlines-beb8f437/report.json"
+        "evidence/s05/waiter-deadlines-beb8f437/report.json",
+        "evidence/s05/waiter-deadlines-bf58869f/inputs.json",
+        "evidence/s05/waiter-deadlines-bf58869f/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py"
     },
@@ -269,7 +271,7 @@
       "cases": [
         "S05-FORWARD-001"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -690,7 +692,7 @@
       "cases": [
         "S03-CURRENT-REFRESH-001"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -726,7 +728,7 @@
       "cases": [
         "S03-MAPPING-DISPOSITION-001"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -753,7 +755,7 @@
       "cases": [
         "S03-CLIENT-FAIRNESS-001"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -781,7 +783,7 @@
       "cases": [
         "S03-LISTENER-SOCKET-001"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -809,7 +811,7 @@
       "cases": [
         "S03-HTTP-PHYSICAL-001"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -839,7 +841,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -954,7 +956,7 @@
         "S05-VIEW-001",
         "S05-VIEW-002"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1050,7 +1052,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1167,7 +1169,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "5e86237ffeba2c33166947639f299e35cc3e69a1",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1318,7 +1320,7 @@
         "S03-TLS-POLICY-001",
         "S03-TLS-POLICY-002"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1373,7 +1375,7 @@
         "S03-UDP-DEST-RECEIVE-CONCRETE",
         "S03-UDP-DEST-RECEIVE-TRUNCATED"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1431,7 +1433,7 @@
         "S03-LISTENER-TLS-DOT-BAD-CLIENT",
         "S03-LISTENER-TLS-DOT-TIMEOUT"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1484,7 +1486,7 @@
         "S06-PUBLISH-001",
         "S06-PUBLISH-002"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1504,7 +1506,8 @@
         "evidence/s06/authority-handoff/2cb17e64-report.json.gz",
         "evidence/s06/authority-handoff/c1ee97d7-report.json.gz",
         "evidence/s06/authority-handoff/9ee95f12-report.json.gz",
-        "evidence/s06/authority-handoff/d6f56980-report.json.gz"
+        "evidence/s06/authority-handoff/d6f56980-report.json.gz",
+        "evidence/s06/authority-handoff/bf58869f-report.json.gz"
       ],
       "checker": "tools/reference/verify_authority_handoff.py"
     },
@@ -1514,7 +1517,7 @@
       "cases": [
         "S05-VALIDATION-002"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1540,7 +1543,8 @@
         "evidence/s05/denial-handoff/1618ca97-report.json.gz",
         "evidence/s05/denial-handoff/e2446ad6-report.json.gz",
         "evidence/s05/denial-handoff/9ee95f12-report.json.gz",
-        "evidence/s05/denial-handoff/d6f56980-report.json.gz"
+        "evidence/s05/denial-handoff/d6f56980-report.json.gz",
+        "evidence/s05/denial-handoff/bf58869f-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py"
     },
@@ -1550,7 +1554,7 @@
       "cases": [
         "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1586,7 +1590,9 @@
         "evidence/s05/insecure-child-control/9ee95f12-build.json",
         "evidence/s05/insecure-child-control/9ee95f12-report.json.gz",
         "evidence/s05/insecure-child-control/d6f56980-build.json",
-        "evidence/s05/insecure-child-control/d6f56980-report.json.gz"
+        "evidence/s05/insecure-child-control/d6f56980-report.json.gz",
+        "evidence/s05/insecure-child-control/bf58869f-build.json",
+        "evidence/s05/insecure-child-control/bf58869f-report.json.gz"
       ],
       "checker": "tools/reference/verify_insecure_child.py"
     },
@@ -1596,7 +1602,7 @@
       "cases": [
         "S01-RESOURCE-001"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1646,7 +1652,7 @@
         "S04-ROUTE-001",
         "S04-LISTENER-001"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1781,7 +1787,7 @@
         "S03-UDP-002",
         "Q021"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "fuzz/Cargo.toml",
         "fuzz/Cargo.lock",
@@ -1840,7 +1846,7 @@
         "S05-FAILURE-001",
         "S05-FORWARD-002"
       ],
-      "baseline": "5e86237ffeba2c33166947639f299e35cc3e69a1",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "Cargo.toml",
         "Cargo.lock",
@@ -1869,7 +1875,8 @@
         "evidence/s05/adaptive-health-regressions-c2b04fd5.json",
         "evidence/s05/adaptive-health-regressions-444142c3.json",
         "evidence/s05/adaptive-health-regressions-09b11c12.json",
-        "evidence/s05/adaptive-health-regressions-beb8f437.json"
+        "evidence/s05/adaptive-health-regressions-beb8f437.json",
+        "evidence/s05/adaptive-health-regressions-bf58869f.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },
@@ -1880,7 +1887,7 @@
         "S05-ECS-001",
         "S05-NEG-MINIMIZED-001"
       ],
-      "baseline": "5e86237ffeba2c33166947639f299e35cc3e69a1",
+      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
       "inputs": [
         "crates",
         "vendor",
@@ -1935,7 +1942,8 @@
         "evidence/s05/native-route-pairs-c2b04fd5",
         "evidence/s05/native-route-pairs-444142c3",
         "evidence/s05/native-route-pairs-09b11c12",
-        "evidence/s05/native-route-pairs-beb8f437"
+        "evidence/s05/native-route-pairs-beb8f437",
+        "evidence/s05/native-route-pairs-bf58869f"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     }
