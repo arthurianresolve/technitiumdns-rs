@@ -2153,7 +2153,7 @@
         "S05-FAILURE-001",
         "S03-POOL-LIFECYCLE-001"
       ],
-      "baseline": "2a8b6f64f78e42744de0f84ee9c5ef93a682a686",
+      "baseline": "a0e4dd2a37ec2f31a70080ae4643562e9639e4ef",
       "inputs": [
         "crates",
         "vendor",
@@ -2199,7 +2199,9 @@
         "tools/reference/test_verify_doh_fin_comparison.py",
         "evidence/s05/doh-tcp-fin-89252587.json",
         "evidence/s05/doh-fin-original-72762412",
-        "evidence/s05/doh-fin-comparison-74dd6c9e"
+        "evidence/s05/doh-fin-comparison-74dd6c9e",
+        "evidence/s05/doh-body-diagnostics-d6285f09.json",
+        "evidence/s05/doh-fin-comparison-d6285f09"
       ],
       "checker": "tools/reference/verify_doh_fin_comparison.py"
     }
