@@ -4491,10 +4491,7 @@ pq_mtl_a2292be = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-a2292be.jso
 pq_mtl_9cb17b4 = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-9cb17b4.json',
     '1f77e4b17c7b18be5d0cafe1ab91f2827271f3de4fb79cbfba912aa51f85b7ad',
     '9cb17b4d85a7fd7295bd040dd8ad86eb0cb5fb1f', require_current=False)
-previous_pre_accounting_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-c1ee97d.json',
-    'd599d142057b788fe0d2e19ccfcd99d3fd338282a4b8bf14cf9d8c1f2897dcb6',
-    'c1ee97d7c64fa59f0283b5e81ceeb27aa713f012', require_current=False)
-pq_mtl_latest = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-a3d859a.json',
+previous_pq_mtl_latest = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-a3d859a.json',
     'dde811247804de35da6e7a8c0d87df56e3f29bd3f2b40ab6fed1f4c9bf30b358',
     'a3d859a752b1707331e077768235030eb246d8b8', require_current=False)
 integrated_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-726bd27.json',
@@ -4610,9 +4607,7 @@ policy_a2292be = checked_policy('pq-dnssec-policy-a2292be.json',
     '4ed6779ef69e2931a670c328a32cc612ca48d7e208aaa805a17f6ee978fd51d8', require_current=False)
 policy_9cb17b4 = checked_policy('pq-dnssec-policy-9cb17b4.json',
     'deae699b5427782fb13e783d798ffb4c8e4ddc054bf563ffc51ade6741b37777', require_current=False)
-previous_pre_accounting_policy = checked_policy('pq-dnssec-policy-c1ee97d.json',
-    '9d7e7a011877cd6799f6e215e01e46dd3024c2e50e9727ffbf40ee6b972edcba', require_current=False)
-latest_policy = checked_policy('pq-dnssec-policy-a3d859a.json',
+previous_latest_policy = checked_policy('pq-dnssec-policy-a3d859a.json',
     'b0d98c50b4666fd0a199dea2387c806ad56c912d837dfd540126461ee1ee66f9', require_current=False)
 integrated_policy = checked_policy('pq-dnssec-policy-726bd27.json',
     '176c42745383dc97f25910e5906f7d98e7d55aca5306c298484a26beac6fa7f7', require_current=False)
