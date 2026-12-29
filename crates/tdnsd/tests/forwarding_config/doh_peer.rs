@@ -436,8 +436,14 @@ pub(super) fn no_reply(client: &UdpSocket) {
         .set_read_timeout(Some(Duration::from_millis(50)))
         .unwrap();
     let mut packet = [0; 4096];
+    let received = client.recv_from(&mut packet);
     assert!(
-        matches!(client.recv_from(&mut packet), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+        matches!(&received, Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)),
+        "unexpected receive while HTTP response is incomplete: {received:?}; DNS={:?}",
+        received
+            .as_ref()
+            .ok()
+            .map(|(size, _)| Message::from_vec(&packet[..*size])),
     );
     client.set_read_timeout(Some(WAIT)).unwrap();
 }
