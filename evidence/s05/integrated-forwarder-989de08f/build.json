@@ -1509,5 +1509,5 @@
     "build_log_sha256": "eae5ad8ec1bc85053c5b5421bfc2d4d33f1e524ffb1d24903c0b59af0a2771b6",
     "hashes_checked_before_after": true
   },
-  "denial_capture_commit": "cc9125106e9b4ff8d30106b1b496da5e27d5b63a"
+  "denial_capture_commit": "7fc5ba5ee6908adba8b650f0d111d332b80d04d4"
 }
