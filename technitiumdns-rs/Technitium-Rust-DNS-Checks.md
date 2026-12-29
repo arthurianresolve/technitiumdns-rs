@@ -1,6 +1,6 @@
 # DNS policy and resolver verification
 
-**Revision 0.33 · Q021–Q028, Q043–Q045 and Q047** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
+**Revision 0.34 · Q021–Q028, Q043–Q045 and Q047** · See the [register](Technitium-Rust-Behaviour-Questions.tsv) for first-gate status and the linked reviews for limits.
 [Slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Decision scope](Technitium-Rust-Decision-Scope.tsv)
 
 The register assigns 22 cases to Q021–Q028 and Q043, including failure caching (`S05-FAILURE-001`) under Q027. This guide also covers [minimized NS negatives](#s05-minimized-ns-negative-results) under Q044 and [wildcard UDP](#q045--wildcard-udp-destination-identity) under Q045. [Q047](#q047--feed-edits-during-refresh) shares `S04-LISTS-001` with Q022. Live eviction (`S05-CACHE-ADMISSION-001`) and maintenance (`S05-CACHE-MAINTENANCE-001`) are additional resolver checks. Compare each case with the pinned server where an equivalent control exists.
@@ -57,6 +57,11 @@ The [Rust revalidation](../evidence/S00-S04-REVALIDATION.md#s03-transport) repea
 |---|---:|---:|---:|---:|
 | [`4d2ce223`](../evidence/s03/multi-interface-udp/paired-interface-report.json) | 16/16 | 8/8 | 7/8 | 8/8 |
 | [`b044931f`](../evidence/s03/multi-interface-udp/paired-interface-report-current.json) | 16/16 | 8/8 | 5/8 | 8/8 |
+| [`0ffdc971`](../evidence/s03/multi-interface-udp/paired-interface-report-current-0ffdc971.json) | 16/16 | 8/8 | 5/8 | 8/8 |
+| [`40e09723`](../evidence/s03/multi-interface-udp/paired-interface-report-current-40e09723.json) | 16/16 | 8/8 | 5/8 | 8/8 |
+| [`a286832d`](../evidence/s03/multi-interface-udp/paired-interface-report-current-a286832d.json) | 16/16 | 8/8 | 5/8 | 8/8 |
+
+The final three rows use fresh Rust repetitions and the same two retained C# captures from `b044931f`. Count the original observations once.
 
 C# retained the receiving scope and logged four unscoped bind failures per IPv6 phase. Its counters recorded two IPv4 rows and one unscoped IPv6 row with four events. The paired Rust counters aggregate UDP events. The separate `S03-UDP-DEST-001` ingress probe supplies destination counts. The [Q045 handoff](../evidence/s03/Q045-REVIEW-HANDOFF.md) records the approved deviation, retest conditions and unresolved source variation. Q045 measured release coverage and S03 acceptance remain open.
 

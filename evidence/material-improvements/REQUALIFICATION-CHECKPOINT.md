@@ -2,24 +2,19 @@
 
 ## Current replay
 
-The admission documentation change at `e0250dfb` changed the Rust source
-snapshot. The [nine signed comparisons](../s05/signed-original-ad6263d4/README.md)
-and original waiter lifecycle passed on this revision. The other 33 of
-43 S05 follow-ups require new candidate observations. Each stopped on a
-source mismatch before comparing behavior. The [Q040 review](../s05/RFC8198-REVIEW.md)
-still has three differences and seven scope gaps.
+The connection pool documentation at `a286832d` changed the Rust source
+fingerprint. The [Q046 comparison](q046-ownership-follow-up.md#current-candidate-replay-at-a286832d)
+matched 13 fields in two test runs. All 27 candidate and 14 original controls
+were rejected. The [Q045 comparison](../s03/multi-interface-udp/README.md)
+matched 16 client replies and preserved every Rust source endpoint.
+The [adaptive health run](../s05/adaptive-health-regressions-a286832d.json)
+passed six physical peer cases and eight unit tests. Process-wide descriptor
+samples remain outside the paired fields. Independent review remains open.
 
-The [integrated forwarding replay](../s05/integrated-forwarder-ad6263d4/README.md)
-on the same source passed 62 release tests and verified 94 authority
-controls, 512 signed ECS replies, 256 selections and 16 denial publications.
-
-The [Q046 descriptor change](q046-ownership-follow-up.md#current-candidate-replay-at-0d270f58)
-at `0d270f58` changed the daemon and the resource observer. Two release
-captures matched all 13 paired fields and rejected 27 candidate and 14
-original controls. Process descriptor totals are candidate-only samples.
-They establish neither resolver ownership nor a deployment budget. The
-[14 adaptive-health regressions](../s05/adaptive-health-regressions-2cb17e64.json)
-also passed on this runtime.
+The full verifier checks Q046 and Q045, then rejects the earlier forwarding
+image before comparing DNS behavior. The registered checks use exact build
+inputs. Rustdoc changes can shift source positions and executable identities.
+An earlier replay cannot grant current coverage or deployment credit.
 
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
 for the affected files and checker for each campaign. Run
@@ -31,6 +26,45 @@ A failed check leaves subsequent results visible. Exit 1 means at least
 one selected check failed, lacks inputs or remains unqualified. Exit 2
 means the replay could not produce a consistent report. The command
 never updates baselines or grants release credit.
+
+Use `python3 -B tools/reference/replay_campaigns.py --snapshot` for a long
+run on a shared branch. It checks out the clean starting commit in a private
+detached worktree, verifies the commit before and after the run and removes
+the temporary checkout. The report names that commit even if the original
+branch advances. Rerun the freshness check before using it for another tip.
+The ordinary command rejects a moving checkout.
+
+## Admission documentation at `e0250dfb`
+
+The admission documentation change at `e0250dfb` changed the Rust source
+snapshot. The [nine signed comparisons](../s05/signed-original-ad6263d4/README.md)
+and original waiter lifecycle passed on this revision. The other 33 of
+43 S05 follow-ups require new candidate observations. Each stopped on a
+source mismatch before comparing behavior. The [Q040 review](../s05/RFC8198-REVIEW.md)
+still has three differences and seven scope gaps.
+
+The [integrated forwarding replay](../s05/integrated-forwarder-ad6263d4/README.md)
+on the same source passed 62 release tests and verified 94 authority
+controls, 512 signed ECS replies, 256 selections and 16 denial publications.
+
+At `e1606d00`, a detached replay verified forwarding, denial handoff,
+insecure-child completion, adaptive health and the Q042 shared-host history.
+These five checks preceded the connection pool documentation change.
+
+## Process descriptor reporting at `0d270f58`
+
+The [descriptor reporting pair](q046-ownership-follow-up.md#archived-candidate-replay-at-0d270f58)
+matched 13 fields. At `28cd268a`, 19 individual campaigns passed and at
+`cdc4c7c7` their inputs were unchanged. The observations include the
+[transport inventory](../s03/current-refresh-2cb17e64/README.md), the
+[UDP boundary replay](../s03/udp-boundaries/requalification-2cb17e64/README.md),
+the [feed replay](../s04/feed-status/decisions-2cb17e64.json) and
+[resolver route pairs](../s05/native-route-pairs-2cb17e64/README.md).
+The [caller schedule](../s05/waiter-deadlines-2cb17e64/report.json)
+matched all 32 reply hashes and retained ten upstream DO differences.
+The [authority handoff](../s06/authority-handoff/README.md) and
+[denial handoff](../s05/denial-handoff/README.md) retain their separate
+process and peer controls. These results cover the `2cb17e64` runtime.
 
 ## After UDP admission and before process descriptor reporting
 
