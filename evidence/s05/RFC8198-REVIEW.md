@@ -26,7 +26,7 @@ differences and seven scope gaps remain. The [pinned-original comparison]
 (denial-handoff/DS-CUT-ORIGINAL-COMPARISON.md) now records both DS-cut cases:
 RCODE and AD agree, while EDE and cold upstream exchange counts differ. The
 current-source replay at `a270ccb18d41ae61cf79cd26b25d8a5736e419cb` repeats the pinned DS-cut outcomes. Its runtime fingerprint matches
-current `dev` at `c804af9381485e9ec6930ea622cc3ef66fc3827d`; independent review remains open.
+current `dev` at `c0b4cef296d4ba9431d741958964502dee7b32b6`; independent review remains open.
 No new corpus IDs were accepted and aggressive synthesis remains disabled.
 
 The [reference replay](signed-original-1618ca97/README.md) separates early and late reads in the expiration second. It covers
