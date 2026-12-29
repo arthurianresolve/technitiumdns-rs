@@ -2,6 +2,7 @@
 
 import importlib.util
 from pathlib import Path
+import shutil
 import tempfile
 
 
@@ -11,6 +12,16 @@ def main():
     collector = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(collector)
     admin = Path("crates/tdnsd/src")
+
+    # Match the actual guard expressions before compiling either release binary.
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        for src, rules in ((collector.SRC, collector.SITES), (admin, collector.ADMIN)):
+            (root / src).mkdir(parents=True)
+            for module in {rule[0] for rule in rules}:
+                path = src / (module + ".rs")
+                shutil.copyfile(collector.ROOT / path, root / path)
+            collector.instrument(root, src, rules)
 
     def digests():
         return (
