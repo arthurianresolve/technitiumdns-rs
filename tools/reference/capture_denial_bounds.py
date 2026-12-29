@@ -43,14 +43,13 @@ def proof_sets(profile):
     return result
 
 
-def fixture_for(profile, *, prepare_expiration=False):
-    if profile['value'] in ('inception', 'expiration'):
-        # Leave most of a full wall-clock second for both client reads.
-        time.sleep(1.02 - time.time() % 1)
-    now = int(time.time())
-    if prepare_expiration and profile['value'] == 'expiration':
-        # Start the reference host before the measured second begins.
-        now += 1
+def fixture_for(profile, *, now=None):
+    """Sign for the prescribed reference second or the live Rust trial."""
+    if now is None:
+        if profile['value'] in ('inception', 'expiration'):
+            # Leave most of a full wall-clock second for both client reads.
+            time.sleep(1.02 - time.time() % 1)
+        now = int(time.time())
     zones = [dns.name.from_text(name) for name in ('.', 'example.', APEX)]
     keys = {zone: Ed25519PrivateKey.generate() for zone in zones}
     sets = {z: dns.rrset.from_rdata(z, 60, dns.dnssec.make_dnskey(k.public_key(), 'ED25519'))
@@ -130,14 +129,14 @@ def trial(binary, profile, index, fixture):
                 supplied=records(fixture.authority), replies=replies)
 
 
-def fixtures(profiles, *, prepare_expiration=False):
+def fixtures(profiles):
     # Use the same signed components alone and in each order. Every trial
     # still starts a fresh process, and the second pass gets a new root.
     combined = fixture_for(next(p for p in profiles if p['value'] == 'plain+salted'))
     plain, salted = combined.authority[2:4], combined.authority[4:]
     for profile in profiles:
         if profile['bound'] != 'chains':
-            yield fixture_for(profile, prepare_expiration=prepare_expiration)
+            yield fixture_for(profile)
             continue
         authority = combined.authority[:2]
         for label in profile['value'].split('+'):

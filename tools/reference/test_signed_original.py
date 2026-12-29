@@ -28,6 +28,21 @@ class SignedComparisonTests(unittest.TestCase):
             with self.subTest(module=module.__name__):
                 self.assertEqual(module.validate(self.reports[module], require_current=False)['replies'], replies)
 
+    def test_reference_and_shape_runs_bind_the_same_driver_and_window_helper(self):
+        for module in (original, shapes):
+            report = self.reports[module]
+            with self.subTest(module=module.__name__):
+                changed = dict(report['sources'])
+                changed.pop('tools/reference/signed_reference_window.py')
+                with self.assertRaisesRegex(ValueError, 'inputs differ'):
+                    module.validate(dict(report, sources=changed), require_current=False)
+                with self.assertRaisesRegex(ValueError, 'collector differs'):
+                    module.validate(dict(report, driver_sha256='0' * 64), require_current=False)
+        changed = dict(self.reports[shapes]['sources'])
+        changed.pop(shapes.SOURCE)
+        with self.assertRaisesRegex(ValueError, 'shape inputs differ'):
+            shapes.validate(dict(self.reports[shapes], sources=changed), require_current=False)
+
     def test_a_later_valid_build_cannot_replace_the_recorded_capture_image(self):
         later = pinned(original.ROOT / 'evidence/s05/denial-corpus-68dc24e0/build.json',
                        '3a9f52718c44c56f0a71c4aada98833dd7f184feb434c6bd4b40808f293e6d8a')

@@ -2,6 +2,7 @@
 
 import argparse
 from dataclasses import replace
+from functools import partial
 import gzip
 import json
 from pathlib import Path
@@ -27,6 +28,7 @@ from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel, daemon, target
 from runtime_source import capture_runtime_source
 from signed_original_cases import PHASES, sources
+from signed_reference_window import timed_trial
 
 
 def profile(kind):
@@ -34,8 +36,7 @@ def profile(kind):
                 limits=dict(stale_secs=20, stale_wait_ms=500, stale_retry_secs=10, failure_secs=1, stale_reply_ttl=2))
 
 
-def signed(kind):
-    now = int(time.time())
+def signed(kind, now):
     zones = [dns.name.from_text(name) for name in ('.', 'example.', APEX)]
     keys = {zone: Ed25519PrivateKey.generate() for zone in zones}
     sets = {z: dns.rrset.from_rdata(z, 60, dns.dnssec.make_dnskey(k.public_key(), 'ED25519'))
@@ -96,30 +97,27 @@ def capture(private, binary, output):
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     require_isolated_namespace()
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    inputs = sources(commit, True)
-    source = 'tools/reference/capture_signed_shapes.py'
-    inputs[source] = sha(subprocess.check_output(['git', 'show', commit + ':' + source], cwd=ROOT))
+    inputs = sources(commit, True, extra=('tools/reference/capture_signed_shapes.py',))
     stock = audit(binary.parent)
     require(stock['binary_sha256'] == sha(binary.read_bytes()) and
-            stock['runtime_source'] == capture_runtime_source(ROOT, commit) and
-            sha((ROOT / source).read_bytes()) == inputs[source], 'candidate or collector differs')
+            stock['runtime_source'] == capture_runtime_source(ROOT, commit), 'candidate differs')
     output.mkdir(parents=True, exist_ok=False)
     runner = build(private, output)
+    driver = sha(runner[1].read_bytes())
     rows = []
     with (output / 'trials.jsonl').open('x') as log:
         for index, kind in enumerate(('alias', 'mx', 'mx', 'alias')):
             config = profile(kind)
-            time.sleep(1.02 - time.time() % 1)
-            data = signed(kind)
-            row = trial(runner, output, index, ('outage', kind, config), data)
+            run = partial(trial, runner, output, index, ('outage', kind, config))
+            row, data = timed_trial(output, index, kind, partial(signed, kind), run)
             row['candidate'] = candidate(binary, data, config, index)
             log.write(json.dumps(row) + '\n')
             log.flush()
             rows.append(row)
-    require(audit(binary.parent) == stock and
+    require(audit(binary.parent) == stock and sha(runner[1].read_bytes()) == driver and
             all(sha((ROOT / k).read_bytes()) == v for k, v in inputs.items()), 'capture inputs changed')
     record = dict(schema=1, source_commit=commit, sources=inputs, build=stock, rows=rows,
-                  driver_sha256=sha(runner[1].read_bytes()),
+                  driver_sha256=driver,
                   versions=dict(dnspython=dns.__version__, cryptography=cryptography.__version__))
     wire = json.dumps(record, sort_keys=True, separators=(',', ':')).encode()
     (output / 'report.json.gz').write_bytes(gzip.compress(wire, mtime=0))

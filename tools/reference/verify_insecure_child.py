@@ -15,13 +15,13 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import objects
 
 
-CAPTURE = '1029825ca24d30e259478778b705466b249deb31'
-REPORT = FOLDER / '1029825c-report.json.gz'
+CAPTURE = '444c2cfe9d8ffc4e7ddbf43df2d42a2a633f1daa'
+REPORT = FOLDER / '444c2cfe-report.json.gz'
 PRE_RELOAD_BUILD = FOLDER / '0ffdc971-build.json'
 PRE_RELOAD_BUILD_SHA = '45491fe7499e1c9b438512744985225b303637be15b8a68d18f8f501104f3d9b'
-BUILD = FOLDER / '1029825c-build.json'
-BUILD_SHA = 'd9dabd15335d7cc974ea4563cf76b88b7c1229e72e29e038221752be00065595'
-REPORT_SHA = 'ff6e39d66740c83f57e2333094128c08ec2a8a12ddafbf6667e8f8ef16b593de'
+BUILD = ROOT / 'evidence/s05/denial-corpus-7212323b/build.json'
+BUILD_SHA = '7418b43eb7d5fb6370ad86af6deb48030b4292115000975216bd467a5aeaf9eb'
+REPORT_SHA = '107a627e4028a5b4ab8569f23afccee6325f4d7165d53f6e8b77e485b57aa8dd'
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,9 @@ class Cohort:
 
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA),
+    'pre-admission': Cohort('1029825ca24d30e259478778b705466b249deb31',
+        FOLDER / '1029825c-report.json.gz', 'ff6e39d66740c83f57e2333094128c08ec2a8a12ddafbf6667e8f8ef16b593de',
+        FOLDER / '1029825c-build.json', 'd9dabd15335d7cc974ea4563cf76b88b7c1229e72e29e038221752be00065595'),
     'pre-reload': Cohort('36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942',
         FOLDER / '36937aa4-report.json.gz', 'aadb61decee71c3e6c473fe41c16f89d007e09fbdb771aee9a6b804ac0897dd9',
         PRE_RELOAD_BUILD, PRE_RELOAD_BUILD_SHA),
@@ -291,8 +294,9 @@ def validate(record, *, require_current=True, cohort='current'):
 
 def verify(*, require_current=True):
     """Replay archived controls, then qualify the current report by default."""
-    for name in ('pre-sieve', 'pre-policy', 'pre-shutdown', 'pre-refresh', 'pre-reload'):
-        archive = COHORTS[name]
+    for name, archive in COHORTS.items():
+        if name == 'current':
+            continue
         validate(pinned(archive.report, archive.report_digest), require_current=False, cohort=name)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 

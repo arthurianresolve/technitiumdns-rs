@@ -48,7 +48,7 @@ including 1,363 reference tests.** All 18 [registered campaigns](../campaign-inp
 and all [40 additional checks](EVIDENCE-SYNERGIES.md#shared-setup-for-the-next-replay)
 passed separately. The [integrated verifier](../../tools/reference/verify_evidence.py)
 checks the recorded differences as well as exact matches. The
-[latest three comparisons](signed-original-90402015/README.md) cover
+[earlier three comparisons](signed-original-90402015/README.md) cover
 signed denials, positive lifetimes, outages and local authority controls.
 
 The [native replay](NATIVE-REPLAY-A7330B6F.md), [DNSSEC interoperability](DNSSEC-REPLAY-A7330B6F.md),
@@ -170,6 +170,11 @@ returned the zero-TTL CNAME and target A before recovery with the original
 ran serially.
 
 ### Ordinary DNSSEC denial validation
+
+The [post-admission comparison](signed-original-444c2cfe/README.md)
+repeated the ordinary corpus, bounds and lifetimes, the 26 complementary
+questions, the iteration sweep and the insecure-child controls. Three
+differences and seven scope gaps remain for review.
 
 **The [three signed schedules](denial-corpus-8564f04e/README.md) exercised
 71 of 97 Q040 corpus IDs.** The [complementary handoff](denial-handoff/README.md)

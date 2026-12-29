@@ -4,10 +4,19 @@
 
 The UDP admission correction at `e3326582` changed the inputs of 25 campaigns
 that were current at `22f5589d`; S05 follow-ups and Q042 deployment were already
-open. At current candidate `0d270f58`, the committed-input freshness check
-reports **28 of 28 campaigns require requalification** because the Q046 runtime
-and observer inputs changed. A stale input does not establish a behavioral
-failure. The earlier capture outcomes remain scoped to their recorded builds.
+open. At candidate `7212323b`, the integrated forwarder, denial handoff and
+insecure-child control passed again, and the nine signed comparisons passed
+against the `7212323b` stock build. Adaptive health and the original waiter
+lifecycle retained unchanged inputs. The checker reported 24 of 28 campaigns
+still needing requalification. The other 33 of 43 S05 checks stopped at runtime
+identity checks before comparing behavior; the full verifier passed Q046,
+Q045 and integrated forwarding, then stopped at the historical S03 inventory.
+
+At current candidate `0d270f58`, Q046 runtime and observer inputs changed. The
+committed-input freshness check now reports **28 of 28 campaigns require
+requalification**. This indicates stale inputs, not behavioral failures. The
+previous campaign results remain scoped to their recorded candidates.
+
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
 for the affected files and checker for each campaign. The current [Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-0d270f58)
 matched all 13 mapped fields at candidate `0d270f58` and rejected 27 candidate

@@ -1,5 +1,14 @@
 # Complementary Q040 ordinary-path observations
 
+The [post-admission replay](444c2cfe-report.json.gz) used the
+[stock daemon](../denial-corpus-7212323b/build.json) from `7212323b`.
+It repeated all 26 questions in both orders and the 14 iteration controls.
+The three differences and seven scope gaps remain open. See the
+[signed comparisons](../signed-original-444c2cfe/README.md) for the
+related lifetime, outage and child-completion results.
+
+## Before the UDP admission fix
+
 The [post-reload replay](1029825c-report.json.gz) repeated the schedule
 below on `1029825c`. The updated checker verifies the archived cohorts
 separately. The three recorded differences and seven scope gaps remain open.

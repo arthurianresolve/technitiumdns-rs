@@ -3,7 +3,7 @@
 import json
 
 from compare_policy_lists import require
-from denial_replay import ARCHIVED_CAPTURES, PREVIOUS, PRIOR_BOUNDS, check_capture, pinned
+from denial_replay import PRE_Q046_CORPUS, PRE_RELOAD, PREVIOUS, PRIOR_CORPUS, check_capture, pinned
 from compare_resolver_validation import same_record
 from denial_corpus_cases import CANDIDATE, PLAN, PLAN_SHA, sha
 from validation_lifetime_cases import (ABSENT, APEX, BEFORE, CUT, FAMILY, FULL,
@@ -13,7 +13,8 @@ from verify_zero_coexistence import validate_build
 
 
 ARCHIVE_SHA = '6d118d403b9108e14d7b1783955c6401c451176bc82e9323a051c0286fb1ce56'
-REPORT_SHA = '9a9085d135588f1b32d73bb7f90b88c7b1e99b5e2399f74f8d671c10ef81f1fa'
+REPORT_SHA = '83335c14a5cba0391dbfb803c553149e9a08a41966bf0ee5b7d32c1ebe19d1b8'
+PRE_RELOAD_SHA = '9a9085d135588f1b32d73bb7f90b88c7b1e99b5e2399f74f8d671c10ef81f1fa'
 PRIOR_SHA = '3df5ec970140748845597cf03908461d17e2be9362f06182a1638573b90cf147'
 REFERENCE_BEFORE_SHA = '5cf3885e2b9538e2848f320e1c8a86071f0f5ede7171039178937e6a6de5c523'
 BEFORE_SHA = 'cb2acd195090c3285b80439673612f47feee8dff4b31d90bea5f2adaa7f9d9b6'
@@ -166,7 +167,8 @@ def validate_before_rebuild(build):
 
 def validate(record, *, require_current=True):
     build = check_capture(record, INPUTS, require_current)
-    historical = record['source_commit'] in ARCHIVED_CAPTURES and record['source_commit'] != PRIOR_BOUNDS
+    # The first two comparisons predate the audited rebuild of the before-fix daemon.
+    historical = record['source_commit'] in (PRE_Q046_CORPUS, PRIOR_CORPUS)
     previous = (pinned(REFERENCE_BEFORE, REFERENCE_BEFORE_SHA) if historical
                 else pinned(BEFORE, BEFORE_SHA))
     if not historical:
@@ -204,6 +206,7 @@ def verify(*, require_current=True):
     validate(pinned(REFERENCE_BEFORE.parent.with_name('denial-corpus-8564f04e') / 'lifetimes.json.gz',
                     '71378c949916072e2a119102759356a4ecb1279f686e8bb6cb78fdf9ac2fe997'), require_current=False)
     validate(pinned(REPORT, PRIOR_SHA), require_current=False)
+    validate(pinned(PRE_RELOAD / 'lifetimes.json.gz', PRE_RELOAD_SHA), require_current=False)
     return validate(pinned(CANDIDATE / 'lifetimes.json.gz', REPORT_SHA), require_current=require_current)
 
 

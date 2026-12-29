@@ -253,7 +253,7 @@
         "S05-STALE-ZERO-DENIAL",
         "S05-ECS-001"
       ],
-      "baseline": "44b65cd699c83ec4bd044cd87bf5218af60c0b65",
+      "baseline": "c4ef4dfdffecf34cfd6d70d249ca16221a6702f4",
       "inputs": [
         "crates",
         "vendor",
@@ -344,7 +344,22 @@
         "evidence/s05/integrated-forwarder-1029825c/integrated-a.json",
         "evidence/s05/integrated-forwarder-1029825c/integrated-b.json",
         "evidence/s05/integrated-forwarder-1029825c/run-a.json",
-        "evidence/s05/integrated-forwarder-1029825c/run-b.json"
+        "evidence/s05/integrated-forwarder-1029825c/run-b.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/build.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/cache.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/candidate-a.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/candidate-b.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/comparison.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/ecs-doh-exact.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/ecs-doh-overlap.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/ecs-doh-zero-cap.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/ecs-dot-exact.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/ecs-dot-overlap.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/ecs-dot-zero-cap.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/integrated-a.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/integrated-b.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/run-a.json",
+        "evidence/s05/integrated-forwarder-444c2cfe/run-b.json"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py"
     },
@@ -951,7 +966,7 @@
       "cases": [
         "S05-VALIDATION-002"
       ],
-      "baseline": "44b65cd699c83ec4bd044cd87bf5218af60c0b65",
+      "baseline": "c4ef4dfdffecf34cfd6d70d249ca16221a6702f4",
       "inputs": [
         "crates",
         "vendor",
@@ -970,7 +985,8 @@
         "evidence/s05/denial-handoff/88da9372-report.json.gz",
         "evidence/s05/denial-handoff/36937aa4-report.json.gz",
         "evidence/s05/denial-handoff/fc809037-report.json.gz",
-        "evidence/s05/denial-handoff/1029825c-report.json.gz"
+        "evidence/s05/denial-handoff/1029825c-report.json.gz",
+        "evidence/s05/denial-handoff/444c2cfe-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py"
     },
@@ -980,7 +996,7 @@
       "cases": [
         "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral"
       ],
-      "baseline": "44b65cd699c83ec4bd044cd87bf5218af60c0b65",
+      "baseline": "c4ef4dfdffecf34cfd6d70d249ca16221a6702f4",
       "inputs": [
         "crates",
         "vendor",
@@ -1002,7 +1018,9 @@
         "evidence/s05/insecure-child-control/36937aa4-report.json.gz",
         "evidence/s05/insecure-child-control/0ffdc971-build.json",
         "evidence/s05/insecure-child-control/1029825c-report.json.gz",
-        "evidence/s05/insecure-child-control/1029825c-build.json"
+        "evidence/s05/insecure-child-control/1029825c-build.json",
+        "evidence/s05/insecure-child-control/444c2cfe-report.json.gz",
+        "evidence/s05/denial-corpus-7212323b/build.json"
       ],
       "checker": "tools/reference/verify_insecure_child.py"
     },

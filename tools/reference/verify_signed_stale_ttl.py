@@ -1,13 +1,13 @@
 """Check cached answers on both sides of the actual RRSIG expiry second."""
 
 import ipaddress
-import subprocess
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import APEX
-from denial_corpus_cases import ROOT, sha
-from denial_replay import pinned
+from denial_corpus_cases import BUILD_SHA, CANDIDATE, ROOT, sha
+from denial_replay import CAPTURE, pinned
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
 from signed_stale_ttl_cases import ADDRESS, PHASES, SOURCES, schedule
@@ -16,13 +16,12 @@ from verify_denial_corpus import digest, request_digest
 from verify_validation_lifetimes import CHAIN, check_pair
 
 
-CAPTURE = '36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942'
 ARCHIVE = ROOT / 'evidence/s05/stale-ttl-d465cf5e/signed.json.gz'
 ARCHIVE_SHA = '98c8f6ea9155c1e8a938988037ea39071f2df12d5f8e98e9f334c4cfa016b4fb'
-REPORT = ROOT / 'evidence/s05/stale-ttl-502ece5a/signed.json.gz'
-REPORT_SHA = '06213c6a9ccffa6defb9e73b0cd8d291756f674f0659ba12ea42086db5670d44'
-BUILD = ROOT / 'evidence/s05/denial-corpus-0ffdc971/build.json'
-BUILD_SHA = '9491cc0af430d41d441f2ebdcb53c95bc8bc8035a877aafeab7c3dacd01cd229'
+PRE_RELOAD = ROOT / 'evidence/s05/stale-ttl-502ece5a/signed.json.gz'
+PRE_RELOAD_SHA = '06213c6a9ccffa6defb9e73b0cd8d291756f674f0659ba12ea42086db5670d44'
+REPORT = ROOT / 'evidence/s05/stale-ttl-444c2cfe/signed.json.gz'
+REPORT_SHA = '0be73074df7cd0982634784369745360c5502b37ce9a439f60ef10435390e840'
 
 
 def check_fixture(row, profile):
@@ -131,11 +130,11 @@ def check_trial(row, profile, index):
 def validate(record, *, require_current=True):
     require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'), 'signed stale capture differs')
-    build = pinned(BUILD, BUILD_SHA)
+    build = pinned(CANDIDATE / 'build.json', BUILD_SHA)
     require(same_record(record['build'], build), 'signed stale build differs')
     qualify_runtime_source(build['runtime_source'], ROOT, CAPTURE, require_current=require_current)
     validate_build(build, require_current=require_current)
-    expected = {p: sha(subprocess.check_output(['git', 'show', CAPTURE + ':' + p], cwd=ROOT)) for p in SOURCES}
+    expected = source_digests(ROOT, CAPTURE, SOURCES)
     require(record['sources'] == expected and
             (not require_current or all(sha((ROOT / p).read_bytes()) == d for p, d in expected.items())),
             'signed stale collector differs')
@@ -158,6 +157,7 @@ def validate(record, *, require_current=True):
 
 def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
+    pinned(PRE_RELOAD, PRE_RELOAD_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
