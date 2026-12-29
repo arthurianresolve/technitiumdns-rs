@@ -69,7 +69,8 @@ def cache_trial(binary, folder):
     if observed != [(v6, n, rev) for v6 in (False, True) for n in (1, 8, 16, 32, 64) for rev in (False, True)]:
         raise ValueError("incomplete or unexpected ECS selection sweep")
     restart = subprocess.check_output([binary, cache, "restore"], text=True, timeout=5).strip()
-    if restart != "positive restart ttl=40 rejected_contexts=6 expiry=pass rollback=pass budget=pass":
+    if restart != ("positive restart ttl=40 expired=1 rejected_contexts=6 rejected_policies=2 "
+                   "disabled=pass rollback=pass overflow=pass budget=pass malformed=6"):
         raise ValueError("positive restart observations differ")
     recency = subprocess.check_output([binary, "--recency"], text=True, timeout=30)
     return dict(lookups_per_row=200_000, selection=rows, restart=restart, recency=recency_results(recency))
@@ -204,7 +205,9 @@ def operational_markdown(results):
         lines.append(f"| {n} | {lookup[n, False, False]} / {lookup[n, False, True]} | "
                      f"{lookup[n, True, False]} / {lookup[n, True, True]} |")
     lines += ["", f"Each cell uses {cache['lookups_per_row']:,} lookups. The synthetic restart retained "
-              "a 40-second TTL and rejected six changed contexts, expired data, clock rollback and insufficient budget."]
+              "a 40-second TTL and dropped an expired sibling. It rejected six changed namespaces, "
+              "two policy changes with reused counters, six malformed snapshots, disabled restore, "
+              "clock rollback, deadline overflow and insufficient budget."]
     lines += ["", "## Cache recency trial", "",
               "| Trace | Policy | Misses | Cache writes | Median ns/access |",
               "| --- | --- | ---: | ---: | ---: |"]

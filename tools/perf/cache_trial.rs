@@ -1,5 +1,6 @@
 //! Development-only S05-ECS-001 and S05-CACHE-ADMISSION-001. No daemon input.
 mod cache_recency;
+mod cache_restart;
 
 use std::hint::black_box;
 use std::net::IpAddr;
@@ -75,72 +76,27 @@ fn profile(v6: bool, count: u8, reverse: bool) {
     );
 }
 
-// Synthetic positive A record only. Fixed question, one view and no signed,
-// negative, stale, ECS-specific or policy-generated records in this trial.
-// A real restore needs durable policy identities, not process-local counters.
-fn context(ns: Namespace) -> [u64; 6] {
-    [
-        ns.policy_view,
-        ns.route,
-        ns.route_generation,
-        ns.validation_policy,
-        ns.validation_generation,
-        ns.policy_generation,
-    ]
-}
-
-fn main() {
-    let path = std::env::args_os().nth(1).unwrap();
-    if path == "--recency" {
-        cache_recency::run();
-        return;
-    }
-    if std::env::args_os().nth(2).is_none() {
-        for v6 in [false, true] {
-            for n in [1, 8, 16, 32, 64] {
-                for reverse in [false, true] {
-                    profile(v6, n, reverse);
+fn main() -> std::io::Result<()> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    match args.as_slice() {
+        [flag] if flag == "--recency" => {
+            cache_recency::run();
+            Ok(())
+        }
+        [path] => {
+            for v6 in [false, true] {
+                for n in [1, 8, 16, 32, 64] {
+                    for reverse in [false, true] {
+                        profile(v6, n, reverse);
+                    }
                 }
             }
+            cache_restart::save(path.as_ref())
         }
-        let mut bytes = Vec::from(*b"POSA");
-        for value in context(CONTEXT).into_iter().chain([100, 160]) {
-            bytes.extend(value.to_be_bytes());
-        }
-        bytes.extend([192, 0, 2, 1]);
-        std::fs::write(path, bytes).unwrap();
-        return;
+        [path, mode] if mode == "restore" => cache_restart::replay(path.as_ref()),
+        _ => Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "usage: cache-trial <new-snapshot> | <snapshot> restore | --recency",
+        )),
     }
-    let record: [u8; 72] = std::fs::read(path).unwrap().try_into().unwrap();
-    assert_eq!(&record[..4], b"POSA");
-    let field = |i: usize| u64::from_be_bytes(record[4 + i * 8..12 + i * 8].try_into().unwrap());
-    let saved = std::array::from_fn::<_, 6, _>(field);
-    let ip = "192.0.2.7".parse().unwrap();
-    let key = CacheKey {
-        namespace: CONTEXT,
-        question: "fixture.example. IN A",
-    };
-    let restore = |current: [u64; 6], now, budget| {
-        let mut cache = ScopedCache::new(limits(budget));
-        if saved == current && field(6) <= now && now < field(7) {
-            let answer: [u8; 4] = record[68..].try_into().unwrap();
-            cache.insert(key.clone(), ip, 0, 0, Reported(0), field(7), 128, answer);
-        }
-        cache
-    };
-    let current = context(CONTEXT);
-    let cache = restore(current, 120, 128);
-    assert_eq!(cache.bytes(), 128);
-    let hit = cache.lookup(&key, ip, None, 120).unwrap();
-    assert_eq!(*hit.answer, [192, 0, 2, 1]);
-    assert_eq!(hit.remaining_ttl, 40);
-    for i in 0..6 {
-        let mut changed = current;
-        changed[i] += 1;
-        assert!(restore(changed, 120, 128).is_empty());
-    }
-    assert!(restore(current, 99, 128).is_empty());
-    assert!(restore(current, 160, 128).is_empty());
-    assert!(restore(current, 120, 127).is_empty());
-    println!("positive restart ttl=40 rejected_contexts=6 expiry=pass rollback=pass budget=pass");
 }
