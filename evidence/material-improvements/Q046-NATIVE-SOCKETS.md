@@ -101,6 +101,23 @@ This boundary describes the one-target resource observations in Q046. It does
 not qualify multi-target behavior, close the remaining ownership gaps, or
 replace independent review.
 
+## Current capture at `2254d3c6`
+
+The current schema-4 pair binds two isolated Rust 1.99.1 captures to
+`2254d3c60c6ce16c9a50c41b43dafe9b88799bd3`. Both candidate runs used daemon
+SHA-256 `7c55588f87c1efba1f49219a4d0ce1aef570d50c23d7454c3dae9e4ed7abcd31`
+and distinct network namespaces `net:[4026532658]` and `net:[4026532713]`.
+The iterative lifecycle retains the 10,000 ms resolver and listener deadlines,
+holds the terminal flight for 3,200 ms, and matches the original rejoin wire.
+
+The scoped [current-source verifier](../../tools/reference/verify_q046_current.py)
+passes with 13 mapped fields, 42 native-owner checkpoints, 43 candidate and
+14 original negative controls rejected. The paired capture script ran the
+Q046 lifecycle test twice; the verifier and comparator regression suite passed
+all 24 tests. Independent review remains pending. Original production defaults,
+equivalent original socket-owner gauges, the remaining transport/cache owners,
+decision coverage and S01 acceptance remain open.
+
 ## Current capture at `fe9cc279`
 
 The current-source pair contains two isolated captures at
@@ -120,9 +137,9 @@ The full registry freshness check still marks 28 of 29 campaigns for
 requalification and one unchanged. No full current-source campaign replay is
 recorded.
 
-## Current capture at `9b8eed2e`
+## Previous capture at `9b8eed2e`
 
-The current-source [schema-4 pair](candidate-resource-comparison.json) was
+The previous schema-4 pair was
 recaptured after the MI-067 mask-safety correction and remote/dev evidence
 reconciliation. Both isolated Rust 1.99.1 captures bind to
 `9b8eed2ef896d4eb7ba1dcda2b283bb16185418d`; both used daemon SHA-256
@@ -132,13 +149,10 @@ to the pinned original's observed 10,000 ms window, holds the terminal flight
 for 3,200 ms, matches the original rejoin wire, and observes no post-release
 or warm-hit peer work.
 
-The [current-source verifier](../../tools/reference/verify_q046_current.py)
-passes with 13 mapped fields, 42 native-owner checkpoints, 43 candidate and
-14 original negative controls rejected. The five candidate bootstrap queries
-and candidate-only warm read remain separate from original parity. Original
-production defaults, equivalent original owner gauges, remaining transport
-and cache owners, measured decision coverage, independent review and S01
-acceptance remain open.
+The pair had 13 mapped fields, 42 native-owner checkpoints, and 43 candidate
+plus 14 original negative controls rejected. Its source binding is superseded
+by the scoped current pair at `2254d3c6`; the bootstrap and warm-read limits
+recorded here remain open.
 
 ## Historical capture at `6cc28344`
 
@@ -175,7 +189,7 @@ recovered 37.3 GiB.
 
 The later MI-067 mask-safety correction changes `crates/tdns-resolver` and
 `crates/tdnsd`, so this pair is valid only for its recorded `6cc28344` source.
-The current pair at `9b8eed2e` above supersedes its source binding.
+The scoped current pair at `2254d3c6` supersedes its source binding.
 
 ## Open qualification
 

@@ -1,12 +1,13 @@
 # Material improvement implementation evidence
 
 The [native socket extension](Q046-NATIVE-SOCKETS.md) adds a separate version-1
-ownership record. The current schema-4 Q046 comparison at `9b8eed2e` retains
-13 original mappings, checks 42 owner checkpoints, and rejects 43 candidate
-and 14 original controls. Its verifier passes at `c2d4fbab`. Both candidate deadlines match the original
-capture's 10,000 ms schedule. Original production defaults were not captured,
-so this does not establish default-value parity. Older runtime qualifications
-retain their recorded scope.
+ownership record. The current schema-4 Q046 pair at `2254d3c6` retains 13
+original mappings, checks 42 owner checkpoints, and rejects 43 candidate and
+14 original controls. Its scoped verifier and 24 verifier/comparator tests
+pass. Both candidate deadlines match the original capture's 10,000 ms
+schedule. Original production defaults were not captured, so this does not
+establish default-value parity. Older runtime qualifications retain their
+recorded scope.
 
 The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitiumdns-rs/Technitium-Material-Improvements.md) describes the completed scope and all remaining recommendations. Tests use synthetic inputs, local stores and loopback sockets. No production service, DHCP segment or cluster is exercised.
 
