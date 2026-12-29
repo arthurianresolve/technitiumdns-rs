@@ -30,6 +30,20 @@ impl Identity {
         Self::configured(&[&rustls::version::TLS13], tickets)
     }
 
+    /// Control TLS 1.2 resumption with stateful cache capacity; never issue tickets.
+    #[cfg(target_os = "linux")]
+    pub(super) fn tls12(cache_entries: usize) -> Self {
+        let mut identity = Self::configured(&[&rustls::version::TLS12], 0);
+        let config = Arc::get_mut(&mut identity.config).unwrap();
+        assert!(!config.ticketer.enabled());
+        config.session_storage = if cache_entries == 0 {
+            Arc::new(rustls::server::NoServerSessionStorage {})
+        } else {
+            rustls::server::ServerSessionMemoryCache::new(cache_entries)
+        };
+        identity
+    }
+
     fn configured(versions: &[&'static rustls::SupportedProtocolVersion], tickets: usize) -> Self {
         let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
         let ca = format!(
@@ -357,9 +371,18 @@ impl RawPeer {
 
     #[cfg(target_os = "linux")]
     pub(super) fn handshakes(&self, kinds: &[(usize, rustls::HandshakeKind)]) {
+        self.handshakes_at(rustls::ProtocolVersion::TLSv1_3, kinds);
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn handshakes_at(
+        &self,
+        version: rustls::ProtocolVersion,
+        kinds: &[(usize, rustls::HandshakeKind)],
+    ) {
         let expected = kinds
             .iter()
-            .map(|(connection, kind)| (*connection, rustls::ProtocolVersion::TLSv1_3, *kind))
+            .map(|(connection, kind)| (*connection, version, *kind))
             .collect::<Vec<_>>();
         assert_eq!(*self.counts.handshakes.lock().unwrap(), expected);
     }

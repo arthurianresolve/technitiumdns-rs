@@ -6,8 +6,37 @@ use super::doh_raw_peer::{Identity, RawPeer};
 use super::*;
 use rustls::HandshakeKind::{Full, Resumed};
 
-fn explicit_trial(tickets: usize) {
-    let identity = Identity::tls13(tickets);
+#[derive(Clone, Copy)]
+enum Sessions {
+    Tls13Tickets(usize),
+    Tls12Cache(usize),
+}
+
+impl Sessions {
+    fn identity(self) -> Identity {
+        match self {
+            Self::Tls13Tickets(tickets) => Identity::tls13(tickets),
+            Self::Tls12Cache(entries) => Identity::tls12(entries),
+        }
+    }
+
+    fn reconnect(self) -> rustls::HandshakeKind {
+        match self {
+            Self::Tls13Tickets(0) | Self::Tls12Cache(0) => Full,
+            _ => Resumed,
+        }
+    }
+
+    fn handshakes(self, peer: &RawPeer, kinds: &[(usize, rustls::HandshakeKind)]) {
+        match self {
+            Self::Tls13Tickets(_) => peer.handshakes(kinds),
+            Self::Tls12Cache(_) => peer.handshakes_at(rustls::ProtocolVersion::TLSv1_2, kinds),
+        }
+    }
+}
+
+fn explicit_trial(sessions: Sessions) {
+    let identity = sessions.identity();
     let peer = RawPeer::start(&identity);
     let scratch = Scratch::new();
     let path = scratch.0.join("forwarding.json");
@@ -22,7 +51,7 @@ fn explicit_trial(tickets: usize) {
     assert_eq!(request.connection, 1);
     request.answer(OLD);
     receive(&client, daemon.listener, &prime, OLD);
-    peer.handshakes(&[(1, Full)]);
+    sessions.handshakes(&peer, &[(1, Full)]);
 
     let interrupted = query(34802, "reset.lifecycle.example.");
     send(&client, &daemon, &interrupted);
@@ -52,7 +81,7 @@ fn explicit_trial(tickets: usize) {
     assert_eq!(request.connection, 2);
     request.answer(OLD);
     receive(&client, daemon.listener, &retried, OLD);
-    peer.handshakes(&[(1, Full), (2, if tickets == 0 { Full } else { Resumed })]);
+    sessions.handshakes(&peer, &[(1, Full), (2, sessions.reconnect())]);
     let warm = query(34804, "reset.lifecycle.example.");
     send(&client, &daemon, &warm);
     receive(&client, daemon.listener, &warm, OLD);
@@ -148,8 +177,8 @@ fn control_udp_guard(guard: &UdpSocket) {
     guard.set_nonblocking(true).unwrap();
 }
 
-fn native_trial(route: Route, tickets: usize, pooling: Pooling) {
-    let identity = Identity::tls13(tickets);
+fn native_trial(route: Route, sessions: Sessions, pooling: Pooling) {
+    let identity = sessions.identity();
     let (peer, plain_guard) = native_peer(&identity);
     let scratch = Scratch::new();
     let path = scratch.0.join("resolver.json");
@@ -173,7 +202,7 @@ fn native_trial(route: Route, tickets: usize, pooling: Pooling) {
     assert_eq!(request.connection, 1);
     request.answer(OLD);
     receive(&client, daemon.listener, &prime, OLD);
-    peer.handshakes(&[(1, Full)]);
+    sessions.handshakes(&peer, &[(1, Full)]);
 
     let interrupted = query(34902, "reset.lifecycle.example.");
     send(&client, &daemon, &interrupted);
@@ -234,7 +263,7 @@ fn native_trial(route: Route, tickets: usize, pooling: Pooling) {
     assert_eq!(request.connection, 2);
     request.answer(NEW);
     receive(&client, daemon.listener, &recovery, NEW);
-    peer.handshakes(&[(1, Full), (2, if tickets == 0 { Full } else { Resumed })]);
+    sessions.handshakes(&peer, &[(1, Full), (2, sessions.reconnect())]);
     peer.owners(2, 2, 0, 1);
     let warm = query(34905, "recovery.lifecycle.example.");
     send(&client, &daemon, &warm);
@@ -269,11 +298,14 @@ fn native_trial(route: Route, tickets: usize, pooling: Pooling) {
     assert_eq!(request.connection, recovered_connection);
     request.answer(OLD);
     receive(&client, daemon.listener, &retried, OLD);
-    let reconnect_kind = if tickets == 0 { Full } else { Resumed };
+    let reconnect_kind = sessions.reconnect();
     if matches!(pooling, Pooling::Managed) {
-        peer.handshakes(&[(1, Full), (2, reconnect_kind)]);
+        sessions.handshakes(&peer, &[(1, Full), (2, reconnect_kind)]);
     } else {
-        peer.handshakes(&[(1, Full), (2, reconnect_kind), (3, reconnect_kind)]);
+        sessions.handshakes(
+            &peer,
+            &[(1, Full), (2, reconnect_kind), (3, reconnect_kind)],
+        );
     }
     let warm = query(34907, "reset.lifecycle.example.");
     send(&client, &daemon, &warm);
@@ -298,58 +330,70 @@ fn native_trial(route: Route, tickets: usize, pooling: Pooling) {
 
 #[test]
 fn s05_forward_003_explicit_doh_resumes_after_incomplete_response_reset() {
-    explicit_trial(2);
+    explicit_trial(Sessions::Tls13Tickets(2));
 }
 
 #[test]
 fn s05_forward_003_explicit_doh_without_tickets_uses_full_reauthentication() {
-    explicit_trial(0);
+    explicit_trial(Sessions::Tls13Tickets(0));
 }
 
 #[test]
 fn s05_forward_003_native_default_doh_resumes_and_preserves_failure_suppression() {
-    native_trial(Route::Default, 2, Pooling::Managed);
+    native_trial(Route::Default, Sessions::Tls13Tickets(2), Pooling::Managed);
 }
 
 #[test]
 fn s05_forward_003_native_conditional_doh_resumes_and_preserves_failure_suppression() {
-    native_trial(Route::Conditional, 2, Pooling::Managed);
+    native_trial(
+        Route::Conditional,
+        Sessions::Tls13Tickets(2),
+        Pooling::Managed,
+    );
 }
 
 #[test]
 fn s05_forward_003_native_named_doh_resumes_and_preserves_failure_suppression() {
-    native_trial(Route::Named, 2, Pooling::Managed);
+    native_trial(Route::Named, Sessions::Tls13Tickets(2), Pooling::Managed);
 }
 
 #[test]
 fn s05_forward_003_native_doh_without_tickets_uses_full_reauthentication() {
-    native_trial(Route::Default, 0, Pooling::Managed);
+    native_trial(Route::Default, Sessions::Tls13Tickets(0), Pooling::Managed);
 }
 
 #[test]
 fn s05_forward_003_native_unpooled_default_doh_recovers_reset_and_idle_peer_close() {
-    native_trial(Route::Default, 2, Pooling::Hickory);
+    native_trial(Route::Default, Sessions::Tls13Tickets(2), Pooling::Hickory);
 }
 
 #[test]
 fn s05_forward_003_native_unpooled_conditional_doh_recovers_reset_and_idle_peer_close() {
-    native_trial(Route::Conditional, 2, Pooling::Hickory);
+    native_trial(
+        Route::Conditional,
+        Sessions::Tls13Tickets(2),
+        Pooling::Hickory,
+    );
 }
 
 #[test]
 fn s05_forward_003_native_unpooled_named_doh_recovers_reset_and_idle_peer_close() {
-    native_trial(Route::Named, 2, Pooling::Hickory);
+    native_trial(Route::Named, Sessions::Tls13Tickets(2), Pooling::Hickory);
 }
 
 #[test]
 fn s05_forward_003_native_unpooled_doh_without_tickets_uses_full_reauthentication() {
-    native_trial(Route::Default, 0, Pooling::Hickory);
+    native_trial(Route::Default, Sessions::Tls13Tickets(0), Pooling::Hickory);
 }
 
 #[test]
 fn s05_forward_003_explicit_doh_trust_reload_rejects_a_previously_resumed_identity() {
-    let old = Identity::tls13(2);
-    let new = Identity::tls13(2);
+    trust_reload_trial(Sessions::Tls13Tickets(2));
+}
+
+fn trust_reload_trial(sessions: Sessions) {
+    let old = sessions.identity();
+    let new = sessions.identity();
     let peer = RawPeer::start(&old);
     let scratch = Scratch::new();
     let path = scratch.0.join("forwarding.json");
@@ -375,7 +419,7 @@ fn s05_forward_003_explicit_doh_trust_reload_rejects_a_previously_resumed_identi
     assert_eq!(request.connection, 2);
     request.answer(OLD);
     receive(&client, daemon.listener, &retry, OLD);
-    peer.handshakes(&[(1, Full), (2, Resumed)]);
+    sessions.handshakes(&peer, &[(1, Full), (2, Resumed)]);
 
     std::fs::write(&ca, &new.ca).unwrap();
     daemon.signal("-HUP");
@@ -397,7 +441,7 @@ fn s05_forward_003_explicit_doh_trust_reload_rejects_a_previously_resumed_identi
     assert_eq!(request.connection, 4);
     request.answer(NEW);
     receive(&client, daemon.listener, &recovered, NEW);
-    peer.handshakes(&[(1, Full), (2, Resumed), (4, Full)]);
+    sessions.handshakes(&peer, &[(1, Full), (2, Resumed), (4, Full)]);
     let warm = query(35006, "reset.lifecycle.example.");
     send(&client, &daemon, &warm);
     receive(&client, daemon.listener, &warm, NEW);
@@ -406,4 +450,67 @@ fn s05_forward_003_explicit_doh_trust_reload_rejects_a_previously_resumed_identi
     daemon.stop();
     peer.idle(4, 3, 1);
     peer.quiet();
+}
+
+#[test]
+fn s05_forward_003_explicit_doh_tls12_resumes_after_incomplete_response_reset() {
+    explicit_trial(Sessions::Tls12Cache(8));
+}
+
+#[test]
+fn s05_forward_003_explicit_doh_tls12_without_cache_uses_full_reauthentication() {
+    explicit_trial(Sessions::Tls12Cache(0));
+}
+
+#[test]
+fn s05_forward_003_native_default_doh_tls12_resumes_after_incomplete_response_reset() {
+    native_trial(Route::Default, Sessions::Tls12Cache(8), Pooling::Managed);
+}
+
+#[test]
+fn s05_forward_003_native_conditional_doh_tls12_resumes_after_incomplete_response_reset() {
+    native_trial(
+        Route::Conditional,
+        Sessions::Tls12Cache(8),
+        Pooling::Managed,
+    );
+}
+
+#[test]
+fn s05_forward_003_native_named_doh_tls12_resumes_after_incomplete_response_reset() {
+    native_trial(Route::Named, Sessions::Tls12Cache(8), Pooling::Managed);
+}
+
+#[test]
+fn s05_forward_003_native_doh_tls12_without_cache_uses_full_reauthentication() {
+    native_trial(Route::Default, Sessions::Tls12Cache(0), Pooling::Managed);
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_default_doh_tls12_recovers_reset_and_idle_peer_close() {
+    native_trial(Route::Default, Sessions::Tls12Cache(8), Pooling::Hickory);
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_conditional_doh_tls12_recovers_reset_and_idle_peer_close() {
+    native_trial(
+        Route::Conditional,
+        Sessions::Tls12Cache(8),
+        Pooling::Hickory,
+    );
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_named_doh_tls12_recovers_reset_and_idle_peer_close() {
+    native_trial(Route::Named, Sessions::Tls12Cache(8), Pooling::Hickory);
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_doh_tls12_without_cache_uses_full_reauthentication() {
+    native_trial(Route::Default, Sessions::Tls12Cache(0), Pooling::Hickory);
+}
+
+#[test]
+fn s05_forward_003_explicit_doh_tls12_trust_reload_rejects_a_previously_resumed_identity() {
+    trust_reload_trial(Sessions::Tls12Cache(8));
 }
