@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.25 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.26 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -198,8 +198,8 @@ The [VM108 replay at `a7330b6f`](../evidence/s15/vm108-cache-a7330b6f/README.md)
 Q042 remains open for agreed service limits, target hardware, physical network measurements, matched comparisons and independent review. The [qualification plan](../evidence/performance/q042-qualification-plan.json) registers the historical shared-host results as diagnostic-only and lists the required target inputs. The performance workflow records content-addressed build environments for new loopback runs; those records cannot qualify a target host.
 
 The [Q042 workflow](../tools/perf/Q042.md) keeps three separate records.
-The [three loopback series](../evidence/s15/q042-fd337d68/README.md) verified
-195,210 replies, including admission boundaries and recovery across ten
+The [five loopback series](../evidence/s15/q042-7212323b/README.md) verified
+325,350 replies, including admission boundaries and recovery across ten
 receiver modes. The proposed dedicated platform compares the pinned original
 with Rust and screens Rust acceleration separately. It requires 12 alternating
 pairs, one-hour target phases and independent generator, observer and host

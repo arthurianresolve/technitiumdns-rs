@@ -279,7 +279,7 @@ covers twelve earlier ECS schedules.
 
 Q042 separates [regression, dedicated
 reference and deployment checks](../tools/perf/Q042.md). The [full-daemon
-trials](../evidence/s15/q042-fd337d68/README.md) retain ordinary sockets.
+trials](../evidence/s15/q042-7212323b/README.md) retain ordinary sockets.
 Deployment hardware, independent traffic measurements and service limits
 remain open. Recheck [campaign freshness](Technitium-Material-Improvements.md#campaign-freshness)
 when inputs change.

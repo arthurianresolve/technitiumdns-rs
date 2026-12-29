@@ -31,8 +31,8 @@ to compare inputs with the registered baselines.
 
 The [Q042 plan](performance/q042-qualification-plan.json) records six missing
 input groups. Target hardware, an independent generator and absolute service
-limits remain undecided. The [receiver trials](s15/q042-fd337d68/README.md)
-verified 195,210 replies across three shared-host series. The [equal-capacity
+limits remain undecided. The [receiver trials](s15/q042-7212323b/README.md)
+verified 325,350 replies across five shared-host series. The [equal-capacity
 comparison](s03/udp-grouped64-evaluation/README.md) supports testing 64 queues
 further on the synthetic adapter. The [dedicated reference
 proposal](../tools/perf/Q042.md#prepare-a-dedicated-reference-comparison)

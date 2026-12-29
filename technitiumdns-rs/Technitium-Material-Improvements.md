@@ -28,7 +28,7 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 | S12 | Versioned app contracts and isolation | Native hook ordering retained | Complete first-party contracts, quotas, cancellation and extension failure handling after prerequisites. |
 | S13 | Generation-based replication and recovery | Q030 scenarios retained | Implement shared/local field ownership, atomic checkpoints, idempotent retry, promotion and mixed-version trials. |
 | S14 | Installed-service recovery on both architectures | Existing disposable install-root tests retained | Verify booted x86-64/ARM64 systemd hosts, interrupted migration, resolver state, upgrade and rollback. |
-| S15 | Automated release qualification | CI replays scoped cache expiry and checks the [Q042 reports](../evidence/s15/q042-fd337d68/README.md). The [reference plan](../tools/perf/Q042.md) joins independent measurements and keeps deployment limits separate. | Recheck affected campaigns when inputs change. Complete independent deviation decisions, measured condition coverage and target-host performance budgets. |
+| S15 | Automated release qualification | CI replays scoped cache expiry and checks the [Q042 reports](../evidence/s15/q042-7212323b/README.md). The [reference plan](../tools/perf/Q042.md) joins independent measurements and keeps deployment limits separate. | Recheck affected campaigns when inputs change. Complete independent deviation decisions, measured condition coverage and target-host performance budgets. |
 
 ## Campaign freshness
 

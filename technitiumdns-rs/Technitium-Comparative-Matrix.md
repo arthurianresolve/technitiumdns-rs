@@ -1,6 +1,6 @@
 # Technitium DNS in Rust · Comparative matrix
 
-**29 December 2026** · The [requalification checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md) records the UDP admission correction at `e3326582`. Of the [28 registered campaigns](Technitium-Material-Improvements.md#campaign-freshness), 27 require requalification. Each result below applies to its recorded build, role and workload.
+**29 December 2026** · The [requalification checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md) records the UDP admission correction at `e3326582`. Use the [campaign registry](Technitium-Material-Improvements.md#campaign-freshness) to check which inputs changed after replay. Each result below applies to its recorded build, role and workload.
 
 The [S03 review](../evidence/s03/OPERATIONAL-FOLLOWUP-2026-12-24.md) covers all [six recommendations](../evidence/s03/OPERATIONAL-IMPROVEMENTS.md). Rust implements [transport counters](../evidence/s03/TRANSPORT-COUNTERS.md), configurable connection limits and encrypted-client admission. The [two-interface UDP replay at `1029825c`](../evidence/s03/current-refresh-1029825c/README.md) verified all 16 replies on four Linux daemons. The TLS first-flight change awaits upstream support. UDP batching remains experimental.
 
@@ -41,9 +41,9 @@ The [admission-option replay](../evidence/s03/current-refresh-1029825c/README.md
 
 ### UDP batching
 
-The [daemon comparisons](../evidence/s15/q042-fd337d68/README.md) repeated
-five Technitium and Rust pairs plus 50 disposable receiver runs after the
-dispatcher changed. Four readers, reuse-port, payload recycling, fixed
+The [daemon comparisons](../evidence/s15/q042-7212323b/README.md) repeated
+five Technitium and Rust pairs plus 50 disposable receiver runs on each
+side of the UDP admission fix. Four readers, reuse-port, payload recycling, fixed
 workers, queue sizing and receive batching preserved the tested boundaries.
 The rankings varied. Keep the ordinary path and use the [dedicated reference
 protocol](../tools/perf/Q042.md#prepare-a-dedicated-reference-comparison)
