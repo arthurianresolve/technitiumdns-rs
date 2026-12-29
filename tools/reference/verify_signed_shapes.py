@@ -26,8 +26,10 @@ ADMISSION_DOCS = ROOT / 'evidence/s05/signed-original-ad6263d4/shapes.json.gz'
 ADMISSION_DOCS_SHA = '131fbeb03af47bbf883aa9e1627484657acef05a40414b007e232448c07394e4'
 POOL_DOCS = ROOT / 'evidence/s05/signed-original-1618ca97/shapes.json.gz'
 POOL_DOCS_SHA = '4ba8532ab96deddbb1ce82034233af36a892ac4262df62b109dbab138ce5f41f'
-REPORT = ROOT / 'evidence/s05/signed-original-e2446ad6/shapes.json.gz'
-REPORT_SHA = '268c1807d5fc9b76f47aa9e0926b3a091b9f75b7fc0a7c1c5cb07085ae92b04b'
+PRE_ACCOUNTING = ROOT / 'evidence/s05/signed-original-e2446ad6/shapes.json.gz'
+PRE_ACCOUNTING_SHA = '268c1807d5fc9b76f47aa9e0926b3a091b9f75b7fc0a7c1c5cb07085ae92b04b'
+REPORT = ROOT / 'evidence/s05/signed-original-ff1933d3/shapes.json.gz'
+REPORT_SHA = 'b0752dc8f7cb8a4cabb69312fdd4be4aea44548e4a2058836bb1c3cb3416539c'
 SOURCE = 'tools/reference/capture_signed_shapes.py'
 
 
@@ -134,6 +136,7 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA)
     pinned_bytes(ADMISSION_DOCS, ADMISSION_DOCS_SHA)
     pinned_bytes(POOL_DOCS, POOL_DOCS_SHA)
+    pinned_bytes(PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

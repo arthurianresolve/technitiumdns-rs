@@ -6,7 +6,7 @@ import re
 import struct
 
 from compare_policy_lists import require
-from denial_replay import POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, PREVIOUS, check_capture, pinned
+from denial_replay import PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, PREVIOUS, check_capture, pinned
 from compare_resolver_validation import same_record
 from denial_corpus_cases import (CANDIDATE, CASE, FOLDER, PLAN, PLAN_SHA, SOURCES,
                                  cases, expected, identity, sha, steps)
@@ -15,7 +15,8 @@ from denial_corpus_cases import (CANDIDATE, CASE, FOLDER, PLAN, PLAN_SHA, SOURCE
 ARCHIVE_SHA = '1bf690f9c44d457a3af6efe969bdfc505b6d786c4ebeb718f2adaf1875ca1f48'
 PRE_Q046 = FOLDER.parent / 'denial-corpus-8564f04e/report.json.gz'
 PRE_Q046_SHA = '9a489a3ba6b18131a8a56346fb909aa051f3f70707105218863e93e08d4d31f3'
-REPORT_SHA = 'e09e58ee0a0c7c069c0743e833aac32349b4b2088349596842b27f73d3c93d26'
+PRE_ACCOUNTING_SHA = 'e09e58ee0a0c7c069c0743e833aac32349b4b2088349596842b27f73d3c93d26'
+REPORT_SHA = 'f292074ee927644c7915af2aa7129269000de9be87550b2b00adb7c81c10a47d'
 PRE_DESCRIPTORS_SHA = 'c0ee9db2aada12a95ecb7cb8f59daca0f35a52de9f8c906d2dd20f994ae64bd6'
 ADMISSION_DOCS_SHA = 'b66b7a7c6c98fda9e010e3ebbcb124bc101a9cd27050c04335925f90c398fc82'
 POOL_DOCS_SHA = '4b3e3a1abb320a4cc18bac0044367177a29a03dba6372c63f8d3ab84abfe054c'
@@ -253,6 +254,7 @@ def verify(*, require_current=True):
     validate(pinned(FOLDER / 'report.json.gz', PRIOR_SHA), require_current=False)
     validate(pinned(PRE_RELOAD / 'report.json.gz', PRE_RELOAD_SHA), require_current=False)
     validate(pinned(POOL_DOCS / 'report.json.gz', POOL_DOCS_SHA), require_current=False)
+    validate(pinned(PRE_ACCOUNTING / 'report.json.gz', PRE_ACCOUNTING_SHA), require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'report.json.gz', PRE_DESCRIPTORS_SHA), require_current=False)
     validate(pinned(ADMISSION_DOCS / 'report.json.gz', ADMISSION_DOCS_SHA), require_current=False)
     return validate(pinned(CANDIDATE / 'report.json.gz', REPORT_SHA), require_current=require_current)

@@ -15,13 +15,13 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import same_runtime_source
 
 
-CAPTURE = 'bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408'
-REPORT = ROOT / 'evidence/s05/insecure-child-control/bc8be5d9-report.json.gz'
+CAPTURE = 'ff1933d3bfde5d0b6c70cdd92ff1a6fdbfe2b33c'
+REPORT = ROOT / 'evidence/s05/insecure-child-control/ff1933d3-report.json.gz'
 PRE_RELOAD_BUILD = FOLDER / '0ffdc971-build.json'
 PRE_RELOAD_BUILD_SHA = '45491fe7499e1c9b438512744985225b303637be15b8a68d18f8f501104f3d9b'
 BUILD = ROOT / 'evidence/s05/insecure-child-control/bc8be5d9-build.json'
 BUILD_SHA = '6d9bc10e838f213cd4a5f9c45081ba7564d9c08b048bb827309eeaa7c128e040'
-REPORT_SHA = 'a6bb9a849edbbdd334b29839dd81523c70ecc38bac06d24b6a3cfa187fba32e9'
+REPORT_SHA = '6c35de984dbbbd064bc3f8bdaa55019ec97ad5c393e32d06e484fc72d5da6c33'
 
 
 @dataclass(frozen=True)
@@ -42,6 +42,10 @@ class Cohort:
 
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA, budget_version=6),
+    'before-corpus-refresh': Cohort('bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408',
+        ROOT / 'evidence/s05/insecure-child-control/bc8be5d9-report.json.gz',
+        'a6bb9a849edbbdd334b29839dd81523c70ecc38bac06d24b6a3cfa187fba32e9',
+        BUILD, BUILD_SHA, budget_version=6),
     'pre-schema-six': Cohort('bf58869fa2c46b5e9db5c4754aa408e362c40453',
         ROOT / 'evidence/s05/insecure-child-control/bf58869f-report.json.gz',
         'b67cb01ec95e6760a9ad6e071cc3ad0a7900b1037a98006ee82294064f60088d',
