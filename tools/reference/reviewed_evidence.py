@@ -264,8 +264,10 @@ def verify_s04_refresh(root, paths):
     verify_group(root, [pre_dnscrypt_report], 'b1176a0d9c8ec299e209adbe2f914d76a8e4b322f81a1640a83daec657690723', 'S04 feed at bc8be5d9')
     pre_hybrid_index = folder / 'decisions-10f2e50c.json'
     verify_group(root, [pre_hybrid_index], '60be242366e4176c0ee4a92a75ebb6ab0f445f64b5f44c305ac15b9d79699585', 'S04 feed at 10f2e50c')
-    current = folder / 'decisions-dab34453.json'
-    verify_group(root, [current], 'bea273a3f95f7eac149c8e618a2e115cdd752194ae82ffc2986a3a265d289476', 'S04 feed at dab34453')
+    pre_nsec3_docs = folder / 'decisions-dab34453.json'
+    verify_group(root, [pre_nsec3_docs], 'bea273a3f95f7eac149c8e618a2e115cdd752194ae82ffc2986a3a265d289476', 'S04 feed at dab34453')
+    current = folder / 'decisions-989de08f.json'
+    verify_group(root, [current], 'e7243a5c9d283a24cd7b87f0208a2cdab969e958a152e1ca3f917defdc102356', 'S04 feed at 989de08f')
     validate_current_feed(root, json.loads(current.read_bytes()))
 
 
