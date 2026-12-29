@@ -41,7 +41,8 @@ PRE_OWNERSHIP_FOLDER = S05 / 'integrated-forwarder-e3355cf2'
 PRE_ROUTE_SHARING_FOLDER = S05 / 'integrated-forwarder-d063d3e0'
 PRE_EXPLICIT_SOCKETS_FOLDER = S05 / 'integrated-forwarder-0679be00'
 PRE_DNSCRYPT_REPORT_FOLDER = S05 / 'integrated-forwarder-bc8be5d9'
-FOLDER = S05 / 'integrated-forwarder-10f2e50c'
+PRE_HYBRID_INDEX_FOLDER = S05 / 'integrated-forwarder-10f2e50c'
+FOLDER = S05 / 'integrated-forwarder-dab34453'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
@@ -54,7 +55,8 @@ PRE_PROVENANCE_SHA = 'ebf917bd066d12d2adfcc986510f23c17a73450d3d9cf138274c48dfb1
 PRE_OWNERSHIP_SHA = '5ff3780f8279d13e0f8f20e44892d6cec78c1d6f7e40e78217265322759ca2dc'
 PRE_EXPLICIT_SOCKETS_SHA = 'c460cb43a05b6f205b9aa9706d857c2e2826ac090f180c8e5e0cc820cc222cf4'
 PRE_DNSCRYPT_REPORT_SHA = '774e93087cf6fb3df0502611df3f1073d8ab73b3d8c4f648d09b6f58c1e4bac1'
-INTEGRATED_SHA = '81c710c15e8d0a05a678cd95c4069612a1ad9823bb7e8fddf309aba19b6dc04e'
+PRE_HYBRID_INDEX_SHA = '81c710c15e8d0a05a678cd95c4069612a1ad9823bb7e8fddf309aba19b6dc04e'
+INTEGRATED_SHA = '0d34c587f8782cef5b838cd1eb5a0b63ee172fb1c3d06e30143cb9c64e3f179d'
 PRE_ROUTE_SHARING_SHA = '870f96a7d2627395a1ec3ea35eacbe67e4cc778a4a576fac233ca35b9f583fa5'
 POOL_DOCS_SHA = '5e868a7be9077f427bf691aba9784a77089c06715d6e0940f2dd1b14db79af5a'
 ADMISSION_DOCS_SHA = '56cfae5f6f99a31ebfb86ba383a528edf08b7c66fdb61e63f02eebd716117d6b'
@@ -190,7 +192,8 @@ def verify():
                            (PRE_OWNERSHIP_FOLDER, PRE_OWNERSHIP_SHA),
                            (PRE_ROUTE_SHARING_FOLDER, PRE_ROUTE_SHARING_SHA),
                            (PRE_EXPLICIT_SOCKETS_FOLDER, PRE_EXPLICIT_SOCKETS_SHA),
-                           (PRE_DNSCRYPT_REPORT_FOLDER, PRE_DNSCRYPT_REPORT_SHA)):
+                           (PRE_DNSCRYPT_REPORT_FOLDER, PRE_DNSCRYPT_REPORT_SHA),
+                           (PRE_HYBRID_INDEX_FOLDER, PRE_HYBRID_INDEX_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit'):
