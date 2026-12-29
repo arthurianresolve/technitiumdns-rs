@@ -6,12 +6,18 @@ classes and direct explicit-peer sockets. The [source policy](../../tools/refere
 binds the paired observations to the runtime and observer inputs. The
 [offline verifier](../../tools/reference/verify_q046_current.py) also checks
 the current comparison rules against the retained original observations.
+The daemon also emits a separate [`dnscrypt_state_ownership` record](../../crates/tdns-dnscrypt/src/server.rs)
+when DNSCrypt is enabled. It reports active decrypted reply owners and bounded
+shared-key and replay-nonce entry counts using atomic counters; it does not
+retain the key state or report its byte or socket residency. The default-feature
+schema-7 pair below does not exercise DNSCrypt request ownership.
 
-## Schema-7 explicit-peer ownership at `4bd0c3b0`
+<a name="current-schema-7-pair"></a>
+## Current schema-7 pair at `f65296ac`
 
 The [candidate A](candidate-resource-report-a.json) and
 [candidate B](candidate-resource-report-b.json) captures bind to
-`4bd0c3b0b761bc063408ec019f453b22763b8fe6`. Both used Rust 1.99.1 on Linux
+`f65296ac7e3876b86fb1cf0f121639a98d55b775`. Both used Rust 1.99.1 on Linux
 x86-64 in separate network namespaces and checked 42 lifecycle checkpoints.
 The comparator matched 13 original fields, recorded 25 candidate-only owner
 fields and rejected 63 candidate controls and 14 original controls. Both
@@ -367,6 +373,22 @@ in `crates/tdns-resolver/src/pool/tests.rs` and
 `crates/tdns-resolver/tests/multi_target.rs` are outside the Q046 workload and
 do not reopen its pair; `crates/tdns-resolver/src/pool.rs` remains in scope as
 the measured resource owner.
+
+The schema-7 capture at `4bd0c3b0` builds `tdnsd` with its default features.
+The checker pins the daemon manifest and capture script before omitting
+directly DNSCrypt-gated functions, `Listener` methods and simple bindings in
+the reviewed `run` contexts. A different build recipe keeps those items in
+scope.
+
+The [observer’s `Daemon::sample`](../../crates/tdnsd/tests/q046_resource_comparison.rs)
+discards `dnscrypt_state_ownership unavailable=true reason=feature_disabled`
+before comparison. The checker recognizes that exact helper and both calls
+together, with the reviewed observer, running and shutdown arguments, and
+the shutdown stderr lock held across the two writes. The
+[regressions](../../tools/reference/test_verify_q046_current.py) check that
+the comparator rejects an unexpected captured record and that a change to
+the filter, helper, lock or measured fields still invalidates reuse. The pair
+does not measure DNSCrypt ownership or qualify the extra diagnostic.
 
 Adding a separate top-level `#[cfg(test)] mod cap_checks { ... }` or
 `#[cfg(test)] mod cap_checks;` to a runtime owner also preserves the pair.

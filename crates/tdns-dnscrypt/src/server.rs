@@ -3,9 +3,16 @@ use ed25519_dalek::{Signer, SigningKey};
 use hickory_proto::rr::{RData, Record, rdata::TXT};
 use std::{
     collections::{HashMap, VecDeque},
-    sync::{Arc, Mutex},
+    io::{self, Write},
+    sync::{
+        Arc, Mutex, MutexGuard, Weak,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
 };
 use zeroize::Zeroizing;
+
+const SHARED_KEY_CAPACITY: usize = 512;
+const REPLAY_NONCE_CAPACITY: usize = 8192;
 
 /// Offline issuance. Each bundle entry is a signed certificate followed by
 /// the corresponding raw resolver secret. Never install the signing seed.
@@ -37,40 +44,78 @@ struct Entry {
 }
 type Peer = ([u8; 32], [u8; 32], u16);
 type Seen = (Peer, [u8; 12]);
-#[derive(Default)]
 struct State {
     keys: HashMap<Peer, Arc<Shared>>,
     order: VecDeque<Peer>,
     seen: std::collections::HashSet<Seen>,
     recent: VecDeque<Seen>,
+    resources: Arc<ResourceCounters>,
 }
 impl State {
+    fn new(resources: Arc<ResourceCounters>) -> Self {
+        Self {
+            keys: HashMap::new(),
+            order: VecDeque::new(),
+            seen: std::collections::HashSet::new(),
+            recent: VecDeque::new(),
+            resources,
+        }
+    }
+
     fn admit(&mut self, peer: Peer, shared: Arc<Shared>, nonce: [u8; 12]) -> io::Result<()> {
         let id = (peer, nonce);
         if !self.seen.insert(id) {
             return Err(invalid());
         }
         self.recent.push_back(id);
-        if self.recent.len() > 8192
+        if self.recent.len() > REPLAY_NONCE_CAPACITY
             && let Some(old) = self.recent.pop_front()
         {
             self.seen.remove(&old);
         }
         if self.keys.insert(peer, shared).is_none() {
             self.order.push_back(peer);
-            if self.order.len() > 512
+            if self.order.len() > SHARED_KEY_CAPACITY
                 && let Some(old) = self.order.pop_front()
             {
                 self.keys.remove(&old);
             }
         }
+        self.resources
+            .shared_key_entries
+            .store(self.keys.len(), Ordering::Relaxed);
+        self.resources
+            .replay_nonce_entries
+            .store(self.seen.len(), Ordering::Relaxed);
         Ok(())
     }
 }
+impl Drop for State {
+    fn drop(&mut self) {
+        self.resources
+            .shared_key_entries
+            .store(0, Ordering::Relaxed);
+        self.resources
+            .replay_nonce_entries
+            .store(0, Ordering::Relaxed);
+        self.resources
+            .state_poisoned
+            .store(false, Ordering::Relaxed);
+    }
+}
+#[derive(Default)]
+struct ResourceCounters {
+    state_poisoned: AtomicBool,
+    active_replies: AtomicUsize,
+    shared_key_entries: AtomicUsize,
+    replay_nonce_entries: AtomicUsize,
+}
+
 pub struct Server {
     stamp: Stamp,
     entries: Vec<Arc<Entry>>,
     state: Arc<Mutex<State>>,
+    resources: Arc<ResourceCounters>,
 }
 pub enum Request {
     Certificate(Vec<u8>),
@@ -81,6 +126,64 @@ pub struct Reply {
     nonce: [u8; 24],
     budget: usize,
     question: Message,
+    resources: Arc<ResourceCounters>,
+}
+
+/// A read-only view of bounded DNSCrypt counts that does not retain key state.
+#[derive(Clone)]
+pub struct ResourceMonitor {
+    state: Weak<Mutex<State>>,
+    counters: Arc<ResourceCounters>,
+}
+
+/// Measured DNSCrypt state counts. These are entry counts, not byte or socket totals.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ResourceSnapshot {
+    /// Decrypted requests whose response encryption has not completed or dropped.
+    pub active_replies: usize,
+    /// Cached shared-key entries, capped at 512.
+    pub shared_key_entries: usize,
+    /// Replay-protected client nonce entries, capped at 8192.
+    pub replay_nonce_entries: usize,
+}
+
+impl ResourceMonitor {
+    /// Return lock-free best-effort counts; the fields are sampled independently.
+    pub fn snapshot(&self) -> Option<ResourceSnapshot> {
+        if self.counters.state_poisoned.load(Ordering::Relaxed)
+            || self
+                .state
+                .upgrade()
+                .is_some_and(|state| state.is_poisoned())
+        {
+            return None;
+        }
+        Some(ResourceSnapshot {
+            active_replies: self.counters.active_replies.load(Ordering::Relaxed),
+            shared_key_entries: self.counters.shared_key_entries.load(Ordering::Relaxed),
+            replay_nonce_entries: self.counters.replay_nonce_entries.load(Ordering::Relaxed),
+        })
+    }
+
+    /// Write independently sampled counts, or report a poisoned state as unavailable.
+    pub fn write(&self, out: &mut impl Write) -> io::Result<()> {
+        if let Some(sample) = self.snapshot() {
+            writeln!(
+                out,
+                "dnscrypt_state_ownership version=1 sampling=atomic_best_effort active_replies={} shared_key_entries={} shared_key_capacity={} replay_nonce_entries={} replay_nonce_capacity={}",
+                sample.active_replies,
+                sample.shared_key_entries,
+                SHARED_KEY_CAPACITY,
+                sample.replay_nonce_entries,
+                REPLAY_NONCE_CAPACITY,
+            )
+        } else {
+            writeln!(
+                out,
+                "dnscrypt_state_ownership unavailable=true reason=poisoned"
+            )
+        }
+    }
 }
 impl Server {
     /// Preload a bounded schedule. Advertise the highest valid serial per
@@ -117,16 +220,19 @@ impl Server {
         if !entries.iter().any(|e| e.cert.valid(t)) {
             return Err(invalid());
         }
+        let resources = Arc::new(ResourceCounters::default());
         Ok(Self {
             stamp,
             entries,
-            state: Arc::default(),
+            state: Arc::new(Mutex::new(State::new(resources.clone()))),
+            resources,
         })
     }
     /// Keep replay history for overlapping keys across a successful rotation.
     pub fn replacement(&self, bundle: &[u8]) -> io::Result<Self> {
         let mut next = Self::new(self.stamp.clone(), bundle)?;
         next.state = self.state.clone();
+        next.resources = self.resources.clone();
         self.retain_keys(&next.entries)?;
         Ok(next)
     }
@@ -149,10 +255,19 @@ impl Server {
             stamp: self.stamp.clone(),
             entries,
             state: self.state.clone(),
+            resources: self.resources.clone(),
         }))
     }
+
+    /// Observe bounded DNSCrypt key, replay and in-flight reply ownership.
+    pub fn resource_monitor(&self) -> ResourceMonitor {
+        ResourceMonitor {
+            state: Arc::downgrade(&self.state),
+            counters: self.resources.clone(),
+        }
+    }
     fn retain_keys(&self, entries: &[Arc<Entry>]) -> io::Result<()> {
-        let mut state = self.state.lock().map_err(|_| invalid())?;
+        let mut state = self.lock_state()?;
         let keep = |peer: &Peer| {
             entries
                 .iter()
@@ -160,7 +275,17 @@ impl Server {
         };
         state.keys.retain(|peer, _| keep(peer));
         state.order.retain(keep);
+        self.resources
+            .shared_key_entries
+            .store(state.keys.len(), Ordering::Relaxed);
         Ok(())
+    }
+
+    fn lock_state(&self) -> io::Result<MutexGuard<'_, State>> {
+        self.state.lock().map_err(|_| {
+            self.resources.state_poisoned.store(true, Ordering::Relaxed);
+            invalid()
+        })
     }
     /// Public metadata only. Never export provider or resolver secrets.
     pub fn stamp(&self) -> String {
@@ -261,24 +386,18 @@ impl Server {
         );
         let mut nonce = [0; 24];
         nonce[..12].copy_from_slice(&packet[40..52]);
-        let cached = self
-            .state
-            .lock()
-            .map_err(|_| invalid())?
-            .keys
-            .get(&peer)
-            .cloned();
+        let cached = self.lock_state()?.keys.get(&peer).cloned();
         let shared = match cached {
             Some(key) => key,
             None => Arc::new(Shared::new(entry.cert.suite, peer.1, &entry.secret)?),
         };
         let plain = shared.open(&nonce, &packet[52..])?;
         let question = parse(&plain, MessageType::Query)?;
-        self.state.lock().map_err(|_| invalid())?.admit(
-            peer,
-            shared.clone(),
-            packet[40..52].try_into().unwrap(),
-        )?;
+        self.lock_state()?
+            .admit(peer, shared.clone(), packet[40..52].try_into().unwrap())?;
+        self.resources
+            .active_replies
+            .fetch_add(1, Ordering::Relaxed);
         let budget = if tcp {
             MAX - 1
         } else {
@@ -291,8 +410,16 @@ impl Server {
                 nonce,
                 budget,
                 question,
+                resources: self.resources.clone(),
             }),
         ))
+    }
+}
+impl Drop for Reply {
+    fn drop(&mut self) {
+        self.resources
+            .active_replies
+            .fetch_sub(1, Ordering::Relaxed);
     }
 }
 impl Reply {
@@ -319,11 +446,54 @@ impl Reply {
     }
 }
 
+#[cfg(test)]
+mod resource_tests {
+    use super::*;
+
+    #[test]
+    fn poisoned_state_is_unavailable_without_waiting() {
+        let counters = Arc::new(ResourceCounters::default());
+        let state = Arc::new(Mutex::new(State::new(counters.clone())));
+        let monitor = ResourceMonitor {
+            state: Arc::downgrade(&state),
+            counters: counters.clone(),
+        };
+        let poisoned = state.clone();
+        assert!(
+            std::thread::spawn(move || {
+                let _guard = poisoned.lock().unwrap();
+                panic!("poison test state");
+            })
+            .join()
+            .is_err()
+        );
+        assert_eq!(monitor.snapshot(), None);
+
+        let mut report = Vec::new();
+        monitor.write(&mut report).unwrap();
+        assert_eq!(
+            String::from_utf8(report).unwrap(),
+            "dnscrypt_state_ownership unavailable=true reason=poisoned\n"
+        );
+    }
+
+    #[test]
+    fn dropping_state_releases_reported_cache_entries() {
+        let counters = Arc::new(ResourceCounters::default());
+        let state = State::new(counters.clone());
+        counters.shared_key_entries.store(4, Ordering::Relaxed);
+        counters.replay_nonce_entries.store(7, Ordering::Relaxed);
+        drop(state);
+        assert_eq!(counters.shared_key_entries.load(Ordering::Relaxed), 0);
+        assert_eq!(counters.replay_nonce_entries.load(Ordering::Relaxed), 0);
+    }
+}
+
 #[test]
 fn bounded_state_evicts_oldest_entries() {
     let secret = Zeroizing::new([7; 32]);
     let shared = Arc::new(Shared::new(2, *public_key(&secret).as_bytes(), &secret).unwrap());
-    let mut state = State::default();
+    let mut state = State::new(Arc::new(ResourceCounters::default()));
     let peer = |i: u32| {
         let mut p = [0; 32];
         p[..4].copy_from_slice(&i.to_be_bytes());
@@ -336,6 +506,14 @@ fn bounded_state_evicts_oldest_entries() {
     assert_eq!(state.keys.len(), 512);
     assert_eq!(state.recent.len(), 8192);
     assert_eq!(state.seen.len(), 8192);
+    assert_eq!(
+        state.resources.shared_key_entries.load(Ordering::Relaxed),
+        512
+    );
+    assert_eq!(
+        state.resources.replay_nonce_entries.load(Ordering::Relaxed),
+        8192
+    );
     assert!(!state.keys.contains_key(&peer(7680)));
     assert!(state.keys.contains_key(&peer(7681)));
     assert!(state.admit(peer(1), shared.clone(), [0; 12]).is_err());

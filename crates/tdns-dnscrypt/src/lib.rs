@@ -3,7 +3,7 @@ mod client;
 mod server;
 mod stamp;
 pub use client::Client;
-pub use server::{Request, Server, issue};
+pub use server::{Request, ResourceMonitor, ResourceSnapshot, Server, issue};
 pub use stamp::Stamp;
 
 use crypto_secretbox::{Kdf, KeyInit, XChaCha20Poly1305, XSalsa20Poly1305, aead::Aead};

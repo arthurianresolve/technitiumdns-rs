@@ -1,7 +1,10 @@
 # MI-028 synthetic ECS lookup profile
 
 This profile measures the existing `ScopedCache::lookup` path for
-`S05-ECS-001` and `MI-028`. The later [sorted-prefix trial](../ecs-prefix-trial/README.md)
+`S05-ECS-001` and `MI-028`. The [live-daemon profile](../ecs-daemon-profile/README.md)
+adds end-to-end cold, warm, mixed-hit and scope-churn observations through
+`tdnsd`; its loopback results remain diagnostic and do not supply representative
+deployment distributions. The later [sorted-prefix trial](../ecs-prefix-trial/README.md)
 compares both implementations under a separate workload.
 
 ## Workload and result

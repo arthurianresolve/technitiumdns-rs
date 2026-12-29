@@ -18,8 +18,7 @@ SUPPORTED_SCHEMAS = (LEGACY_SCHEMA, PREVIOUS_SCHEMA, SCHEMA)
 # daemon observations when this offline checker changes.
 VERIFICATION_PATHS = ('tools/reference/runtime_source.py',)
 # Cargo compiles these standalone targets only when selected. Inline test
-# blocks remain in scope because they share production files. These separately
-# gated modules are used only by test builds and cannot affect tdnsd.
+# blocks remain in scope because they share production files.
 NON_RUNTIME_TARGET_DIRS = frozenset({'tests', 'benches', 'examples'})
 NON_RUNTIME_TEST_MODULES = frozenset({
     'crates/tdns-cache/src/tests/sieve.rs',
@@ -122,17 +121,13 @@ def runtime_changes(root, before, after):
                   if path and is_runtime_input(path.decode(errors='surrogateescape')))
 
 
-def _untracked_paths(root, paths):
-    outputs = (
-        subprocess.check_output(
-            ['git', '--literal-pathspecs', 'ls-files', '--others',
-             '--exclude-standard', '-z', '--', *paths], cwd=root),
-        subprocess.check_output(
-            ['git', '--literal-pathspecs', 'ls-files', '--others', '--ignored',
-             '--exclude-standard', '-z', '--', *paths], cwd=root),
-    )
-    return {path.decode(errors='surrogateescape') for output in outputs
-            for path in output.split(b'\0') if path}
+def _untracked_paths(root, paths, *, ignored=False):
+    args = ['git', '--literal-pathspecs', 'ls-files', '--others']
+    if ignored:
+        args.append('--ignored')
+    args.extend(['--exclude-standard', '-z', '--', *paths])
+    output = subprocess.check_output(args, cwd=root)
+    return {path.decode(errors='surrogateescape') for path in output.split(b'\0') if path}
 
 
 def dirty_runtime_inputs(root):
@@ -142,7 +137,16 @@ def dirty_runtime_inputs(root):
          'HEAD', '--', *SOURCE_PATHS], cwd=root)
     paths = {path.decode(errors='surrogateescape') for path in changed.split(b'\0') if path}
     paths.update(_untracked_paths(root, SOURCE_PATHS))
+    # Test and replay tools write ignored captures below crate roots. Exempt
+    # only ignored artifacts; an unignored file there may still be source.
+    paths.update(path for path in _untracked_paths(root, SOURCE_PATHS, ignored=True)
+                 if not _is_local_reference_artifact(path))
     return sorted(path for path in paths if is_runtime_input(path))
+
+
+def _is_local_reference_artifact(path):
+    parts = path.split('/')
+    return len(parts) >= 4 and parts[0] in ('crates', 'vendor') and parts[2] == '.reference'
 
 
 def dirty_verification_inputs(root):
@@ -153,6 +157,7 @@ def dirty_verification_inputs(root):
     paths = {path.decode(errors='surrogateescape') for path in changed.split(b'\0')
              if path}
     paths.update(_untracked_paths(root, VERIFICATION_PATHS))
+    paths.update(_untracked_paths(root, VERIFICATION_PATHS, ignored=True))
     return sorted(paths)
 
 
