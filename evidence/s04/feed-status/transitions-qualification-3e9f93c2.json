@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "case": "S04-LISTS-001/Q047",
+  "candidate_source": "3e9f93c2f13bc6a1779fb0f1145f1a47684b4842",
+  "capture_source": "021058094d9ada8aa2f9fc56bfa298da5554d9fa",
+  "target": "x86_64-unknown-linux-gnu",
+  "features": "tdns-engine default",
+  "toolchain": [
+    "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "binary: rustc",
+    "commit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67",
+    "commit-date: 2026-10-13",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.99.1",
+    "LLVM version: 23.1.1"
+  ],
+  "source_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "crates/tdns-engine/src/feeds.rs": "995f92fc6bb9903f6c3f58cbaf77587a50ae7a3c5b050573a881cd8db54b1fd6",
+    "crates/tdns-policy/src/refresh.rs": "e7859a9fda7e4a2b1938e1727a26507feb8ba4b95e9ee8d868cfee47f2acc4ed",
+    "crates/tdns-engine/tests/feed_refresh.rs": "70cafe0ac5fc2d33c14049401e965a4ee3e414a7ad4cb891ba7784eb9de14a1a",
+    "crates/tdns-engine/tests/feed_refresh/configuration.rs": "a6b650ddd5a54ae8c926c10ad445a874ba302fe754cee636e94036db4eeb1ad1",
+    "crates/tdns-cache/src/lib.rs": "4b109ea51841b802190e74905f58ce095b418f178bd35b34e84a11181123b432"
+  },
+  "source_changes_during_rust_check": "Documentation and Python evidence publication edits only; the Rust inputs listed above were committed and unchanged.",
+  "results": [
+    {
+      "command": "TMPDIR=/var/tmp CARGO_TARGET_DIR=/var/tmp/tdns-mi003-doh-target python3 -B tools/run_workspace_tests.py -- -p tdns-engine --test feed_refresh",
+      "exit_code": 0,
+      "passed": 11,
+      "failed": 0,
+      "ignored": 1,
+      "log": "tdns-s04-held-config-3e9f93c2.log"
+    },
+    {
+      "command": "TMPDIR=/var/tmp CARGO_TARGET_DIR=/var/tmp/tdns-mi003-doh-target cargo +1.99.1 clippy -p tdns-engine --all-targets --locked --offline -- -D warnings",
+      "exit_code": 0,
+      "log": "tdns-s04-transition-clippy-3e9f93c2.log"
+    },
+    {
+      "command": "cargo +1.99.1 fmt --all -- --check",
+      "exit_code": 0,
+      "log": "tdns-s04-transition-fmt-3e9f93c2.log"
+    },
+    {
+      "command": "python3 -B tools/check_api_plan.py --server /home/developer/technitiumdns-rs/.reference/DnsServer",
+      "exit_code": 0,
+      "log": "tdns-s04-transition-api.log"
+    },
+    {
+      "command": "python -B -m unittest discover -s tools/reference -p test_compare_feed_transitions.py",
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "log": "tdns-s04-transition-tests.log"
+    },
+    {
+      "command": "python -B tools/reference/verify_feed_transitions.py",
+      "exit_code": 0,
+      "variants": 10,
+      "original_processes": 20,
+      "settings_readbacks": 116,
+      "marker_membership_checks": 928,
+      "controls_rejected": 15,
+      "log": "tdns-s04-transition-verifier.log"
+    },
+    {
+      "command": "python -B tools/reference/verify_q046_current.py",
+      "exit_code": 1,
+      "classification": "Stale current runtime evidence",
+      "first_mismatch": "crates/tdns-cache/src/lib.rs",
+      "log": "tdns-s04-transition-q046.log"
+    },
+    {
+      "command": "python -B tools/reference/verify_evidence.py",
+      "exit_code": 1,
+      "classification": "Stale current runtime evidence; stops at Q046 before S04 comparison",
+      "first_mismatch": "crates/tdns-cache/src/lib.rs",
+      "log": "tdns-s04-transition-aggregate.log"
+    },
+    {
+      "command": "python3 -B tools/check_migration_plan.py --base 3e9f93c2f13bc6a1779fb0f1145f1a47684b4842",
+      "exit_code": 0,
+      "questions": 49,
+      "deviations": 121,
+      "decision_areas": 61,
+      "log": "tdns-s04-transition-plan.log"
+    }
+  ],
+  "historical_check": {
+    "source": "021058094d9ada8aa2f9fc56bfa298da5554d9fa",
+    "packages": [
+      "tdns-engine",
+      "tdns-policy",
+      "tdns-transport"
+    ],
+    "passed": 194,
+    "failed": 0,
+    "ignored": 10,
+    "result_groups": 30,
+    "log": "tdns-s04-policy-engine-transport.log"
+  },
+  "fixture_failure": {
+    "log": "tdns-s04-held-config-reconciled.log",
+    "reason": "Consolidation placed publish_current in the Allow fixture instead of the enable helper; OLD/NEW validator assertion failed. Corrected fixture passed, without a product-defect claim.",
+    "corrected_log": "tdns-s04-held-config-reconciled-fixed.log"
+  },
+  "freshness": {
+    "candidate": "3e9f93c2f13bc6a1779fb0f1145f1a47684b4842",
+    "campaigns": 32,
+    "requalification_required": 32,
+    "missing_inputs": 0,
+    "baselines_advanced": false
+  },
+  "private_log_sha256": {
+    "tdns-s04-held-config-reconciled.log": "5cc9b1dd1a5973bdbe5762e396b7f770f8ec83774277dda95ba43e574426c432",
+    "tdns-s04-held-config-reconciled-fixed.log": "056f6277e3863f332e8ceb78deacd84cfc8f7d201879c0f37aecdf97b2e3466b",
+    "tdns-s04-held-config-reconciled-clippy.log": "435d01bf412a2514d07ea36d8ef19320de19da2ab702ca9688c869317cd85c26",
+    "tdns-s04-policy-engine-transport.log": "4466aca6ce1bfae56a4a8123efb50ad8175b070778d90aad98cf49bb2b4631be",
+    "tdns-s04-held-config-3e9f93c2.log": "e7e57ce8d0a94951ad1f83340cf3883917769eb3d3a16f8a3dfc050082977977",
+    "tdns-s04-transition-clippy-3e9f93c2.log": "fb39f3eb2d4d13bfb00c67e9a794c70bce100e6d319dc9450be3b994eae138e7",
+    "tdns-s04-transition-fmt-3e9f93c2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-s04-transition-api.log": "3d652be38eb62c48679eb29003c3609a4b6739efd98ee37dc0715a262f7d0d3f",
+    "tdns-s04-transition-tests.log": "9b3ccd14b01d3c0baf96b81913cfa03a06fab153c5d711248eac653a67090843",
+    "tdns-s04-transition-verifier.log": "555f7454b106a6e7af96bb52892d700b99a409c5dd5672d4b8d61fadc64b66bd",
+    "tdns-s04-transition-q046.log": "6bb86c0b49be915f556b63ce65a5cd1cb23b07b48c9a3de075fbc75a86f61223",
+    "tdns-s04-transition-freshness.json": "98b67b5fdd06f9d97470ed409c252e07368f8529ebe6f0f78cb6813516b0692b",
+    "tdns-s04-transition-aggregate.log": "a592a26f45d48605609447ecb49db26fdfca328d025f715af97d4efa78c3bc31",
+    "tdns-s04-transition-plan.log": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43"
+  },
+  "limits": [
+    "The new original evidence is synthetic settings/Core/cache/HTTP observation, not DNS wire parity.",
+    "No automatic timer observation or S09 transaction implementation is supplied.",
+    "Historical manual URL-only approval is unchanged; new role/enable observations await independent review.",
+    "No current whole-slice structural coverage or slice acceptance claim."
+  ]
+}
