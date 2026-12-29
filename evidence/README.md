@@ -553,6 +553,13 @@ queue tracks remaining evidence separately from reviewer decisions.
 
 ## Offline verification
 
+The [S03 selector](s03/current-cohort.json) selects a complete cohort without
+changing source-bound collector code. All ten owning files must exist before
+selection; their verifiers still check content, provenance and current-source
+bindings. Changing selection requires replay of the seven registered input
+sets that include it. The selected cohort remains `d6f56980` pending a complete
+replacement; separating selection grants no new qualification.
+
 Run each command from a clean checkout with full Git history. Omit
 `--committed-only` to include local changes. The first command checks the
 registered input paths. The second verifies recorded outcomes and runs
