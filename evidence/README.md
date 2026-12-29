@@ -17,9 +17,16 @@ requiring requalification out of 31; only the FIN baseline advances.
 The incoming UDP artifact/root/provenance replay fixes are retained, but its
 current-runtime release capture still requires requalification.
 
-Aggregate `verify_evidence.py` still stops at the archived forwarder-trials
-runtime fingerprint. That campaign and later aggregate checks require
-requalification; the focused Rust/FIN/Q046 passes do not establish green CI.
+The [integrated forwarding cohort at `1e97e134`](s05/integrated-forwarder-1e97e134/README.md)
+passes five separately built executable roles, 134 release tests, 94 authority
+controls, 512 signed ECS replies, 256 snapshots and 16 denial publications in
+162 distinct daemon processes. The [execution record](material-improvements/integrated-forwarder-1e97e134-execution.json)
+retains excluded attempts and private log digests. Source binding now covers
+82 forwarding test and fixture inputs independently read from Git.
+
+Aggregate `verify_evidence.py` passes forwarding and next rejects stale S03
+refresh-inventory source bindings. Other campaigns, independent review, MC/DC
+and slice acceptance remain open; the aggregate gate has not passed.
 
 The [DoH body-read diagnostic correction](s05/doh-fin-comparison-d6285f09/README.md)
 at `d6285f09` matches the frozen original EDE 0/13 pair in eight new Rust

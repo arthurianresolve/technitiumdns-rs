@@ -1,7 +1,9 @@
 # S05 compatibility deviation adjudication queue
 
-The [forwarding replay at `c1ee97d7`](integrated-forwarder-c1ee97d7/README.md) passed
-62 release tests and verified all five build roles. The [follow-up
+The [forwarding replay at `1e97e134`](integrated-forwarder-1e97e134/README.md) passed
+134 release tests and verified all five build roles across 162 distinct daemon
+processes. Its transitive test modules, helper scripts and embedded fixtures
+are independently bound to Git inputs. The [follow-up
 suite](../../tools/reference/verify_s05_followups.py) remains open.
 The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
 separates stale comparisons from observed differences. All 43 checks

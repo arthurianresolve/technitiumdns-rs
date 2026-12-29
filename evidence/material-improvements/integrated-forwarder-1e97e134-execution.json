@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "runtime_source_commit": "1e97e134e7cd55457e67c5b39ca0b12026befa50",
+  "cohort": "evidence/s05/integrated-forwarder-1e97e134",
+  "review_status": "Independent review pending",
+  "runtime_changes_this_increment": false,
+  "counts": {
+    "build_roles": 5,
+    "fresh_repository_artifacts_per_role": 12,
+    "release_forwarding_tests": 134,
+    "distinct_daemon_processes": 162,
+    "authority_controls": 94,
+    "signed_ecs_replies": 512,
+    "signed_ecs_snapshots": 256,
+    "denial_publications": 16,
+    "bound_forwarding_inputs": 82,
+    "bound_build_inputs": 118
+  },
+  "builds": {
+    "stock": {
+      "binary_sha256": "62bd6932b8b32be7196d1a4b53913a5bb99b33c3a618941f9be8e1e17a7b8bf2",
+      "compiler_messages_sha256": "3c361bb16e1d89394be68bc04b9430428f840ec4c48c8092d3faad5d45c8bbd9",
+      "profile": "release",
+      "features": []
+    },
+    "signed": {
+      "binary_sha256": "91eb7f9a691a68a974a2f14c754bf5047d046dfc04008091c20a5c049611488f",
+      "compiler_messages_sha256": "7006cade91f9b91da7e1def5d542bfb5284d7395d2c8842e80f37e16b475e0f9",
+      "profile": "dev",
+      "features": [
+        "tdns-resolver/fixture-roots"
+      ]
+    },
+    "matrix_observer_build": {
+      "binary_sha256": "cf4ca5b00c39cd8a75023894de717b8fd37627be9dfab3e3ef6c385b7754a8b4",
+      "compiler_messages_sha256": "4fa79559ac9f2c5320acffff948c6cf731d1a3f9b626488c02a7a15aad8160cc",
+      "profile": "dev",
+      "features": [
+        "tdns-resolver/fixture-roots"
+      ]
+    },
+    "observer": {
+      "binary_sha256": "eb72be3acc35e0ea6f952dbc80764048182676348dbd162a46447d4911de6f7a",
+      "compiler_messages_sha256": "c2c46d096b885a555791e03533b96fdb985eb5d8d8721cf57b830c5fa550782f",
+      "profile": "dev",
+      "features": []
+    },
+    "peer": {
+      "binary_sha256": "a56ac50052bd8253418787193980534a88d33496141f7d87fcf890da59d4d4b0",
+      "compiler_messages_sha256": "5f98488291df7f0b0607ef7f2bb048985e545596504c508af6973d5191c388e8",
+      "profile": "dev",
+      "features": [
+        "validation"
+      ]
+    }
+  },
+  "private_log_sha256": {
+    "release/build.log": "8fa1f9c987194b4eda8a04fee81b55d0651379051320ea4c754053ef2dd44874",
+    "release/artifacts.jsonl": "3c361bb16e1d89394be68bc04b9430428f840ec4c48c8092d3faad5d45c8bbd9",
+    "release-tests/result.json": "a06d7088721f57be31530c082af0ff0fb56ae32e2f223af19668a5f73852bea0",
+    "signed-ecs/builds.json": "87530da338f9aa6078815c368fc3f8acff9706e7dd86b566d7cb4f787b5c8701",
+    "observer-peer-controller.log": "068ba49bf56399bef4910dbdb7ffcc6cc98f5f02a8482d6c2a8ba8ca3997811f",
+    "peer/build.json": "494b96261781500b866aa74ce12f6899b0804b7cfe62973b7fde6707e1330448",
+    "denial-a.log": "91a211a0104a71d24db386f9fe4d75f8be8a0f36b08cb0e431dead50d7c1ac3e",
+    "denial-qualified-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "denial-qualified-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observer-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observer-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observer-public-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observer-public-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "integrated-verifier-initial.log": "09de09641a8793ffae0b786134f1ffff3130cc73bdeaa746fe6479ea071151e5",
+    "integrated-verifier-qualified.log": "fc8e02e18162fcaf327909b49b4f41b2591be552f949bf716c0c49d30a3bfed2",
+    "aggregate-qualified.log": "4f9a3a877eb0d627c7b4d7f20b556279a5ec20398cd5692273829e973370fd3f"
+  },
+  "excluded_attempts": [
+    {
+      "attempt": "first scoped-denial stock run",
+      "failure": "Collector rejected executable placement outside its ignored capture root after the workload.",
+      "disposition": "Identical retained executable copied inside the required root; two fresh qualified runs replaced this attempt."
+    },
+    {
+      "attempt": "first corrected paired controller",
+      "failure": "Destination pair directory already existed; no workload ran.",
+      "disposition": "Selected a fresh directory before two complete executions."
+    },
+    {
+      "attempt": "validation peer build controller",
+      "failure": "Compilation succeeded, but the stock-only metadata helper expected a tdnsd executable.",
+      "disposition": "Recovered exact 12-item fresh-artifact inventory from the original compiler JSON stream, copied the produced peer executable and retained recovery metadata. No replacement compilation was claimed."
+    },
+    {
+      "attempt": "first scoped cache observer pair",
+      "failure": "Private stock reports were supplied; the complete verifier rejected their hashes against normalized public stock reports.",
+      "disposition": "Retired both observer captures; two fresh runs bound to the exported public reports form the final denominator."
+    }
+  ],
+  "verification": {
+    "integrated_forwarder": "passed",
+    "aggregate": "Stopped after integrated forwarding passed: verify_s03_refresh_inventory rejects stale runtime source.",
+    "parser_tests": 7,
+    "input_inventory_tests": 1
+  },
+  "qualification_limits": [
+    "No comparative performance claim from incidental timing or RSS.",
+    "No new accepted MC/DC sites, deviation approvals or slice acceptance.",
+    "Q027, Q033, Q043 and Q046 remain open in their recorded scopes.",
+    "Unrelated campaigns retain their existing baselines."
+  ],
+  "remote_at_resume": "46410c8723967a1f8253abe682f26cab2d784a7d",
+  "remote_reconciliation": "Pending: incoming runtime source schema and collector changes require affected checker replay before publication."
+}

@@ -13,6 +13,7 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source
+from forwarder_test_inputs import forwarding_test_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
 S05 = ROOT / 'evidence/s05'
@@ -33,7 +34,8 @@ PRE_ADMISSION_FOLDER = S05 / 'integrated-forwarder-1029825c'
 PRE_DESCRIPTORS_FOLDER = S05 / 'integrated-forwarder-444c2cfe'
 ADMISSION_DOCS_FOLDER = S05 / 'integrated-forwarder-ad6263d4'
 POOL_DOCS_FOLDER = S05 / 'integrated-forwarder-1618ca97'
-FOLDER = S05 / 'integrated-forwarder-c1ee97d7'
+PRE_DIAGNOSTICS_FOLDER = S05 / 'integrated-forwarder-c1ee97d7'
+FOLDER = S05 / 'integrated-forwarder-1e97e134'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
@@ -41,7 +43,8 @@ PRE_EDNS_SHA = 'cd7b713b9e459f093e70f9a2c84f89cef7c1709d5b4356c012ee84f48edcf484
 PRE_SHUTDOWN_SHA = 'c1cac62297663124cda5b19d332ec192b60d2410417aebfd2658cf6b3c8f542f'
 PRE_RELOAD_SHA = '4c6a1a7f0396c37164ea32339d5e47663f01a0b40ce249f3605cf72a624c8fd7'
 PRE_ADMISSION_SHA = '0717f9a13c50ac06af273dcdce2800dda294d68a42482e8b00229bf1025ce661'
-INTEGRATED_SHA = 'af899c08467d67906f845817abe9199d3f325b4804e7c3c93b0614f7d5cb6d7f'
+PRE_DIAGNOSTICS_SHA = 'af899c08467d67906f845817abe9199d3f325b4804e7c3c93b0614f7d5cb6d7f'
+INTEGRATED_SHA = 'ebf917bd066d12d2adfcc986510f23c17a73450d3d9cf138274c48dfb176e069'
 POOL_DOCS_SHA = '5e868a7be9077f427bf691aba9784a77089c06715d6e0940f2dd1b14db79af5a'
 ADMISSION_DOCS_SHA = '56cfae5f6f99a31ebfb86ba383a528edf08b7c66fdb61e63f02eebd716117d6b'
 PRE_DESCRIPTORS_SHA = 'f19d4b94ea0bb0adc7e529806def56c3ce627c83015e26548b1c310b5eb8117e'
@@ -101,6 +104,10 @@ def validate_build(build, previous):
     # can change, and the loop below binds each to the actual committed producer.
     validate_input_inventory(build['inputs_sha256'], previous['inputs_sha256'])
     require(EDNS_SOURCE in build['inputs_sha256'], 'forwarder EDNS test source missing')
+    required_inputs = forwarding_test_inputs(ROOT, build['capture_commit'])
+    required_inputs.update(forwarding_test_inputs(ROOT, 'HEAD'))
+    require(required_inputs <= build['inputs_sha256'].keys(),
+            'forwarder transitive test source or include input missing')
     peer = 'tools/resolver-spike'
     for ref in (build['peer_commit'], 'HEAD'):
         tree = subprocess.check_output(['git', 'rev-parse', f'{ref}:{peer}'], cwd=ROOT, text=True).strip()
@@ -163,7 +170,8 @@ def verify():
                            (PRE_ADMISSION_FOLDER, PRE_ADMISSION_SHA),
                            (PRE_DESCRIPTORS_FOLDER, PRE_DESCRIPTORS_SHA),
                            (ADMISSION_DOCS_FOLDER, ADMISSION_DOCS_SHA),
-                           (POOL_DOCS_FOLDER, POOL_DOCS_SHA)):
+                           (POOL_DOCS_FOLDER, POOL_DOCS_SHA),
+                           (PRE_DIAGNOSTICS_FOLDER, PRE_DIAGNOSTICS_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit'):

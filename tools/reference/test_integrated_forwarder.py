@@ -23,7 +23,7 @@ class IntegratedForwarderTests(unittest.TestCase):
     def test_complete_replay(self):
         self.assertEqual(integrated.verify(), dict(authority_controls=94, signed_ecs_replies=512,
                                                   signed_ecs_snapshots=256, denial_publications=16,
-                                                  forwarding_tests=62))
+                                                  forwarding_tests=134))
 
     def test_runtime_changes_reopen_the_whole_campaign(self):
         original = runtime_source.objects
@@ -78,6 +78,18 @@ class IntegratedForwarderTests(unittest.TestCase):
             altered['forwarding_tests'][field].remove(name)
         with self.assertRaisesRegex(ValueError, 'test coverage'):
             trials.validate_build(altered, self.previous)
+
+    def test_build_requires_transitive_test_sources_and_fixtures(self):
+        for path in (
+                'crates/tdnsd/tests/support/udp_observation.rs',
+                'crates/tdnsd/tests/forwarding_config/doh_signal.py',
+                'crates/tdnsd/tests/forwarding_config/doh_lifecycle.rs',
+                'evidence/s05/resolver-doh-forwarding-reference.json'):
+            altered = copy.deepcopy(self.build)
+            del altered['inputs_sha256'][path]
+            with self.subTest(path=path), self.assertRaisesRegex(
+                    ValueError, 'transitive test source or include input missing|fixture set'):
+                trials.validate_build(altered, self.previous)
 
     def test_equal_test_lists_cannot_drop_adaptive_edns_or_archived_cases(self):
         for name in (trials.ADAPTIVE_TEST, *trials.EDNS_TESTS, self.previous['sharing']['passed'][0]):
