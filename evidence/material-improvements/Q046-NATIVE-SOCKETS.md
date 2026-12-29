@@ -371,6 +371,33 @@ policy, rebuilds the comparison with rejection controls and checks the result
 and both candidate reports against the retained files. Reuse requires a
 successful replay.
 
+### Unsigned daemon schedule
+
+The `dab34453` [observer](../../crates/tdnsd/tests/q046_resource_comparison.rs#L112-L194)
+starts each daemon with `--admin-listen`. The [CLI dispatch](../../crates/tdnsd/src/main.rs#L500-L540)
+calls `authority_command` only for an initial `authority` argument. Its offline
+preview and approval logic cannot run during this capture. The argument
+parser, dispatch, shared error helpers and daemon startup remain in scope.
+
+The observer sets `validate` to false for native UDP, DoT and iterative
+requests. Explicit UDP uses a direct peer and explicit DoT disables DNSSEC
+validation. The [backend](../../crates/tdns-resolver/src/backend.rs#L758-L895)
+selects the [non-validating Recursor](../../vendor/hickory-resolver/src/recursor/mod.rs#L234-L239)
+and skips the [Resolver validator](../../vendor/hickory-resolver/src/resolver.rs#L646-L655).
+TLS certificate verification remains active. The scope checker omits the
+bodies of 14 private [DNSSEC proof routines](../../vendor/hickory-net/src/dnssec/mod.rs)
+only for this unsigned schedule. Cache constructors, occupancy and ladder
+snapshots, socket owners, report writers and route configuration remain bound.
+
+The checker requires the reviewed build recipe, observer and captured
+dispatch and validation sources. It preserves function signatures, enclosing
+items and adjacent code, and checks balanced delimiters. Unrecognized
+profiles retain the full runtime bodies. The [regression](../../tools/reference/test_verify_q046_current.py)
+reproduces the former rejection of offline command and proof edits before
+and after a commit, then checks that owner, configuration and observer edits
+still invalidate reuse. Signed validation and authority evidence keep their
+own replay requirements.
+
 The recorded `candidate_source_commit` is capture provenance, not a whole-tree
 freshness digest. The verifier compares only the listed files and their
 explicit projections. In particular, S05 cache and multi-target cap regressions
