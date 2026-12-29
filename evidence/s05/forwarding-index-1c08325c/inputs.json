@@ -1,0 +1,581 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-001",
+  "scope": "legacy imported forwarding selection; UDP execution; descriptor replay retains original transports and validation flags",
+  "networkGroupMap": {
+    "127.0.0.0/8": "primary",
+    "127.0.0.2/32": "narrow"
+  },
+  "forwarders": [
+    {
+      "name": "first",
+      "forwarderProtocol": "Udp",
+      "forwarderAddresses": [
+        "127.0.0.1:54161"
+      ],
+      "dnssecValidation": false
+    },
+    {
+      "name": "second",
+      "forwarderProtocol": "Udp",
+      "forwarderAddresses": [
+        "127.0.0.1:54162"
+      ],
+      "dnssecValidation": false
+    },
+    {
+      "name": "third",
+      "forwarderProtocol": "Udp",
+      "forwarderAddresses": [
+        "127.0.0.1:54163"
+      ],
+      "dnssecValidation": false
+    },
+    {
+      "name": "private",
+      "forwarderProtocol": "Udp",
+      "forwarderAddresses": [
+        "127.0.0.1:54164"
+      ],
+      "dnssecValidation": false
+    }
+  ],
+  "narrowRules": [
+    {
+      "domains": [
+        "*"
+      ],
+      "forwarders": [
+        "private"
+      ]
+    }
+  ],
+  "snapshots": {
+    "wild-first": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "*.lab.example.com"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      },
+      {
+        "domains": [
+          "x.lab.example.com"
+        ],
+        "forwarders": [
+          "third"
+        ]
+      }
+    ],
+    "exact-first": [
+      {
+        "domains": [
+          "x.lab.example.com"
+        ],
+        "forwarders": [
+          "third"
+        ]
+      },
+      {
+        "domains": [
+          "*.lab.example.com"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      },
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      }
+    ],
+    "equal-wildcard": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "*.lab.example.com"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      },
+      {
+        "domains": [
+          "x.lab.example.com"
+        ],
+        "forwarders": [
+          "third"
+        ]
+      }
+    ],
+    "equal-exact": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "x.lab.example.com"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      },
+      {
+        "domains": [
+          "x.lab.example.com"
+        ],
+        "forwarders": [
+          "third"
+        ]
+      }
+    ],
+    "duplicate-wildcard": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "*.lab.example.com"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      },
+      {
+        "domains": [
+          "*.lab.example.com"
+        ],
+        "forwarders": [
+          "third"
+        ]
+      }
+    ],
+    "duplicate-catchall": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      }
+    ],
+    "empty-target": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "x.lab.example.com"
+        ],
+        "forwarders": []
+      }
+    ],
+    "root-only": [
+      {
+        "domains": [
+          ""
+        ],
+        "forwarders": [
+          "second"
+        ]
+      }
+    ],
+    "root-and-catchall": [
+      {
+        "domains": [
+          ""
+        ],
+        "forwarders": [
+          "second"
+        ]
+      },
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      }
+    ],
+    "configured-case": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "UPPER.LAB.EXAMPLE.COM"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      }
+    ],
+    "literal-star": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "a.*.b"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      }
+    ],
+    "multi-wide-first": [
+      {
+        "domains": [
+          "*",
+          "lab.example.com",
+          "*.lab.example.com",
+          "x.lab.example.com"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "outside.example",
+          "*.x.lab.example.com",
+          "lab.example.com"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      }
+    ],
+    "multi-narrow-first": [
+      {
+        "domains": [
+          "lab.example.com",
+          "*.x.lab.example.com",
+          "outside.example"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      },
+      {
+        "domains": [
+          "x.lab.example.com",
+          "*.lab.example.com",
+          "lab.example.com",
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      }
+    ],
+    "multi-exact-last": [
+      {
+        "domains": [
+          "*",
+          "lab.example.com",
+          "*.lab.example.com",
+          "x.lab.example.com"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "outside.example",
+          "*.x.lab.example.com",
+          "lab.example.com"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      },
+      {
+        "domains": [
+          "lab.example.com",
+          "a.x.lab.example.com"
+        ],
+        "forwarders": [
+          "third"
+        ]
+      }
+    ],
+    "multi-exact-first": [
+      {
+        "domains": [
+          "a.x.lab.example.com",
+          "lab.example.com"
+        ],
+        "forwarders": [
+          "third"
+        ]
+      },
+      {
+        "domains": [
+          "outside.example",
+          "*.x.lab.example.com",
+          "lab.example.com"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      },
+      {
+        "domains": [
+          "*",
+          "lab.example.com",
+          "*.lab.example.com",
+          "x.lab.example.com"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      }
+    ],
+    "configured-case-lower": [
+      {
+        "domains": [
+          "*"
+        ],
+        "forwarders": [
+          "first"
+        ]
+      },
+      {
+        "domains": [
+          "upper.lab.example.com"
+        ],
+        "forwarders": [
+          "second"
+        ]
+      }
+    ]
+  },
+  "queries": [
+    {
+      "id": "q00-1",
+      "name": "outside.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q00-2",
+      "name": "outside.example.com",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q01-1",
+      "name": "lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q01-2",
+      "name": "lab.example.com",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q02-1",
+      "name": "y.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q02-2",
+      "name": "y.lab.example.com",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q03-1",
+      "name": "x.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q03-2",
+      "name": "x.lab.example.com",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q04-1",
+      "name": "a.x.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q04-2",
+      "name": "a.x.lab.example.com",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q05-1",
+      "name": "b.x.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q05-2",
+      "name": "b.x.lab.example.com",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q06-1",
+      "name": "",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q06-2",
+      "name": "",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q07-1",
+      "name": "upper.lab.example.com",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q07-2",
+      "name": "upper.lab.example.com",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q08-1",
+      "name": "z.example.net",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q08-2",
+      "name": "z.example.net",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q09-1",
+      "name": "a",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q09-2",
+      "name": "a",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q10-1",
+      "name": "a.b",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q10-2",
+      "name": "a.b",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q11-1",
+      "name": "a.*.b",
+      "client": "127.0.0.1",
+      "rd": true,
+      "locallyServed": false
+    },
+    {
+      "id": "q11-2",
+      "name": "a.*.b",
+      "client": "127.0.0.2",
+      "rd": true,
+      "locallyServed": false
+    }
+  ]
+}

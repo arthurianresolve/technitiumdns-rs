@@ -58,7 +58,9 @@ PRE_ACCOUNTING = ROOT / 'evidence/s05/doq-views-eae66e9d'
 PRE_ACCOUNTING_SHA = '2757913767b0957e6fd60046b72e34cfd03a113403bcdd2a5a3848e2e03cdaf8'
 PRE_HTTPS_ORIGIN = ROOT / 'evidence/s05/doq-views-f0e77236'
 PRE_HTTPS_ORIGIN_SHA = '050c070f4a0b4dab9af1f396b9ad2f87b491708e74c0a038e5d133285d9277fd'
-FOLDER = ROOT / 'evidence/s05/doq-views-0f904f94'
+PRE_DOH_BODY = ROOT / 'evidence/s05/doq-views-0f904f94'
+PRE_DOH_BODY_SHA = '1ed0948b5acfc042280a1c4fae5d7052f337097394bf53e3edd73d351a3e2f79'
+FOLDER = ROOT / 'evidence/s05/doq-views-1c08325c'
 INPUT = 'evidence/s05/resolver-doq-views-inputs.json'
 REFERENCE = 'evidence/s05/resolver-doq-views-reference.json'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
@@ -67,7 +69,7 @@ CONTROL_COMMIT = '791420d2f055d803d8c62b51fcb0790678a83472'
 PREVIOUS_SHA = 'b86a58686e5bc9d4e7abcc8a2319a02ca2cf425faca2a62480e59c72723742c1'
 ACCOUNTING_SHA = '16a3e6247e47c4b214a7cfd371a318976ebb0d29b12fb753d49d2954b508e97c'
 MATERIAL_SHA = 'a45beaff36b048278d57ddbcce777e0dd3f2fee7e071967f54031eae7090e302'
-GROUP_SHA = '1ed0948b5acfc042280a1c4fae5d7052f337097394bf53e3edd73d351a3e2f79'
+GROUP_SHA = 'f09d2fee82d4cfa9b964a5f48379aad91ec1d0dc191bc50731c4f01712949e32'
 MODES = (False, True, True, False)
 SOURCES = (INPUT, REFERENCE, PARENT, DRIVER, 'tools/reference/doq_views_evidence.py',
            'evidence/s05/resolver-doq-views-rust-68700e9.json',
@@ -335,7 +337,8 @@ def verify():
             (PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA),
             (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA),
             (PRE_ACCOUNTING, PRE_ACCOUNTING_SHA),
-            (PRE_HTTPS_ORIGIN, PRE_HTTPS_ORIGIN_SHA)):
+            (PRE_HTTPS_ORIGIN, PRE_HTTPS_ORIGIN_SHA),
+            (PRE_DOH_BODY, PRE_DOH_BODY_SHA)):
         report = folder / 'report.json'
         verify_group(ROOT, [folder / 'inputs.json', report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), require_current=False) == 8,
