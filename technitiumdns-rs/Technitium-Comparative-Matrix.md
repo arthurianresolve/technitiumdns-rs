@@ -195,8 +195,9 @@ The [EtchDNS source review](Technitium-Rust-Source-Audit.md#etchdns-source-suppl
 
 | [Q046 measurement](../evidence/material-improvements/candidate-resource-comparison.json) | Rust observation | Comparison or limit |
 |---|---|---|
-| Resource and retry schedules | Both captures matched 13 mapped fields and recorded 24 candidate-only cache gauges. | Technitium exposed no equivalent socket or cache ownership gauges. |
-| Ordinary Resolver caches | UDP and deadline rejoin each retained two owners. Managed DoT retained one. All reached zero at shutdown. | The [schema-6 fixture](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#schema-6-ownership-at-6b5c4855) disables DNSSEC. Measure signed-cache residency under load. |
+| Resource and retry schedules | The [schema-7 pair](../evidence/material-improvements/candidate-resource-comparison.json) matched 13 original fields, recorded 25 candidate-only owner fields and rejected 63 candidate plus 14 original controls. | Technitium exposed no equivalent socket or cache ownership gauges. |
+| Explicit-peer sockets | Direct UDP retained one owner while held, drained after peer release and remained zero at shutdown. Direct TCP fallback has a separate owner regression. | Candidate-only observation; the original exposes no equivalent owner gauge. The managed DoT route stays in the managed-pool scope. |
+| Ordinary Resolver caches | UDP and deadline rejoin each retained two owners. Managed DoT retained one. All reached zero at shutdown. | The [schema-7 fixture](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#schema-7-explicit-peer-ownership-at-2cf4d4aa) disables DNSSEC. Measure signed-cache residency under load. |
 | Iterative cache | Five name-server pools and one cached connection remained within their respective 64-entry limits. Shutdown left zero recursor owners. | [These counters](Technitium-Material-Improvements.md#resource-reports) measure entries. The fixture set both response-cache capacities to zero. |
 | Shutdown decisions | The [release quiescence map](../evidence/material-improvements/q046-native-quiescence-release.json) identified three candidate condition pairs. | LLVM emitted no MC/DC records. Independent review remains open. |
 

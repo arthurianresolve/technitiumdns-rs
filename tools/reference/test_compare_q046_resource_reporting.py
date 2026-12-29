@@ -13,10 +13,20 @@ from compare_q046_resource_reporting import (
 FOLDER = Path(__file__).resolve().parents[2] / "evidence/material-improvements"
 
 
+def schema_six_capture() -> dict:
+    """Keep v6-focused unit cases independent of the current v7 fixture."""
+    capture = json.loads((FOLDER / "candidate-resource-report-a.json").read_bytes())
+    for route in (*ROUTES, "iterative", "deadline_rejoin"):
+        for lines in capture[route]["samples"].values():
+            lines[:] = [line for line in lines
+                        if not line.startswith("explicit_peer_socket_ownership ")]
+    capture["schema"] = "q046-candidate-resource-capture-v6"
+    return capture
+
+
 class DescriptorAvailabilityTests(unittest.TestCase):
     def setUp(self):
-        path = FOLDER / "candidate-resource-report-a.json"
-        capture = json.loads(path.read_bytes())
+        capture = schema_six_capture()
         self.lines = capture["native_udp"]["samples"]["after_shutdown"]
 
     def sample(self, fields):
@@ -55,8 +65,7 @@ class DescriptorAvailabilityTests(unittest.TestCase):
 
 class NativeSocketOwnershipTests(unittest.TestCase):
     def setUp(self):
-        path = FOLDER / "candidate-resource-report-a.json"
-        self.capture = json.loads(path.read_bytes())
+        self.capture = schema_six_capture()
 
     def sample(self, route, phase, fields=None):
         lines = [
@@ -104,8 +113,7 @@ class NativeSocketOwnershipTests(unittest.TestCase):
 
 class HickoryCacheOwnershipTests(unittest.TestCase):
     def setUp(self):
-        path = FOLDER / "candidate-resource-report-a.json"
-        self.capture = json.loads(path.read_bytes())
+        self.capture = schema_six_capture()
 
     def sample(self, route, phase, fields):
         lines = [
@@ -221,8 +229,7 @@ class HickoryCacheOwnershipTests(unittest.TestCase):
 
 class ExplicitPeerSocketOwnershipTests(unittest.TestCase):
     def setUp(self):
-        path = FOLDER / "candidate-resource-report-a.json"
-        self.capture = json.loads(path.read_bytes())
+        self.capture = schema_six_capture()
 
     def sample(self, route, phase, ownership):
         lines = list(self.capture[route]["samples"][phase])
@@ -312,6 +319,19 @@ class CandidateNamespaceIdentityTests(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "reused a network namespace"):
             paired_candidate_namespaces(
                 {"network_namespace": "net:[1]"}, {"network_namespace": "net:[1]"})
+
+
+class HistoricalSchemaSixTests(unittest.TestCase):
+    def test_schema_six_reports_remain_archived_with_their_source_identity(self):
+        archive = FOLDER / "q046-schema-6-6b5c4855"
+        comparison = json.loads((archive / "candidate-resource-comparison.json").read_bytes())
+        self.assertEqual(comparison["schema"], "q046-resource-comparison-v6")
+        source_commit = "6b5c4855229d685cae36439d2586706fa4797f4f"
+        self.assertEqual(comparison["candidate_source_commit"], source_commit)
+        for label in ("a", "b"):
+            capture = json.loads((archive / f"candidate-resource-report-{label}.json").read_bytes())
+            self.assertEqual(capture["schema"], "q046-candidate-resource-capture-v6")
+            self.assertEqual(capture["source_commit"], source_commit)
 
 
 class CandidateSourceIdentityTests(unittest.TestCase):
