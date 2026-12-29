@@ -120,6 +120,21 @@ class RouteReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'producer differs'):
             load()
 
+    def test_export_preserves_compact_json_order_and_escaping(self):
+        for index, data in enumerate(({}, [], self.new, {'stock-"a': self.rows, 'observer': ['é', '\n']})):
+            with self.subTest(index=index):
+                path = self.folder / f'export-{index}.gz'
+                export(path, data)
+                expected = (json.dumps(data, separators=(',', ':')) + '\n').encode()
+                self.assertEqual(gzip.decompress(path.read_bytes()), expected)
+                self.assertEqual(path.read_bytes()[4:8], bytes(4))
+
+    def test_late_private_marker_does_not_publish_a_partial_export(self):
+        for key, value in (('observer', {'nested': ['/tmp/nightly']}), ('password', 'redacted')):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'private data'):
+                export(self.rust_path, {'stock': self.rows, key: value})
+            self.assertFalse(self.rust_path.exists())
+
     def test_export_fails_closed_before_writing(self):
         with self.assertRaisesRegex(ValueError, 'stock and observer'):
             audit_records('short_source_views', self.folder, {})
