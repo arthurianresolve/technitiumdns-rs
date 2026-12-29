@@ -29,10 +29,10 @@ def test_environment():
         yield os.environ | dict(TMPDIR=str(temporary), TMP=str(temporary), TEMP=str(temporary))
 
 
-def run(arguments, *, root=ROOT):
+def run(arguments, *, root=ROOT, output=None):
     command = ['cargo', '+1.99.1', 'test', '--locked', '--offline', *(arguments or ['--workspace'])]
     with test_environment() as environment:
-        result = subprocess.run(command, cwd=root, env=environment)
+        result = subprocess.run(command, cwd=root, env=environment, stdout=output, stderr=output)
     return result.returncode if result.returncode >= 0 else 128 - result.returncode
 
 

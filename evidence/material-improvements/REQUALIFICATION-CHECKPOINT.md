@@ -7,8 +7,38 @@ shared-flight and scoped-cache changes. Both isolated trials matched 13
 original fields. The 24 additional Hickory gauges have no original
 counterpart. The [capture record](Q046-NATIVE-SOCKETS.md) documents the
 3,200 ms release target and checks for early and late release. This
-requalification applies to Q046 alone. The following campaign counts
-describe their recorded revisions.
+requalification applies to Q046 alone. At `46c4f250` the separate registry
+flagged all 31 campaigns for requalification and reported no missing inputs.
+The following campaign counts describe their recorded revisions.
+
+## Clean checkout and runner measurements
+
+The first hosted replay at `6ce8ff63` could not resolve the historical TLS
+producer `22a45fd9`. Its two patches were already present at `0dc9aa56`
+and `f7f8bb18`. After comparing the changed files and runtime inputs,
+`230d760e` restored the original ancestry with an unchanged tree. A fresh
+single-branch clone without local object sharing verified the 20 TLS
+executions and six harness tests. The full comparison then stopped at the
+stale S05 retry-deadline report described below.
+
+The two Rust runners were timed on the same shared Linux host after a locked
+offline workspace test build on 1.99.1. The workspace sources and runner
+scripts matched `50a1ce37` throughout. The runs used one Cargo target
+directory, four build jobs, no incremental compilation and debug information
+disabled for the dev and test profiles. Each process was timed from launch
+to exit with a monotonic clock. No timed run recompiled a crate.
+
+| Run order | Runner | Elapsed seconds | Passed | Failed | Ignored |
+|---|---|---:|---:|---:|---:|
+| 1 | Serial | 165.806 | 1,294 | 0 | 16 |
+| 2 | Parallel | 88.245 | 1,294 | 0 | 16 |
+| 3 | Parallel | 83.566 | 1,294 | 0 | 16 |
+| 4 | Serial | 160.151 | 1,294 | 0 | 16 |
+
+All four runs covered 100 targets. These timings precede separation of
+the parallel groups' logs. Other verification work ran concurrently. Two
+observations per runner describe this warm local workload only. Hosted CI
+duration, resolver throughput and Q042 qualification require separate measurements.
 
 ## Route sharing and CI checks at `ce940b93`
 

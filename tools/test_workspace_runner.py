@@ -1,5 +1,6 @@
 """Exercise child socket paths, inherited settings, failures and cleanup."""
 
+import io
 import json
 import os
 from pathlib import Path
@@ -108,15 +109,19 @@ class ParallelWorkspaceTests(unittest.TestCase):
         for failed in ('first', 'second', '--doc'):
             calls = []
 
-            def execute(args):
+            def execute(args, *, output=None):
                 calls.append(args[-1])
+                if output is not None:
+                    output.write(args[-1].encode())
                 return 42 if args[-1] == failed else 0
 
             with self.subTest(failed=failed), patch.object(parallel, 'run', side_effect=execute), \
+                    patch.object(parallel.sys, 'stdout', buffer=io.BytesIO()) as console, \
                     patch.object(parallel, 'selections', return_value=(['first'], ['second'])), \
                     patch.object(parallel.subprocess, 'run', return_value=parallel.subprocess.CompletedProcess([], 0, b'')):
                 self.assertEqual(parallel.main(), 42)
                 self.assertCountEqual(calls, ['first', 'second', '--doc'])
+                self.assertEqual(console.buffer.getvalue(), b'second')
 
 
 if __name__ == '__main__':
