@@ -5,7 +5,7 @@ This record follows the static review in [RFC8198-INDEPENDENT-AUDIT.md](RFC8198-
 | Finding | Disposition | Remaining evidence |
 | --- | --- | --- |
 | F1: selected NSEC3 opt-out dependence was lost before the AD decision. | Ordinary validation carries selected next-closer opt-out dependence into the response conclusion. Dependent denial and wildcard-expanded data are insecure and AD is clear; authenticated NSEC3 RRsets and selected signatures remain secure. | Check the unsigned referral and review opt-out handling. |
-| F2: a covering opt-out record could bypass the complete parent-side DS proof. | DS NODATA without an exact matching NSEC3 owner requires a complete closest-encloser and opt-out next-closer proof. The signed replay at [`a7b412b6`](q040-multi-role-replay-a7b412b6/README.md) and its current-`dev` rerun at [`bd478d89`](q040-multi-role-replay-bd478d89/README.md) verify complete and missing-closest-encloser cases, including one record satisfying the closest-encloser and next-closer roles. | Child-apex and mixed parent/child proofs with an integrated signed authority remain open. |
+| F2: a covering opt-out record could bypass the complete parent-side DS proof. | DS NODATA without an exact matching NSEC3 owner requires a complete closest-encloser and opt-out next-closer proof. The current direct-child-cut replay at [`1d34400b`](q040-multi-role-replay-1d34400b/README.md), requalified after the earlier [`a7b412b6`](q040-multi-role-replay-a7b412b6/README.md) and [`bd478d89`](q040-multi-role-replay-bd478d89/README.md) captures, checks both complete and missing-closest-encloser cases, including one record satisfying the closest-encloser and next-closer roles. | Child-apex and mixed parent/child proofs with an integrated signed authority remain open. |
 | F3: a reused validation result could enlarge newly received DS or signature TTLs. | Corrected and published earlier in `6b4176ec`; signed regressions check fresh zero and shorter data/signature TTLs and monotonic proof age. | Independent review and structural coverage. |
 | F4: DNAME was treated as a parent-side delegation. | Delegation classification requires NS without SOA. A separate descendant-denial predicate retains restrictions at DNAME owners and cuts. | Check actual descendant redirection and denial at a CNAME target. |
 | F5: scalar validation results cannot authorize aggressive proof reuse. | No reusable proof token or proof store was added. Aggressive synthesis remains disabled. | George's review must approve proof ownership, identity, lifetime and role model before checked admission and synthesis are designed or integrated. |
@@ -34,11 +34,12 @@ case is rejected. This does not close the child-apex or mixed parent/child
 integration cases.
 
 After reconciling with `origin/dev` at `0e815b1a`, the same locked test command
-passed all 18 tests on merged candidate `bd478d894da754f9eb6e2c8649a374f738a1f67d`.
-That rerun retains the explicit interval-order assertions proving that its
-negative-control interval covers the next-closer hash while omitting the
-closest-encloser match. The child-apex and mixed parent/child integration
-cases remain open.
+passed all 18 tests on candidate `bd478d894da754f9eb6e2c8649a374f738a1f67d`.
+The follow-up at `1d34400b824eb1d49a8b3aafa1c55411286bf7bf` reran all 18 tests
+after anchoring the complete and incomplete cases at the direct child cut
+`c.example. DS`. Both interval-order assertions pass; the negative control
+covers the next-closer hash but has no closest-encloser match. Child-apex and
+mixed parent/child integration cases remain open.
 
 Earlier workspace and all-target Clippy runs at candidate `c15174e8` are historical evidence and do not cover F7 or F8. Candidate tests are functional evidence only. The [subsequent workspace and integration results](COMPATIBILITY-ADJUDICATION.md#ordinary-dnssec-denial-validation) cover the retries and remaining limits. The ordinary denial tests are in [`denial_review.rs`](../../crates/tdns-resolver/tests/denial_review.rs); positive validation reuse is covered separately in [`validation_reuse.rs`](../../crates/tdns-resolver/tests/validation_reuse.rs).
 
