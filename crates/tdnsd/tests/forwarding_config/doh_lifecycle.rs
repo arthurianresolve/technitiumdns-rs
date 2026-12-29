@@ -251,6 +251,12 @@ impl Running {
 
     fn stop(mut self) {
         stop(&mut self.daemon);
+        let phase = self.event("resource_budget version=3 ");
+        assert!(
+            phase
+                .split_ascii_whitespace()
+                .any(|token| token == "phase=shutdown")
+        );
         let report = self.event("forwarder_resource_budget version=3 ");
         assert!(
             report
