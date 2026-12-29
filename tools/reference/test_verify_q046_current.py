@@ -537,6 +537,57 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                     project_source(POOL, changed.replace(before, after), observer=observer),
                 )
 
+    def test_native_failure_cap_requires_matching_admission_and_report_clamps(self):
+        source = (ROOT / POOL).read_bytes()
+        observer = project_source(OBSERVER, (ROOT / OBSERVER).read_bytes())
+        clamp = rb"entries\.clamp\(1, [0-9]+\)"
+
+        def capped(value, content=source, count=0):
+            return re.sub(clamp, f"entries.clamp(1, {value})".encode(), content, count=count)
+
+        def project(content, profile=observer, default=True):
+            return project_source(POOL, content, observer=profile, default_daemon=default)
+
+        self.assertEqual(len(re.findall(clamp, source)), 2)
+        original = capped(1024)
+        baseline = project(original)
+        for value in (1, 3, 4, 5, 2048):
+            with self.subTest(cap=value):
+                self.assertEqual(project(capped(value)) == baseline, value >= 4)
+        raised = capped(2048)
+        for value, content in ((2048, original), (1024, raised)):
+            self.assertNotEqual(baseline, project(capped(value, content, count=1)))
+        for before, after in (
+            (b"clamp(1,", b"clamp(2,"),
+            (b"self.failures.len() >= capacity", b"self.failures.len() > capacity"),
+            (b"failure_entry_limit: self.limits", b"failure_entry_limit: other.limits"),
+        ):
+            with self.subTest(before=before):
+                self.assertIn(before, original)
+                self.assertNotEqual(project(original.replace(before, after)),
+                                    project(raised.replace(before, after)))
+        larger = observer.replace(b'"entries": 4', b'"entries": 8')
+        for profile, default in ((b"", True), (larger, True), (observer + b" altered", True), (observer, False)):
+            self.assertNotEqual(project(original, profile, default), project(raised, profile, default))
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_fixture(root)
+            for path in (OBSERVER, "crates/tdnsd/Cargo.toml",
+                         "tools/reference/capture_q046_candidate_resource.sh"):
+                (root / path).write_bytes((ROOT / path).read_bytes())
+            pool = root / POOL
+            pool.write_bytes(original)
+            git(root, "commit", "-qam", "Use the four-entry Q046 observer and native pool")
+            capture = git(root, "rev-parse", "HEAD")
+            pool.write_bytes(raised)
+            check_source_freshness(root, capture)
+            git(root, "commit", "-qam", "Raise both failure cache caps")
+            check_source_freshness(root, capture)
+            pool.write_bytes(capped(3))
+            with self.assertRaisesRegex(SourceScopeError, POOL):
+                check_source_freshness(root, capture)
+
     def test_explicit_cache_index_threshold_requires_the_reviewed_four_entry_profile(self):
         declaration = b"const ECS_SCOPE_INDEX_THRESHOLD: usize = 16;"
         source, count = re.subn(
