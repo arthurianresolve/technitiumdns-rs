@@ -47,22 +47,21 @@ fn send_tcp_query(stream: &mut TcpStream, id: u16, name: &str) {
     stream.flush().unwrap();
 }
 
-/// Retry an interrupted receive within the socket's original timeout budget.
+#[path = "support/udp_observation.rs"]
+mod udp_observation;
+
 fn receive_datagram(socket: &UdpSocket, buffer: &mut [u8]) -> (usize, SocketAddr) {
-    let timeout = socket.read_timeout().unwrap().unwrap();
-    let deadline = Instant::now() + timeout;
-    loop {
-        let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
-            panic!("UDP receive deadline expired after interruption");
-        };
-        socket.set_read_timeout(Some(remaining)).unwrap();
-        let result = socket.recv_from(buffer);
-        if matches!(&result, Err(error) if error.kind() == std::io::ErrorKind::Interrupted) {
-            continue;
-        }
-        socket.set_read_timeout(Some(timeout)).unwrap();
-        return result.unwrap();
-    }
+    let budget = socket.read_timeout().unwrap().unwrap();
+    udp_observation::recv_for(socket, buffer, budget).unwrap()
+}
+
+fn no_datagram(socket: &UdpSocket, buffer: &mut [u8]) {
+    let received = udp_observation::recv_for(socket, buffer, Duration::from_millis(100));
+    assert!(
+        matches!(&received, Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)),
+        "unexpected UDP observation: {received:?}; bytes={:?}",
+        received.as_ref().map(|(size, _)| &buffer[..*size])
+    );
 }
 
 #[test]
@@ -246,7 +245,7 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
     let wire = b"\x41\x01\x01\0\0\x01\0\0\0\0\0\0\x04held\x08resource\x07example\0\0\x01\0\x01";
     first.send(wire).unwrap();
     let mut buffer = [0; 2048];
-    let (length, source) = peer.recv_from(&mut buffer).unwrap();
+    let (length, source) = receive_datagram(&peer, &mut buffer);
     let query = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
     assert_eq!(query.queries.len(), 1);
     assert_eq!(query.queries[0].name().to_ascii(), "held.resource.example.");
@@ -304,18 +303,13 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
         assert!(received.answers[0].to_string().contains("192.0.2.77"));
     };
     for (client, id) in [(&first, 0x4101), (&second, 0x4102)] {
-        let length = client.recv(&mut buffer).unwrap();
+        let (length, _) = receive_datagram(client, &mut buffer);
         verify_reply(&buffer[..length], id);
     }
     first.send(wire).unwrap();
-    let length = first.recv(&mut buffer).unwrap();
+    let (length, _) = receive_datagram(&first, &mut buffer);
     verify_reply(&buffer[..length], 0x4101);
-    peer.set_read_timeout(Some(Duration::from_millis(100)))
-        .unwrap();
-    assert!(matches!(
-        peer.recv_from(&mut buffer).unwrap_err().kind(),
-        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-    ));
+    no_datagram(&peer, &mut buffer);
     let until = Instant::now() + Duration::from_secs(3);
     loop {
         signal(&daemon, "-USR1");
@@ -344,7 +338,7 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
         .set_read_timeout(Some(Duration::from_secs(3)))
         .unwrap();
     send_tcp_query(&mut cancelled_first, 0x4301, name);
-    let (length, source) = peer.recv_from(&mut buffer).unwrap();
+    let (length, source) = receive_datagram(&peer, &mut buffer);
     let held_query = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
     assert_eq!(held_query.queries[0].name().to_ascii(), format!("{name}."));
     send_tcp_query(&mut cancelled_second, 0x4302, name);
@@ -389,7 +383,7 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
     ));
     peer.send_to(&upstream_answer.to_vec().unwrap(), source)
         .unwrap();
-    let (length, _) = first.recv_from(&mut buffer).unwrap();
+    let (length, _) = receive_datagram(&first, &mut buffer);
     let rejoin_reply = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
     assert_eq!(rejoin_reply.metadata.id, rejoin_id);
     assert_eq!(
@@ -397,31 +391,19 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
         hickory_proto::op::ResponseCode::NoError
     );
     assert_eq!(rejoin_reply.answers.len(), 1);
-    peer.set_read_timeout(Some(Duration::from_millis(100)))
-        .unwrap();
-    assert!(matches!(
-        peer.recv_from(&mut buffer).unwrap_err().kind(),
-        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-    ));
-    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    no_datagram(&peer, &mut buffer);
     let after_peer_release = sample_until!("explicit flight did not drain", |report: &str| {
         report.contains("quiescent=true") && report.contains("cache_entries=2")
     });
     first.send(&query_wire(0x4304, name)).unwrap();
-    let (length, _) = first.recv_from(&mut buffer).unwrap();
+    let (length, _) = receive_datagram(&first, &mut buffer);
     let warm_reply = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
     assert_eq!(warm_reply.metadata.id, 0x4304);
     assert_eq!(
         warm_reply.metadata.response_code,
         hickory_proto::op::ResponseCode::NoError
     );
-    peer.set_read_timeout(Some(Duration::from_millis(100)))
-        .unwrap();
-    assert!(matches!(
-        peer.recv_from(&mut buffer).unwrap_err().kind(),
-        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-    ));
-    peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    no_datagram(&peer, &mut buffer);
     assert!(two_callers.contains("waiters_in_use=2"));
     assert!(after_disconnect.contains("waiters_in_use=0"));
     assert!(after_rejoin.contains("waiters_in_use=1"));
@@ -432,7 +414,7 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
         first
             .send(b"\x42\x01\x01\0\0\x01\0\0\0\0\0\0\x05other\x08resource\x07example\0\0\x01\0\x01")
             .unwrap();
-        let (length, _) = peer.recv_from(&mut buffer).unwrap();
+        let (length, _) = receive_datagram(&peer, &mut buffer);
         let held = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
         assert_eq!(held.queries[0].name().to_ascii(), "other.resource.example.");
     }
@@ -588,7 +570,7 @@ fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
     let wire = b"\x51\x01\x01\0\0\x01\0\0\0\0\0\0\x04held\x08resource\x07example\0\0\x01\0\x01";
     first.send(wire).unwrap();
     let mut buffer = [0; 2048];
-    let (length, source) = peer.recv_from(&mut buffer).unwrap();
+    let (length, source) = receive_datagram(&peer, &mut buffer);
     let query = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
     let mut joined = wire.to_vec();
     joined[1] = 2;
@@ -624,7 +606,7 @@ fn s01_resource_001_native_report_observes_shared_work_and_shutdown() {
     ));
     peer.send_to(&reply.to_vec().unwrap(), source).unwrap();
     for (client, id) in [(&first, 0x5101), (&second, 0x5102)] {
-        let length = client.recv(&mut buffer).unwrap();
+        let (length, _) = receive_datagram(client, &mut buffer);
         let response = hickory_proto::op::Message::from_vec(&buffer[..length]).unwrap();
         assert_eq!(response.metadata.id, id);
         assert_eq!(response.answers.len(), 1);
@@ -788,13 +770,13 @@ fn s03_transport_counters_001_signal_snapshot_and_dns_rejection() {
         let malformed = [0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
         client.send(&malformed).unwrap();
         let mut response = [0; 512];
-        let length = client.recv(&mut response).unwrap();
+        let (length, _) = receive_datagram(&client, &mut response);
         assert_eq!(length, 12);
         assert_eq!(&response[..2], &[0x12, 0x34]);
         assert_eq!(response[3] & 15, 1); // prescribed FORMERR
         let query = b"\x12\x35\x01\0\0\x01\0\0\0\0\0\0\x01x\x07example\0\0\x01\0\x01";
         client.send(query).unwrap();
-        let length = client.recv(&mut response).unwrap();
+        let (length, _) = receive_datagram(&client, &mut response);
         assert!(length >= 12);
         assert_eq!(&response[..2], &[0x12, 0x35]);
         assert_eq!(response[3] & 15, 5); // no configured resolver: REFUSED
@@ -894,7 +876,7 @@ fn s05_observability_001_native_operator_counters_match_cold_and_warm_peer_work(
     let wire = b"\x12\x35\x01\0\0\x01\0\0\0\0\0\0\x01x\x07example\0\0\x01\0\x01";
     client.send(wire).unwrap();
     let mut buffer = [0; 2048];
-    let (n, source) = peer.recv_from(&mut buffer).unwrap();
+    let (n, source) = receive_datagram(&peer, &mut buffer);
     let query = hickory_proto::op::Message::from_vec(&buffer[..n]).unwrap();
     let mut reply =
         hickory_proto::op::Message::response(query.metadata.id, hickory_proto::op::OpCode::Query);
@@ -907,10 +889,10 @@ fn s05_observability_001_native_operator_counters_match_cold_and_warm_peer_work(
         hickory_proto::rr::RData::A(hickory_proto::rr::rdata::A([192, 0, 2, 1].into())),
     ));
     peer.send_to(&reply.to_vec().unwrap(), source).unwrap();
-    let n = client.recv(&mut buffer).unwrap();
+    let (n, _) = receive_datagram(&client, &mut buffer);
     let cold = buffer[..n].to_vec();
     client.send(wire).unwrap();
-    let n = client.recv(&mut buffer).unwrap();
+    let (n, _) = receive_datagram(&client, &mut buffer);
     assert_eq!(buffer[..n], cold);
     let counts = resolver_snapshot();
     for (event, expected) in [

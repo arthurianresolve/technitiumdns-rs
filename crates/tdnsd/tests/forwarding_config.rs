@@ -6720,3 +6720,6 @@ fn s05_forward_002_adaptive_health_configuration_runs_and_rejects_bad_limits() {
     assert!(!conflict.status.success());
     assert!(String::from_utf8_lossy(&conflict.stderr).contains("replaces --forwarder-health"));
 }
+
+#[path = "support/udp_observation.rs"]
+mod udp_observation;
