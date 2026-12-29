@@ -13,7 +13,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / 'evidence/s03/udp-boundaries/requalification-1ae0e49c/fuzz-runs.json'
+DEFAULT_REPORT = ROOT / 'evidence/s03/udp-boundaries/requalification-1029825c/fuzz-runs.json'
 INPUTS = (
     'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'fuzz/Cargo.toml',
     'fuzz/Cargo.lock', 'fuzz/fuzz_targets/udp_response_budget.rs',
@@ -227,11 +227,15 @@ def verify(report, *, root=ROOT, artifacts=None):
             'fuzz host or build tool identity differs')
     execution_environment = report.get('execution_environment')
     if execution_environment is not None:
-        require(execution_environment == {
+        # The target can live on a scratch volume or in an isolated local
+        # directory. Neither location changes the compiler or execution budget.
+        locations = ('external temporary build volume; path omitted',
+                     'isolated temporary target directory; path omitted')
+        require(any(execution_environment == {
             'cargo_profile_release_debug': '0',
             'cargo_incremental': '0',
-            'asan_build_target': 'external temporary build volume; path omitted',
-        }, 'fuzz build environment differs from the recorded resource-constrained run')
+            'asan_build_target': location,
+        } for location in locations), 'fuzz build environment differs from the recorded resource-constrained run')
     native_compiler = report.get('native_compiler')
     require(type(native_compiler) is dict and
             set(native_compiler) == {'cc', 'cxx', 'kernel',

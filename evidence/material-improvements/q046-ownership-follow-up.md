@@ -1,9 +1,20 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `9600a22b`
+## Current candidate replay at `1029825c`
+
+The [two new captures](candidate-resource-comparison.json) matched all 13
+mapped fields against the retained original observations at `68857437`.
+The locked Rust 1.99.1 daemon digest was
+`a9fee2e9ef1cd34e05144aba95ccd0ee84882b8f8057cc3bc68a1edba58c6296`.
+The [verifier](../../tools/reference/verify_q046_current.py) rejected 25
+candidate and 14 original controls. This covers configured UDP, DoT and
+deadline rejoin. Iterative parity, unmeasured resource owners and independent
+review remain open.
+
+## Archived candidate replay at `9600a22b`
 
 After the forwarding reload refactor, two locked Rust 1.99.1
-[captures](candidate-resource-comparison.json) at
+[captures](q046-9600a22b/candidate-resource-comparison.json) at
 `9600a22b0ae1bb5d2d43c798d2ed5d74d901dac8` matched all 13 mapped
 fields against the retained original observations. The tests covered native
 and explicit UDP and DoT routes, including deadline rejoin, retained work,

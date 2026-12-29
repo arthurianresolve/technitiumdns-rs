@@ -1,5 +1,12 @@
 # Independent insecure-child completion control
 
+The [post-reload replay](1029825c-report.json.gz) and [build receipt](1029825c-build.json)
+bind eight new processes to runtime `1029825c`. They reproduced all 40
+resolver replies, 40 local controls and 104 peer exchanges. Review of
+the bare referral remains open.
+
+## Earlier capture at `36937aa4`
+
 The [replay at `36937aa4`](36937aa4-report.json.gz) and [build receipt](0ffdc971-build.json)
 bind eight fresh daemons to 40 resolver replies, 40 local authority controls
 and 104 peer exchanges. This completes the iterative lookup control.

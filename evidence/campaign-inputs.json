@@ -1070,7 +1070,8 @@
         "tools/decision-coverage",
         "evidence/s04",
         "evidence/s03/current-refresh-68dc24e0",
-        "evidence/s03/current-refresh-0ffdc971"
+        "evidence/s03/current-refresh-0ffdc971",
+        "evidence/s03/current-refresh-1029825c"
       ],
       "checker": "tools/reference/verify_current_policy.py"
     },
@@ -1128,7 +1129,14 @@
         "tools/transport/build_udp_grouped64.sh",
         "tools/transport/udp_grouped64_trial.py",
         "tools/transport/udp_queue_pressure.py",
-        "evidence/s15/q042-fd337d68"
+        "evidence/s15/q042-fd337d68",
+        "tools/transport/verify_udp_history.py",
+        "tools/transport/test_udp_history.py",
+        "crates/tdns-transport/src/udp_destination.rs",
+        "tools/transport/check_udp_reply_evidence.py",
+        "tools/transport/verify_udp_queue.py",
+        "tools/transport/verify_udp_waitone.py",
+        "tools/transport/verify_udp_adaptive.py"
       ],
       "checker": "tools/perf/verify_performance_campaign.py"
     },
@@ -1212,7 +1220,8 @@
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml",
-        ".cargo"
+        ".cargo",
+        "evidence/s03/udp-boundaries/requalification-1029825c"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     },

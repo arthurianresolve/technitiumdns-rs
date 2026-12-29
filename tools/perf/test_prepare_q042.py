@@ -227,6 +227,20 @@ class PreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'cleanup'):
             q.summarize(plan, results)
 
+    def test_only_scheduled_regular_exports_are_accepted(self):
+        plan, results = self.rehearsal()
+        self.export(plan, results)
+        folder = self.folder / 'exports'
+        scheduled = folder / '01-baseline-observer.json'
+        extra = folder / '13-baseline-observer.json'
+        extra.write_bytes(scheduled.read_bytes())
+        with self.assertRaisesRegex(ValueError, 'unexpected files'):
+            q.profile.assemble(self.folder, plan, q.decode)
+        scheduled.unlink()
+        scheduled.symlink_to(extra)
+        with self.assertRaisesRegex(ValueError, 'regular export'):
+            q.profile.assemble(self.folder, plan, q.decode)
+
     def test_exact_five_percent_boundaries_and_no_credit(self):
         plan, results = self.rehearsal()
         self.cli('freeze')

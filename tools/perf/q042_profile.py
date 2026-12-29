@@ -123,13 +123,17 @@ def assemble(folder, plan, decode):
     traffic = plan['inputs']['independent_traffic_observer']
     protocol = plan['protocol']
     order = [(workload, phase['name']) for workload in protocol['workloads'] for phase in protocol['phases']]
+    exports = folder / 'exports'
+    expected_paths = set()
     runs = []
     for scheduled in plan['runs']:
         prefix = f"{scheduled['pair']:02}-{scheduled['role']}"
         rows = [dict(workload=w, phase=p) for w, p in order]
         hashes = {}
         for origin, fields in EXPORT_FIELDS.items():
-            path = folder / 'exports' / f'{prefix}-{origin}.json'
+            path = exports / f'{prefix}-{origin}.json'
+            expected_paths.add(path)
+            require(path.is_file() and not path.is_symlink(), f'{path.name} must be a regular export')
             data = path.read_bytes()
             hashes[origin] = recorder.sha256(data)
             export = decode(data)
@@ -144,9 +148,10 @@ def assemble(folder, plan, decode):
                 keys = ('workload', 'phase', *fields)
                 if origin == 'host' and row['phase'] == 'recovery':
                     keys += ('recovery_ms', 'post_load_lookup', 'cleanup_complete')
-                require(observation.keys() == set(keys) and
+                require(isinstance(observation, dict) and observation.keys() == set(keys) and
                         all(row[k] == observation[k] for k in ('workload', 'phase')),
                         f'{prefix} {origin} phase differs')
                 row.update(observation)
         runs.append(dict(scheduled, rows=rows, export_sha256=hashes))
+    require(set(exports.iterdir()) == expected_paths, 'unexpected files in frozen export schedule')
     return dict(plan_id=plan['plan_id'], runs=runs)
