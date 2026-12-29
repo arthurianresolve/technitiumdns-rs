@@ -26,7 +26,8 @@ TRANSPORT_HARNESSES = COMPANIONS = NATIVE_REPLAYS
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
 REQUALIFIED = DESCRIPTOR_REPORTING
 FORWARDER = 'b0ce91659149dfeeaf3c4d3f6747db31902b83fe'
-INTEGRATED_FORWARDER = TRANSPORT_INVENTORY = NATIVE_CACHE = NATIVE_ROUTE_PAIRS = '9952c075771df0741eb85bdfdaf4aefc960da884'
+NATIVE_CACHE = NATIVE_ROUTE_PAIRS = '36c3a98dfc08aeb10d807a33b8839fa97bb1c8ba'
+INTEGRATED_FORWARDER = TRANSPORT_INVENTORY = '9952c075771df0741eb85bdfdaf4aefc960da884'
 DOH_FIN = '38ac46e44b0f94b45876178b29de67f4ed3d037b'
 
 
@@ -51,7 +52,7 @@ def checkout(commit):
     elif commit != ROUTES:
         # Only the broad ECS tests need the large route and view matrices.
         patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
-        if commit == NATIVE_REPLAYS:
+        if commit in (NATIVE_REPLAYS, NATIVE_CACHE):
             # One source tree serves the paired transport, cache and routing checkers.
             patterns.extend(['!/evidence/s15/', '!/evidence/s03/*/', '!/evidence/s05/*/',
                              '/evidence/s03/*-harness-*/', '/evidence/s03/listener-tls-current-*/',
