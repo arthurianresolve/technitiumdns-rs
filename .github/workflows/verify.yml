@@ -20,20 +20,31 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Replay submitted evidence against current sources
+        run: python3 -Bu tools/reference/verify_evidence.py --comparisons-only
+
+  reference-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: ./.github/actions/reference-python
-      - name: Replay submitted evidence and run reference tests offline
-        run: '"$RUNNER_TEMP/reference-venv/bin/python" -B tools/reference/verify_evidence.py'
+      - name: Run offline reference tests independently of evidence freshness
+        run: python3 -B -m unittest discover -s tools/reference
 
   # Keep the existing required check and require every job to succeed.
   msrv:
     if: always()
-    needs: [runtime, evidence, package, dnscrypt]
+    needs: [runtime, evidence, reference-tests, package, dnscrypt]
     runs-on: ubuntu-latest
     steps:
-      - name: Require runtime tests, current evidence, packaging and DNSCrypt
+      - name: Require runtime and reference tests, current evidence, packaging and DNSCrypt
         run: |
           test "${{ needs.runtime.result }}" = success
           test "${{ needs.evidence.result }}" = success
+          test "${{ needs.reference-tests.result }}" = success
           test "${{ needs.package.result }}" = success
           test "${{ needs.dnscrypt.result }}" = success
 

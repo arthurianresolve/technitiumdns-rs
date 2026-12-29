@@ -14,6 +14,11 @@ on:
       - 'rust-toolchain.toml'
       - 'crates/**'
       - 'vendor/**'
+      - 'tools/reference/committed_sources.py'
+      - 'tools/reference/test_committed_sources.py'
+      - 'tools/reference/replay_native_*.py'
+      - 'tools/reference/verify_admission_cache_refresh.py'
+      - 'tools/reference/verify_cache_state_refresh.py'
       - 'tools/reference/native_stock_build.py'
       - 'tools/reference/native_observer_build.py'
       - 'tools/reference/admission_cache_refresh.py'
@@ -36,6 +41,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/reference-python
+      - name: Check collector schemas and archived source bindings before building
+        run: python3 -B -m unittest discover -s tools/reference -p 'test_committed_sources.py'
       - name: Check user and network namespace isolation before building
         run: |
           if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then

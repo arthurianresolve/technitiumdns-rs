@@ -33,9 +33,11 @@ Those tests can pass while the candidate still needs fresh measurements.
 Use `verify_evidence.py` for current qualification and
 `python3 -B tools/reference/evidence_freshness.py` to list changed campaign inputs.
 
-[Verify](../../.github/workflows/verify.yml) runs separate runtime, evidence,
-packaging and DNSCrypt jobs on pushes to `dev` and pull requests. The required
-`msrv` check waits for all four and fails if any job fails or is skipped.
+[Verify](../../.github/workflows/verify.yml) runs runtime, evidence replay,
+offline reference tests, packaging and DNSCrypt in separate jobs on pushes
+to `dev` and pull requests. A stale report stops comparison replay while the
+regression suite runs independently. The required `msrv` check waits for all
+five jobs and fails if any fails or is skipped.
 The cache holds Cargo registry downloads and pip downloads. Each build uses
 locked dependencies and each capture rebuilds its repository packages.
 The [resolver trial](../../.github/workflows/resolver-spike.yml)

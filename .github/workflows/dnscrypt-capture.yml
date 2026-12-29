@@ -5,6 +5,7 @@ on:
   push:
     branches: [dev]
     paths:
+      - '.github/actions/cargo-downloads/**'
       - '.github/workflows/dnscrypt-capture.yml'
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -32,6 +33,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt
+      - uses: ./.github/actions/cargo-downloads
       - run: cargo +1.99.1 fetch --locked
       - name: Record source and check observation controls
         run: |

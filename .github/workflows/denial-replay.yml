@@ -4,6 +4,7 @@ on:
   push:
     branches: [dev]
     paths:
+      - '.github/actions/cargo-downloads/**'
       - 'crates/**'
       - 'Cargo.*'
       - 'rust-toolchain.toml'
@@ -13,6 +14,10 @@ on:
       - 'tools/reference/replay_native_timeout_fallback.py'
       - 'tools/reference/observe_cache.py'
       - 'tools/reference/cache_observer.rs'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -31,6 +36,7 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt
       - run: cargo +1.99.1 fmt --all -- --check
+      - uses: ./.github/actions/cargo-downloads
       - run: cargo +1.99.1 fetch --locked
       - run: cargo +1.99.1 build --locked --offline -p tdnsd
       - name: Replay S05-STALE-002 twice with separate network namespaces
