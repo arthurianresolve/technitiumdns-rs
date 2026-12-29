@@ -23,7 +23,8 @@ class DescriptorAvailabilityTests(unittest.TestCase):
             if line.startswith("process_descriptors ") else line
             for line in self.lines
         ]
-        return validate_sample("native_udp", "after_shutdown", lines, 0, False)
+        return validate_sample("native_udp", "after_shutdown", lines, 0, False,
+                               require_hickory=True)
 
     def test_unavailable_sample_retains_unavailable_sampler(self):
         measured = self.sample("open_fds=3 socket_fds=1 sampler_fd_included=1")
@@ -61,7 +62,8 @@ class NativeSocketOwnershipTests(unittest.TestCase):
         if fields is not None:
             lines.append("native_socket_ownership " + fields)
         held = phase == "two_callers"
-        return validate_sample(route, phase, lines, 2 if held else 0, held, require_sockets=True)
+        return validate_sample(route, phase, lines, 2 if held else 0, held,
+                               require_sockets=True, require_hickory=True)
 
     def fields(self, **updates):
         values = dict(version=1, sampling="best_effort", scope="native_non_pool_udp_tcp",
