@@ -1,0 +1,9 @@
+{
+  "candidate_source_commit": "dab34453151951db6821a44be699f7799969733f",
+  "field_mappings": 13,
+  "candidate_only_field_mappings": 25,
+  "candidate_captures": 2,
+  "candidate_controls_rejected": 63,
+  "original_controls_rejected": 14,
+  "independent_review": "pending"
+}
