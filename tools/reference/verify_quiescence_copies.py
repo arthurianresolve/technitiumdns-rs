@@ -21,10 +21,14 @@ IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
 RECORDS = dict(explicit=14269, native=19241)
 SHARED_IMAGE = '4e1300a7763cd3c56c54f9e07573f3652d7d2f3e6cd7fe11d3f1848a755cd18b'
 SHARED_RECORDS = {
+    'dbcfacb4ba7878a056ba0ef8448e9a0b34dfa30fc1000e30d0d838a3c87af47c': 17673,
     '75a035d156e171fba6900646c35ace988a6ecf57b67ecbd80359e2cd1bf538e0': 14900,
     'bca7327ef23cc559139300790ac5afdd554676ec794ed524a12ebe276db68968': 14947,
     SHARED_IMAGE: 17975,
     '708e4528f7d450af890b1feebe7b56a8dcda741d894a3aa6d33e2adbe4741636': 14854,
+}
+NATIVE_RESOURCE_VERSIONS = {
+    'dbcfacb4ba7878a056ba0ef8448e9a0b34dfa30fc1000e30d0d838a3c87af47c': 6,
 }
 
 
@@ -118,7 +122,8 @@ def validate(report, *, cohort=CURRENT, require_current=True):
                 if row['mode'] != mode:
                     require(value is None, 'unconfigured quiescence mode was reported as measured')
                 else:
-                    require(isinstance(value, dict) and value['version'] == (4 if mode == 'native' else 3) and
+                    version = NATIVE_RESOURCE_VERSIONS.get(build['binary_sha256'], 4) if mode == 'native' else 3
+                    require(isinstance(value, dict) and value['version'] == version and
                             value['quiescent'] == 'true' and len(value['owners']) == 8 and
                             all(type(n) is int and n == 0 for n in value['owners'].values()),
                             'idle quiescence ownership or decision differs')

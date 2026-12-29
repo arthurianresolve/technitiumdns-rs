@@ -43,6 +43,8 @@ REPORT = CURRENT / 'ecs-maximum-copies.json'
 SYMBOL_SUFFIX = 'Pool11ecs_maximum'
 PHYSICAL_RECORDS = (5017, 5722)
 LAYOUTS = {
+    'dbcfacb4ba7878a056ba0ef8448e9a0b34dfa30fc1000e30d0d838a3c87af47c':
+        ((5027, 5744), [1137, 12, 1137, 29]),
     '75a035d156e171fba6900646c35ace988a6ecf57b67ecbd80359e2cd1bf538e0':
         ((5019, 5725), [1027, 12, 1027, 29]),
     'bca7327ef23cc559139300790ac5afdd554676ec794ed524a12ebe276db68968':
