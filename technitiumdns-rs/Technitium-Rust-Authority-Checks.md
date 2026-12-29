@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.27 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.28 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -184,6 +184,8 @@ The first 120 `S03-UDP-BATCH-002` processes sent whole bursts before reading rep
 Retain each schedule’s baseline. Timeout penalties and host activity affected the comparisons. Repeat the single-send and receive-queue tests on a dedicated host, then verify the daemon under representative loads before changing the production path.
 
 The [single-socket daemon trials at `a5468c69`](../evidence/s15/udp-burst-a5468c69/README.md) isolated receive-buffer reuse, batching, polling, grouped sends and queue size in 408 timed processes. Only the hybrid with the default queue passed twice against the experimental scalar control at equal capacity. No mode passed twice against stock. Grouping held admission slots while handlers waited for the writer. Only grouped modes recorded global-limit rejections during timed overload. Compare stock, single receive with buffer reuse and the hybrid with ordinary replies on dedicated hardware.
+
+The [ordinary-receive follow-up](../evidence/s15/udp-burst-a5468c69/REUSE.md) compared four builds in 288 processes. Copying into reusable storage passed all six initial comparisons against stock. In [96 more processes](../evidence/s15/udp-burst-a5468c69/REUSE.md#allocator-sensitivity) it missed p99 twice at default allocator settings. A 2 MiB glibc trim threshold removed measured stock saturation page faults, but seven pairs lost extra replies. At matched thresholds pooling retained an overload delivery benefit and fell short of the saturation throughput requirement. Measure allocator settings and buffer reuse separately, including memory retained through idle recovery.
 
 The [loopback diagnostic suite](../tools/perf/README.md) exercises the default
 16-per-IP and 128-total ingress boundaries with held cold requests. It records
