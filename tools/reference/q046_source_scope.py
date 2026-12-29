@@ -300,11 +300,40 @@ _EXTERNAL_TEST_MODULE = re.compile(
     r'(?:#\[path\s*=\s*"[a-zA-Z_0-9./-]+\.rs"\]\s*)?'
     r'mod\s+([a-zA-Z_][a-zA-Z_0-9]*)\s*;'
 )
+_STANDALONE_TEST = re.compile(
+    r'(?:#\[cfg\(test\)\]\s*)?#\[test\]\s*fn\s+([a-zA-Z_][a-zA-Z_0-9]*)\(\)\s*\{'
+)
 _IMPORT_NAMES = re.compile(r"\s*[a-zA-Z_]\w*(?:\s*,\s*[a-zA-Z_]\w*)*\s*,?\s*\}\s*;")
 
 
-def _exclude_test_items(path: str, source: str) -> str:
-    """Keep the reviewed anchors and omit additional standalone test modules."""
+_NATIVE_POOL = "crates/tdns-resolver/src/pool.rs"
+_OBSERVER = "crates/tdnsd/tests/q046_resource_comparison.rs"
+_NATIVE_LIMITS = b'"limits": {"workers": 1, "queue": 50, "waiters": 16, "entries": 4, "cache_bytes": 8192,'
+_MAKE_ROOM = "fn make_room(&mut self, charge: usize, limits: Limits) {"
+_SCAN_START = re.compile(r" let mut candidates = 0\.\.([1-9][0-9]{0,8});")
+_SCAN_CLAMP = (
+    " while self.cache.len() >= limits.entries || self.bytes > limits.cache_bytes - charge {"
+    " let mut victim = 0; let now = Instant::now();"
+    " if self.ordered_from > 0 && !candidates.is_empty() {"
+    " candidates.end = candidates.end.min(self.order.len());"
+)
+
+
+def _native_scan_bound(source: str, opening: int, stack: list[tuple[int, str]]) -> re.Match | None:
+    # State::make_room clamps the scan to the actual order length. For this
+    # four-entry schedule every bound >= 4 covers the same entries.
+    if len(stack) != 1 or not source.endswith("impl State {", 0, stack[0][0] + 1):
+        return None
+    if not source.endswith(_MAKE_ROOM, 0, opening + 1):
+        return None
+    scan = _SCAN_START.match(source, opening + 1)
+    if scan and int(scan[1]) >= 4 and source.startswith(_SCAN_CLAMP, scan.end()):
+        return scan
+    return None
+
+
+def _project_runtime_items(path: str, source: str, four_entry_cache: bool) -> str:
+    """Keep reviewed test anchors and the code around the native scan bound."""
     expected = EXTERNAL_TEST_MODULES.get(path, INLINE_TEST_MODULES.get(path, ()))
     bodies = TEST_BODIES.get(path, ())
     body_index = 0
@@ -314,7 +343,7 @@ def _exclude_test_items(path: str, source: str) -> str:
     stack: list[tuple[int, str]] = []
     omit_depth: int | None = None
     omit_braces = False
-    removed_module = False
+    removed_item = False
     start = header_end = 0
     for pos, symbol in rust_symbols(path, source):
         if pos < header_end:
@@ -323,31 +352,35 @@ def _exclude_test_items(path: str, source: str) -> str:
             if omit_depth is not None:
                 continue
             # A matching attribute inside a macro argument is arbitrary input.
-            if not stack and (module := _INLINE_TEST_MODULE.match(source, pos)
-                              or _EXTERNAL_TEST_MODULE.match(source, pos)):
-                name = module[1]
-                external = module[0].endswith(";")
-                if name in expected:
+            body = next((item for item in bodies if source.startswith(item.header, pos)), None)
+            if not stack and body is None and (
+                item := _INLINE_TEST_MODULE.match(source, pos)
+                or _EXTERNAL_TEST_MODULE.match(source, pos)
+                or _STANDALONE_TEST.match(source, pos)
+            ):
+                name = item[1]
+                external = item[0].endswith(";")
+                required = item.re is not _STANDALONE_TEST and name in expected
+                if required:
                     if external != (path in EXTERNAL_TEST_MODULES):
                         raise SourceScopeError(f"Q046 test module changed form in {path}: {name}")
                     found.append(name)
                 elif pos and not source.endswith((";", "}", "; ", "} "), 0, pos):
-                    # In particular, never strip a module after an outer
+                    # In particular, never strip an item after an outer
                     # attribute: doing so could transfer it to a runtime item.
                     continue
                 if name in seen:
-                    raise SourceScopeError(f"duplicate test module in {path}: {name}")
+                    raise SourceScopeError(f"duplicate test item in {path}: {name}")
                 seen.add(name)
-                header_end = module.end()
-                if external or name not in expected:
-                    removed_module = True
+                header_end = item.end()
+                if external or not required:
+                    removed_item = True
                 if external:
                     parts.append(source[start:pos])
                     start = header_end
                     continue
-                omit_braces = name not in expected
+                omit_braces = not required
             else:
-                body = next((item for item in bodies if source.startswith(item.header, pos)), None)
                 if body is None:
                     continue
                 if body_index == len(bodies) or body != bodies[body_index]:
@@ -365,6 +398,9 @@ def _exclude_test_items(path: str, source: str) -> str:
             omit_depth = len(stack)
             stack.append((header_end - 1, "}"))
         elif symbol in _CLOSE:
+            if four_entry_cache and symbol == "{" and (scan := _native_scan_bound(source, pos, stack)):
+                parts.append(source[start:scan.start(1)] + "4")
+                start = scan.end(1)
             stack.append((pos, _CLOSE[symbol]))
         elif not stack or stack.pop()[1] != symbol:
             raise SourceScopeError(f"unbalanced Rust delimiters in {path}")
@@ -383,14 +419,14 @@ def _exclude_test_items(path: str, source: str) -> str:
         )
     parts.append(source[start:])
     projected = "".join(parts)
-    # Removing a whole module can leave a gap on each side of its former
+    # Removing a whole item can leave a gap on each side of its former
     # location. Fold the join without rewriting spaces inside literals.
-    if removed_module:
+    if removed_item:
         return normalize_rust(path, projected)
     return projected
 
 
-def project_source(path: str, content: bytes) -> bytes:
+def project_source(path: str, content: bytes, *, observer: bytes = b"") -> bytes:
     """Keep non-Rust inputs byte-exact and compare Rust outside comments."""
     if not path.endswith(".rs"):
         return content
@@ -402,9 +438,12 @@ def project_source(path: str, content: bytes) -> bytes:
         source = _exclude_regions(path, source)
     source = normalize_rust(path, source)
     if path in INLINE_TEST_MODULES or path in EXTERNAL_TEST_MODULES or path in TEST_BODIES or (
-        "/src/" in path and "#[cfg(test)]" in source
+        "/src/" in path and ("#[cfg(test)]" in source or "#[test]" in source)
     ):
-        source = _exclude_test_items(path, source)
+        four_entry_cache = (
+            path == _NATIVE_POOL and observer.count(b'"entries":') == 1 and _NATIVE_LIMITS in observer
+        )
+        source = _project_runtime_items(path, source, four_entry_cache)
     return source.encode("utf-8")
 
 
@@ -439,16 +478,18 @@ def check_source_freshness(
         )
     except ValueError as error:
         raise SourceScopeError(str(error)) from error
+    observer = project_source(_OBSERVER, committed.get(_OBSERVER, b""))
     for path in paths:
         if path in REPLAY_PATHS:
             if _working_file(root, path) != committed[path]:
                 raise SourceScopeError(f"Q046 replay input differs from HEAD: {path}")
             continue
-        expected = project_source(path, committed[path])
-        if captured[path] != committed[path] and project_source(path, captured[path]) != expected:
+        expected = project_source(path, committed[path], observer=observer)
+        if (captured[path] != committed[path]
+                and project_source(path, captured[path], observer=observer) != expected):
             raise SourceScopeError(f"Q046 runtime or observer input changed after capture: {path}")
         working = _working_file(root, path)
-        if working != committed[path] and project_source(path, working) != expected:
+        if working != committed[path] and project_source(path, working, observer=observer) != expected:
             raise SourceScopeError(f"Q046 runtime or observer input has relevant worktree edits: {path}")
 
     ignored = _git(
