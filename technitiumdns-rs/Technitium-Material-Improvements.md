@@ -32,6 +32,8 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
+On the `a286832d` runtime, the [29-campaign replay](../evidence/material-improvements/replay-5e39b54a.json) verified adaptive health and the Q042 historical diagnostics. Twenty-six checks rejected earlier sources. Deployment remains unqualified. The separate [Q045 two-interface runs](../evidence/s03/multi-interface-udp/README.md) preserved all 16 Rust endpoints.
+
 At `b2bc163b`, 27 of 29 registered campaigns had unchanged inputs after replay. The combined S05 follow-ups and Q042 deployment remained open. Process descriptor reporting at `0d270f58` then changed the daemon and observer. Use the [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) to check which observations apply. A source mismatch stops the comparison before any behavioral verdict.
 
 The [positive DNAME correction](../evidence/s05/dname-resolution/README.md) at `6f3bb89a` passes its before/after regression. The [insecure-child control](../evidence/s05/insecure-child-control/README.md) repeated the earlier `a0ed595b` schedule on the `e0250dfb` build. Eight daemons verified 40 resolver replies, 40 authority controls and 104 peer exchanges. Further DNAME variants, bare-referral disposition, original comparisons, independent review and acceptance remain open.
