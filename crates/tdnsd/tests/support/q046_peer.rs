@@ -167,7 +167,7 @@ impl Peer {
             *peer_queries += 1;
             let query = Message::from_vec(&wire[..size]).unwrap();
             assert_eq!(query.metadata.message_type, MessageType::Query);
-            assert_eq!(query.metadata.recursion_desired, false, "iterative RD bit");
+            assert!(!query.metadata.recursion_desired, "iterative RD bit");
             assert_eq!(query.queries.len(), 1);
             assert_eq!(query.queries[0].query_class(), DNSClass::IN);
             match query.queries[0].query_type() {
