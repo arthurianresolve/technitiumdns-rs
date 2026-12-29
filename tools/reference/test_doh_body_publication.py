@@ -25,7 +25,8 @@ class DohBodyPublicationTests(unittest.TestCase):
     def test_current_cohort_uses_twelve_fresh_processes(self):
         old_pids = {json.loads(path.read_bytes())['process']
                     for folder in (publication.COHORT, publication.CORRECTED, publication.BODY_CORRECTED,
-                                   publication.PRE_FEED_REFRESH, publication.PRE_FEED_REGISTRY)
+                                   publication.PRE_FEED_REFRESH, publication.PRE_FEED_REGISTRY,
+                                   publication.PRE_UDP_REFRESH)
                     for path in folder.glob('*-tls*-*.json')}
         pids = [json.loads(path.read_bytes())['process']
                 for path in publication.CURRENT.glob('*-tls*-*.json')]

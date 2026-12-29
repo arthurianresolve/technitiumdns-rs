@@ -2393,6 +2393,7 @@
         "evidence/s15/vm108-cache-c1ee97d7",
         "evidence/s15/vm108-cache-10f2e50c",
         "evidence/s15/vm108-cache-2f95645a",
+        "evidence/s15/vm108-cache-6e772bdb",
         "evidence/s15/warm-cache-bb474db3",
         "evidence/s15/warm-cache-multitransport-915263b8",
         "evidence/s03/udp-shards-evaluation",
@@ -2867,7 +2868,8 @@
         "evidence/s05/native-doh-fin-7547fce7",
         "evidence/material-improvements/doh-body-integration-7547fce7.json",
         "evidence/s05/native-doh-fin-8bc1440b",
-        "evidence/s05/native-doh-fin-a270ccb1"
+        "evidence/s05/native-doh-fin-a270ccb1",
+        "evidence/s05/native-doh-fin-78a77061"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     }

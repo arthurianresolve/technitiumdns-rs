@@ -65,7 +65,7 @@ class Vm108CacheTests(unittest.TestCase):
             validate(data)
 
     def test_previous_cache_pairs_are_archive_only(self):
-        for old in (checker.PRE_ACCOUNTING, checker.PRE_HYBRID):
+        for old in (checker.PRE_ACCOUNTING, checker.PRE_HYBRID, checker.PRE_DOH_BODY):
             with self.subTest(revision=old.revision):
                 data = json.loads((old.folder / 'report.json').read_bytes())
                 validate_run(data, old)
