@@ -212,6 +212,7 @@ where
         limits
     };
     let mut active = Tasks::new(local_limits, Transport::Udp);
+    let mut dispatched_since_retry = false;
     tokio::pin!(shutdown);
     loop {
         tokio::select! {
@@ -240,7 +241,22 @@ where
                 };
                 record(Transport::Udp, Event::Received);
                 let client_peer = canonical_peer(kernel_peer);
-                if let Some(reason) = active.rejection(client_peer.ip()) {
+                let ip = client_peer.ip();
+                // A ready socket can fill the budget before spawned handlers run.
+                // Give them one turn, then keep shedding load until we admit work again.
+                let rejection = match active.rejection(ip) {
+                    Some(_) if dispatched_since_retry => {
+                        dispatched_since_retry = false;
+                        tokio::select! {
+                            biased;
+                            _ = &mut shutdown => break,
+                            _ = tokio::task::yield_now() => {}
+                        }
+                        active.recheck(ip)?
+                    }
+                    reason => reason,
+                };
+                if let Some(reason) = rejection {
                     record(Transport::Udp, reason);
                     continue;
                 }
@@ -272,7 +288,8 @@ where
                     deadline: limits.deadline()?,
                 };
                 let payload = payload.to_vec();
-                active.start(client_peer.ip(), crate::admission::run_request(permit,async move {
+                dispatched_since_retry = true;
+                active.start(ip, crate::admission::run_request(permit,async move {
                     record(Transport::Udp, Event::Dispatched);
                     let reply = match timeout_at(ingress.deadline, handler(ClientRequest::new(ingress, payload))).await {
                         Ok(Some(reply)) => reply,
@@ -680,6 +697,17 @@ impl Tasks {
         } else {
             None
         }
+    }
+
+    /// Return completed slots only until this peer can enter. Never wait for live work.
+    pub(crate) fn recheck(&mut self, ip: IpAddr) -> io::Result<Option<Event>> {
+        while let Some(done) = self.pending.try_join_next_with_id() {
+            self.finish(done)?;
+            if self.has_slot(ip) {
+                return Ok(None);
+            }
+        }
+        Ok(self.rejection(ip))
     }
 
     pub(crate) fn start(&mut self, ip: IpAddr, task: impl Future<Output = ()> + Send + 'static) {

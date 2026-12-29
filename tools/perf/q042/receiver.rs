@@ -314,6 +314,40 @@ impl Dispatch {
         }
     }
 
+    pub(crate) fn recheck(&mut self, ip: IpAddr) -> io::Result<Option<Event>> {
+        if let Self::Normal(active) = self {
+            return active.recheck(ip);
+        }
+        while let Self::Fixed { done, .. } = self {
+            let Ok((index, owner)) = done.try_recv() else {
+                break;
+            };
+            self.finish_worker(index, owner)?;
+            if self.rejection(ip).is_none() {
+                return Ok(None);
+            }
+        }
+        Ok(self.rejection(ip))
+    }
+
+    fn finish_worker(&mut self, index: usize, ip: IpAddr) -> io::Result<()> {
+        let Self::Fixed {
+            peers, idle, slots, ..
+        } = self
+        else {
+            return Err(io::Error::other("unexpected worker completion"));
+        };
+        let count = peers
+            .get_mut(&ip)
+            .ok_or_else(|| io::Error::other("missing admission owner"))?;
+        *count -= 1;
+        if *count == 0 {
+            peers.remove(&ip);
+        }
+        idle.push(slots[index].clone());
+        Ok(())
+    }
+
     pub(crate) fn busy(&self) -> bool {
         match self {
             Self::Normal(active) => !active.pending.is_empty(),
@@ -351,22 +385,11 @@ impl Dispatch {
                     .ok_or_else(|| io::Error::other("missing task"))?;
                 active.finish(result)
             }
-            Self::Fixed {
-                workers,
-                idle,
-                peers,
-                done,
-                slots,
-                ..
-            } => tokio::select! {
+            Self::Fixed { workers, done, .. } => tokio::select! {
                 _ = workers.join_next() => Err(io::Error::other("UDP worker stopped")),
                 result = done.recv() => {
                     let (index,ip) = result.ok_or_else(||io::Error::other("workers stopped"))?;
-                    let count = peers.get_mut(&ip).ok_or_else(||io::Error::other("missing admission owner"))?;
-                    *count -= 1;
-                    if *count == 0 { peers.remove(&ip); }
-                    idle.push(slots[index].clone());
-                    Ok(())
+                    self.finish_worker(index, ip)
                 }
             },
         }

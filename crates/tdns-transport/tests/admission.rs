@@ -134,3 +134,54 @@ async fn default_udp_admission_counts_and_recovers() {
         }
     }
 }
+
+/// S15-IO-001. A burst can fill the peer budget before the executor has
+/// polled even one handler. Immediate replies should release those slots.
+#[tokio::test(flavor = "current_thread")]
+async fn ready_udp_burst_reuses_completed_peer_and_global_slots() {
+    let limits = IngressLimits::default();
+    ready_burst(limits).await;
+    // The global limit takes precedence when both limits are reached.
+    ready_burst(IngressLimits {
+        slots: limits.slots_per_peer,
+        ..limits
+    })
+    .await;
+}
+
+async fn ready_burst(limits: IngressLimits) {
+    let socket = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let client = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    client.connect(socket.local_addr().unwrap()).await.unwrap();
+    let offered = u16::try_from(limits.slots_per_peer.get()).unwrap() + 1;
+    for id in 0..offered {
+        client.send(&query(id)).await.unwrap();
+    }
+
+    let (stop, wait) = oneshot::channel();
+    let server = tokio::spawn(serve_udp(
+        socket,
+        limits,
+        |mut request| async move {
+            request.payload[2] |= 0x80;
+            Some(request.payload)
+        },
+        async { wait.await.unwrap() },
+    ));
+    let mut pending = (0..offered).collect::<BTreeSet<_>>();
+    let mut buf = [0; 128];
+    let result = timeout(limits.request_timeout, async {
+        while !pending.is_empty() {
+            let n = client.recv(&mut buf).await.unwrap();
+            let id = u16::from_be_bytes([buf[0], buf[1]]);
+            assert!(pending.remove(&id));
+            let mut expected = query(id);
+            expected[2] |= 0x80;
+            assert_eq!(&buf[..n], expected);
+        }
+    })
+    .await;
+    stop.send(()).unwrap();
+    server.await.unwrap().unwrap();
+    assert!(result.is_ok(), "missing immediate replies {pending:?}");
+}
