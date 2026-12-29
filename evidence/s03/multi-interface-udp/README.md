@@ -251,3 +251,12 @@ The private raw replay and the pinned report check both passed. This rerun
 used the same runtime sources as the blocked `0901609b` attempt, in an
 environment with network namespaces available. The earlier attempt produced
 no observations. Structural coverage and slice acceptance remain open.
+
+## Requalification at `c1ee97d7`
+
+Two [fresh Rust repetitions](paired-interface-report-current-c1ee97d7.json)
+preserved all 16 queried endpoints, including eight scoped IPv6 replies.
+The DNS replies matched the two retained Technitium runs from `b044931f`.
+The [handoff](../Q045-REVIEW-HANDOFF.md) distinguishes those observations
+from the four Rust replays. The earlier namespace restriction at `0901609b`
+did not affect this run. Structural coverage remains open.

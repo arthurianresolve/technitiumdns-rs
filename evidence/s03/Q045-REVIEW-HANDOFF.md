@@ -17,10 +17,11 @@ replies, despite the pinned original's observed alternate source endpoints.
 ## Pinned comparison cohorts
 
 The [Q045 comparison table](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md#q045--wildcard-udp-destination-identity)
-lists all five pinned reports. The table below identifies the two original
-capture cohorts and the first Rust-only replay. [Later Rust runs at `40e09723`](multi-interface-udp/README.md#rust-candidate-requalification-at-40e09723)
-and [`a286832d`](multi-interface-udp/README.md#connection-pool-documentation-at-a286832d)
-also matched 16 client reply pairs each. All three Rust replays used the
+lists all six pinned reports. The table below identifies the two original
+capture cohorts and the first Rust-only replay. [Later Rust runs at `40e09723`](multi-interface-udp/README.md#rust-candidate-requalification-at-40e09723),
+[`a286832d`](multi-interface-udp/README.md#connection-pool-documentation-at-a286832d)
+and [`c1ee97d7`](multi-interface-udp/paired-interface-report-current-c1ee97d7.json)
+also matched 16 client reply pairs each. All four Rust replays used the
 same two original captures from `b044931f`. Count those captures once.
 
 | Candidate | Rust executable SHA-256 | DNS reply pairs | C# IPv4 source | C# IPv6 source | C# IPv6 ports and scope | C# unscoped bind failures |
@@ -90,7 +91,7 @@ verifier requires the complete version-1 UDP event set, distinct two-interface
 topology, exact historical alternate-source row, C# probe identity, both
 capture harnesses and the Rust executable and build named by each report.
 
-From the repository root, check all five pinned reports. The next three
+From the repository root, check all six pinned reports. The next three
 commands also reconcile the listed raw archives where available.
 
 ```sh

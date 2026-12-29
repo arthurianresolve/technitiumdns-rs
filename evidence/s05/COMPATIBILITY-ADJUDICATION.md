@@ -1,6 +1,6 @@
 # S05 compatibility deviation adjudication queue
 
-The [forwarding replay](integrated-forwarder-1618ca97/README.md) passed
+The [forwarding replay](integrated-forwarder-c1ee97d7/README.md) passed
 62 release tests and verified all five build roles. The [follow-up
 suite](../../tools/reference/verify_s05_followups.py) remains open.
 The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
@@ -20,7 +20,7 @@ behavior, implementation, regressions and review status.
 ## Current-source freshness
 
 The [requalification checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
-identifies the runtime and tested producers. The [PQ validation replay](DNSSEC-REPLAY-0FFDC971.md)
+identifies the runtime and tested producers. The [PQ validation replay](DNSSEC-REPLAY-C1EE97D7.md)
 records both the accepted comparison inputs and the excluded attempts.
 
 ### Earlier source checks
@@ -171,7 +171,7 @@ ran serially.
 
 ### Ordinary DNSSEC denial validation
 
-The [comparison at `1618ca97`](signed-original-1618ca97/README.md)
+The [comparison at `e2446ad6`](signed-original-e2446ad6/README.md)
 repeated the ordinary corpus, bounds and lifetimes, the 26 complementary
 questions, the iteration sweep and the insecure-child controls. Three
 differences and seven scope gaps remain for review.
