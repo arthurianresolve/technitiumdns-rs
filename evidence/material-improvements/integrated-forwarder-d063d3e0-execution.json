@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "counts": {
+    "build_roles": 5,
+    "fresh_repository_artifacts_per_role": 12,
+    "release_forwarding_tests": 134,
+    "distinct_daemon_processes": 162,
+    "authority_controls": 94,
+    "signed_ecs_replies": 512,
+    "signed_ecs_snapshots": 256,
+    "denial_publications": 16,
+    "bound_forwarding_inputs": 82,
+    "bound_build_inputs": 118
+  },
+  "qualification_limits": [
+    "No comparative performance claim from incidental timing or RSS.",
+    "No accepted MC/DC sites, deviation approvals or slice acceptance.",
+    "No fresh original captures; unchanged independent expectations are reused.",
+    "Q027, Q033, Q043 and Q046 retain their open scopes.",
+    "Source inventory build/capture is separate pending S03 work."
+  ],
+  "runtime_source_commit": "d063d3e0a9fccc5076a8be37381541d772e5909d",
+  "cohort": "evidence/s05/integrated-forwarder-d063d3e0",
+  "review_status": "Independent review pending",
+  "runtime_changes_this_increment": false,
+  "prior_cohort": "evidence/s05/integrated-forwarder-e3355cf2",
+  "reconciliation": "Fresh capture after ownership and iterative cache reporting changes. Historical producer identities and frozen original expectations are unchanged.",
+  "builds": {
+    "stock": {
+      "binary_sha256": "a9903b5e47e0747ad52b1a09ac59183a5b9071c6ca53804faed3894ce5fd73ec",
+      "compiler_messages_sha256": "76d1286e5a5e3601fc301e13c9b254a412c454c879aba20cf203066c304200a9",
+      "profile": "release",
+      "features": []
+    },
+    "signed": {
+      "binary_sha256": "526116c5334addfb111c1640fbc988a10478c34e7f24cb087cd35e30bd19ff40",
+      "compiler_messages_sha256": "8e365504eb18803569c3992a2ef07407d9b411eaae02111704a6afe440268de2",
+      "profile": "dev",
+      "features": [
+        "tdns-resolver/fixture-roots"
+      ]
+    },
+    "matrix_observer_build": {
+      "binary_sha256": "329b52736ec40bb9daf8400011f4b006ce7d917675175851a6a7dfbaa1321ff8",
+      "compiler_messages_sha256": "aa7fc1528fbf6ff5ef8fcc5adfb6aa0b81bb27cd126be702476affbf50537f36",
+      "profile": "dev",
+      "features": [
+        "tdns-resolver/fixture-roots"
+      ]
+    },
+    "observer": {
+      "binary_sha256": "b5bfed7813893395c4c64fee69607a754aaea91fa6a18d6c99a2ff64d8160266",
+      "compiler_messages_sha256": "58b039d921b1b8cd077f1f398929bad6eaf41c8a1a6f644df1a83801a88c7670",
+      "profile": "dev",
+      "features": []
+    },
+    "peer": {
+      "binary_sha256": "4b993992c0baf5f342290d798a7befb26cce5a0bfe5490d35db2aed6a5ee6d84",
+      "compiler_messages_sha256": "6b02ab44b05591b1add48edc1784eaa5f72c95407102da3683bdb5ce9f063d29",
+      "profile": "dev",
+      "features": [
+        "validation"
+      ]
+    }
+  },
+  "private_log_sha256": {
+    "aggregate-qualified.log": "825ae19f2fecd3a2da317349d862ab1984e12e7d46cdaedcc563eb5ec7bafa73",
+    "authority-capture-controller.log": "13697b5d346404b65cc631bd34914546713850307326c089350dfb44fcf82b9f",
+    "cache-observer/build.log": "b4fa3760a8518c7654d828efdf26bd1a7c8e46a0383fba13e6254f4142edb7b6",
+    "cache-observer/clean.log": "b51c8bfe76ce80a2886b47884a0c90b095405274831c92b02a2ccb066b9935ec",
+    "denial-capture-corrected-controller.log": "e2ff2a8ca953a8fe30f4463f2e94af4ecbed6a21c61136b3a56a9bda226f8d76",
+    "denial-export.log": "2ac8306a30008aacdc11d16809ee04d353691c78c36f1673c15e10b8135dfd41",
+    "denial-qualified-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "denial-qualified-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "integrated-a.log": "b18e03b2a73909f73efddc43c37ab12a5ac57943d1b43d45e8d754817d29a717",
+    "integrated-b.log": "c696bd569c58d68580ee725e6bbceab73905539389d9c7be29af195a7a14be12",
+    "observer-capture-public-controller.log": "6f7de8964a34461d77e13901649ed603fc1354759aa585a49071012d086cc056",
+    "observer-peer-controller.log": "d42207b0552aefa9c6fcd069d6066c11027cfc3fac7c68fd30a8d22b7d0a8eef",
+    "observer-public-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observer-public-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peer/build.log": "b43c750cc6aef3b22d6299bc6e9e7d291822a81ad68fe334879a30698afe1ea9",
+    "peer/clean.log": "545f225fbba1c174e5f364903505b15566e1241e166f7f5774669e98eebf7ec3",
+    "release/build.log": "1e3294a04808bd61c761f800f46637dcf78e64601e3a56a74760b2679feb0d75",
+    "release/clean.log": "1c588ddafe1d64ae9d9b55c67064f10127b4656c87ae35ddb77874e24e6daf58",
+    "release-capture-controller.log": "395a02370d504aec77036b997b1b2fc728a263a88ef5a97adb3168286f8088ba",
+    "release-tests/build.log": "f27ab180e7dc0cdc3dbec7b69a636e2e732934b4daf5e70463fa5bf8e9dcf01b",
+    "release-tests/list.log": "b3587eda844575017354562a942ac60cd978742e9a96b4d489b41eee9f2b87c3",
+    "release-tests/tests.log": "63c771986177bc63ee406b07f0500c0ebd0c2907e7e675d7b501ca995ab96e06",
+    "release-tests-controller.log": "8e26b8ae9961b8cc700cbeb1a398464daa3a15b20d49cc4af33814c9a7d3aa71",
+    "run-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "signed-controller.log": "c3625595a68199c3cdb9d5e600be9e449a23ea360c9f008477325c372f4ff26c",
+    "signed-ecs/build-0/build.log": "da124ee7a996b6fba9ebe00ec51d4d6443880ebc01abc246b161090cd884f490",
+    "signed-ecs/build-0/clean.log": "93cb06d6818dca15058cf0eaf3689b62f83216db79b6b1d7fa3afcfbb6c3d7a2",
+    "signed-ecs/build-1/build.log": "be0c5803728e6672129bb4d18145c68078451756307fb96e4e55a776a95ed1b2",
+    "signed-ecs/build-1/clean.log": "8fb24ac2f32fd82f097c7b49443237348cd2c0cab6528b4870b8141b3728a982"
+  },
+  "excluded_attempts": [],
+  "verification": {
+    "integrated_forwarder": "passed: 94 authority controls, 512 signed ECS replies, 256 snapshots, 16 denial publications and 134 release tests",
+    "aggregate": "Q046, Q045 and forwarding pass; stops at stale verify_s03_refresh_inventory runtime source.",
+    "campaign_baseline": "Pending clean-snapshot replay; unchanged in this publication."
+  }
+}

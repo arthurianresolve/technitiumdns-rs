@@ -1,0 +1,84 @@
+{
+  "case": "S05-FORWARD-003",
+  "processes": 12,
+  "client_replies": 72,
+  "complete_posts": 48,
+  "fin_commands": 12,
+  "silent_warm_reads": 24,
+  "diagnostic_differences": [],
+  "handshake_resumption_observations": {
+    "tls12": {
+      "original": [
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ],
+      "rust-default": [
+        [
+          false,
+          true,
+          true,
+          true
+        ],
+        [
+          false,
+          true,
+          true,
+          true
+        ]
+      ],
+      "rust-reuse": [
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    "tls13": {
+      "original": [
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ],
+      "rust-default": [
+        [
+          false,
+          true,
+          true,
+          true
+        ],
+        [
+          false,
+          true,
+          true,
+          true
+        ]
+      ],
+      "rust-reuse": [
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    }
+  },
+  "verdict": "Functional answer, work and ownership assertions verified; diagnostic differences require disposition."
+}

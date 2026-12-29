@@ -8,6 +8,24 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+[Clean-snapshot replay at `30757360`](material-improvements/replay-30757360-forwarder-fin.json)
+passes integrated forwarding and the [current DoH FIN comparison](s05/doh-fin-comparison-d063d3e0/README.md).
+Only these two baselines advance: two unchanged input sets and 29 requiring
+requalification out of 31. The [replay record](material-improvements/replay-30757360-forwarder-fin-execution.json)
+records 91 checker test executions, current Q046 checks and the aggregate stop
+at stale S03 source inventory. Independent review, MC/DC and slice acceptance
+remain open.
+
+The [fresh forwarding cohort at `d063d3e0`](s05/integrated-forwarder-d063d3e0/README.md)
+passes 134 release tests and the complete 162-daemon integrated comparison.
+The [execution record](material-improvements/integrated-forwarder-d063d3e0-execution.json)
+binds five separately rebuilt roles and 118 inputs, including 82 forwarding
+test and fixture inputs. The aggregate gate now passes forwarding and stops
+at stale S03 refresh-inventory source. The snapshot replay above covers both
+forwarding and FIN; independent review, MC/DC and slice acceptance remain open.
+
+### Prior ownership verification
+
 At `61ac5547`, the merged ownership-reporting runtime passes all **1,292
 workspace tests**, with zero failures and 16 ignores, plus formatting, locked
 offline Rust 1.99.1 build and all-target Clippy with warnings denied. The
