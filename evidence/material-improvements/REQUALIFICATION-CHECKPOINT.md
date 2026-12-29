@@ -2592,3 +2592,25 @@ unselected campaigns and review limits. S04/Q047 acceptance, current MTL and
 zero-denial requalification, remaining followups and target-host inputs remain
 open. No expected result, producer identity or independent disposition was
 changed to obtain these passes.
+
+## Independent current zero-denial pair at `962e356f`
+
+[Four fresh stock/observer daemons](../s05/integrated-denial-962e356f/README.md)
+now repeat the zero-denial fixture after the DoH client-view test-source edit.
+Actual retained images, compiler artifacts, build/clean logs and the observer
+overlay match the original `6e772bdb` build records. All private stock packets
+were audited before normalization. The captures use new process/state/namespace
+instances and preserve actual build identities. Both stock trials and sixteen
+observer cache publications pass; the eighteen original differences remain.
+
+The concurrent `e306c919` primary pair is preserved. Default integrated checks
+now require both current pairs, matching executable roles and disjoint PIDs.
+The primary 162-process scope and supplemental four-process scope are reported
+separately. Six new tests and the current integrated verifier pass, including
+134 existing forwarding tests recorded by the retained primary build. Raw
+traces remain private. Q027 advances to revision 57 and stays open.
+
+[Qualification](integrated-denial-962e356f-qualification.json) binds the retained
+physical-build audit, actual commands, normalized reports and failed/corrected
+run hashes. This closes the test-source requalification failure without a
+source waiver, altered expectations, new approval or new coverage claim.

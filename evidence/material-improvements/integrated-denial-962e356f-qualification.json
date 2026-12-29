@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "case": "S05-STALE-ZERO-DENIAL",
+  "capture_commit": "962e356f6c0f28d469d8eb6416e7612a6f4db50d",
+  "actual_build_source": "6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64",
+  "manifest": "evidence/s05/integrated-denial-962e356f/manifest.json",
+  "stock_sha256": "35d004c7092ef3000fd7b8ae13fb857431b008028e453d96242b29b4e3ce379d",
+  "observer_sha256": "ec486906e15638e287ff8a9582dec4a4b9beaf5cfcd15e89ad3b71fca38fb534",
+  "fresh_processes": 4,
+  "cache_publications": 16,
+  "unchanged_original_differences": 18,
+  "first_failure": {
+    "record": "evidence/material-improvements/replay-7c937733.json",
+    "campaign": "integrated-forwarder",
+    "reason": "native zero-denial source digest differs: crates/tdns-transport/tests/encrypted.rs"
+  },
+  "audit": "Reread actual binaries, compiler streams and build/clean logs; verify source-qualified parent and exact current pool/probe overlay in retained observer checkout; copy qualified images before capture; verify all private raw packets before normalized export.",
+  "primary_cohort": "evidence/s05/integrated-forwarder-e306c919",
+  "new_build": false,
+  "review_status": "Pending independent review; no performance, MC/DC or slice acceptance credit",
+  "tests": {
+    "supplemental": 6,
+    "failed": 0
+  },
+  "integrated_result": {
+    "authority_controls": 94,
+    "signed_ecs_replies": 512,
+    "signed_ecs_snapshots": 256,
+    "primary_denial_publications": 16,
+    "forwarding_tests": 134,
+    "supplemental_daemons": 4,
+    "supplemental_publications": 16
+  },
+  "private_log_sha256": {
+    "tdns-integrated-denial-build-audit-962e356f.log": "97ba7bc6d49c8424678d442f7f365c0192b9477ec9a88408fafb8a4098c3840f",
+    "tdns-integrated-denial-refresh-962e356f.log": "3c438d89860eaa3e0b49cc92946a98f6875b2e7a2e1bfe59d67787dca8dbd5c7",
+    "tdns-integrated-denial-supplement-verify-962e356f.log": "dd4f1bbc5128a313f84920d0ca507efad9927f8c261cf93e22feb123979a33af",
+    "tdns-integrated-denial-supplement-tests-962e356f.log": "6dd5f2ac2864e0f2a963013aae3283fc5dc7e3faf365d30cb28a0804d737c938",
+    "tdns-integrated-forwarder-supplement-verify-962e356f.log": "e3d3a8b47ad7a25e9b90954d1d323570b10d682e0b5ea1e4e6c907fb72eb0ee9"
+  }
+}

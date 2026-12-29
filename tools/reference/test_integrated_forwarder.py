@@ -17,14 +17,15 @@ class IntegratedForwarderTests(unittest.TestCase):
     def setUpClass(cls):
         cls.enterClassContext(recorded_runtime(REPLAY_FIXTURE, 'verify_forwarder_trials',
                                                'verify_s05_gap_evidence', 'check_signed_ecs_overlap',
-                                               'replay_native_ecs_zero_denial'))
+                                               'replay_native_ecs_zero_denial', 'verify_integrated_denial_supplement'))
         cls.build = integrated.read('build.json')
         cls.previous = json.loads((trials.ARCHIVE/'build.json').read_bytes())
 
     def test_complete_replay(self):
         self.assertEqual(integrated.verify(), dict(authority_controls=94, signed_ecs_replies=512,
                                                   signed_ecs_snapshots=256, denial_publications=16,
-                                                  forwarding_tests=134))
+                                                  forwarding_tests=134, supplemental_denial_daemons=4,
+                                                  supplemental_denial_publications=16))
 
     def test_runtime_changes_reopen_the_whole_campaign(self):
         original = runtime_source.runtime_objects

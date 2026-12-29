@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "case": "S05-STALE-ZERO-DENIAL",
+  "capture_commit": "962e356f6c0f28d469d8eb6416e7612a6f4db50d",
+  "build_record": {
+    "commit": "962e356f6c0f28d469d8eb6416e7612a6f4db50d",
+    "path": "evidence/s05/integrated-forwarder-6e772bdb/build.json",
+    "sha256": "432c91b78b517ceb007bccf97127e7418d83d6415cfba20e20f508c0113d8b3c"
+  },
+  "actual_build_source": "6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64",
+  "stock_sha256": "35d004c7092ef3000fd7b8ae13fb857431b008028e453d96242b29b4e3ce379d",
+  "observer_sha256": "ec486906e15638e287ff8a9582dec4a4b9beaf5cfcd15e89ad3b71fca38fb534",
+  "process_ids": [
+    826774,
+    827406,
+    833483,
+    833897
+  ],
+  "files": {
+    "candidate-a.json": "60315a56d0bcf74dce9805f013070acb39b7a4b5eb90f1d6789de205d3cf4419",
+    "candidate-b.json": "671bbb7b64b8c6ececac5d48e8075dc08267fcdd0c989eb0709f284b6666317d",
+    "comparison.json": "7426124f442dcb3e38681111d1335083958acc7c752b9c30c395e5a00269a74f",
+    "cache.json": "e35f862bd9f20080de9e10cb867703cd2c9379248d51fe27b7f796e44fb07339"
+  },
+  "controller_sha256": "756c6d8c70263e1f66cf0b540cc94cda034b57395150d3d4e8b2f5955343a6fd",
+  "executions": [
+    {
+      "role": "stock",
+      "repeat": "a",
+      "command": [
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "/var/tmp/tdns-mi003-s03-venv/bin/python",
+        "-B",
+        "tools/reference/replay_native_ecs_zero_denial.py",
+        "/var/tmp/tdns-s04-periodic-publish-8364bfe8/.reference/native-ecs-zero-denial-runs/refresh-962e356f/stock-tdnsd"
+      ],
+      "exit_code": 0,
+      "output": "/var/tmp/tdns-s04-periodic-publish-8364bfe8/.reference/native-ecs-zero-denial-runs/run.y9ifzeee/comparison.json",
+      "output_sha256": "6b290b8693505333e2b8e4934d79721bbf667fa269efdd9efb0493f988b2aa75",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "stock",
+      "repeat": "b",
+      "command": [
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "/var/tmp/tdns-mi003-s03-venv/bin/python",
+        "-B",
+        "tools/reference/replay_native_ecs_zero_denial.py",
+        "/var/tmp/tdns-s04-periodic-publish-8364bfe8/.reference/native-ecs-zero-denial-runs/refresh-962e356f/stock-tdnsd"
+      ],
+      "exit_code": 0,
+      "output": "/var/tmp/tdns-s04-periodic-publish-8364bfe8/.reference/native-ecs-zero-denial-runs/run.i76cilj9/comparison.json",
+      "output_sha256": "16224fcacac6ee898c3df36a8695fd2d4410aab7edcd5ec54ce90f498f11590d",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "observer",
+      "repeat": "a",
+      "command": [
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "/var/tmp/tdns-mi003-s03-venv/bin/python",
+        "-B",
+        "-c",
+        "import pathlib,sys; import observe_cache as observer; observer.POOL=pathlib.Path(sys.argv[1]); sys.argv=[sys.argv[0],sys.argv[2],sys.argv[3]]; observer.run()",
+        "/home/developer/tdns-speed-0e7fd1c4/.reference/verify-6e772bdb/integrated/cache-observer-source/crates/tdns-resolver/src/pool.rs",
+        "/var/tmp/tdns-s04-periodic-publish-8364bfe8/.reference/native-ecs-zero-denial-runs/refresh-962e356f/observer-tdnsd",
+        "/var/tmp/tdns-s04-periodic-publish-8364bfe8/evidence/s05/integrated-denial-962e356f/candidate-a.json"
+      ],
+      "exit_code": 0,
+      "output_sha256": "06d614e60a449d517d8a09fcaac5a288982bd14be9bc1ac6bdb1736c6076bb9a",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "observer",
+      "repeat": "b",
+      "command": [
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "/var/tmp/tdns-mi003-s03-venv/bin/python",
+        "-B",
+        "-c",
+        "import pathlib,sys; import observe_cache as observer; observer.POOL=pathlib.Path(sys.argv[1]); sys.argv=[sys.argv[0],sys.argv[2],sys.argv[3]]; observer.run()",
+        "/home/developer/tdns-speed-0e7fd1c4/.reference/verify-6e772bdb/integrated/cache-observer-source/crates/tdns-resolver/src/pool.rs",
+        "/var/tmp/tdns-s04-periodic-publish-8364bfe8/.reference/native-ecs-zero-denial-runs/refresh-962e356f/observer-tdnsd",
+        "/var/tmp/tdns-s04-periodic-publish-8364bfe8/evidence/s05/integrated-denial-962e356f/candidate-b.json"
+      ],
+      "exit_code": 0,
+      "output_sha256": "a2117a20d7c2e20cef59f048a62eb3b42f0e101575360d86555be6aa45b5b25a",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "private_build_audit_sha256": "97ba7bc6d49c8424678d442f7f365c0192b9477ec9a88408fafb8a4098c3840f",
+  "private_raw_trace_sha256": {
+    "raw-a.json": "803745b25a78cbe166f07e52c1806b8b693dfa9fb8d0ceb29e498267bd8c2f0b",
+    "raw-b.json": "72123979ae80d0db07b764eb00dc241e4c36abb9e333391f5097fcafb6f02a17"
+  },
+  "review_status": "Pending independent review; supplemental functional observations only"
+}

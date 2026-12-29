@@ -1068,7 +1068,8 @@
         "evidence/s05/integrated-forwarder-e306c919/integrated-a.json",
         "evidence/s05/integrated-forwarder-e306c919/integrated-b.json",
         "evidence/s05/integrated-forwarder-e306c919/run-a.json",
-        "evidence/s05/integrated-forwarder-e306c919/run-b.json"
+        "evidence/s05/integrated-forwarder-e306c919/run-b.json",
+        "evidence/s05/integrated-denial-962e356f"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py",
       "exclude_inputs": [

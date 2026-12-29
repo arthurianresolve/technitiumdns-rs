@@ -9,6 +9,7 @@ from observe_cache import verify_pair
 import replay_native_ecs_zero_denial as denial
 import verify_forwarder_trials as trials
 from verify_s05_gap_evidence import validate_integrated_build
+from verify_integrated_denial_supplement import verify as verify_denial_supplement
 
 FOLDER = trials.FOLDER
 
@@ -83,8 +84,11 @@ def verify():
     replies, snapshots = check_matrix(build, seen)
     check_denials(build, seen)
     require(len(seen) == 162, 'integrated daemon schedule incomplete')
+    supplement = verify_denial_supplement(build, seen)
     return dict(authority_controls=94, signed_ecs_replies=replies, signed_ecs_snapshots=snapshots,
-                denial_publications=16, forwarding_tests=len(build['forwarding_tests']['passed']))
+                denial_publications=16, forwarding_tests=len(build['forwarding_tests']['passed']),
+                supplemental_denial_daemons=supplement['processes'],
+                supplemental_denial_publications=supplement['cache_publications'])
 
 
 if __name__ == '__main__':
