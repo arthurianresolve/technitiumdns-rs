@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.23 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.24 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -207,6 +207,8 @@ records. The deployment plan still requires its own approved limits. The
 current evidence leaves ordinary sockets in place and AF_XDP deferred.
 
 The [UDP ingress path](../crates/tdns-transport/src/ingress.rs) reuses the receive buffer, copies each accepted payload and schedules a task for it. On Linux the [wildcard adapter](../crates/tdns-transport/src/udp_destination.rs) carries the local destination through reply transmission. Check [Q045](Technitium-Rust-DNS-Checks.md#q045--wildcard-udp-destination-identity) when comparing concrete and wildcard listeners. The [S05 pressure exercise](https://github.com/arthurianresolve/technitiumdns-rs/blob/f30240f8ffd3cce43a5946f702f56dcb3a94e092/tools/reference/replay_resolver_service.py#L498-L550) checks sequential cold lookups, overload and recovery on loopback. Its p99 includes the synthetic peer. It cannot establish physical network throughput or the benefit of a different backend.
+
+The [admission regression](../evidence/s15/UDP-ADMISSION-RECHECK.md) distinguishes a ready burst from handlers deliberately held open. At capacity, verify that newly dispatched handlers get a turn to finish, that only completed slots are released and that sustained overload still sheds requests. Check per-IP and global rejections separately from kernel drops.
 
 - `S15-IO-001`. Establish a release-build socket baseline. Use the [default admission limits](../crates/tdns-transport/src/ingress.rs) in an isolated run. Offer 15, 16 and 17 concurrent requests from one IP while holding work open. Then vary aggregate concurrency around 128 across enough addresses to stay below each peer limit. Record actual admissions before interpreting throughput.
 

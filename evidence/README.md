@@ -8,6 +8,14 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+Following the [UDP admission fix](s15/UDP-ADMISSION-RECHECK.md) at
+`e3326582`, 27 of 28 registered campaigns require requalification. Only
+the adaptive-health regression inputs remain unchanged. The separate
+[Q046 comparison](material-improvements/q046-ownership-follow-up.md) matched
+all 13 mapped fields in two release captures. Independent review remains open.
+
+## Post-reload evidence before the admission fix
+
 The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
 records the post-reload replay against runtime `1029825c`. Of 28 registered
 campaigns, 25 passed individual checks and one covers historical shared-host
@@ -37,7 +45,7 @@ now cover both NSEC3 iteration thresholds. Three differences and seven
 scope gaps remain open. The [insecure-child control](s05/insecure-child-control/README.md)
 checks complete iterative resolution separately from the bare referral.
 
-The [Q046 comparison](material-improvements/q046-ownership-follow-up.md)
+The [Q046 comparison](material-improvements/q046-1029825c/candidate-resource-comparison.json)
 is separate from the registry. All 13 mapped fields matched across two Rust
 captures at `1029825c` and the retained original observations from `68857437`.
 The comparator rejected 25 candidate and 14 original controls. Independent

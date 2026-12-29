@@ -1,8 +1,21 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `1029825c`
+## Current candidate replay at `e3326582`
 
-The [two new captures](candidate-resource-comparison.json) matched all 13
+After the [UDP admission correction](../s15/UDP-ADMISSION-RECHECK.md),
+two locked offline Rust 1.99.1 release captures at
+`e33265826e5b08bd3291e92888f517bb3dde659f` matched all 13 mapped
+fields in the [paired comparison](candidate-resource-comparison.json).
+The native and explicit UDP/DoT checks covered deadline rejoin, retained
+work, warm replies and same-stream reuse. The test daemon SHA-256 was
+`9cf1307e34018658025b395f2d2bda3fef442d7ec951c78b36fe574d9df778e5`.
+The offline verifier rejected 25 candidate and 14 original controls.
+Independent review, owner accounting, decision coverage and S01 acceptance
+remain open.
+
+## Archived candidate replay at `1029825c`
+
+The [two captures](q046-1029825c/candidate-resource-comparison.json) matched all 13
 mapped fields against the retained original observations at `68857437`.
 The locked Rust 1.99.1 daemon digest was
 `a9fee2e9ef1cd34e05144aba95ccd0ee84882b8f8057cc3bc68a1edba58c6296`.

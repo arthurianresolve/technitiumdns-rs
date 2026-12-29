@@ -2,8 +2,22 @@
 
 ## Current replay
 
-The post-reload candidate uses Rust runtime `1029825c`. **26 of 28 campaigns**
-have unchanged inputs after replay. This includes 25 individually verified
+The [UDP admission correction](../s15/UDP-ADMISSION-RECHECK.md) at
+`e3326582` changes the inputs of 25 campaigns that were current at
+`22f5589d`. **27 of 28 campaigns require requalification.** Only
+`s05-adaptive-health-regressions` retains unchanged inputs. S05 follow-ups
+and Q042 deployment qualification were already open. The registry preserves
+the previous baselines. A stale input does not establish a behavioral failure.
+
+Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
+for the affected files and checker for each campaign. The separate
+[Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-e3326582)
+matched all 13 fields on the corrected runtime.
+
+## Before the UDP admission correction
+
+The post-reload candidate used Rust runtime `1029825c`. At `22f5589d`, 26 of 28 campaigns
+had unchanged inputs after replay. This includes 25 individually verified
 campaigns and one historical performance diagnostic. The S05 follow-up
 campaign and Q042 target qualification remain open. Fresh inputs do not
 grant independent review, slice acceptance or release coverage.
@@ -15,7 +29,7 @@ grant independent review, slice acceptance or release coverage.
 | [Cache](../s05/cache-state-1029825c/report.json) and [routing](../s06/native-integration-1029825c/report.json) | Thirteen cache-state schedules, eight admission runs, eight maintenance processes, eight DoQ daemons, 38 routing processes and 14 adaptive-health regressions passed their checks. |
 | [Authority](../s06/authority-handoff/README.md) and [denials](../s05/denial-handoff/README.md) | The authority replay verified 212 processes. The denial handoff used 52 processes plus 14 iteration controls and eight separate insecure-child daemons. Three differences and seven scope gaps remain. |
 | [Transport](../s03/current-refresh-1029825c/README.md) and [policy](../s04/policy-1029825c/README.md) | The inventory, physical copies, process controls and three harnesses were rebuilt. The policy replay covers 32 cases and 18 feed trials. The [UDP comparison](../s03/udp-boundaries/requalification-1029825c/README.md) retains 29 unsigned differences. |
-| [Q046](q046-ownership-follow-up.md#current-candidate-replay-at-1029825c) | Outside the 28 campaigns, two fresh captures matched all 13 mapped fields. The original measurements remain pinned separately to `68857437`. |
+| [Q046](q046-ownership-follow-up.md#archived-candidate-replay-at-1029825c) | Outside the 28 campaigns, two fresh captures matched all 13 mapped fields. The original measurements remain pinned separately to `68857437`. |
 
 Commit `e4534fe5` added the parent reports required by companion collectors.
 Their receipts identify that producer separately from the identical
