@@ -12,7 +12,7 @@ dnscrypt = ["dep:tdns-dnscrypt", "tdns-policy/dnscrypt"]
 
 [dependencies]
 tdns-dnscrypt = { path = "../tdns-dnscrypt", optional = true }
-futures-util.workspace = true
+futures-util = { workspace = true, features = ["io"] }
 hickory-resolver.workspace = true
 http.workspace = true
 hickory-net.workspace = true

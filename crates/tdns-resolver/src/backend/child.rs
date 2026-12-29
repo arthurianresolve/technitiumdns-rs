@@ -10,7 +10,6 @@ use hickory_resolver::{
     net::{
         DnsHandle, NetError,
         dnssec::{DnssecDnsHandle, ValidationPolicy},
-        runtime::TokioRuntimeProvider,
         xfer::FirstAnswer,
     },
     proto::{
@@ -80,7 +79,7 @@ impl Backend {
                     owned_udp: false,
                     #[cfg(feature = "dnscrypt")]
                     crypt: None,
-                    runtime: TokioRuntimeProvider::default(),
+                    runtime: crate::native_sockets::Runtime::new(counters.native_sockets()),
                     encrypted: None,
                     source,
                     budget,

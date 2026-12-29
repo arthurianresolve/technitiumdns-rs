@@ -142,7 +142,8 @@ def parse_report(lines: list[str]) -> dict:
     return reports
 
 
-def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held: bool) -> dict:
+def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held: bool,
+                    require_sockets: bool = False) -> dict:
     """Check ownership without treating an unavailable descriptor sample as a measurement."""
     label = f"{route}/{phase}"
     shutdown = phase == "after_shutdown"
@@ -159,8 +160,19 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
         "process_descriptors",
         "client_admission",
     }
+    if require_sockets or "native_socket_ownership" in reports:
+        expected_reports.add("native_socket_ownership")
     if set(reports) != expected_reports:
         fail(f"missing or unexpected reports at {label}")
+    if "native_socket_ownership" in reports:
+        sockets = reports["native_socket_ownership"]
+        if native:
+            udp = int(held and route in ("native_udp", "iterative", "deadline_rejoin"))
+            expect(sockets, label, version=1, sampling="best_effort", scope="native_non_pool_udp_tcp",
+                   udp_sockets=udp, tcp_streams=0, tcp_connecting=0, quiescent=not bool(udp),
+                   other_transports="unavailable")
+        elif set(sockets) != {"unavailable"} or sockets["unavailable"] is not True:
+            fail(f"inactive native sockets are not unavailable at {label}")
     general = reports["resource_budget"]
     expect(general, label, version=3, phase="shutdown" if shutdown else "running",
            listener_ingress_ownership="unavailable", rss_budget="unconfigured")
@@ -213,7 +225,7 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
     return row
 
 
-def validate_samples(route: str, samples: dict) -> dict:
+def validate_samples(route: str, samples: dict, require_sockets: bool = False) -> dict:
     held = (DEADLINE if route == "deadline_rejoin" else
             ITERATIVE_HELD if route == "iterative" else HELD)
     drained = {"after_peer_release", "after_shutdown"}
@@ -223,12 +235,13 @@ def validate_samples(route: str, samples: dict) -> dict:
         drained.add("after_reuse")
     if set(samples) != set(held) | drained:
         fail(f"missing or unexpected {route} checkpoints")
-    return {phase: validate_sample(route, phase, lines, held.get(phase, 0), phase in held)
+    return {phase: validate_sample(route, phase, lines, held.get(phase, 0), phase in held, require_sockets)
             for phase, lines in samples.items()}
 
 
 def validate_candidate(capture: dict, original: dict) -> dict:
     budgets = {}
+    require_sockets = capture.get("schema") == "q046-candidate-resource-capture-v4"
     for route, counterpart in ROUTES.items():
         row = capture[route]
         peer = original["lifecycle"][counterpart]
@@ -246,9 +259,9 @@ def validate_candidate(capture: dict, original: dict) -> dict:
                    accepted_queries=reuse["accepted_queries"], reply=reuse["reply"])
         elif "tls_reuse" in row:
             fail(f"unexpected TLS evidence for {route}")
-        budgets[route] = validate_samples(route, row["samples"])
+        budgets[route] = validate_samples(route, row["samples"], require_sockets)
 
-    if capture.get("schema") == "q046-candidate-resource-capture-v3":
+    if capture.get("schema") in ("q046-candidate-resource-capture-v3", "q046-candidate-resource-capture-v4"):
         iterative = capture.get("iterative")
         if not isinstance(iterative, dict):
             fail("iterative lifecycle report is missing")
@@ -275,7 +288,7 @@ def validate_candidate(capture: dict, original: dict) -> dict:
                warm_peer_queries=0, surviving_udp_reply=original_iterative["surviving_udp_reply"])
         reply_ttl(iterative["surviving_udp_reply"], "native")
         reply_ttl(iterative["warm_reply"], "native", warm=True)
-        budgets["iterative"] = validate_samples("iterative", iterative["samples"])
+        budgets["iterative"] = validate_samples("iterative", iterative["samples"], require_sockets)
     elif capture.get("schema") != "q046-candidate-resource-capture-v2":
         fail("unsupported candidate resource capture schema")
 
@@ -288,7 +301,7 @@ def validate_candidate(capture: dict, original: dict) -> dict:
            survivor_reply=peer["survivor_reply"], rejoin_reply=peer["rejoin_reply"],
            survivor_rcode="NOERROR", rejoin_rcode="NOERROR", warm_lookup_post_release_peer_queries=0)
     reply_ttl(deadline["warm_reply"], "rejoin", warm=True)
-    budgets["deadline_rejoin"] = validate_samples("deadline_rejoin", deadline["samples"])
+    budgets["deadline_rejoin"] = validate_samples("deadline_rejoin", deadline["samples"], require_sockets)
     return budgets
 
 
@@ -383,6 +396,20 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
         open_fds=3, socket_fds=1, sampler_fd_included="unavailable"))
     reject("boolean descriptor sampler inclusion", descriptor_fields(
         open_fds=3, socket_fds=1, sampler_fd_included="true"))
+    if capture.get("schema") == "q046-candidate-resource-capture-v4":
+        def remove_native_socket_sample(data):
+            lines = data["native_udp"]["samples"]["two_callers"]
+            lines[:] = [line for line in lines if not line.startswith("native_socket_ownership ")]
+
+        reject("missing native socket ownership", remove_native_socket_sample)
+        reject("held native UDP socket omitted", replace("native_udp", "two_callers", "udp_sockets=1", "udp_sockets=0"))
+        reject("native UDP socket retained after release", replace("native_udp", "after_peer_release", "udp_sockets=0", "udp_sockets=1"))
+        reject("managed TLS double counted as native TCP", replace("native_dot", "after_warm", "tcp_streams=0", "tcp_streams=1"))
+        reject("native connect retained at shutdown", replace("native_udp", "after_shutdown", "tcp_connecting=0", "tcp_connecting=1"))
+        reject("native socket scope mislabelled", replace("native_udp", "two_callers", "scope=native_non_pool_udp_tcp", "scope=process_total"))
+        reject("unmeasured native transports replaced by zero", replace("native_udp", "two_callers", "other_transports=unavailable", "other_transports=0"))
+        reject("inactive native sockets replaced by zero", replace("explicit_udp", "two_callers", "native_socket_ownership unavailable=true", "native_socket_ownership udp_sockets=0"))
+        reject("numeric inactive native marker", replace("explicit_udp", "two_callers", "native_socket_ownership unavailable=true", "native_socket_ownership unavailable=1"))
     return rejected
 
 
@@ -486,7 +513,8 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
             "quiescent_after_shutdown": iterative_budgets["after_shutdown"]["quiescent"],
         }
     result = {
-        "schema": "q046-resource-comparison-v3" if has_iterative else "q046-resource-comparison-v2",
+        "schema": ("q046-resource-comparison-v4" if first["schema"].endswith("v4") else
+                   "q046-resource-comparison-v3" if has_iterative else "q046-resource-comparison-v2"),
         "case_id": CASE,
         "verdict": ("Configured UDP and DoT lifecycles, iterative root-to-leaf rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials."
                     if has_iterative else
@@ -522,6 +550,16 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
         "negative_controls_rejected": controls,
         "independent_review": "pending",
     }
+    if first["schema"].endswith("v4"):
+        result["native_socket_ownership"] = {
+            route: {phase: parse_report(lines)["native_socket_ownership"]
+                    for phase, lines in first[route]["samples"].items()}
+            for route in (*ROUTES, "iterative", "deadline_rejoin")
+        }
+        result["scope"].append(
+            "Native non-pool UDP/TCP owners and connecting attempts are candidate-only observations. "
+            "They are separate from managed encrypted-pool reservations and process-wide descriptors. "
+            "Other transports and internal Hickory cache ownership remain unmeasured.")
     if has_iterative:
         result["candidate_network_namespaces"] = [first["network_namespace"], second["network_namespace"]]
         result["scope"].insert(1,
@@ -545,7 +583,8 @@ def main() -> None:
     trials = original["trials"]
     candidate_commit = paired_candidate_source_commit(first, second)
     schema = first.get("schema")
-    if schema not in ("q046-candidate-resource-capture-v2", "q046-candidate-resource-capture-v3"):
+    if schema not in ("q046-candidate-resource-capture-v2", "q046-candidate-resource-capture-v3",
+                      "q046-candidate-resource-capture-v4"):
         fail("unsupported candidate resource capture schema")
     for capture in (first, second):
         expect(capture, "candidate", schema=schema, case_id=CASE,
@@ -557,7 +596,7 @@ def main() -> None:
         digest(capture["lockfile_sha256"])
         if type(capture.get("capture_process_id")) is not int or capture["capture_process_id"] <= 0:
             fail("missing candidate process identity")
-    if schema.endswith("v3"):
+    if schema.endswith(("v3", "v4")):
         paired_candidate_namespaces(first, second)
     budgets = validate_candidate(first, trials["a"])
     validate_candidate(second, trials["b"])

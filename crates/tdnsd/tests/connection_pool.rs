@@ -200,6 +200,58 @@ async fn query(client: &UdpSocket, daemon: &Daemon, peer: &mut Peer, id: u16) ->
 }
 
 #[tokio::test]
+async fn s01_resource_001_native_default_pools_report_streams_through_reuse_and_shutdown() {
+    for protocol in [Protocol::Dot, Protocol::H2] {
+        let mut peer = Peer::start(protocol, 1, true).await;
+        let scratch = Scratch::new();
+        scratch.native_config(&peer, protocol, Value::Null);
+        let (daemon, lines) = Daemon::start_reporting(&scratch, false);
+        let read_report = || loop {
+            let line = lines.recv_timeout(WINDOW).unwrap();
+            if line.starts_with("native_socket_ownership version=1 ") {
+                assert!(line.contains("scope=native_non_pool_udp_tcp"), "{line}");
+                assert!(line.contains("udp_sockets=0 tcp_streams="), "{line}");
+                assert!(line.contains("tcp_connecting=0"), "{line}");
+                assert!(line.contains("other_transports=unavailable"), "{line}");
+                break line;
+            }
+        };
+        let report = || {
+            assert!(
+                Command::new("kill")
+                    .args(["-USR1", &daemon.0.id().to_string()])
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            read_report()
+        };
+        assert!(report().contains("tcp_streams=0 tcp_connecting=0 quiescent=true"));
+        let client = UdpSocket::bind("127.0.0.2:0").await.unwrap();
+        query(&client, &daemon, &mut peer, 1).await;
+        peer.event(Event::Accepted(1)).await;
+        for id in 2..=3 {
+            let sample = report();
+            assert!(
+                sample.contains("tcp_streams=1 tcp_connecting=0 quiescent=false"),
+                "{sample}"
+            );
+            query(&client, &daemon, &mut peer, id).await;
+            assert!(peer.events.try_recv().is_err());
+        }
+        daemon.stop();
+        let shutdown = read_report();
+        assert!(
+            shutdown.contains("tcp_streams=0 tcp_connecting=0 quiescent=true"),
+            "{shutdown}"
+        );
+        peer.event(Event::Closed(1)).await;
+        assert!(peer.requests.try_recv().is_err());
+        peer.finish().await;
+    }
+}
+
+#[tokio::test]
 async fn s01_resource_001_daemon_reports_idle_managed_sockets_and_shutdown_ownership() {
     for (native, protocol) in [
         (false, Protocol::Dot),

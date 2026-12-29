@@ -104,8 +104,14 @@ impl ResolverEvent {
 /// a different scope from process-wide transport counters; do not aggregate
 /// the two reports as one event total.
 #[derive(Clone, Default)]
-pub struct ResolverCounters(Arc<[AtomicU64; ResolverEvent::ALL.len()]>);
+pub struct ResolverCounters(
+    Arc<[AtomicU64; ResolverEvent::ALL.len()]>,
+    crate::native_sockets::Monitor,
+);
 impl ResolverCounters {
+    pub(crate) fn native_sockets(&self) -> crate::native_sockets::Monitor {
+        self.1.clone()
+    }
     pub(crate) fn record(&self, event: ResolverEvent) {
         let _ = self.0[event as usize].try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
             Some(n.saturating_add(1))

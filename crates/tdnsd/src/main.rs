@@ -1046,11 +1046,11 @@ async fn run(config: Args) -> io::Result<()> {
     }
     if resources.is_some() || forwarder_resources.is_some() {
         let until = tokio::time::Instant::now() + Duration::from_millis(100);
-        while (resources
-            .as_ref()
-            .is_some_and(|monitor| !monitor.snapshot().quiescent())
-            || current_forwarder_monitor(&forwarder_resources)
-                .is_some_and(|monitor| !monitor.snapshot().quiescent()))
+        while (resources.as_ref().is_some_and(|monitor| {
+            let sample = monitor.snapshot();
+            !sample.quiescent() || !sample.upstream_sockets.quiescent()
+        }) || current_forwarder_monitor(&forwarder_resources)
+            .is_some_and(|monitor| !monitor.snapshot().quiescent()))
             && tokio::time::Instant::now() < until
         {
             tokio::task::yield_now().await;
@@ -1107,9 +1107,12 @@ fn write_resource_report(
     )?;
     write_client_admission_report(out, clients.try_snapshot())?;
     if let Some(monitor) = native {
-        monitor.snapshot().write(out)?;
+        let sample = monitor.snapshot();
+        sample.write(out)?;
+        sample.upstream_sockets.write(out)?;
     } else {
         writeln!(out, "native_resource_budget unavailable=true")?;
+        writeln!(out, "native_socket_ownership unavailable=true")?;
     }
     if let Some(monitor) = forwarder {
         monitor.snapshot().write(out)?;

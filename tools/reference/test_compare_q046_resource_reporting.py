@@ -48,6 +48,52 @@ class DescriptorAvailabilityTests(unittest.TestCase):
                 self.sample(fields)
 
 
+class NativeSocketOwnershipTests(unittest.TestCase):
+    def setUp(self):
+        path = (Path(__file__).resolve().parents[2] /
+                "evidence/material-improvements/candidate-resource-report-a.json")
+        self.capture = json.loads(path.read_bytes())
+
+    def sample(self, route, phase, fields=None):
+        lines = [line for line in self.capture[route]["samples"][phase]
+                 if not line.startswith("native_socket_ownership ")]
+        if fields is not None:
+            lines.append("native_socket_ownership " + fields)
+        held = phase == "two_callers"
+        return validate_sample(route, phase, lines, 2 if held else 0, held, require_sockets=True)
+
+    def fields(self, **updates):
+        values = dict(version=1, sampling="best_effort", scope="native_non_pool_udp_tcp",
+                      udp_sockets=1, tcp_streams=0, tcp_connecting=0, quiescent="false",
+                      other_transports="unavailable")
+        values.update(updates)
+        return " ".join(f"{key}={value}" for key, value in values.items())
+
+    def test_held_udp_and_drained_native_owners_are_measured_separately(self):
+        self.sample("native_udp", "two_callers", self.fields())
+        self.sample("native_udp", "after_peer_release", self.fields(udp_sockets=0, quiescent="true"))
+
+    def test_missing_native_socket_sample_cannot_supply_a_measured_zero(self):
+        with self.assertRaisesRegex(EvidenceError, "missing or unexpected reports"):
+            self.sample("native_udp", "two_callers")
+
+    def test_wrong_owner_scope_and_unmeasured_zero_are_rejected(self):
+        for updates in ({"scope": "process_total"}, {"other_transports": 0}, {"udp_sockets": "true"}):
+            with self.subTest(updates=updates), self.assertRaises(EvidenceError):
+                self.sample("native_udp", "two_callers", self.fields(**updates))
+
+    def test_managed_tls_is_not_counted_again_as_native_tcp(self):
+        self.sample("native_dot", "two_callers", self.fields(udp_sockets=0, quiescent="true"))
+        with self.assertRaisesRegex(EvidenceError, "tcp_streams"):
+            self.sample("native_dot", "two_callers", self.fields(udp_sockets=0, tcp_streams=1))
+
+    def test_inactive_native_monitor_reports_unavailable(self):
+        self.sample("explicit_udp", "two_callers", "unavailable=true")
+        for fields in ("unavailable=1", self.fields(udp_sockets=0, quiescent="true")):
+            with self.subTest(fields=fields), self.assertRaisesRegex(EvidenceError, "inactive native sockets"):
+                self.sample("explicit_udp", "two_callers", fields)
+
+
 class CandidateNamespaceIdentityTests(unittest.TestCase):
     def test_isolated_trials_name_distinct_network_namespaces(self):
         namespaces = ["net:[4026533000]", "net:[4026533001]"]

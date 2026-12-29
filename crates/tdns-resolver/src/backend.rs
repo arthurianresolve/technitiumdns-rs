@@ -4,6 +4,7 @@ use super::{
     config::{Limits, Mode, Target, invalid},
     reply::{Answer, Failure},
 };
+use crate::native_sockets::Runtime;
 use futures_util::{Stream, TryStreamExt};
 use hickory_net::{
     DnsMultiplexer,
@@ -14,7 +15,7 @@ use hickory_net::{
 use hickory_resolver::{
     ConnectionProvider, PoolContext, Resolver,
     config::{ConnectionConfig, NameServerConfig, ProtocolConfig, ResolveHosts, ResolverConfig},
-    net::{DnsError, DnsHandle, NetError, NoRecords, runtime::TokioRuntimeProvider},
+    net::{DnsError, DnsHandle, NetError, NoRecords},
     proto::{
         dnssec::rdata::RRSIG,
         op::{DnsRequest, DnsResponse, Edns, Message, OpCode, Query, ResponseCode},
@@ -56,7 +57,7 @@ struct Provider {
     child: Option<std::sync::Arc<Name>>,
     #[cfg(feature = "dnscrypt")]
     crypt: Option<std::sync::Arc<tdns_dnscrypt::Client>>,
-    runtime: TokioRuntimeProvider,
+    runtime: Runtime,
     encrypted: Option<Arc<encrypted::Channel>>,
     source: Option<IpAddr>,
     owned_udp: bool,
@@ -66,7 +67,7 @@ struct Provider {
     counters: crate::ResolverCounters,
     ecs: Option<IpNet>,
 }
-type Inner = <TokioRuntimeProvider as ConnectionProvider>::Conn;
+type Inner = <Runtime as ConnectionProvider>::Conn;
 #[derive(Clone)]
 enum Channel {
     Standard(Inner),
@@ -83,7 +84,7 @@ struct Connection {
 
 impl DnsHandle for Connection {
     type Response = Pin<Box<dyn Stream<Item = Result<DnsResponse, NetError>> + Send>>;
-    type Runtime = TokioRuntimeProvider;
+    type Runtime = Runtime;
     fn send(&self, mut query: DnsRequest) -> Self::Response {
         // A provider belongs to one source prefix and one Hickory resolver.
         // Hickory coalesces before this adapter, so its client must never be
@@ -153,9 +154,12 @@ impl DnsHandle for Connection {
             }
             Channel::Udp(connection) => {
                 let connection = *connection;
+                let sockets = self.settings.runtime.sockets.clone();
                 Box::pin(
-                    futures_util::stream::once(async move { connection.send(query).await })
-                        .and_then(accept),
+                    futures_util::stream::once(
+                        async move { connection.send(query, sockets).await },
+                    )
+                    .and_then(accept),
                 )
             }
             #[cfg(feature = "dnscrypt")]
@@ -330,6 +334,7 @@ mod do_tests {
     async fn s05_validation_003_iterative_shaped_provider_request_sets_do() {
         let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let budget = Duration::from_secs(2);
+        let counters = crate::ResolverCounters::default();
         let connection = Connection {
             inner: Channel::Udp(udp::Connection::new(
                 socket.local_addr().unwrap(),
@@ -338,10 +343,10 @@ mod do_tests {
             )),
             settings: Provider {
                 child: None,
-                counters: crate::ResolverCounters::default(),
+                counters: counters.clone(),
                 #[cfg(feature = "dnscrypt")]
                 crypt: None,
-                runtime: TokioRuntimeProvider::default(),
+                runtime: Runtime::new(counters.native_sockets()),
                 encrypted: None,
                 source: None,
                 owned_udp: true,
@@ -383,7 +388,7 @@ mod do_tests {
 impl ConnectionProvider for Provider {
     type Conn = Connection;
     type FutureConn = Pin<Box<dyn Future<Output = Result<Self::Conn, NetError>> + Send>>;
-    type RuntimeProvider = TokioRuntimeProvider;
+    type RuntimeProvider = Runtime;
     fn new_connection(
         &self,
         ip: IpAddr,
@@ -448,7 +453,7 @@ impl ConnectionProvider for Provider {
                 let stream = DnsMultiplexer::new(connected, sender)
                     .with_timeout(timeout)
                     .with_max_active_requests(max_active_requests);
-                let (inner, background) = DnsExchange::<TokioRuntimeProvider>::from_stream(stream);
+                let (inner, background) = DnsExchange::<Runtime>::from_stream(stream);
                 runtime.create_handle().spawn_bg(background);
                 Ok(Connection {
                     inner: Channel::Standard(inner),
@@ -465,7 +470,7 @@ impl ConnectionProvider for Provider {
             })
         }))
     }
-    fn runtime_provider(&self) -> &TokioRuntimeProvider {
+    fn runtime_provider(&self) -> &Runtime {
         &self.runtime
     }
 }
@@ -653,7 +658,7 @@ impl Backend {
                             .map(std::sync::Arc::new)
                     })
                     .transpose()?,
-                runtime: TokioRuntimeProvider::default(),
+                runtime: Runtime::new(counters.native_sockets()),
                 encrypted: if let Some(tls) = tls_config
                     .clone()
                     .filter(|_| target.connection_pool.is_some())

@@ -234,6 +234,7 @@ impl RunningDaemon {
                 || line.starts_with("client_admission ")
                 || line.starts_with("resource=")
                 || line.starts_with("native_resource_budget ")
+                || line.starts_with("native_socket_ownership ")
                 || line.starts_with("forwarder_resource_budget ")
                 || line.starts_with("resource_unmeasured version=")
                 || done
@@ -260,7 +261,13 @@ impl RunningDaemon {
             self.signal("-USR1");
             let lines = self.sample();
             let budget = self.budget(&lines);
-            if predicate(budget) {
+            let sockets_drained = !matches!(self.route, Route::Native | Route::Iterative)
+                || !has(budget, "flights", 0)
+                || lines.iter().any(|line| {
+                    line.starts_with("native_socket_ownership version=1 ")
+                        && line.contains("quiescent=true")
+                });
+            if predicate(budget) && sockets_drained {
                 return lines;
             }
             assert!(Instant::now() < deadline, "{label}: last sample {budget}");
@@ -604,7 +611,7 @@ fn q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedul
     let include_iterative = std::env::var_os("TDNS_Q046_INCLUDE_ITERATIVE").is_some();
     let mut capture = json!({
         "schema": if include_iterative {
-            "q046-candidate-resource-capture-v3"
+            "q046-candidate-resource-capture-v4"
         } else {
             "q046-candidate-resource-capture-v2"
         },

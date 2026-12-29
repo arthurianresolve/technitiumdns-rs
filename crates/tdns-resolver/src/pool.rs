@@ -615,6 +615,7 @@ pub struct ResourceMonitor {
     limits: Limits,
     connections: Arc<tdns_transport::ConnectionBudget>,
     validation_reuse: Vec<hickory_net::dnssec::AuthenticatedCacheMonitor>,
+    sockets: crate::native_sockets::Monitor,
 }
 
 /// Best-effort ownership samples for the native resolver pool.
@@ -627,6 +628,8 @@ pub struct ResourceMonitor {
 /// represented the same pool.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ResourceSnapshot {
+    /// Native sockets outside managed encrypted pools; sampled independently.
+    pub upstream_sockets: crate::NativeSocketSnapshot,
     /// Configured number of native worker permits.
     pub worker_limit: usize,
     /// Native worker permits held when this field was sampled.
@@ -801,6 +804,7 @@ impl ResourceMonitor {
             }
         }
         ResourceSnapshot {
+            upstream_sockets: self.sockets.snapshot(),
             worker_limit: self.limits.workers,
             workers_in_use,
             foreground_queue_allowance: self.limits.queue,
@@ -877,6 +881,7 @@ impl Pool {
         connections: Arc<tdns_transport::ConnectionBudget>,
     ) -> ResourceMonitor {
         ResourceMonitor {
+            sockets: self.counters.native_sockets(),
             state: Arc::clone(&self.state),
             workers: Arc::clone(&self.workers),
             queued: Arc::clone(&self.queued),
