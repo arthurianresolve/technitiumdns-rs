@@ -3,13 +3,11 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use tdns_cache::ScopedCache;
 use tokio::sync::{Mutex, Semaphore};
 
 use crate::{
-    CachedReply, Flight, FlightKey, ForwarderLimits, InvalidResponseCache,
+    AnswerCache, Flight, FlightKey, ForwarderLimits, InvalidResponseCache,
     MAX_INVALID_RESPONSE_BYTES, MAX_INVALID_RESPONSE_ENTRIES, MultiFlightKey, PeerForwarder,
-    QuestionKey,
 };
 
 /// Observe one shared capacity/cache domain without retaining its socket pools.
@@ -22,7 +20,7 @@ pub struct ForwarderResourceMonitor {
     active: Arc<Semaphore>,
     queued: Arc<Semaphore>,
     waiters: Arc<Semaphore>,
-    cache: Arc<Mutex<ScopedCache<QuestionKey, CachedReply>>>,
+    cache: Arc<Mutex<AnswerCache>>,
     invalid_responses: Arc<Mutex<InvalidResponseCache>>,
     flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
     multi_flights: Arc<Mutex<HashMap<MultiFlightKey, Arc<Flight>>>>,

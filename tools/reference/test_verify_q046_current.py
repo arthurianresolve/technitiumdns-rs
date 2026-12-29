@@ -125,6 +125,16 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             self.assertNotEqual(source_commit, git(root, "rev-parse", "HEAD"))
             check_source_freshness(root, source_commit)
 
+    def test_new_source_missing_at_capture_still_stales(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_commit = source_fixture(root)
+            (root / "new.rs").write_text("new input")
+            git(root, "add", "new.rs")
+            git(root, "commit", "-qm", "Add a new input")
+            with self.assertRaisesRegex(SourceScopeError, "new.rs"):
+                check_source_freshness(root, source_commit, paths=("new.rs",))
+
     def test_resource_owner_edits_still_stale(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
