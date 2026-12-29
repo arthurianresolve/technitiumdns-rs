@@ -190,11 +190,15 @@ class DenialHandoffTests(unittest.TestCase):
             validate(record, require_current=False)
 
     def test_historical_handoffs_have_no_current_source_credit(self):
-        for name in ('pre-sieve', 'pre-policy', 'pre-shutdown', 'pre-refresh'):
+        for name, cohort in COHORTS.items():
+            if name == 'current':
+                continue
             with self.subTest(cohort=name):
-                cohort = COHORTS[name]
                 report = pinned(cohort.report, cohort.digest)
-                self.assertEqual(validate(report, require_current=False, cohort=name)['peers'], 442)
+                result = validate(report, require_current=False, cohort=name)
+                self.assertEqual(result['peers'], 444 if name == 'pre-dname' else 442)
+                self.assertEqual(result['iteration_boundaries'] is not None,
+                                 name in ('pre-refresh', 'pre-reload', 'pre-admission'))
                 with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):
                     validate(report, cohort=name)
 

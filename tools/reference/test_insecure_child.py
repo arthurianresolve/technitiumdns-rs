@@ -98,9 +98,10 @@ class InsecureChildTests(unittest.TestCase):
             validate(record, require_current=False)
 
     def test_historical_captures_retain_their_own_scope_and_image(self):
-        for name in ('pre-sieve', 'pre-policy', 'pre-shutdown', 'pre-refresh'):
+        for name, cohort in COHORTS.items():
+            if name == 'current':
+                continue
             with self.subTest(cohort=name):
-                cohort = COHORTS[name]
                 report = pinned(cohort.report, cohort.report_digest)
                 self.assertEqual(validate(report, require_current=False, cohort=name)['peers'], 104)
                 with self.assertRaisesRegex(ValueError, 'cannot qualify the current runtime'):

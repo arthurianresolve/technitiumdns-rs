@@ -29,6 +29,12 @@ class SignedReferenceWindowTests(unittest.TestCase):
             with self.subTest(start=start, end=end), self.assertRaises(MissedWindow):
                 check_window(dict(phase='cold', before_ns=start, after_ns=end), 5, late=late)
 
+    def test_clock_reversal_is_not_a_retryable_window_miss(self):
+        reply = dict(phase='cold', before_ns=5 * SECOND, after_ns=5 * SECOND - 1)
+        with self.assertRaisesRegex(ValueError, 'clock moved backwards') as error:
+            check_window(reply, 5)
+        self.assertNotIsInstance(error.exception, MissedWindow)
+
     @patch('signed_reference_window.time.time_ns', side_effect=[9 * SECOND - 1, 10 * SECOND])
     def test_new_fixture_same_index_and_only_successful_pair_returned(self, clock):
         prepared = []

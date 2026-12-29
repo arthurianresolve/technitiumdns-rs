@@ -2,24 +2,24 @@
 
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
-from denial_corpus_cases import PLAN, PLAN_SHA, ROOT
-from denial_replay import pinned
+from denial_corpus_cases import CANDIDATE, PLAN, PLAN_SHA, ROOT
+from denial_replay import CAPTURE, pinned
 from runtime_qualification import qualify_runtime_source
 from signed_original_cases import PHASES, REFERENCE, REFERENCE_SHA, reads, schedule, sources
 from verify_denial_bounds import SECOND, check_fixture as check_bounds
-from verify_denial_corpus import WRONG_DS, check_fixture as check_corpus, digest, request_digest
+from verify_denial_corpus import (REPORT_SHA as CORPUS_SHA, WRONG_DS, check_fixture as check_corpus,
+                                  digest, request_digest)
 from verify_signed_stale_ttl import check_fixture as check_outage
 from verify_validation_lifetimes import APEX, CHAIN, fixture as check_positive
 
 
-CAPTURE = '36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942'
 ARCHIVE = ROOT / 'evidence/s05/signed-original-90402015/report.json.gz'
 ARCHIVE_SHA = '82fbfea1309d5f70ce79db91a7ddcb04ddcd92f6f819ccb0624720fcb0ba6a9c'
-REPORT = ROOT / 'evidence/s05/signed-original-36937aa4/report.json.gz'
-REPORT_SHA = '9d9808ff589e16659781c0db7e5abd969b949dfee4fd143a36979980ff1fa602'
-DRIVER_SHA = '05fb9b81a7aa4648205f1098c7f896d96ad5b1d6ae67e41d8baefcdc065f91bd'
-CORPUS = ROOT / 'evidence/s05/denial-corpus-0ffdc971/report.json.gz'
-CORPUS_SHA = 'd6677a0c45e7e4e3fb0c4b327ef37188595ff253c5725cf9198447edc7b41258'
+PRE_RELOAD = ROOT / 'evidence/s05/signed-original-36937aa4/report.json.gz'
+PRE_RELOAD_SHA = '9d9808ff589e16659781c0db7e5abd969b949dfee4fd143a36979980ff1fa602'
+REPORT = ROOT / 'evidence/s05/signed-original-444c2cfe/report.json.gz'
+REPORT_SHA = '0170153449dc4493a1d0611ae83cefcf8d64b105096bd2efc1fa1fa38a91239d'
+DRIVER_SHA = '29cd4bd03c8654d30e72ba813e677925bd64e65cbab7c21272ec9c97309fa171'
 
 # Observations on the pinned original. The independent RFC verdicts for
 # ordinary validation remain in RFC8198-REVIEW-CORPUS.json.
@@ -156,7 +156,7 @@ def check_read(row, profile, index, offset, phase, query, reply):
 def compare_corpus(rows):
     # The independent fixture plan fixes the case IDs and phase order.
     # Compare like-for-like work without equating flags with full wire parity.
-    stock = pinned(CORPUS, CORPUS_SHA)
+    stock = pinned(CANDIDATE / 'report.json.gz', CORPUS_SHA)
     candidate = [r for run in stock['passes'] for r in run['rows']]
     original = [r for r in rows if r['group'] == 'corpus']
     flags = diagnostics = 0
@@ -243,6 +243,7 @@ def validate(record, *, require_current=True):
 
 def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
+    pinned(PRE_RELOAD, PRE_RELOAD_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

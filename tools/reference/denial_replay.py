@@ -2,8 +2,8 @@
 
 import gzip
 import json
-import subprocess
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_corpus_cases import BUILD_SHA, CANDIDATE, FOLDER, ROOT, sha
@@ -11,13 +11,20 @@ from native_stock_build import validate as validate_stock
 from runtime_source import objects
 
 PRIOR_BUILD_SHA = '3a9f52718c44c56f0a71c4aada98833dd7f184feb434c6bd4b40808f293e6d8a'
-CAPTURE = '2a8d8bb182911181df12d7da728e62c053fbf895'
+CAPTURE = '444c2cfe9d8ffc4e7ddbf43df2d42a2a633f1daa'
+PRE_RELOAD = ROOT / 'evidence/s05/denial-corpus-0ffdc971'
+PRE_RELOAD_BUILD = (PRE_RELOAD / 'build.json', '9491cc0af430d41d441f2ebdcb53c95bc8bc8035a877aafeab7c3dacd01cd229')
+PRE_RELOAD_CORPUS = '2a8d8bb182911181df12d7da728e62c053fbf895'
+PRE_RELOAD_BOUNDS = '36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942'
+PRE_Q046_CORPUS = 'a7330b6f5d464a352272f6fbd762f3308f0cf8ea'
 PRIOR_CORPUS = '830ca55dab211cce26deb3f6f8f6c2d6b1599f25'
 PRIOR_BOUNDS = 'aaa6cdc3c66dbbe1ce011c0be2989c7ab3713140'
 ARCHIVED_CAPTURES = {
+    PRE_RELOAD_CORPUS: PRE_RELOAD_BUILD,
+    PRE_RELOAD_BOUNDS: PRE_RELOAD_BUILD,
     PRIOR_CORPUS: (FOLDER / 'build.json', PRIOR_BUILD_SHA),
     PRIOR_BOUNDS: (FOLDER / 'build.json', PRIOR_BUILD_SHA),
-    'a7330b6f5d464a352272f6fbd762f3308f0cf8ea': (
+    PRE_Q046_CORPUS: (
         ROOT / 'evidence/s05/denial-corpus-8564f04e/build.json',
         'fb1dab0615287e0b9a940d5e22037c8e4d0ca1526a815c5935f04ee9028bcc18'),
 }
@@ -31,12 +38,17 @@ def pinned(path, digest):
     return json.loads(gzip.decompress(raw) if path.suffix == '.gz' else raw)
 
 
-def check_capture(record, inputs, require_current, *, baseline=None, producer=None):
+def check_capture(record, inputs, require_current, *, baseline=None):
+    """Bind the schedule to its producer and the exact daemon used for that run.
+
+    Only historical replay may use an archived build. The lifetime baseline
+    remains fixed across candidate refreshes.
+    """
     require(type(require_current) is bool, 'denial qualification mode must be boolean')
     # Only explicitly pinned producers can supply historical comparisons.
     archived = (ARCHIVED_CAPTURES.get(record['source_commit'])
                 if not require_current and baseline is None else None)
-    commit = record['source_commit'] if archived else baseline or producer or CAPTURE
+    commit = record['source_commit'] if archived else baseline or CAPTURE
     require(record['source_commit'] == commit and same_record(record['schema'], 1) and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'),
             'denial capture identity differs')
@@ -50,7 +62,7 @@ def check_capture(record, inputs, require_current, *, baseline=None, producer=No
         validate_stock(build, require_current=require_current)
     require(build['runtime_source']['objects'] == objects(ROOT, commit),
             'denial capture and daemon runtime differ')
-    bound = {p: sha(subprocess.check_output(['git', 'show', commit + ':' + p], cwd=ROOT)) for p in inputs}
+    bound = source_digests(ROOT, commit, inputs)
     require(record['sources'] == bound, 'denial capture sources differ')
     if require_current and not baseline:
         require(all(sha((ROOT / p).read_bytes()) == digest for p, digest in bound.items()),

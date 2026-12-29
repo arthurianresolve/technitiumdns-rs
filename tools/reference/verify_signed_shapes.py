@@ -1,13 +1,12 @@
 """Confirm signed alias and MX expiry, stale eligibility and recovery on the same fixtures."""
 
 import ipaddress
-import subprocess
 
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import APEX, QUESTION
-from denial_corpus_cases import ROOT, sha
-from denial_replay import pinned
+from denial_corpus_cases import BUILD_SHA, CANDIDATE, ROOT, sha
+from denial_replay import CAPTURE, pinned
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
 from signed_original_cases import PHASES, REFERENCE, REFERENCE_SHA, sources
@@ -17,14 +16,13 @@ from verify_signed_original import DRIVER_SHA, check_read
 from verify_validation_lifetimes import CHAIN, check_pair
 
 
-CAPTURE = '36937aa4548ad0e8e6b3cd6756ebd5b4a85b1942'
 ARCHIVE = ROOT / 'evidence/s05/signed-original-90402015/shapes.json.gz'
 ARCHIVE_SHA = 'e4cc846f0f39dea9ec3544b3361ecf450fc366c4d6ff6bd0adda333d5b3171a0'
-REPORT = ROOT / 'evidence/s05/signed-original-36937aa4/shapes.json.gz'
-REPORT_SHA = '403719d004077e357678adb01063ec09711fbd0d358ee9452ce2b9062b7de20a'
+PRE_RELOAD = ROOT / 'evidence/s05/signed-original-36937aa4/shapes.json.gz'
+PRE_RELOAD_SHA = '403719d004077e357678adb01063ec09711fbd0d358ee9452ce2b9062b7de20a'
+REPORT = ROOT / 'evidence/s05/signed-original-444c2cfe/shapes.json.gz'
+REPORT_SHA = 'ffcec4f86120ebdf6664dd4708259ff178a07ef991982b590dcb1ecd64db1314'
 SOURCE = 'tools/reference/capture_signed_shapes.py'
-BUILD = ROOT / 'evidence/s05/denial-corpus-0ffdc971/build.json'
-BUILD_SHA = '9491cc0af430d41d441f2ebdcb53c95bc8bc8035a877aafeab7c3dacd01cd229'
 
 
 def check_fixture(row, kind):
@@ -92,14 +90,11 @@ def validate(record, *, require_current=True):
     require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1')
             and record['driver_sha256'] == DRIVER_SHA, 'shape collector differs')
-    build = pinned(BUILD, BUILD_SHA)
+    build = pinned(CANDIDATE / 'build.json', BUILD_SHA)
     require(same_record(record['build'], build), 'shape daemon build differs')
     qualify_runtime_source(build['runtime_source'], ROOT, CAPTURE, require_current=require_current)
     validate_build(build, require_current=require_current)
-    expected = sources(CAPTURE, require_current)
-    expected[SOURCE] = sha(subprocess.check_output(['git', 'show', CAPTURE + ':' + SOURCE], cwd=ROOT))
-    require(record['sources'] == expected and (not require_current or sha((ROOT / SOURCE).read_bytes()) == expected[SOURCE]),
-            'shape inputs differ')
+    require(record['sources'] == sources(CAPTURE, require_current, extra=(SOURCE,)), 'shape inputs differ')
     assemblies = pinned(ROOT / REFERENCE, REFERENCE_SHA)['provenance']['assemblies']
     pids, anchors = set(), set()
     replies = peers = 0
@@ -129,6 +124,7 @@ def validate(record, *, require_current=True):
 
 def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
+    pinned(PRE_RELOAD, PRE_RELOAD_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

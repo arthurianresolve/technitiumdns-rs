@@ -1,5 +1,13 @@
 # Independent insecure-child completion control
 
+The [post-admission control](444c2cfe-report.json.gz) shares the
+[audited build](../denial-corpus-7212323b/build.json) with the
+[signed comparisons](../signed-original-444c2cfe/README.md). Eight new
+processes reproduced 40 resolver replies, 40 local controls and 104 peer
+exchanges. The separate bare-referral difference remains open.
+
+## Before the UDP admission fix
+
 The [post-reload replay](1029825c-report.json.gz) and [build receipt](1029825c-build.json)
 bind eight new processes to runtime `1029825c`. They reproduced all 40
 resolver replies, 40 local controls and 104 peer exchanges. Review of
