@@ -2,6 +2,7 @@
 
 import copy
 import json
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -90,6 +91,24 @@ class IntegratedForwarderTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaisesRegex(
                     ValueError, 'transitive test source or include input missing|fixture set'):
                 trials.validate_build(altered, self.previous)
+
+    def test_verifier_updates_preserve_producer_binding_and_workload_guards(self):
+        original = Path.read_bytes
+        for path, allowed in (('tools/reference/runtime_source.py', True),
+                              ('tools/perf/forwarder_trials.py', False)):
+            def changed(file):
+                return b'changed tool' if file == trials.ROOT / path else original(file)
+
+            with self.subTest(path=path), patch.object(Path, 'read_bytes', changed):
+                if allowed:
+                    trials.validate_build(self.build, self.previous)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'trial input changed'):
+                        trials.validate_build(self.build, self.previous)
+        altered = copy.deepcopy(self.build)
+        altered['inputs_sha256']['tools/reference/runtime_source.py'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'trial input changed'):
+            trials.validate_build(altered, self.previous)
 
     def test_equal_test_lists_cannot_drop_adaptive_edns_or_archived_cases(self):
         for name in (trials.ADAPTIVE_TEST, *trials.EDNS_TESTS, self.previous['sharing']['passed'][0]):

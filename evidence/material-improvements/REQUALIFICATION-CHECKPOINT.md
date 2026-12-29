@@ -44,21 +44,18 @@ Aggregate `verify_evidence.py` passes forwarding and next rejects stale S03
 refresh-inventory source bindings. Other campaigns, independent review, MC/DC
 and slice acceptance remain open; the aggregate gate has not passed.
 
-With the schema-3 source projection on top of `4af5b16f`, the offline gate
-passes Q045, the current Q046 candidate/original comparison and the retained
-Q046 compiled-map record check, then stops in the integrated-forwarder check.
-That build is pinned to `1618ca97`. The projection removes the separately
-gated pool test module, reducing the committed production-input difference
-from 32 to 31 paths. The remaining changes include resolver backend, pool,
-counters, native socket ownership, transport and daemon files.
-`vendor/hickory-resolver/benches/recursor.rs` is excluded as a standalone Cargo
-benchmark and has a regression covering current and historical snapshot
-schemas; it is not part of this remaining mismatch. The worktree also has
-uncommitted changes in `crates/tdns-resolver/src/backend.rs`,
-`crates/tdns-resolver/src/pool.rs`, `vendor/hickory-resolver/src/cache.rs` and
-`vendor/hickory-resolver/src/recursor/`, so current-source evidence is stale
-until those production edits are requalified. The integrated-forwarder campaign
-still needs a fresh candidate comparison before later aggregate checks can run.
+At incoming `0a545acc`, the schema-3 projection was tested against the older
+`1618ca97` forwarding cohort and rejected 31 changed production paths. Its
+reported uncommitted production edits belonged to that separate working tree.
+The isolated candidate here retains the fresh `e3355cf2` cohort and has no
+production edits. Schema 1 and 2 captures keep their original interpretation.
+
+Forwarding now binds each recorded helper digest to the producer commit while
+the snapshot validator separately checks the committed current verifier.
+Offline provenance-helper changes can therefore replay historical schemas;
+workload collectors, Rust test helpers and fixture inputs still require exact
+producer/current digests. Both campaign input registries continue to include
+the current verifier, so a policy change still requires a new scoped replay.
 
 ## MI-003 pinned-original active FIN at `74dd6c9e`
 

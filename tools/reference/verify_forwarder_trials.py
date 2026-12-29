@@ -13,6 +13,7 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source
+from runtime_source import VERIFICATION_PATHS
 from forwarder_test_inputs import forwarding_test_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -118,7 +119,10 @@ def validate_build(build, previous):
                                         cwd=ROOT), 'forwarder validation peer has local edits')
     committed = source_digests(ROOT, build['peer_commit'], build['inputs_sha256'])
     for path, digest in build['inputs_sha256'].items():
-        require(committed[path] == digest == sha256((ROOT / path).read_bytes()).hexdigest(),
+        # Snapshot validation binds the committed verifier and historical schema.
+        # Offline verifier updates do not change the captured workload.
+        require(committed[path] == digest and
+                (path in VERIFICATION_PATHS or digest == sha256((ROOT / path).read_bytes()).hexdigest()),
                 f'forwarder trial input changed: {path}')
     for role, profile, features in [('stock', 'release', []), ('signed', 'dev', ['tdns-resolver/fixture-roots']),
                                     ('matrix_observer_build', 'dev', ['tdns-resolver/fixture-roots']),
