@@ -231,7 +231,7 @@ The [source-qualified handoff at `a270ccb1`](a270ccb1-report.json.gz) repeats
 the 26 complementary Q040 cases in both orders from runtime source
 `6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64`. The verifier confirms that this
 runtime fingerprint matches current `dev` at
-`c804af9381485e9ec6930ea622cc3ef66fc3827d`. Its stock daemon was rebuilt from
+`c0b4cef296d4ba9431d741958964502dee7b32b6`. Its stock daemon was rebuilt from
 that runtime source and matches the capture producer. The main schedule used
 52 fresh daemon processes and independently generated trust roots, returned
 142 resolver replies, made 442 physical upstream exchanges, and paired every
