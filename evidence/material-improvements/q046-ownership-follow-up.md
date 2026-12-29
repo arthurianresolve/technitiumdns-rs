@@ -1,15 +1,29 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `a286832d`
+## Current candidate replay at `30c89937`
 
-After the connection pool documentation changed, two locked offline
-Rust 1.99.1 test runs repeated the configured UDP, DoT and deadline
-schedules. The [comparison](candidate-resource-comparison.json) binds
-the test daemon to `e3d96d90c4d65990471fd508b0087c186b3e152afb4bcc2a587cb9f165611e07`.
-All 13 mapped fields matched the retained original. The comparator
-rejected 27 candidate and 14 original controls. Process-wide descriptor
-counts remain outside the paired fields. Resource ownership review,
-decision coverage and S01 acceptance remain open.
+Two locked Rust 1.99.1 test runs repeated configured UDP and DoT routes,
+deadline rejoin, retained work, warm replies and same-stream reuse. The
+[comparison](candidate-resource-comparison.json) binds both captures to
+`30c89937d84561ac3f144023f2e3df837ae177a6` and the test daemon SHA-256
+`7cfbf76a0abb6ad23ffaf4d22259e0d5de44722da520c99182c027ee93149cc0`.
+All 13 mapped fields matched the retained original observations. The
+comparator rejected 27 candidate and 14 original controls. Best-effort
+process descriptor totals remain outside the paired fields and do not
+attribute ownership or establish a budget. Independent review, iterative
+parity, unmeasured resource owners, decision coverage and S01 acceptance
+remain open.
+
+The shared `/dev/shm` filesystem filled during the first default-linker build.
+Both recorded runs then used the same locked test profile with debug symbols
+and incremental compilation disabled, and `lld` selected for linking. The
+profile remained unoptimized; the report daemon digest binds the resulting
+executable.
+
+## Archived candidate replay at `a286832d`
+
+The [archived pair](q046-a286832d/README.md) preserves the prior two captures
+and comparison for `a286832d02ca7eb02c30614787ef08220d3d475e`.
 
 ## Archived candidate replay at `e0250dfb`
 

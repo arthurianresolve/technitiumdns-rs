@@ -2,8 +2,8 @@
   "schema": "q046-resource-comparison-v2",
   "case_id": "S01-RESOURCE-001",
   "verdict": "Configured UDP and DoT rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
-  "candidate_source_commit": "a286832d02ca7eb02c30614787ef08220d3d475e",
-  "candidate_daemon_sha256": "e3d96d90c4d65990471fd508b0087c186b3e152afb4bcc2a587cb9f165611e07",
+  "candidate_source_commit": "30c89937d84561ac3f144023f2e3df837ae177a6",
+  "candidate_daemon_sha256": "7cfbf76a0abb6ad23ffaf4d22259e0d5de44722da520c99182c027ee93149cc0",
   "lockfile_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
   "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
   "rustc": "1.99.1",
@@ -11,12 +11,12 @@
   "features": "default",
   "candidate_captures": {
     "a": {
-      "process_id": 1498854,
-      "sha256": "735eb1aca628109efeaa2ccc15e723bc9c714b65c41fbccaff3f8ea72a69d47e"
+      "process_id": 1803493,
+      "sha256": "103481d505a944297f2aa82381e66f7b913228f6819254222dc60fe1a7160325"
     },
     "b": {
-      "process_id": 1501006,
-      "sha256": "4e4c9602ebea276efdf27a42020151df787744a19e5ee9cc4727bcda11221773"
+      "process_id": 1812231,
+      "sha256": "e4c9c88844154504555e1f050dc9b032f71aa4dbe90cc455359f317f0652d6f1"
     }
   },
   "original_source_commit": "6885743720174d169420d662dce85334cba6ae47",

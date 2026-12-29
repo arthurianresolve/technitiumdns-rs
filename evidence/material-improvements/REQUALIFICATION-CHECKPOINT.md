@@ -2,11 +2,12 @@
 
 ## Current replay
 
-The connection pool documentation at `a286832d` changed the Rust source
-fingerprint. The [Q046 comparison](q046-ownership-follow-up.md#current-candidate-replay-at-a286832d)
+The transport ownership documentation at `30c89937` changed the Rust source
+fingerprint. The [Q046 comparison](q046-ownership-follow-up.md#current-candidate-replay-at-30c89937)
 matched 13 fields in two test runs. All 27 candidate and 14 original controls
-were rejected. The [Q045 comparison](../s03/multi-interface-udp/README.md)
-matched 16 client replies and preserved every Rust source endpoint.
+were rejected. The separate [Q045 comparison](../s03/multi-interface-udp/README.md)
+was last captured at `a286832d`; its 16 client replies preserved every Rust
+source endpoint.
 The [adaptive health run](../s05/adaptive-health-regressions-a286832d.json)
 passed six physical peer cases and eight unit tests. Process-wide descriptor
 samples remain outside the paired fields. Independent review remains open.
@@ -28,10 +29,12 @@ within the combined S05 follow-ups. The other 33 of 43 checks passed
 against their recorded builds. Each needs a fresh candidate run before
 it can qualify the current source.
 
-The full verifier passed Q046, Q045 and integrated forwarding, then
-stopped at the [S03 transport inventory](../s03/current-refresh-2cb17e64/README.md).
-The inventory covers `2cb17e64`. Changes to Rust documentation can
-move source spans and change executable identities.
+The comparisons-only evidence verifier passed Q046 and Q045, then stopped
+at integrated forwarding because its recorded runtime-source objects differ
+from committed `30c89937`. The capture helper requires a built
+`ResolverViews.dll`; this environment has neither `dotnet` nor that runner,
+so a matched current-source reference replay is unavailable here. The S03
+inventory at `2cb17e64` remains historical.
 
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
 for the affected files and checker for each campaign. Run
