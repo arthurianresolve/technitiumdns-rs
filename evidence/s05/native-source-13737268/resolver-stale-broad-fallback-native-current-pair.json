@@ -1,0 +1,20 @@
+{
+  "case": "S05-STALE-SCOPE-BROAD",
+  "source_commit": "1373726884cc9411a29a8889e3e245e773c1b2c4",
+  "daemon_executable_sha256": "8626ae61ecd4a5708bb0328164858faa47204e38542ed25685b5a2a7814f791a",
+  "process_ids": [
+    7189,
+    7298
+  ],
+  "first_sha256": "ae7a8d12ec2436309e9afe2fb306688cd1ac02bfa2abd509c0e25d60f06ac18b",
+  "second_sha256": "f6a705bd1eec698f4fb30fe937acd17e1c7b91a3b5b4db2d8f37108daab5ccf4",
+  "controls_rejected": [
+    "client answer changed",
+    "client ECS scope changed",
+    "peer work changed",
+    "observer disabled",
+    "source digest changed",
+    "executable digest changed",
+    "daemon process reused"
+  ]
+}

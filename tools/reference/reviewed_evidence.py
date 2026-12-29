@@ -459,6 +459,11 @@ def check_forwarded_validation(report):
 
 def verify_s05_summaries(root):
     folder = root / 'evidence/s05'
+    # The partial refresh reused the historical report names in 5e86237f.
+    partial = folder / 'native-source-13737268'
+    verify_group(root, sorted(partial.glob('*.json')),
+                 '2e0aa30798b091e2b10be3ee0b0ddf736deb701b9a7eb7605e11c95fc47a7013',
+                 'S05 partial native capture at 13737268')
     checks = {
         'encrypted': check_encrypted,
         'encrypted-cancel': check_encrypted_cancel,
