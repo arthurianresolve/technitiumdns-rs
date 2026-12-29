@@ -39,9 +39,14 @@ SOURCES = (SELF, case.INPUT, case.PROBE, case.ORIGINAL, case.POLICY,
 
 def source(commit, build_parent, *, current=False):
     paths = dict.fromkeys((*SOURCES, build_parent['path']))
+    # Keep the capture recipe independent of the archive reader.
+    if not current:
+        from committed_sources import source_digests
+        return source_digests(ROOT, commit, paths)
+
     result = {path: hashlib.sha256(subprocess.check_output(
         ['git', 'show', f'{commit}:{path}'], cwd=ROOT)).hexdigest() for path in paths}
-    require(not current or all(case.sha(ROOT / path) == digest for path, digest in result.items()),
+    require(all(case.sha(ROOT / path) == digest for path, digest in result.items()),
             'forwarding-index source is uncommitted or changed')
     return result
 
@@ -92,7 +97,7 @@ def prepare(work, reference_root, app, stock, target):
                             program_sha256=case.sha(project / 'Program.cs'), build_log_sha256=case.sha(folder / 'build.log'))
     for role in ('index', 'linear', 'observer'):
         folder = work / role; folder.mkdir(); checkout = folder / 'checkout'
-        subprocess.run(['git', 'worktree', 'add', '--detach', str(checkout), commit], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        stock_case.build_checkout(ROOT, checkout, commit)
         policy = checkout / case.POLICY
         if role != 'index':
             policy.write_text((case.linear_source if role == 'linear' else case.observer_source)(policy.read_text()))

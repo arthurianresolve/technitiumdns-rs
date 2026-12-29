@@ -22,6 +22,16 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def build_checkout(root, checkout, commit):
+    """Materialize Cargo inputs without first checking out the evidence archive."""
+    subprocess.run(['git', 'worktree', 'add', '--detach', '--no-checkout', str(checkout), commit],
+                   cwd=root, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo'],
+                   cwd=checkout, check=True)
+    subprocess.run(['git', 'checkout', '--detach', commit], cwd=checkout, check=True,
+                   stdout=subprocess.DEVNULL)
+
+
 def project_artifacts(messages, root=ROOT):
     records = []
     for row in messages:

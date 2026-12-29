@@ -1,5 +1,39 @@
 # Requalification checkpoint
 
+## Shared reply cache at `7581a177`
+
+The explicit-peer forwarder now shares immutable answers across fresh and
+stale readers. The [Q046 replay](Q046-NATIVE-SOCKETS.md#shared-cache-replies-at-7581a177)
+records the byte accounting change and two new isolated trials. The
+[MI-003 comparison](../s05/doh-reuse-original-comparison/current-7581a177/README.md)
+retains the original pair and records four new Rust processes. Neither FIFO
+eviction nor the default DoH connection policy changed.
+
+On the same Rust sources, the locked Rust 1.99.1 workspace passed 1,224
+tests with 16 ignored. Formatting, the offline workspace build and all-target
+Clippy passed. Two isolated S15-IO-001 runs each issued 100 warm positive
+and 100 warm negative requests in each of two views. The peer counters
+did not advance during the 800 warm requests. The injected peer query
+failed the control at sample 50. These development builds establish no
+throughput or latency result.
+
+The [admission runs](../s05/admission-cache-01302d37/report.json) at
+`01302d37` and [cache-state runs](../s05/cache-state-6f9bd889/report.json)
+at `6f9bd889` used the same frozen stock parent at `01302d37`. Only Q046
+and MI-003 evidence changed between these two commits. Each detached
+observer checkout materialized 439 of 5,741 tracked files and rebuilt the
+same 12 repository artifacts as stock. Both retained-build audits passed.
+All eight admission runs and 52 cache-state runs agreed with the prior
+typed outcomes. The latter cover 13 suites, 72 daemon processes and 108
+snapshots. [Adaptive forwarding](../s05/adaptive-health-regressions-6f9bd889.json)
+passed six physical-peer and nine health tests.
+
+On both the unmodified `70b70444` checkout and `6f9bd889`, the full offline
+verifier passed Q045 and Q046, then stopped at the integrated forwarder.
+The [recorded build](../s05/integrated-forwarder-c1ee97d7/build.json) binds
+an earlier Rust tree. Requalification requires fresh integrated observations.
+Independent review, Q042 target inputs, MC/DC and slice acceptance remain open.
+
 ## MI-028 dual-stack profile at `6a1f06a3`
 
 The [source-bound profile](../s05/ecs-lookup-profile/README.md) now measures

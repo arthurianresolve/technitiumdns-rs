@@ -5,6 +5,10 @@ on:
   push:
     branches: [dev]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -16,23 +20,22 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Prepare the reference test environment
-        run: |
-          python3 -m venv "$RUNNER_TEMP/reference-venv"
-          "$RUNNER_TEMP/reference-venv/bin/python" -m pip install --only-binary=:all: -r tools/reference/requirements-verify.txt
+      - uses: ./.github/actions/reference-python
       - name: Replay submitted evidence and run reference tests offline
         run: '"$RUNNER_TEMP/reference-venv/bin/python" -B tools/reference/verify_evidence.py'
 
-  # Keep the existing required check while allowing both jobs to finish independently.
+  # Keep the existing required check and require every job to succeed.
   msrv:
     if: always()
-    needs: [runtime, evidence]
+    needs: [runtime, evidence, package, dnscrypt]
     runs-on: ubuntu-latest
     steps:
-      - name: Require both runtime tests and current evidence
+      - name: Require runtime tests, current evidence, packaging and DNSCrypt
         run: |
           test "${{ needs.runtime.result }}" = success
           test "${{ needs.evidence.result }}" = success
+          test "${{ needs.package.result }}" = success
+          test "${{ needs.dnscrypt.result }}" = success
 
   runtime:
     runs-on: ubuntu-latest
@@ -62,6 +65,7 @@ jobs:
           python3 -B tools/transport/verify_udp_history.py
           python3 -B -m unittest discover -s tools/transport -p 'test_udp_*.py'
       - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt,clippy
+      - uses: ./.github/actions/cargo-downloads
       - run: cargo +1.99.1 fetch --locked
       - run: cargo +1.99.1 fmt --all -- --check
       - run: cargo +1.99.1 build --workspace --locked --offline
@@ -80,26 +84,6 @@ jobs:
             exec setpriv --reuid="$1" --regid="$2" --clear-groups \
               --no-new-privs python3 -B tools/reference/observe_feed_status.py target/debug/tdnsd
           ' sh "$(id -u)" "$(id -g)"
-      - name: Count UDP destinations at the Rust handler boundary
-        run: |
-          set -euo pipefail
-          manifest=tools/transport/destination-counter/Cargo.toml
-          cargo +1.99.1 fetch --manifest-path "$manifest" --locked
-          cargo +1.99.1 build --manifest-path "$manifest" --locked --offline
-          binary="$PWD/tools/transport/destination-counter/target/debug/s03-destination-counter"
-          record=$(mktemp -d)
-          outer=$(readlink /proc/self/ns/net)
-          for pass in a b; do
-            # shellcheck disable=SC2016
-            timeout 20 sudo unshare --net -- sh -ec '
-              ip link set lo up
-              ip -6 addr add fe80::53/64 dev lo nodad
-              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs "$3" "$4"
-            ' sh "$(id -u)" "$(id -g)" "$binary" "$outer" >"$record/$pass.tsv"
-          done
-          python3 -B tools/transport/check_destination_counters.py "$record" "$binary"
-          python3 -B -m unittest discover -s tools/reference -p 'test_wildcard_udp.py'
-          python3 -B -m unittest discover -s tools/reference -p 'test_s03_followup.py'
       - name: Replay wildcard UDP destination identity twice
         run: |
           set -euo pipefail
@@ -195,21 +179,67 @@ jobs:
             exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
               env HOME="$3" PATH="$4" RUSTUP_HOME="$5" CARGO_HOME="$6" bash tools/reference/replay_native.sh
           ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "${RUSTUP_HOME:-$HOME/.rustup}" "${CARGO_HOME:-$HOME/.cargo}"
-      - name: Smoke test Linux package
-        run: |
-          archive=$(python3 packaging/linux/package.py)
-          timeout 35 python3 -B packaging/linux/smoke.py "$archive"
       - name: Verify daemon source removal, connection reuse and restoration
         run: |
           for pass in 1 2; do
             timeout 65 sudo unshare --net -- bash tools/reference/daemon_egress.sh "$(readlink /proc/self/ns/net)" "$(id -u)" "$(id -g)" "$(mktemp -d)"
             echo "daemon source replay pass $pass passed"
           done
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - uses: ./.github/actions/cargo-downloads
+        with:
+          extra-lockfile: tools/transport/destination-counter/Cargo.lock
+      - run: cargo +1.99.1 fetch --locked
+      - name: Count UDP destinations at the Rust handler boundary
+        run: |
+          set -euo pipefail
+          manifest=tools/transport/destination-counter/Cargo.toml
+          cargo +1.99.1 fetch --manifest-path "$manifest" --locked
+          cargo +1.99.1 build --manifest-path "$manifest" --locked --offline
+          binary="$PWD/tools/transport/destination-counter/target/debug/s03-destination-counter"
+          record=$(mktemp -d)
+          outer=$(readlink /proc/self/ns/net)
+          for pass in a b; do
+            # shellcheck disable=SC2016
+            timeout 20 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              ip -6 addr add fe80::53/64 dev lo nodad
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs "$3" "$4"
+            ' sh "$(id -u)" "$(id -g)" "$binary" "$outer" >"$record/$pass.tsv"
+          done
+          python3 -B tools/transport/check_destination_counters.py "$record" "$binary"
+          python3 -B -m unittest discover -s tools/reference -p 'test_wildcard_udp.py'
+          python3 -B -m unittest discover -s tools/reference -p 'test_s03_followup.py'
+      - name: Smoke test Linux package
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: |
+          archive=$(python3 packaging/linux/package.py)
+          timeout 35 python3 -B packaging/linux/smoke.py "$archive"
+
+  dnscrypt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal --component clippy
+      - uses: ./.github/actions/cargo-downloads
+      - run: cargo +1.99.1 fetch --locked
       - name: Check optional DNSCrypt transport on the MSRV
         run: |
           cargo +1.99.1 clippy --locked --offline --workspace --all-targets --features tdnsd/dnscrypt -- -D warnings
-          cargo +1.99.1 test --locked --offline --workspace --features tdnsd/dnscrypt dnscrypt
-          cargo +1.99.1 test --locked --offline -p tdns-dnscrypt
+          python3 -B tools/run_workspace_tests.py -- --workspace --features tdnsd/dnscrypt dnscrypt
+          python3 -B tools/run_workspace_tests.py -- -p tdns-dnscrypt
           cargo +1.99.1 build --locked --offline -p tdnsd -p tdns-dnscrypt --features tdnsd/dnscrypt
           python3 -B tools/lifecycle/check_admin_deadlines.py target/debug/tdnsd
           timeout 25 python3 -B tools/transport/dnscrypt/admin.py target/debug

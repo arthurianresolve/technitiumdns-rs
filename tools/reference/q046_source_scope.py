@@ -9,6 +9,8 @@ import re
 import subprocess
 import sys
 
+from committed_sources import source_blobs
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -90,6 +92,7 @@ SOURCE_PATHS = (
     "vendor/hickory-resolver/src/recursor/handle.rs",
     "vendor/hickory-resolver/src/recursor/mod.rs",
     "tools/reference/capture_q046_candidate_resource.sh",
+    "tools/reference/committed_sources.py",
     "tools/reference/compare_original_resource_reporting.py",
     "tools/reference/compare_policy_lists.py",
     "tools/reference/compare_q046_resource_reporting.py",
@@ -223,10 +226,6 @@ def project_source(path: str, content: bytes) -> bytes:
     return "".join(parts).rstrip(" ").encode("utf-8")
 
 
-def _committed_file(root: Path, revision: str, path: str) -> bytes:
-    return subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=root)
-
-
 def _working_file(root: Path, path: str) -> bytes:
     full_path = root / path
     if full_path.is_symlink() or not full_path.is_file():
@@ -250,13 +249,17 @@ def check_source_freshness(
         missing = [line for line in tracked.stderr.splitlines() if line]
         raise SourceScopeError(f"Q046 source scope contains untracked paths: {', '.join(missing)}")
 
+    try:
+        captured = dict(source_blobs(root, source_commit, paths))
+        committed = captured if source_commit == "HEAD" else dict(source_blobs(root, "HEAD", paths))
+    except ValueError as error:
+        raise SourceScopeError(str(error)) from error
     for path in paths:
-        captured = project_source(path, _committed_file(root, source_commit, path))
-        committed = project_source(path, _committed_file(root, "HEAD", path))
-        working = project_source(path, _working_file(root, path))
-        if captured != committed:
+        expected = project_source(path, committed[path])
+        if captured[path] != committed[path] and project_source(path, captured[path]) != expected:
             raise SourceScopeError(f"Q046 runtime or observer input changed after capture: {path}")
-        if committed != working:
+        working = _working_file(root, path)
+        if working != committed[path] and project_source(path, working) != expected:
             raise SourceScopeError(f"Q046 runtime or observer input has relevant worktree edits: {path}")
 
     ignored = _git(

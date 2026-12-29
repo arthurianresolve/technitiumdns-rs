@@ -70,7 +70,7 @@ def prepare(work):
     require(runtime == ordinary['runtime_source'], 'admission refresh stock runtime differs')
     folder = work / 'observer'; folder.mkdir()
     checkout = folder / 'checkout'
-    subprocess.run(['git', 'worktree', 'add', '--detach', str(checkout), ordinary['source_commit']], cwd=ROOT, check=True)
+    stock.build_checkout(ROOT, checkout, ordinary['source_commit'])
     base = committed(ordinary['source_commit'], admission.POOL).decode()
     probe = committed(ordinary['source_commit'], admission.PROBE).decode()
     expected = admission.overlay(base, probe).encode()

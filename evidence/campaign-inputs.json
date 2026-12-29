@@ -88,6 +88,9 @@
         ".cargo",
         "tools/reference/runtime_source.py",
         "tools/reference/verify_admission_cache_refresh.py",
+        ".github/workflows/native-cache-capture.yml",
+        ".github/actions/cargo-downloads/action.yml",
+        ".github/actions/reference-python/action.yml",
         "tools/reference",
         "tools/decision-coverage",
         "evidence/s05/resolver-negative-malformed-inputs.json",
@@ -116,7 +119,8 @@
         "evidence/s05/admission-cache-c2b04fd5/report.json",
         "evidence/s05/admission-cache-444142c3/report.json",
         "evidence/s05/admission-cache-09b11c12/report.json",
-        "evidence/s05/admission-cache-d6f56980/report.json"
+        "evidence/s05/admission-cache-d6f56980/report.json",
+        "evidence/s05/admission-cache-01302d37/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py"
     },
@@ -1206,6 +1210,9 @@
         "tools/reference",
         "tools/decision-coverage",
         "tools/reference/cache_state_refresh.py",
+        ".github/workflows/native-cache-capture.yml",
+        ".github/actions/cargo-downloads/action.yml",
+        ".github/actions/reference-python/action.yml",
         "tools/reference/native_observer_build.py",
         "tools/reference/cache_state_wire.py",
         "tools/reference/native_stock_build.py",
@@ -1332,7 +1339,8 @@
         "evidence/s05/cache-state-c2b04fd5/report.json",
         "evidence/s05/cache-state-444142c3/report.json",
         "evidence/s05/cache-state-09b11c12/report.json",
-        "evidence/s05/cache-state-d6f56980/report.json"
+        "evidence/s05/cache-state-d6f56980/report.json",
+        "evidence/s05/cache-state-6f9bd889/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py"
     },
@@ -1766,6 +1774,8 @@
         "tools/transport/evaluate_udp_replies.py",
         "tools/transport/verify_udp_replies.py",
         ".github/workflows/verify.yml",
+        ".github/actions/cargo-downloads/action.yml",
+        ".github/actions/reference-python/action.yml",
         "evidence/s15/q042-22f5589d",
         "evidence/s15/q042-7212323b"
       ],
@@ -1903,7 +1913,8 @@
         "evidence/s05/adaptive-health-regressions-beb8f437.json",
         "evidence/s05/adaptive-health-regressions-bf58869f.json",
         "evidence/s05/adaptive-health-regressions-c354f47f.json",
-        "evidence/s05/adaptive-health-regressions-df0cf46b.json"
+        "evidence/s05/adaptive-health-regressions-df0cf46b.json",
+        "evidence/s05/adaptive-health-regressions-6f9bd889.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },
@@ -1964,6 +1975,9 @@
         "evidence/s05/native-route-pairs-458cdc94",
         "evidence/s05/native-route-pairs-90c79f6e",
         ".github/workflows/native-route-capture.yml",
+        ".github/actions/cargo-downloads/action.yml",
+        ".github/actions/reference-python/action.yml",
+        "tools/reference/requirements-verify.txt",
         "tools/reference/runtime_test_fixture.py",
         "evidence/s05/native-route-pairs-532ac03a",
         "evidence/s05/native-route-pairs-c2b04fd5",

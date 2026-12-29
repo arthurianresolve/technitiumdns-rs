@@ -7,7 +7,7 @@ import subprocess
 from compare_policy_lists import require
 
 
-def source_digests(root, commit, paths):
+def source_blobs(root, commit, paths):
     """Read raw blobs by size so binary content and trailing newlines are significant."""
     paths = tuple(paths)
     names = [f'{commit}:{path}'.encode() for path in paths]
@@ -16,7 +16,6 @@ def source_digests(root, commit, paths):
     data = subprocess.check_output(['git', 'cat-file', '--batch'], cwd=root,
                                    input=b''.join(name + b'\n' for name in names))
     stream = io.BytesIO(data)
-    result = {}
     for path in paths:
         header = stream.readline().split()
         require(len(header) == 3 and header[1] == b'blob' and header[2].isdigit(),
@@ -24,6 +23,10 @@ def source_digests(root, commit, paths):
         size = int(header[2])
         blob = stream.read(size)
         require(len(blob) == size and stream.read(1) == b'\n', f'incomplete source blob at {commit}:{path}')
-        result[path] = hashlib.sha256(blob).hexdigest()
+        yield path, blob
     require(not stream.read(1), 'unexpected Git source response')
-    return result
+
+
+def source_digests(root, commit, paths):
+    return {path: hashlib.sha256(blob).hexdigest()
+            for path, blob in source_blobs(root, commit, paths)}

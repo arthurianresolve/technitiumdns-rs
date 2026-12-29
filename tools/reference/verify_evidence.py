@@ -695,10 +695,9 @@ if subprocess.check_output(['git', 'rev-parse',
                             signed_source['commit'] + ':crates'],
                            cwd=ROOT, text=True).strip() != signed_source['crates_tree']:
     raise ValueError('S05 signed ECS crates tree source differs')
+signed_digests = source_digests(ROOT, signed_source['commit'], signed_source['source_sha256'])
 for source_name, source_sha in signed_source['source_sha256'].items():
-    at_commit = subprocess.check_output(
-        ['git', 'show', signed_source['commit'] + ':' + source_name], cwd=ROOT)
-    if hashlib.sha256(at_commit).hexdigest() != source_sha:
+    if signed_digests[source_name] != source_sha:
         raise ValueError(f'S05 signed ECS archived source changed: {source_name}')
 print('S05 original and native signed ECS reports remain source-bound; the capture-only cryptographic check is preserved by reviewed report hashes.')
 negative_malformed_input_path = s05 / 'resolver-negative-malformed-inputs.json'
@@ -710,12 +709,12 @@ verify_group(ROOT, [negative_malformed_input_path, negative_malformed_reference_
              'c371a4c76f31f4b5f7e591a0a475e4cb4171d099077563e7e31f77ae93a40e85',
              'S05 original malformed-EDE negative cache admission reference')
 print('S05 original negative admission preserves valid and unrelated SOA denials while malformed EDE causes a failure cache entry; nine controls rejected.')
-def verify_historical_source(historical, label):
-    commit = historical['provenance']['source_commit']
+def verify_historical_source(build, label):
+    commit = build['source_commit']
     if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                       cwd=ROOT, check=False, capture_output=True).returncode != 0:
         raise ValueError(f'{label} source is not an ancestor')
-    expected = historical['provenance']['source_sha256']
+    expected = build['source_sha256']
     actual = source_digests(ROOT, commit, expected)
     for source, digest in expected.items():
         if actual[source] != digest:
@@ -731,7 +730,7 @@ verify_group(ROOT, negative_native_current,
              '98c334921cc649159abdc5d2fd1c4b3d985d80b480573d1b22ee8239c1e786fe',
              'S05 historical native negative admission pair')
 for path in negative_native_current:
-    verify_historical_source(json.loads(path.read_bytes()),
+    verify_historical_source(json.loads(path.read_bytes())['provenance'],
                              'S05 historical native negative admission pair')
 negative_native_pre_positive = [
     s05 / 'resolver-negative-malformed-daemon-current-pre-positive-ede-a.json',
@@ -742,7 +741,7 @@ verify_group(ROOT, negative_native_pre_positive,
              'S05 pre-positive-EDE native negative admission pair')
 for path in negative_native_pre_positive:
     historical = json.loads(path.read_bytes())
-    verify_historical_source(historical, 'S05 historical negative admission')
+    verify_historical_source(historical['provenance'], 'S05 historical negative admission')
     current = json.loads(negative_native_current[0].read_bytes())
     if (historical['rows'] != current['rows']
             or historical['reference_comparison'] != current['reference_comparison']):
@@ -763,7 +762,7 @@ verify_group(ROOT, [s05 / 'resolver-positive-ede-native-inputs.json', *positive_
              '41aa60b571e9e4ce8f6442b312305f8abfe838d8f91abf36ce3a74eb9b3cbd62',
              'S05 historical native positive EDE admission pair')
 for path in positive_ede_native:
-    verify_historical_source(json.loads(path.read_bytes()),
+    verify_historical_source(json.loads(path.read_bytes())['provenance'],
                              'S05 historical native positive EDE admission pair')
 print('S05 positive EDE original and Rust daemon pairs preserve valid EDE A answers; one-byte EDE original SERVFAIL and Rust A remain a pending deviation.')
 
@@ -792,7 +791,7 @@ def verify_pre_positive_pair(paths, expected_digest, label, current, outcome_key
             reports[1]['provenance']['source_commit']):
         raise ValueError(f'{label} process or source identity differs')
     for historical in reports:
-        verify_historical_source(historical, label)
+        verify_historical_source(historical['provenance'], label)
         if (historical[outcome_key] != current[outcome_key]
                 or historical['reference_comparison'] != current['reference_comparison']):
             raise ValueError(f'{label} outcome differs from current replay')
@@ -826,7 +825,7 @@ if (broad_pre[0]['process_id'] == broad_pre[1]['process_id']
         broad_pre[1]['provenance']['source_commit']):
     raise ValueError('S05 pre-correction broad fallback process or source identity differs')
 for historical in broad_pre:
-    verify_historical_source(historical, 'S05 pre-correction broad fallback')
+    verify_historical_source(historical['provenance'], 'S05 pre-correction broad fallback')
     covered = historical['result']['rows'][3]
     if covered['client']['answer'] != '192.0.2.1' or covered['peer_requests'] != 0:
         raise ValueError('S05 pre-correction broad fallback outcome changed')
@@ -1011,7 +1010,7 @@ verify_group(ROOT, native_ecs_zero_boundary_paths,
 'f4787869388c456e67f4b117a96944e119d6a04656f14a25974e2dafc5652de4',
              'S05 historical native ECS zero-boundary daemon replay')
 for path in native_ecs_zero_boundary_paths:
-    verify_historical_source(json.loads(path.read_bytes()),
+    verify_historical_source(json.loads(path.read_bytes())['provenance'],
                              'S05 historical native ECS zero-boundary daemon replay')
 print('S05 historical native ECS zero-boundary replay withheld explicit 0NET ECS and rejected an ECS-enabled zero cap; current-source matrix remains open.')
 for revision, digest, current in (
@@ -1236,16 +1235,7 @@ if (historical_benchmark_original['input_sha256']
     raise ValueError('S05 historical two-client Benchmarking source observations changed')
 for report in [historical_benchmark_original, *historical_benchmark_native]:
     build = report.get('build') or report['provenance']
-    commit = build['source_commit']
-    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
-                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
-        raise ValueError('S05 historical Benchmarking source commit is not an ancestor')
-    for source, expected_digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        if (blob.returncode != 0
-                or hashlib.sha256(blob.stdout).hexdigest() != expected_digest):
-            raise ValueError(f'S05 historical Benchmarking source blob changed: {source}')
+    verify_historical_source(build, 'S05 historical Benchmarking')
 if (set(historical_benchmark_native[0]['process_ids'])
         & set(historical_benchmark_native[1]['process_ids'])
         or any(report['provenance']['original_sha256']
@@ -1782,17 +1772,7 @@ verify_group(ROOT, stale_zero_ttl_candidate_paths,
 historical_stale_zero_ttl = [json.loads(path.read_bytes())
                              for path in stale_zero_ttl_candidate_paths]
 for report in historical_stale_zero_ttl:
-    build = report['provenance']
-    commit = build['source_commit']
-    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
-                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
-        raise ValueError('S05 historical TTL-zero source commit is not an ancestor')
-    for source, expected_digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        if (blob.returncode != 0
-                or hashlib.sha256(blob.stdout).hexdigest() != expected_digest):
-            raise ValueError(f'S05 historical TTL-zero source blob changed: {source}')
+    verify_historical_source(report['provenance'], 'S05 historical TTL-zero')
 stale_zero_ttl_current_paths = [
     s05 / 'resolver-stale-zero-ttl-daemon-current-a.json',
     s05 / 'resolver-stale-zero-ttl-daemon-current-b.json',
@@ -1801,7 +1781,7 @@ compare_native_stale_zero_ttl(*stale_zero_ttl_current_paths, require_current=Fal
 stale_zero_ttl_reports = [json.loads(path.read_bytes())
                           for path in stale_zero_ttl_current_paths]
 for report in stale_zero_ttl_reports:
-    verify_historical_source(report, 'S05 historical native TTL-zero stale replay')
+    verify_historical_source(report['provenance'], 'S05 historical native TTL-zero stale replay')
 if stale_zero_ttl_reports[0]['process_id'] == stale_zero_ttl_reports[1]['process_id']:
     raise ValueError('S05 historical native TTL-zero stale process identity reused')
 current_stale_zero_ttl = stale_zero_ttl_reports[0]
@@ -1837,7 +1817,7 @@ compare_native_ecs_stale_zero_ttl(*ecs_stale_zero_candidate_paths,
 ecs_stale_zero_reports = [json.loads(path.read_bytes())
                           for path in ecs_stale_zero_candidate_paths]
 for report in ecs_stale_zero_reports:
-    verify_historical_source(report, 'S05 historical disjoint ECS TTL-zero replay')
+    verify_historical_source(report['provenance'], 'S05 historical disjoint ECS TTL-zero replay')
 if ecs_stale_zero_reports[0]['process_id'] == ecs_stale_zero_reports[1]['process_id']:
     raise ValueError('S05 historical disjoint ECS TTL-zero process identity reused')
 verify_group(ROOT, ecs_stale_zero_candidate_paths,
@@ -1928,7 +1908,7 @@ verify_group(ROOT, [*waiter_cap_native_paths, waiter_cap_native_pair],
              'S05 historical exact-input bounded native three-caller waiter replay')
 waiter_cap_reports = [json.loads(path.read_bytes()) for path in waiter_cap_native_paths]
 for report in waiter_cap_reports:
-    verify_historical_source(report, 'S05 historical bounded native waiter replay')
+    verify_historical_source(report['provenance'], 'S05 historical bounded native waiter replay')
 if waiter_cap_reports[0]['daemon_process_id'] == waiter_cap_reports[1]['daemon_process_id']:
     raise ValueError('S05 historical bounded native waiter process identity reused')
 waiter_cap_pair = json.loads(waiter_cap_native_pair.read_bytes())
@@ -2177,17 +2157,7 @@ verify_group(ROOT, historical_stale_referral_paths,
 historical_stale_referral = [json.loads(path.read_bytes())
                              for path in historical_stale_referral_paths]
 for report in historical_stale_referral:
-    build = report['provenance']
-    commit = build['source_commit']
-    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
-                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
-        raise ValueError('S05 historical stale-referral source commit is not an ancestor')
-    for source, expected_digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        if (blob.returncode != 0
-                or hashlib.sha256(blob.stdout).hexdigest() != expected_digest):
-            raise ValueError(f'S05 historical stale-referral source blob changed: {source}')
+    verify_historical_source(report['provenance'], 'S05 historical stale-referral')
 if historical_stale_referral[0]['process_id'] == historical_stale_referral[1]['process_id']:
     raise ValueError('S05 historical stale-referral process identity reused')
 stale_referral_historical_current_paths = [
@@ -2199,7 +2169,7 @@ compare_native_stale_referral(*stale_referral_historical_current_paths,
 stale_referral_historical_reports = [json.loads(path.read_bytes())
                                      for path in stale_referral_historical_current_paths]
 for report in stale_referral_historical_reports:
-    verify_historical_source(report, 'S05 historical native stale-referral replay')
+    verify_historical_source(report['provenance'], 'S05 historical native stale-referral replay')
 if stale_referral_historical_reports[0]['process_id'] == stale_referral_historical_reports[1]['process_id']:
     raise ValueError('S05 historical native stale-referral process identity reused')
 verify_group(ROOT, stale_referral_historical_current_paths,
@@ -3553,17 +3523,7 @@ historical_native_ecs_v6_cap_paths = [
 historical_native_ecs_v6_cap = [json.loads(path.read_bytes())
                                 for path in historical_native_ecs_v6_cap_paths]
 for report in historical_native_ecs_v6_cap:
-    build = report['provenance']
-    commit = build['source_commit']
-    if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
-                      cwd=ROOT, check=False, capture_output=True).returncode != 0:
-        raise ValueError('S05 historical IPv6 ECS source commit is not an ancestor')
-    for source, expected_digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{source}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        if (blob.returncode != 0
-                or hashlib.sha256(blob.stdout).hexdigest() != expected_digest):
-            raise ValueError(f'S05 historical IPv6 ECS source blob changed: {source}')
+    verify_historical_source(report['provenance'], 'S05 historical IPv6 ECS')
 if set(historical_native_ecs_v6_cap[0]['process_ids']) & set(
         historical_native_ecs_v6_cap[1]['process_ids']):
     raise ValueError('S05 historical IPv6 ECS daemon process identity reused')

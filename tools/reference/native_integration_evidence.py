@@ -93,9 +93,14 @@ def source(commit, current=False, parents=None):
     if parents is not None:
         refs = parent.references(ROOT, parents, dict(daemon=PARENT))
         paths = parent.source_paths(SOURCES, refs)
+    # Keep the capture recipe independent of the archive reader.
+    if not current:
+        from committed_sources import source_digests
+        return source_digests(ROOT, commit, paths)
+
     values = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
               for p in paths}
-    require(not current or all(sha(ROOT / p) == value for p, value in values.items()), 'native integration producer is dirty')
+    require(all(sha(ROOT / p) == value for p, value in values.items()), 'native integration producer is dirty')
     return values
 
 

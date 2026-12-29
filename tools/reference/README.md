@@ -33,8 +33,12 @@ Those tests can pass while the candidate still needs fresh measurements.
 Use `verify_evidence.py` for current qualification and
 `python3 -B tools/reference/evidence_freshness.py` to list changed campaign inputs.
 
-[Verify](../../.github/workflows/verify.yml) runs the offline checks on pushes to
-`dev` and pull requests. The [resolver trial](../../.github/workflows/resolver-spike.yml)
+[Verify](../../.github/workflows/verify.yml) runs separate runtime, evidence,
+packaging and DNSCrypt jobs on pushes to `dev` and pull requests. The required
+`msrv` check waits for all four and fails if any job fails or is skipped.
+The cache holds Cargo registry downloads and pip downloads. Each build uses
+locked dependencies and each capture rebuilds its repository packages.
+The [resolver trial](../../.github/workflows/resolver-spike.yml)
 separately builds and unit tests the locked Rust 1.99.1 default, encrypted
 and validation profiles when its inputs or tooling change. It also runs
 iterative validation, encrypted validation and signed stale replay twice

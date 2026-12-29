@@ -246,6 +246,14 @@ class CampaignManifestInputs(unittest.TestCase):
                                                 'tools/reference/policy_report_wire.py'])
         self.check_inputs('s05-adaptive-health-regressions', ['tools/reference/compare_policy_lists.py'])
 
+    def test_shared_workflow_actions_are_registered_with_their_callers(self):
+        for campaign, workflow in (
+                ('native-admission', 'native-cache-capture'), ('cache-state', 'native-cache-capture'),
+                ('s05-native-route-pairs', 'native-route-capture'), ('q042-shared-host-performance-history', 'verify')):
+            self.check_inputs(campaign, [f'.github/workflows/{workflow}.yml',
+                                         '.github/actions/cargo-downloads/action.yml',
+                                         '.github/actions/reference-python/action.yml'])
+
     def test_transport_inventory_and_harness_archives(self):
         import verify_s03_listener_tls_harness
         import verify_s03_receive_harness

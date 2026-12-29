@@ -1,0 +1,4895 @@
+{
+  "schema": 1,
+  "scope": {
+    "transport": "Udp",
+    "validation": false,
+    "physical_ingress": true,
+    "representative_load": false,
+    "performance_credit": false,
+    "accepted_mcdc_pairs": 0,
+    "independent_review": "pending",
+    "integrated_acceptance": false
+  },
+  "build": {
+    "schema": 1,
+    "producer_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+    "source_sha256": {
+      "tools/reference/admission_cache_refresh.py": "7229e06d94b662531437f08b3908b48ca861d18f0a03f0c0ba63d473f77b00b7",
+      "tools/reference/observe_admission_cache.py": "0548940dbad16aeb8d9005c8ce7b4e735b9fdce238977f2faaea5eccc6eec268",
+      "tools/reference/admission_cache_observer.rs": "f1e95e932fd6a9d54f26274c86b93494e8b70242ede6a31a9cb0c5c9d5d632ff",
+      "tools/reference/native_stock_build.py": "a55674a75a330fe1d1c92dabee18f536eec906defea9477f53c1ef06603d3715",
+      "tools/reference/runtime_source.py": "76e0b5cc74159e53c2f87659882b93b1d71a6fccc99680760702ddffe9aa5be8",
+      "tools/reference/capture_process.py": "883db38b0d8d772a5806dabeb3b2888d6cdc2ea834b6b0d8d388766268a068e9",
+      "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+      "tools/reference/capture_native_negative_malformed.sh": "23d269e549dd196952e0c1447f78db57ecc1fb3bba38f2d3dd0509fb7642159c",
+      "tools/reference/replay_native_negative_malformed.py": "eda49e16c1e75d7a76e0d2faf9a4ef38836404622d5c510e6e1ae9652ea4460a",
+      "tools/reference/compare_resolver_negative_malformed.py": "705f53214b23e2e54aa4888adde11b7d618c5f8563980f6afbf910e04ae1b6cf",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+      "evidence/s05/resolver-negative-malformed-inputs.json": "8fae56a479107b0eea024800c03c73fa459214ee1f655ce687ee32d192127be8",
+      "evidence/s05/resolver-negative-malformed-reference.json": "b8d419035fbd42450017ac0ea86f0e6975df1af278268682257d479729fe7fcc",
+      "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+      "crates/tdns-resolver/src/backend/child.rs": "11bb8aa7cc10e817698e0684ee16d9036269b87489de618b39b674d0a5f4f5ae",
+      "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+      "crates/tdns-resolver/src/backend/udp.rs": "bfac8a3a4e9b926d18a28e3a61b60fcd97d6a8f9c8b5ec1ecea172844a857400",
+      "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+      "crates/tdns-resolver/src/lib.rs": "540c4212a8ea83bc2cb13525b5aa8e56e5f979222b2d9b9257242a7a2333feeb",
+      "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+      "crates/tdns-resolver/src/pool.rs": "a0521c71348eaa12b43fd64ef3ef6d9af2ed1fd955d5e3e41f3c9dbca07149a1",
+      "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+      "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
+      "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+      "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+      "crates/tdns-wire/src/datagram.rs": "2dee9a28209b6077e88f7e0222ac23dfe9edc3d0587de3ca84b26c687a7bbaf5",
+      "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+      "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+      "tools/reference/capture_native_positive_ede.sh": "ee3ed851b3a4683e471a53e01b31749f660ac52cbcd0c02842461df4ea6d6fc2",
+      "tools/reference/replay_native_positive_ede.py": "06821b0b561d11f164c3ab1c371a74be9c59d356f89bc9bac68f6cf04a779a9c",
+      "tools/reference/compare_resolver_positive_ede.py": "a679c10828d4179910671e69828899786e0806718b5d8d754c5cdf96cb7f54b3",
+      "tools/reference/ResolverPositiveEde/Program.cs": "777abee926273d4a4d029e633f28f9e8c27dac285348ae1c8b2eee694ca8fba0",
+      "evidence/s05/resolver-positive-ede-inputs.json": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+      "evidence/s05/resolver-positive-ede-native-inputs.json": "5145437c94b9d37089665852a1750cc8dbe9bab877d402c2136edf0185514d4a",
+      "evidence/s05/resolver-positive-ede-reference.json": "77d256c4fc9f9413a4a4dc8a070c7b9b33924ab93c00caca6299828b85ad45c3"
+    },
+    "runtime_source": {
+      "schema": 1,
+      "objects": {
+        "crates": "01e1b514bf449a9c0f41ef82a04c4d6cdf2361aa",
+        "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+        "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+        "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+        "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+        ".cargo": null,
+        "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+      }
+    },
+    "stock": {
+      "schema": 1,
+      "role": "stock",
+      "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+      "runtime_source": {
+        "schema": 1,
+        "objects": {
+          "crates": "01e1b514bf449a9c0f41ef82a04c4d6cdf2361aa",
+          "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+          "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+          "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+          "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+          ".cargo": null,
+          "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+        }
+      },
+      "recipe_source_sha256": {
+        "tools/reference/native_stock_build.py": "a55674a75a330fe1d1c92dabee18f536eec906defea9477f53c1ef06603d3715"
+      },
+      "cleaned_packages": [
+        "hickory-net@0.26.4",
+        "hickory-proto@0.26.4",
+        "hickory-resolver@0.26.4",
+        "tdns-authority@0.1.0",
+        "tdns-cache@0.1.0",
+        "tdns-config@0.1.0",
+        "tdns-dnscrypt@0.1.0",
+        "tdns-engine@0.1.0",
+        "tdns-legacy@0.1.0",
+        "tdns-policy@0.1.0",
+        "tdns-resolver@0.1.0",
+        "tdns-testkit@0.1.0",
+        "tdns-transport@0.1.0",
+        "tdns-wire@0.1.0",
+        "tdnsd@0.1.0"
+      ],
+      "project_artifacts": [
+        {
+          "manifest": "crates/tdns-authority/Cargo.toml",
+          "target": "tdns_authority",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-cache/Cargo.toml",
+          "target": "tdns_cache",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-config/Cargo.toml",
+          "target": "tdns_config",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-engine/Cargo.toml",
+          "target": "tdns_engine",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-policy/Cargo.toml",
+          "target": "tdns_policy",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-resolver/Cargo.toml",
+          "target": "tdns_resolver",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-transport/Cargo.toml",
+          "target": "tdns_transport",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-wire/Cargo.toml",
+          "target": "tdns_wire",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdnsd/Cargo.toml",
+          "target": "tdnsd",
+          "fresh": false
+        },
+        {
+          "manifest": "vendor/hickory-net/Cargo.toml",
+          "target": "hickory_net",
+          "fresh": false
+        },
+        {
+          "manifest": "vendor/hickory-proto/Cargo.toml",
+          "target": "hickory_proto",
+          "fresh": false
+        },
+        {
+          "manifest": "vendor/hickory-resolver/Cargo.toml",
+          "target": "hickory_resolver",
+          "fresh": false
+        }
+      ],
+      "clean_log_sha256": "1c588ddafe1d64ae9d9b55c67064f10127b4656c87ae35ddb77874e24e6daf58",
+      "source_root_sha256": "969f89bacaf25a98bddcfe94926cc3e07aa83f30dd8461dee06dc6a55aac455c",
+      "binary_sha256": "d2d1d9df574cd902a24723dfa6dec7ea4c5cf161205abedc548779415faa551a",
+      "cargo_lock_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "features": [
+        "tdns-resolver/fixture-roots"
+      ],
+      "profile": "dev",
+      "environment": {
+        "CARGO_PROFILE_DEV_DEBUG": "0",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_BUILD_JOBS": "4"
+      },
+      "cargo_args": [
+        "build",
+        "-p",
+        "tdnsd",
+        "--locked",
+        "--offline",
+        "--features",
+        "tdns-resolver/fixture-roots",
+        "--message-format=json"
+      ],
+      "isolated_target": true,
+      "exit_code": 0,
+      "build_log_sha256": "9339e77178d0d8456d26d83c077f62a092b049ee7522276cf776052db02b33a8",
+      "artifact_sha256": "2ae88769c9f5b856b3b1b6bc871f9a754899d1b71556248027f214310e666ad6"
+    },
+    "observer": {
+      "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+      "overlay_sha256": "955a1b822c13e470862d401f1bac50842d370318da41659682d54f8242c89a20",
+      "binary_sha256": "1dfee4f2c319fe5ca6cd26a673bfef4b3235e89ca4f3ef365276e610ea3470b5",
+      "project_artifacts": [
+        {
+          "manifest": "crates/tdns-authority/Cargo.toml",
+          "target": "tdns_authority",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-cache/Cargo.toml",
+          "target": "tdns_cache",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-config/Cargo.toml",
+          "target": "tdns_config",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-engine/Cargo.toml",
+          "target": "tdns_engine",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-policy/Cargo.toml",
+          "target": "tdns_policy",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-resolver/Cargo.toml",
+          "target": "tdns_resolver",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-transport/Cargo.toml",
+          "target": "tdns_transport",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdns-wire/Cargo.toml",
+          "target": "tdns_wire",
+          "fresh": false
+        },
+        {
+          "manifest": "crates/tdnsd/Cargo.toml",
+          "target": "tdnsd",
+          "fresh": false
+        },
+        {
+          "manifest": "vendor/hickory-net/Cargo.toml",
+          "target": "hickory_net",
+          "fresh": false
+        },
+        {
+          "manifest": "vendor/hickory-proto/Cargo.toml",
+          "target": "hickory_proto",
+          "fresh": false
+        },
+        {
+          "manifest": "vendor/hickory-resolver/Cargo.toml",
+          "target": "hickory_resolver",
+          "fresh": false
+        }
+      ],
+      "cargo_args": [
+        "build",
+        "-p",
+        "tdnsd",
+        "--locked",
+        "--offline",
+        "--features",
+        "tdns-resolver/fixture-roots",
+        "--message-format=json"
+      ],
+      "environment": {
+        "CARGO_PROFILE_DEV_DEBUG": "0",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_BUILD_JOBS": "4"
+      },
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "build_log_sha256": "28fbbc509e57667b82c2602cf2c94bdb1fe097359fc9be926efd49f0efda9128",
+      "artifact_sha256": "77b3053d3bbd88d785b62a17db815439093bdca331795b62fe1616d89f21d967",
+      "clean_log_sha256": "1ae0d7b33b29fd2dcdbebeb1e5cdeea51e96c8967e63e0d394bc70244bce1b0c"
+    }
+  },
+  "admission": {
+    "schema": 1,
+    "cases": [
+      "S05-STALE-001",
+      "S05-POS-EDE-ADMISSION"
+    ],
+    "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+    "tools_tree": "4e484b3fc59599d098a72b6bc43994a358cf5c5b",
+    "runtime_source": {
+      "schema": 1,
+      "objects": {
+        "crates": "01e1b514bf449a9c0f41ef82a04c4d6cdf2361aa",
+        "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+        "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+        "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+        "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+        ".cargo": null,
+        "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+      }
+    },
+    "overlay_sha256": "955a1b822c13e470862d401f1bac50842d370318da41659682d54f8242c89a20",
+    "runs": [
+      {
+        "variant": "stock",
+        "suites": {
+          "negative": {
+            "report": {
+              "case": "S05-STALE-001",
+              "path": "--resolver-config/udp",
+              "process_id": 2238482,
+              "provenance": {
+                "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+                "source_sha256": {
+                  "tools/reference/capture_native_negative_malformed.sh": "23d269e549dd196952e0c1447f78db57ecc1fb3bba38f2d3dd0509fb7642159c",
+                  "tools/reference/replay_native_negative_malformed.py": "eda49e16c1e75d7a76e0d2faf9a4ef38836404622d5c510e6e1ae9652ea4460a",
+                  "tools/reference/compare_resolver_negative_malformed.py": "705f53214b23e2e54aa4888adde11b7d618c5f8563980f6afbf910e04ae1b6cf",
+                  "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+                  "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+                  "evidence/s05/resolver-negative-malformed-inputs.json": "8fae56a479107b0eea024800c03c73fa459214ee1f655ce687ee32d192127be8",
+                  "evidence/s05/resolver-negative-malformed-reference.json": "b8d419035fbd42450017ac0ea86f0e6975df1af278268682257d479729fe7fcc",
+                  "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+                  "crates/tdns-resolver/src/backend/child.rs": "11bb8aa7cc10e817698e0684ee16d9036269b87489de618b39b674d0a5f4f5ae",
+                  "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+                  "crates/tdns-resolver/src/backend/udp.rs": "bfac8a3a4e9b926d18a28e3a61b60fcd97d6a8f9c8b5ec1ecea172844a857400",
+                  "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+                  "crates/tdns-resolver/src/lib.rs": "540c4212a8ea83bc2cb13525b5aa8e56e5f979222b2d9b9257242a7a2333feeb",
+                  "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+                  "crates/tdns-resolver/src/pool.rs": "a0521c71348eaa12b43fd64ef3ef6d9af2ed1fd955d5e3e41f3c9dbca07149a1",
+                  "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+                  "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
+                  "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+                  "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+                  "crates/tdns-wire/src/datagram.rs": "2dee9a28209b6077e88f7e0222ac23dfe9edc3d0587de3ca84b26c687a7bbaf5",
+                  "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+                  "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+                },
+                "input_sha256": "8fae56a479107b0eea024800c03c73fa459214ee1f655ce687ee32d192127be8",
+                "original_reference_sha256": "b8d419035fbd42450017ac0ea86f0e6975df1af278268682257d479729fe7fcc",
+                "daemon_executable_sha256": "d2d1d9df574cd902a24723dfa6dec7ea4c5cf161205abedc548779415faa551a",
+                "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+              },
+              "rows": [
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6400,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6401,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6402,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer_count": 0,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6403,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer_count": 0,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6404,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6405,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                }
+              ],
+              "reference_comparison": [
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "unrelated.test",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.unrelated.test",
+                      "responsible": "hostmaster.unrelated.test",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "unrelated.test",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.unrelated.test",
+                      "responsible": "hostmaster.unrelated.test",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [
+                      {
+                        "code": 23,
+                        "text": "IO error for malformed-negative.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "code": 13,
+                        "text": "malformed-negative.example. A IN"
+                      }
+                    ],
+                    "peer_requests": 2,
+                    "peer_edns": [
+                      true,
+                      false
+                    ],
+                    "peer_flags": [
+                      256,
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232,
+                      null
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [
+                      {
+                        "code": 23,
+                        "text": "IO error for malformed-negative.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "code": 13,
+                        "text": "malformed-negative.example. A IN"
+                      }
+                    ],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                }
+              ]
+            },
+            "snapshots": [],
+            "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "positive": {
+            "report": {
+              "case": "S05-POS-EDE-ADMISSION",
+              "path": "--resolver-config/udp",
+              "process_id": 2239675,
+              "provenance": {
+                "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+                "source_sha256": {
+                  "tools/reference/capture_native_positive_ede.sh": "ee3ed851b3a4683e471a53e01b31749f660ac52cbcd0c02842461df4ea6d6fc2",
+                  "tools/reference/replay_native_positive_ede.py": "06821b0b561d11f164c3ab1c371a74be9c59d356f89bc9bac68f6cf04a779a9c",
+                  "tools/reference/compare_resolver_positive_ede.py": "a679c10828d4179910671e69828899786e0806718b5d8d754c5cdf96cb7f54b3",
+                  "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+                  "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+                  "tools/reference/ResolverPositiveEde/Program.cs": "777abee926273d4a4d029e633f28f9e8c27dac285348ae1c8b2eee694ca8fba0",
+                  "evidence/s05/resolver-positive-ede-inputs.json": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+                  "evidence/s05/resolver-positive-ede-native-inputs.json": "5145437c94b9d37089665852a1750cc8dbe9bab877d402c2136edf0185514d4a",
+                  "evidence/s05/resolver-positive-ede-reference.json": "77d256c4fc9f9413a4a4dc8a070c7b9b33924ab93c00caca6299828b85ad45c3",
+                  "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+                  "crates/tdns-resolver/src/backend/child.rs": "11bb8aa7cc10e817698e0684ee16d9036269b87489de618b39b674d0a5f4f5ae",
+                  "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+                  "crates/tdns-resolver/src/backend/udp.rs": "bfac8a3a4e9b926d18a28e3a61b60fcd97d6a8f9c8b5ec1ecea172844a857400",
+                  "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+                  "crates/tdns-resolver/src/lib.rs": "540c4212a8ea83bc2cb13525b5aa8e56e5f979222b2d9b9257242a7a2333feeb",
+                  "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+                  "crates/tdns-resolver/src/pool.rs": "a0521c71348eaa12b43fd64ef3ef6d9af2ed1fd955d5e3e41f3c9dbca07149a1",
+                  "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+                  "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
+                  "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+                  "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+                  "crates/tdns-wire/src/datagram.rs": "2dee9a28209b6077e88f7e0222ac23dfe9edc3d0587de3ca84b26c687a7bbaf5",
+                  "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+                  "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+                },
+                "input_sha256": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+                "packet_digest_sha256": "5145437c94b9d37089665852a1750cc8dbe9bab877d402c2136edf0185514d4a",
+                "original_reference_sha256": "77d256c4fc9f9413a4a4dc8a070c7b9b33924ab93c00caca6299828b85ad45c3",
+                "daemon_executable_sha256": "d2d1d9df574cd902a24723dfa6dec7ea4c5cf161205abedc548779415faa551a",
+                "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+              },
+              "rows": [
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "none"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "valid"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6504,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "one_byte"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6505,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                }
+              ],
+              "reference_comparison": [
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 1,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "plain-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "plain-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 1,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "valid-ede-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "valid-ede-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6504,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer": null,
+                    "answer_ttl": null,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 93,
+                        "code": 23,
+                        "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "length": 34,
+                        "code": 13,
+                        "text": "short-ede-positive.example. A IN"
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 2,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "short-ede-positive.example",
+                      "type": 1,
+                      "ttl": 10,
+                      "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6504,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6505,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer": null,
+                    "answer_ttl": null,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 93,
+                        "code": 23,
+                        "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "length": 34,
+                        "code": 13,
+                        "text": "short-ede-positive.example. A IN"
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "short-ede-positive.example",
+                      "type": 1,
+                      "ttl": 10,
+                      "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6505,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                }
+              ]
+            },
+            "snapshots": [],
+            "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      {
+        "variant": "stock",
+        "suites": {
+          "negative": {
+            "report": {
+              "case": "S05-STALE-001",
+              "path": "--resolver-config/udp",
+              "process_id": 2241212,
+              "provenance": {
+                "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+                "source_sha256": {
+                  "tools/reference/capture_native_negative_malformed.sh": "23d269e549dd196952e0c1447f78db57ecc1fb3bba38f2d3dd0509fb7642159c",
+                  "tools/reference/replay_native_negative_malformed.py": "eda49e16c1e75d7a76e0d2faf9a4ef38836404622d5c510e6e1ae9652ea4460a",
+                  "tools/reference/compare_resolver_negative_malformed.py": "705f53214b23e2e54aa4888adde11b7d618c5f8563980f6afbf910e04ae1b6cf",
+                  "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+                  "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+                  "evidence/s05/resolver-negative-malformed-inputs.json": "8fae56a479107b0eea024800c03c73fa459214ee1f655ce687ee32d192127be8",
+                  "evidence/s05/resolver-negative-malformed-reference.json": "b8d419035fbd42450017ac0ea86f0e6975df1af278268682257d479729fe7fcc",
+                  "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+                  "crates/tdns-resolver/src/backend/child.rs": "11bb8aa7cc10e817698e0684ee16d9036269b87489de618b39b674d0a5f4f5ae",
+                  "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+                  "crates/tdns-resolver/src/backend/udp.rs": "bfac8a3a4e9b926d18a28e3a61b60fcd97d6a8f9c8b5ec1ecea172844a857400",
+                  "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+                  "crates/tdns-resolver/src/lib.rs": "540c4212a8ea83bc2cb13525b5aa8e56e5f979222b2d9b9257242a7a2333feeb",
+                  "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+                  "crates/tdns-resolver/src/pool.rs": "a0521c71348eaa12b43fd64ef3ef6d9af2ed1fd955d5e3e41f3c9dbca07149a1",
+                  "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+                  "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
+                  "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+                  "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+                  "crates/tdns-wire/src/datagram.rs": "2dee9a28209b6077e88f7e0222ac23dfe9edc3d0587de3ca84b26c687a7bbaf5",
+                  "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+                  "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+                },
+                "input_sha256": "8fae56a479107b0eea024800c03c73fa459214ee1f655ce687ee32d192127be8",
+                "original_reference_sha256": "b8d419035fbd42450017ac0ea86f0e6975df1af278268682257d479729fe7fcc",
+                "daemon_executable_sha256": "d2d1d9df574cd902a24723dfa6dec7ea4c5cf161205abedc548779415faa551a",
+                "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+              },
+              "rows": [
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6400,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6401,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6402,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer_count": 0,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6403,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer_count": 0,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6404,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6405,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                }
+              ],
+              "reference_comparison": [
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "unrelated.test",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.unrelated.test",
+                      "responsible": "hostmaster.unrelated.test",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "unrelated.test",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.unrelated.test",
+                      "responsible": "hostmaster.unrelated.test",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [
+                      {
+                        "code": 23,
+                        "text": "IO error for malformed-negative.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "code": 13,
+                        "text": "malformed-negative.example. A IN"
+                      }
+                    ],
+                    "peer_requests": 2,
+                    "peer_edns": [
+                      true,
+                      false
+                    ],
+                    "peer_flags": [
+                      256,
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232,
+                      null
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [
+                      {
+                        "code": 23,
+                        "text": "IO error for malformed-negative.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "code": 13,
+                        "text": "malformed-negative.example. A IN"
+                      }
+                    ],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                }
+              ]
+            },
+            "snapshots": [],
+            "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "positive": {
+            "report": {
+              "case": "S05-POS-EDE-ADMISSION",
+              "path": "--resolver-config/udp",
+              "process_id": 2242581,
+              "provenance": {
+                "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+                "source_sha256": {
+                  "tools/reference/capture_native_positive_ede.sh": "ee3ed851b3a4683e471a53e01b31749f660ac52cbcd0c02842461df4ea6d6fc2",
+                  "tools/reference/replay_native_positive_ede.py": "06821b0b561d11f164c3ab1c371a74be9c59d356f89bc9bac68f6cf04a779a9c",
+                  "tools/reference/compare_resolver_positive_ede.py": "a679c10828d4179910671e69828899786e0806718b5d8d754c5cdf96cb7f54b3",
+                  "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+                  "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+                  "tools/reference/ResolverPositiveEde/Program.cs": "777abee926273d4a4d029e633f28f9e8c27dac285348ae1c8b2eee694ca8fba0",
+                  "evidence/s05/resolver-positive-ede-inputs.json": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+                  "evidence/s05/resolver-positive-ede-native-inputs.json": "5145437c94b9d37089665852a1750cc8dbe9bab877d402c2136edf0185514d4a",
+                  "evidence/s05/resolver-positive-ede-reference.json": "77d256c4fc9f9413a4a4dc8a070c7b9b33924ab93c00caca6299828b85ad45c3",
+                  "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+                  "crates/tdns-resolver/src/backend/child.rs": "11bb8aa7cc10e817698e0684ee16d9036269b87489de618b39b674d0a5f4f5ae",
+                  "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+                  "crates/tdns-resolver/src/backend/udp.rs": "bfac8a3a4e9b926d18a28e3a61b60fcd97d6a8f9c8b5ec1ecea172844a857400",
+                  "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+                  "crates/tdns-resolver/src/lib.rs": "540c4212a8ea83bc2cb13525b5aa8e56e5f979222b2d9b9257242a7a2333feeb",
+                  "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+                  "crates/tdns-resolver/src/pool.rs": "a0521c71348eaa12b43fd64ef3ef6d9af2ed1fd955d5e3e41f3c9dbca07149a1",
+                  "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+                  "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
+                  "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+                  "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+                  "crates/tdns-wire/src/datagram.rs": "2dee9a28209b6077e88f7e0222ac23dfe9edc3d0587de3ca84b26c687a7bbaf5",
+                  "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+                  "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+                },
+                "input_sha256": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+                "packet_digest_sha256": "5145437c94b9d37089665852a1750cc8dbe9bab877d402c2136edf0185514d4a",
+                "original_reference_sha256": "77d256c4fc9f9413a4a4dc8a070c7b9b33924ab93c00caca6299828b85ad45c3",
+                "daemon_executable_sha256": "d2d1d9df574cd902a24723dfa6dec7ea4c5cf161205abedc548779415faa551a",
+                "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+              },
+              "rows": [
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "none"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "valid"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6504,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "one_byte"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6505,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                }
+              ],
+              "reference_comparison": [
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 1,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "plain-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "plain-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 1,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "valid-ede-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "valid-ede-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6504,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer": null,
+                    "answer_ttl": null,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 93,
+                        "code": 23,
+                        "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "length": 34,
+                        "code": 13,
+                        "text": "short-ede-positive.example. A IN"
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 2,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "short-ede-positive.example",
+                      "type": 1,
+                      "ttl": 10,
+                      "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6504,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6505,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer": null,
+                    "answer_ttl": null,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 93,
+                        "code": 23,
+                        "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "length": 34,
+                        "code": 13,
+                        "text": "short-ede-positive.example. A IN"
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "short-ede-positive.example",
+                      "type": 1,
+                      "ttl": 10,
+                      "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6505,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                }
+              ]
+            },
+            "snapshots": [],
+            "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      {
+        "variant": "observer",
+        "suites": {
+          "negative": {
+            "report": {
+              "case": "S05-STALE-001",
+              "path": "--resolver-config/udp",
+              "process_id": 2244169,
+              "provenance": {
+                "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+                "source_sha256": {
+                  "tools/reference/capture_native_negative_malformed.sh": "23d269e549dd196952e0c1447f78db57ecc1fb3bba38f2d3dd0509fb7642159c",
+                  "tools/reference/replay_native_negative_malformed.py": "eda49e16c1e75d7a76e0d2faf9a4ef38836404622d5c510e6e1ae9652ea4460a",
+                  "tools/reference/compare_resolver_negative_malformed.py": "705f53214b23e2e54aa4888adde11b7d618c5f8563980f6afbf910e04ae1b6cf",
+                  "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+                  "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+                  "evidence/s05/resolver-negative-malformed-inputs.json": "8fae56a479107b0eea024800c03c73fa459214ee1f655ce687ee32d192127be8",
+                  "evidence/s05/resolver-negative-malformed-reference.json": "b8d419035fbd42450017ac0ea86f0e6975df1af278268682257d479729fe7fcc",
+                  "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+                  "crates/tdns-resolver/src/backend/child.rs": "11bb8aa7cc10e817698e0684ee16d9036269b87489de618b39b674d0a5f4f5ae",
+                  "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+                  "crates/tdns-resolver/src/backend/udp.rs": "bfac8a3a4e9b926d18a28e3a61b60fcd97d6a8f9c8b5ec1ecea172844a857400",
+                  "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+                  "crates/tdns-resolver/src/lib.rs": "540c4212a8ea83bc2cb13525b5aa8e56e5f979222b2d9b9257242a7a2333feeb",
+                  "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+                  "crates/tdns-resolver/src/pool.rs": "a0521c71348eaa12b43fd64ef3ef6d9af2ed1fd955d5e3e41f3c9dbca07149a1",
+                  "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+                  "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
+                  "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+                  "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+                  "crates/tdns-wire/src/datagram.rs": "2dee9a28209b6077e88f7e0222ac23dfe9edc3d0587de3ca84b26c687a7bbaf5",
+                  "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+                  "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+                },
+                "input_sha256": "8fae56a479107b0eea024800c03c73fa459214ee1f655ce687ee32d192127be8",
+                "original_reference_sha256": "b8d419035fbd42450017ac0ea86f0e6975df1af278268682257d479729fe7fcc",
+                "daemon_executable_sha256": "1dfee4f2c319fe5ca6cd26a673bfef4b3235e89ca4f3ef365276e610ea3470b5",
+                "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+              },
+              "rows": [
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6400,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6401,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6402,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer_count": 0,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6403,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer_count": 0,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6404,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6405,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                }
+              ],
+              "reference_comparison": [
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "unrelated.test",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.unrelated.test",
+                      "responsible": "hostmaster.unrelated.test",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "unrelated.test",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.unrelated.test",
+                      "responsible": "hostmaster.unrelated.test",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [
+                      {
+                        "code": 23,
+                        "text": "IO error for malformed-negative.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "code": 13,
+                        "text": "malformed-negative.example. A IN"
+                      }
+                    ],
+                    "peer_requests": 2,
+                    "peer_edns": [
+                      true,
+                      false
+                    ],
+                    "peer_flags": [
+                      256,
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232,
+                      null
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [
+                      {
+                        "code": 23,
+                        "text": "IO error for malformed-negative.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "code": 13,
+                        "text": "malformed-negative.example. A IN"
+                      }
+                    ],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                }
+              ]
+            },
+            "snapshots": [
+              {
+                "bytes": 1159,
+                "cached": null,
+                "entries": [
+                  {
+                    "charge": 1159,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": true,
+                    "positive": false,
+                    "retry_set": false,
+                    "selected_entry_matches": null,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 20,
+                    "validating": false
+                  }
+                ],
+                "event": "publish",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "valid-negative.example.",
+                "order": 1,
+                "pid": 2244169,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 1159,
+                "cached": true,
+                "entries": [
+                  {
+                    "charge": 1159,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": true,
+                    "positive": false,
+                    "retry_set": false,
+                    "selected_entry_matches": true,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 20,
+                    "validating": false
+                  }
+                ],
+                "event": "warm",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "valid-negative.example.",
+                "order": 1,
+                "pid": 2244169,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 1159,
+                "cached": null,
+                "entries": [],
+                "event": "publish",
+                "failure": {
+                  "reason": "Upstream",
+                  "remaining_secs": 10
+                },
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 1,
+                "global_flights": 0,
+                "name": "unrelated-negative.example.",
+                "order": 1,
+                "pid": 2244169,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 1159,
+                "cached": null,
+                "entries": [],
+                "event": "failure-hit",
+                "failure": {
+                  "reason": "Upstream",
+                  "remaining_secs": 10
+                },
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 1,
+                "global_flights": 0,
+                "name": "unrelated-negative.example.",
+                "order": 1,
+                "pid": 2244169,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 2334,
+                "cached": null,
+                "entries": [
+                  {
+                    "charge": 1175,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": true,
+                    "positive": false,
+                    "retry_set": false,
+                    "selected_entry_matches": null,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 20,
+                    "validating": false
+                  }
+                ],
+                "event": "publish",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 2,
+                "global_failures": 1,
+                "global_flights": 0,
+                "name": "malformed-negative.example.",
+                "order": 2,
+                "pid": 2244169,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 2334,
+                "cached": true,
+                "entries": [
+                  {
+                    "charge": 1175,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": true,
+                    "positive": false,
+                    "retry_set": false,
+                    "selected_entry_matches": true,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 20,
+                    "validating": false
+                  }
+                ],
+                "event": "warm",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 2,
+                "global_failures": 1,
+                "global_flights": 0,
+                "name": "malformed-negative.example.",
+                "order": 2,
+                "pid": 2244169,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              }
+            ],
+            "log_sha256": "30c1a29b8b0629677bcba07cb35c5f3b6d003bb4a7212bba2ad06387856f7bfe"
+          },
+          "positive": {
+            "report": {
+              "case": "S05-POS-EDE-ADMISSION",
+              "path": "--resolver-config/udp",
+              "process_id": 2245512,
+              "provenance": {
+                "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+                "source_sha256": {
+                  "tools/reference/capture_native_positive_ede.sh": "ee3ed851b3a4683e471a53e01b31749f660ac52cbcd0c02842461df4ea6d6fc2",
+                  "tools/reference/replay_native_positive_ede.py": "06821b0b561d11f164c3ab1c371a74be9c59d356f89bc9bac68f6cf04a779a9c",
+                  "tools/reference/compare_resolver_positive_ede.py": "a679c10828d4179910671e69828899786e0806718b5d8d754c5cdf96cb7f54b3",
+                  "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+                  "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+                  "tools/reference/ResolverPositiveEde/Program.cs": "777abee926273d4a4d029e633f28f9e8c27dac285348ae1c8b2eee694ca8fba0",
+                  "evidence/s05/resolver-positive-ede-inputs.json": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+                  "evidence/s05/resolver-positive-ede-native-inputs.json": "5145437c94b9d37089665852a1750cc8dbe9bab877d402c2136edf0185514d4a",
+                  "evidence/s05/resolver-positive-ede-reference.json": "77d256c4fc9f9413a4a4dc8a070c7b9b33924ab93c00caca6299828b85ad45c3",
+                  "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+                  "crates/tdns-resolver/src/backend/child.rs": "11bb8aa7cc10e817698e0684ee16d9036269b87489de618b39b674d0a5f4f5ae",
+                  "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+                  "crates/tdns-resolver/src/backend/udp.rs": "bfac8a3a4e9b926d18a28e3a61b60fcd97d6a8f9c8b5ec1ecea172844a857400",
+                  "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+                  "crates/tdns-resolver/src/lib.rs": "540c4212a8ea83bc2cb13525b5aa8e56e5f979222b2d9b9257242a7a2333feeb",
+                  "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+                  "crates/tdns-resolver/src/pool.rs": "a0521c71348eaa12b43fd64ef3ef6d9af2ed1fd955d5e3e41f3c9dbca07149a1",
+                  "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+                  "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
+                  "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+                  "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+                  "crates/tdns-wire/src/datagram.rs": "2dee9a28209b6077e88f7e0222ac23dfe9edc3d0587de3ca84b26c687a7bbaf5",
+                  "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+                  "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+                },
+                "input_sha256": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+                "packet_digest_sha256": "5145437c94b9d37089665852a1750cc8dbe9bab877d402c2136edf0185514d4a",
+                "original_reference_sha256": "77d256c4fc9f9413a4a4dc8a070c7b9b33924ab93c00caca6299828b85ad45c3",
+                "daemon_executable_sha256": "1dfee4f2c319fe5ca6cd26a673bfef4b3235e89ca4f3ef365276e610ea3470b5",
+                "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+              },
+              "rows": [
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "none"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "valid"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6504,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "one_byte"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6505,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                }
+              ],
+              "reference_comparison": [
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 1,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "plain-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "plain-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 1,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "valid-ede-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "valid-ede-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6504,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer": null,
+                    "answer_ttl": null,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 93,
+                        "code": 23,
+                        "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "length": 34,
+                        "code": 13,
+                        "text": "short-ede-positive.example. A IN"
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 2,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "short-ede-positive.example",
+                      "type": 1,
+                      "ttl": 10,
+                      "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6504,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6505,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer": null,
+                    "answer_ttl": null,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 93,
+                        "code": 23,
+                        "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "length": 34,
+                        "code": 13,
+                        "text": "short-ede-positive.example. A IN"
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "short-ede-positive.example",
+                      "type": 1,
+                      "ttl": 10,
+                      "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6505,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                }
+              ]
+            },
+            "snapshots": [
+              {
+                "bytes": 1140,
+                "cached": null,
+                "entries": [
+                  {
+                    "charge": 1140,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": null,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "publish",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "plain-positive.example.",
+                "order": 1,
+                "pid": 2245512,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 1140,
+                "cached": true,
+                "entries": [
+                  {
+                    "charge": 1140,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": true,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "warm",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "plain-positive.example.",
+                "order": 1,
+                "pid": 2245512,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 2306,
+                "cached": null,
+                "entries": [
+                  {
+                    "charge": 1166,
+                    "client_source": null,
+                    "diagnostics_hex": [
+                      "0000"
+                    ],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": null,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "publish",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 2,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "valid-ede-positive.example.",
+                "order": 2,
+                "pid": 2245512,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 2306,
+                "cached": true,
+                "entries": [
+                  {
+                    "charge": 1166,
+                    "client_source": null,
+                    "diagnostics_hex": [
+                      "0000"
+                    ],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": true,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "warm",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 2,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "valid-ede-positive.example.",
+                "order": 2,
+                "pid": 2245512,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 3466,
+                "cached": null,
+                "entries": [
+                  {
+                    "charge": 1160,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": null,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "publish",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 3,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "short-ede-positive.example.",
+                "order": 3,
+                "pid": 2245512,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 3466,
+                "cached": true,
+                "entries": [
+                  {
+                    "charge": 1160,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": true,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "warm",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 3,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "short-ede-positive.example.",
+                "order": 3,
+                "pid": 2245512,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              }
+            ],
+            "log_sha256": "258da0b03f270cbdf5cdf49edc6c00a96a469772211d026a9fd9288b552e49e4"
+          }
+        }
+      },
+      {
+        "variant": "observer",
+        "suites": {
+          "negative": {
+            "report": {
+              "case": "S05-STALE-001",
+              "path": "--resolver-config/udp",
+              "process_id": 2247227,
+              "provenance": {
+                "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+                "source_sha256": {
+                  "tools/reference/capture_native_negative_malformed.sh": "23d269e549dd196952e0c1447f78db57ecc1fb3bba38f2d3dd0509fb7642159c",
+                  "tools/reference/replay_native_negative_malformed.py": "eda49e16c1e75d7a76e0d2faf9a4ef38836404622d5c510e6e1ae9652ea4460a",
+                  "tools/reference/compare_resolver_negative_malformed.py": "705f53214b23e2e54aa4888adde11b7d618c5f8563980f6afbf910e04ae1b6cf",
+                  "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+                  "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+                  "evidence/s05/resolver-negative-malformed-inputs.json": "8fae56a479107b0eea024800c03c73fa459214ee1f655ce687ee32d192127be8",
+                  "evidence/s05/resolver-negative-malformed-reference.json": "b8d419035fbd42450017ac0ea86f0e6975df1af278268682257d479729fe7fcc",
+                  "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+                  "crates/tdns-resolver/src/backend/child.rs": "11bb8aa7cc10e817698e0684ee16d9036269b87489de618b39b674d0a5f4f5ae",
+                  "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+                  "crates/tdns-resolver/src/backend/udp.rs": "bfac8a3a4e9b926d18a28e3a61b60fcd97d6a8f9c8b5ec1ecea172844a857400",
+                  "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+                  "crates/tdns-resolver/src/lib.rs": "540c4212a8ea83bc2cb13525b5aa8e56e5f979222b2d9b9257242a7a2333feeb",
+                  "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+                  "crates/tdns-resolver/src/pool.rs": "a0521c71348eaa12b43fd64ef3ef6d9af2ed1fd955d5e3e41f3c9dbca07149a1",
+                  "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+                  "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
+                  "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+                  "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+                  "crates/tdns-wire/src/datagram.rs": "2dee9a28209b6077e88f7e0222ac23dfe9edc3d0587de3ca84b26c687a7bbaf5",
+                  "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+                  "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+                },
+                "input_sha256": "8fae56a479107b0eea024800c03c73fa459214ee1f655ce687ee32d192127be8",
+                "original_reference_sha256": "b8d419035fbd42450017ac0ea86f0e6975df1af278268682257d479729fe7fcc",
+                "daemon_executable_sha256": "1dfee4f2c319fe5ca6cd26a673bfef4b3235e89ca4f3ef365276e610ea3470b5",
+                "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+              },
+              "rows": [
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6400,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6401,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6402,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer_count": 0,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6403,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer_count": 0,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6404,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer_edns": [
+                    true
+                  ],
+                  "peer_flags": [
+                    256
+                  ],
+                  "peer_udp_limits": [
+                    1232
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6405,
+                    "flags": 33155,
+                    "rcode": 3,
+                    "answer_count": 0,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer_edns": [],
+                  "peer_flags": [],
+                  "peer_udp_limits": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                }
+              ],
+              "reference_comparison": [
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-VALID",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "unrelated.test",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.unrelated.test",
+                      "responsible": "hostmaster.unrelated.test",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-UNRELATED-SOA",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "unrelated.test",
+                    "soa_ttl": 30,
+                    "soa_rdata": {
+                      "primary": "ns.unrelated.test",
+                      "responsible": "hostmaster.unrelated.test",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "cold",
+                  "original": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [
+                      {
+                        "code": 23,
+                        "text": "IO error for malformed-negative.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "code": 13,
+                        "text": "malformed-negative.example. A IN"
+                      }
+                    ],
+                    "peer_requests": 2,
+                    "peer_edns": [
+                      true,
+                      false
+                    ],
+                    "peer_flags": [
+                      256,
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232,
+                      null
+                    ]
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 1,
+                    "peer_edns": [
+                      true
+                    ],
+                    "peer_flags": [
+                      256
+                    ],
+                    "peer_udp_limits": [
+                      1232
+                    ]
+                  }
+                },
+                {
+                  "scenario": "S05-NEG-MALFORMED-EDE",
+                  "phase": "warm",
+                  "original": {
+                    "client_rcode": 2,
+                    "client_flags": 33154,
+                    "soa_owner": null,
+                    "soa_ttl": null,
+                    "soa_rdata": null,
+                    "ede": [
+                      {
+                        "code": 23,
+                        "text": "IO error for malformed-negative.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "code": 13,
+                        "text": "malformed-negative.example. A IN"
+                      }
+                    ],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  },
+                  "rust": {
+                    "client_rcode": 3,
+                    "client_flags": 33155,
+                    "soa_owner": "example",
+                    "soa_ttl": 20,
+                    "soa_rdata": {
+                      "primary": "ns.example",
+                      "responsible": "hostmaster.example",
+                      "serial": 1,
+                      "refresh": 60,
+                      "retry": 60,
+                      "expire": 600,
+                      "minimum": 20
+                    },
+                    "ede": [],
+                    "peer_requests": 0,
+                    "peer_edns": [],
+                    "peer_flags": [],
+                    "peer_udp_limits": []
+                  }
+                }
+              ]
+            },
+            "snapshots": [
+              {
+                "bytes": 1159,
+                "cached": null,
+                "entries": [
+                  {
+                    "charge": 1159,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": true,
+                    "positive": false,
+                    "retry_set": false,
+                    "selected_entry_matches": null,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 20,
+                    "validating": false
+                  }
+                ],
+                "event": "publish",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "valid-negative.example.",
+                "order": 1,
+                "pid": 2247227,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 1159,
+                "cached": true,
+                "entries": [
+                  {
+                    "charge": 1159,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": true,
+                    "positive": false,
+                    "retry_set": false,
+                    "selected_entry_matches": true,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 20,
+                    "validating": false
+                  }
+                ],
+                "event": "warm",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "valid-negative.example.",
+                "order": 1,
+                "pid": 2247227,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 1159,
+                "cached": null,
+                "entries": [],
+                "event": "publish",
+                "failure": {
+                  "reason": "Upstream",
+                  "remaining_secs": 10
+                },
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 1,
+                "global_flights": 0,
+                "name": "unrelated-negative.example.",
+                "order": 1,
+                "pid": 2247227,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 1159,
+                "cached": null,
+                "entries": [],
+                "event": "failure-hit",
+                "failure": {
+                  "reason": "Upstream",
+                  "remaining_secs": 10
+                },
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 1,
+                "global_flights": 0,
+                "name": "unrelated-negative.example.",
+                "order": 1,
+                "pid": 2247227,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 2334,
+                "cached": null,
+                "entries": [
+                  {
+                    "charge": 1175,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": true,
+                    "positive": false,
+                    "retry_set": false,
+                    "selected_entry_matches": null,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 20,
+                    "validating": false
+                  }
+                ],
+                "event": "publish",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 2,
+                "global_failures": 1,
+                "global_flights": 0,
+                "name": "malformed-negative.example.",
+                "order": 2,
+                "pid": 2247227,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 2334,
+                "cached": true,
+                "entries": [
+                  {
+                    "charge": 1175,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": true,
+                    "positive": false,
+                    "retry_set": false,
+                    "selected_entry_matches": true,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 20,
+                    "validating": false
+                  }
+                ],
+                "event": "warm",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 2,
+                "global_failures": 1,
+                "global_flights": 0,
+                "name": "malformed-negative.example.",
+                "order": 2,
+                "pid": 2247227,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              }
+            ],
+            "log_sha256": "4cd73b9e8ef97448a6dc3ac711acc809194b4aebf49303df6160688ed3c51f02"
+          },
+          "positive": {
+            "report": {
+              "case": "S05-POS-EDE-ADMISSION",
+              "path": "--resolver-config/udp",
+              "process_id": 2248614,
+              "provenance": {
+                "source_commit": "01302d3741b08eeee0c3c0d2258cd4601177828b",
+                "source_sha256": {
+                  "tools/reference/capture_native_positive_ede.sh": "ee3ed851b3a4683e471a53e01b31749f660ac52cbcd0c02842461df4ea6d6fc2",
+                  "tools/reference/replay_native_positive_ede.py": "06821b0b561d11f164c3ab1c371a74be9c59d356f89bc9bac68f6cf04a779a9c",
+                  "tools/reference/compare_resolver_positive_ede.py": "a679c10828d4179910671e69828899786e0806718b5d8d754c5cdf96cb7f54b3",
+                  "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+                  "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+                  "tools/reference/ResolverPositiveEde/Program.cs": "777abee926273d4a4d029e633f28f9e8c27dac285348ae1c8b2eee694ca8fba0",
+                  "evidence/s05/resolver-positive-ede-inputs.json": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+                  "evidence/s05/resolver-positive-ede-native-inputs.json": "5145437c94b9d37089665852a1750cc8dbe9bab877d402c2136edf0185514d4a",
+                  "evidence/s05/resolver-positive-ede-reference.json": "77d256c4fc9f9413a4a4dc8a070c7b9b33924ab93c00caca6299828b85ad45c3",
+                  "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+                  "crates/tdns-resolver/src/backend/child.rs": "11bb8aa7cc10e817698e0684ee16d9036269b87489de618b39b674d0a5f4f5ae",
+                  "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+                  "crates/tdns-resolver/src/backend/udp.rs": "bfac8a3a4e9b926d18a28e3a61b60fcd97d6a8f9c8b5ec1ecea172844a857400",
+                  "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+                  "crates/tdns-resolver/src/lib.rs": "540c4212a8ea83bc2cb13525b5aa8e56e5f979222b2d9b9257242a7a2333feeb",
+                  "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+                  "crates/tdns-resolver/src/pool.rs": "a0521c71348eaa12b43fd64ef3ef6d9af2ed1fd955d5e3e41f3c9dbca07149a1",
+                  "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+                  "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
+                  "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+                  "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+                  "crates/tdns-wire/src/datagram.rs": "2dee9a28209b6077e88f7e0222ac23dfe9edc3d0587de3ca84b26c687a7bbaf5",
+                  "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+                  "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+                },
+                "input_sha256": "1e14764de8620e7447a9e05c14ff848ca32ffd9a6a2895ccfd2929759143090c",
+                "packet_digest_sha256": "5145437c94b9d37089665852a1750cc8dbe9bab877d402c2136edf0185514d4a",
+                "original_reference_sha256": "77d256c4fc9f9413a4a4dc8a070c7b9b33924ab93c00caca6299828b85ad45c3",
+                "daemon_executable_sha256": "1dfee4f2c319fe5ca6cd26a673bfef4b3235e89ca4f3ef365276e610ea3470b5",
+                "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
+              },
+              "rows": [
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "none"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "valid"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "cold",
+                  "client": {
+                    "id": 6504,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 1,
+                  "peer": [
+                    {
+                      "query_edns": true,
+                      "injected_ede": "one_byte"
+                    }
+                  ],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "warm",
+                  "client": {
+                    "id": 6505,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "peer_requests": 0,
+                  "peer": [],
+                  "late_peer_request": false,
+                  "direct_cache_state_observed": false
+                }
+              ],
+              "reference_comparison": [
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 1,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "plain-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6500,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-BASELINE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "plain-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6501,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 1,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "valid-ede-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6502,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 2,
+                        "code": 0,
+                        "text": ""
+                      }
+                    ]
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-VALID-EDE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "valid-ede-positive.example",
+                      "type": 1,
+                      "ttl": 30,
+                      "data": "192.0.2.77"
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6503,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "cold",
+                  "original_client": {
+                    "id": 6504,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer": null,
+                    "answer_ttl": null,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 93,
+                        "code": 23,
+                        "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "length": 34,
+                        "code": 13,
+                        "text": "short-ede-positive.example. A IN"
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 2,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "short-ede-positive.example",
+                      "type": 1,
+                      "ttl": 10,
+                      "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6504,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 1,
+                  "rust_direct_cache_state_observed": false
+                },
+                {
+                  "scenario": "S05-POS-SHORT-EDE",
+                  "phase": "warm",
+                  "original_client": {
+                    "id": 6505,
+                    "flags": 33154,
+                    "rcode": 2,
+                    "answer": null,
+                    "answer_ttl": null,
+                    "edns_present": true,
+                    "ede": [
+                      {
+                        "length": 93,
+                        "code": 23,
+                        "text": "IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                      },
+                      {
+                        "length": 34,
+                        "code": 13,
+                        "text": "short-ede-positive.example. A IN"
+                      }
+                    ]
+                  },
+                  "original_peer_requests": 0,
+                  "original_direct_cache_records": [
+                    {
+                      "owner": "short-ede-positive.example",
+                      "type": 1,
+                      "ttl": 10,
+                      "data": "FailureCache: ServerFailure; NetworkError: IO error for short-ede-positive.example. A IN: Unable to read beyond the end of the stream."
+                    }
+                  ],
+                  "rust_client": {
+                    "id": 6505,
+                    "flags": 33152,
+                    "rcode": 0,
+                    "answer": "192.0.2.77",
+                    "answer_ttl": 30,
+                    "edns_present": true,
+                    "ede": []
+                  },
+                  "rust_peer_requests": 0,
+                  "rust_direct_cache_state_observed": false
+                }
+              ]
+            },
+            "snapshots": [
+              {
+                "bytes": 1140,
+                "cached": null,
+                "entries": [
+                  {
+                    "charge": 1140,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": null,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "publish",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "plain-positive.example.",
+                "order": 1,
+                "pid": 2248614,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 1140,
+                "cached": true,
+                "entries": [
+                  {
+                    "charge": 1140,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": true,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "warm",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 1,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "plain-positive.example.",
+                "order": 1,
+                "pid": 2248614,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 2306,
+                "cached": null,
+                "entries": [
+                  {
+                    "charge": 1166,
+                    "client_source": null,
+                    "diagnostics_hex": [
+                      "0000"
+                    ],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": null,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "publish",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 2,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "valid-ede-positive.example.",
+                "order": 2,
+                "pid": 2248614,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 2306,
+                "cached": true,
+                "entries": [
+                  {
+                    "charge": 1166,
+                    "client_source": null,
+                    "diagnostics_hex": [
+                      "0000"
+                    ],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": true,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "warm",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 2,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "valid-ede-positive.example.",
+                "order": 2,
+                "pid": 2248614,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 3466,
+                "cached": null,
+                "entries": [
+                  {
+                    "charge": 1160,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": null,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "publish",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 3,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "short-ede-positive.example.",
+                "order": 3,
+                "pid": 2248614,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              },
+              {
+                "bytes": 3466,
+                "cached": true,
+                "entries": [
+                  {
+                    "charge": 1160,
+                    "client_source": null,
+                    "diagnostics_hex": [],
+                    "ecs": null,
+                    "eligible": true,
+                    "fresh": true,
+                    "need_signatures": true,
+                    "negative_with_soa": false,
+                    "positive": true,
+                    "retry_set": false,
+                    "selected_entry_matches": true,
+                    "signatures_requested": true,
+                    "stale_allowed": true,
+                    "ttl": 30,
+                    "validating": false
+                  }
+                ],
+                "event": "warm",
+                "failure": null,
+                "flights": 0,
+                "generation": 0,
+                "global_entries": 3,
+                "global_failures": 0,
+                "global_flights": 0,
+                "name": "short-ede-positive.example.",
+                "order": 3,
+                "pid": 2248614,
+                "route": 0,
+                "scopes": 0,
+                "unchecked": false
+              }
+            ],
+            "log_sha256": "38c31379498723e7d393f5f0c8c7808f57e9b4e626423bccd1196267c314f5be"
+          }
+        }
+      }
+    ],
+    "controls_rejected": [
+      "snapshot missing",
+      "malformed diagnostic retained",
+      "negative lifetime changed",
+      "unrelated SOA admitted",
+      "failure backoff missing",
+      "wrong selected answer",
+      "cache accounting changed",
+      "extra flight",
+      "process reused",
+      "stock substituted"
+    ]
+  },
+  "executions": [
+    {
+      "role": "stock",
+      "repeat": "a",
+      "suite": "negative",
+      "execution": {
+        "pid": 2238156,
+        "netns": "net:[4026532658]",
+        "parent_netns": "net:[4026531840]"
+      },
+      "exit_code": 0,
+      "worker_log_sha256": "a86d755d8a7ee01e0b00fde395c976d2cdc54d790b3084e6f5452bea44e78a32",
+      "report_sha256": "0344c4290eb91e0927f596f09613e64c9f1a47db38d3295126139e00fdd97040",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "daemon_pid": 2238482
+    },
+    {
+      "role": "stock",
+      "repeat": "a",
+      "suite": "positive",
+      "execution": {
+        "pid": 2239125,
+        "netns": "net:[4026532658]",
+        "parent_netns": "net:[4026531840]"
+      },
+      "exit_code": 0,
+      "worker_log_sha256": "6a83ab3f0053cd1771c57662b8cfb90dc29b6a5164f1e51b8bf2494b5376a297",
+      "report_sha256": "e382c81ef744fe9be4bcffd93a003446a13ba12af0b83d4f67f6b74dab855e14",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "daemon_pid": 2239675
+    },
+    {
+      "role": "stock",
+      "repeat": "b",
+      "suite": "negative",
+      "execution": {
+        "pid": 2240804,
+        "netns": "net:[4026532658]",
+        "parent_netns": "net:[4026531840]"
+      },
+      "exit_code": 0,
+      "worker_log_sha256": "57a44c7da924d3393fe2e4516e4c0d18db942b22e49b6d36e01dd07e248b383b",
+      "report_sha256": "74cb4967e421f1f74148d97e00f6fa8f50e7d60729ad1b989b40fb21a17b6b75",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "daemon_pid": 2241212
+    },
+    {
+      "role": "stock",
+      "repeat": "b",
+      "suite": "positive",
+      "execution": {
+        "pid": 2241997,
+        "netns": "net:[4026532658]",
+        "parent_netns": "net:[4026531840]"
+      },
+      "exit_code": 0,
+      "worker_log_sha256": "76908cc72f54ad00b35caa0f4a62bba0deaef1d4f0980a012a7c150235a31976",
+      "report_sha256": "815d92254021857a5b811d961896fd5ee97ea360f0825b49d28d6ee85e23ed2d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "daemon_pid": 2242581
+    },
+    {
+      "role": "observer",
+      "repeat": "a",
+      "suite": "negative",
+      "execution": {
+        "pid": 2243789,
+        "netns": "net:[4026532658]",
+        "parent_netns": "net:[4026531840]"
+      },
+      "exit_code": 0,
+      "worker_log_sha256": "e7552412ade6a445a905cf7da720288146d6fa1960fa71a9d899aedbee5c2378",
+      "report_sha256": "5f937c47486f2560d9fffd207c76fc358e90d8556b941915d0faaeece673810e",
+      "stderr_sha256": "30c1a29b8b0629677bcba07cb35c5f3b6d003bb4a7212bba2ad06387856f7bfe",
+      "daemon_pid": 2244169
+    },
+    {
+      "role": "observer",
+      "repeat": "a",
+      "suite": "positive",
+      "execution": {
+        "pid": 2244971,
+        "netns": "net:[4026532658]",
+        "parent_netns": "net:[4026531840]"
+      },
+      "exit_code": 0,
+      "worker_log_sha256": "28fc1e6e4e83ad7ebbd218657f970deacb717b167a59359f01f4b07f44a6e52e",
+      "report_sha256": "853c53a1af2ffcdb5c7b5cc075501bfdbe7f4c4d94f6a48ad6d5e7e9769b86dc",
+      "stderr_sha256": "258da0b03f270cbdf5cdf49edc6c00a96a469772211d026a9fd9288b552e49e4",
+      "daemon_pid": 2245512
+    },
+    {
+      "role": "observer",
+      "repeat": "b",
+      "suite": "negative",
+      "execution": {
+        "pid": 2246823,
+        "netns": "net:[4026532658]",
+        "parent_netns": "net:[4026531840]"
+      },
+      "exit_code": 0,
+      "worker_log_sha256": "bb3db33cfde95338c199523fec818bd6d0a3b6916e6ab2fa7b0474ae3edb2d35",
+      "report_sha256": "b297f965d486c2da2dc63d81c6cc21d9b47df97ba0b4560c57c107fe3bba558f",
+      "stderr_sha256": "4cd73b9e8ef97448a6dc3ac711acc809194b4aebf49303df6160688ed3c51f02",
+      "daemon_pid": 2247227
+    },
+    {
+      "role": "observer",
+      "repeat": "b",
+      "suite": "positive",
+      "execution": {
+        "pid": 2248046,
+        "netns": "net:[4026532658]",
+        "parent_netns": "net:[4026531840]"
+      },
+      "exit_code": 0,
+      "worker_log_sha256": "b64568ad3b18d3a24695be384ccd8603c6bab00ec29a24f2c73c7157e047ea64",
+      "report_sha256": "96d5a0079c63b9dfb14b0d0628865b99d6791a2f8120dab75e8729b0713c1f01",
+      "stderr_sha256": "38c31379498723e7d393f5f0c8c7808f57e9b4e626423bccd1196267c314f5be",
+      "daemon_pid": 2248614
+    }
+  ]
+}

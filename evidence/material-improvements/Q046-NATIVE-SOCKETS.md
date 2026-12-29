@@ -6,9 +6,35 @@ ownership sampling for the native resolver's non-pool UDP/TCP transports.
 The Q046 verifier at `7cf91d8e` also requires the new observation scope;
 an older comparison schema cannot satisfy the current verifier.
 
+## Shared cache replies at `7581a177`
+
+The [current pair](candidate-resource-comparison.json) uses two isolated
+Rust 1.99.1 processes at `7581a1773fc849d702dc0bd6fc48d4a17cf4511c`.
+The original inputs and observations are unchanged. Both trials matched the
+configured and iterative lifecycles across 13 field mappings. The verifier
+rejected all 43 candidate and 14 original controls. All 25 Q046 tests passed.
+
+The explicit-peer forwarder retains an immutable reply behind an `Arc`.
+Fresh and stale hits copy that handle while holding the cache lock and rebind
+the reply to each request after unlocking. The byte estimate includes the
+handle and two reference counters once per resident entry. For example, the
+single cached reply after peer release in the disconnect schedule rose from
+1,031 to 1,055 reserved bytes on x86-64. A tight budget can admit fewer
+entries. [S05-CACHE-ADMISSION-001](../../crates/tdns-resolver/tests/negative_cache.rs)
+checks exact fit, a one-byte shortfall and repeated NXDOMAIN hits with new IDs.
+The reservation describes cache residency. An active reader can hold an
+evicted reply until rebinding finishes.
+
+The source check batches the same literal inputs and validates every scoped
+owner. On the 82 inputs at `6f9bd889` against `7581a177`, counting Git calls
+through `subprocess.run` gave 167 with the checker from `70b70444` and five
+with the current checker. Both accepted the same inputs. This measurement
+covers verifier work only. Performance qualification and independent review
+remain open.
+
 ## Doc-comment recapture at `827fec39`
 
-The current [paired reports](candidate-resource-comparison.json) bind two fresh
+The historical reports on `70b70444` bind two fresh
 isolated captures to `827fec39d026a7be7ed336c30ed696280ba1818c` on Rust 1.99.1.
 That commit changes only Rust doc comments. The retained verifier passed at
 upstream `265e4aea`, then rejected the doc-comment tree because the literal

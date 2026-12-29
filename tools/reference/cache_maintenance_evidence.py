@@ -90,9 +90,14 @@ def source(commit, current=False, parents=None):
     if parents is not None:
         refs = parent.references(ROOT, parents, dict(daemon=DAEMON_PARENT, library=LIBRARY_PARENT))
         paths = parent.source_paths((*SOURCES, (PREVIOUS / "inputs.json").relative_to(ROOT).as_posix()), refs)
+    # Keep the capture recipe independent of the archive reader.
+    if not current:
+        from committed_sources import source_digests
+        return source_digests(ROOT, commit, paths)
+
     values = {p: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{p}'], cwd=ROOT)).hexdigest()
               for p in paths}
-    require(not current or all(sha(ROOT / p) == value for p, value in values.items()), 'cache-pressure producer is dirty')
+    require(all(sha(ROOT / p) == value for p, value in values.items()), 'cache-pressure producer is dirty')
     return values
 
 

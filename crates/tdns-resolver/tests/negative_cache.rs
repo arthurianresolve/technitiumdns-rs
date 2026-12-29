@@ -324,6 +324,60 @@ fn scoped_positive_answer(wire: &[u8], address: Ipv4Addr, ttl: u32) -> Vec<u8> {
 }
 
 #[tokio::test]
+async fn s05_cache_admission_001_shared_reply_is_charged_once_at_the_byte_limit() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let name = "budget.example.";
+    let prime = async |bounds| {
+        let resolver = UdpForwarder::new(
+            peer.local_addr().unwrap(),
+            OutboundSources::default(),
+            bounds,
+        )
+        .unwrap();
+        let reply = exchange(&resolver, &peer, query(1, name, None), |wire| {
+            answer(wire, ResponseCode::NXDomain, Some(soa(60, 60)), true)
+        })
+        .await;
+        assert_eq!(
+            decode(&reply).metadata.response_code,
+            ResponseCode::NXDomain
+        );
+        resolver
+    };
+    let mut bounds = limits();
+    let charge = prime(bounds)
+        .await
+        .resource_monitor()
+        .snapshot()
+        .cache_reserved_bytes
+        .unwrap();
+    bounds.cache.bytes = NonZeroUsize::new(charge).unwrap();
+    let resolver = prime(bounds).await;
+    let monitor = resolver.resource_monitor();
+    for id in 2..=3 {
+        let warm = resolver
+            .resolve(
+                &query(id, name, None),
+                "127.0.0.30".parse().unwrap(),
+                namespace(),
+                Instant::now() + Duration::from_secs(1),
+            )
+            .await
+            .unwrap();
+        assert_eq!(warm.id(), id);
+        assert_eq!(decode(&warm).metadata.response_code, ResponseCode::NXDomain);
+        let snapshot = monitor.snapshot();
+        assert_eq!(snapshot.cache_entries, Some(1));
+        assert_eq!(snapshot.cache_reserved_bytes, Some(charge));
+    }
+
+    bounds.cache.bytes = NonZeroUsize::new(charge - 1).unwrap();
+    let excluded = prime(bounds).await.resource_monitor().snapshot();
+    assert_eq!(excluded.cache_entries, Some(0));
+    assert_eq!(excluded.cache_reserved_bytes, Some(0));
+}
+
+#[tokio::test]
 async fn s05_cache_admission_002_oversize_negative_refresh_invalidates_old_stale_a() {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let large = UdpForwarder::new(

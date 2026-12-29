@@ -52,6 +52,32 @@ class CommittedSourceTests(unittest.TestCase):
             with self.subTest(path=name), self.assertRaises(ValueError):
                 source_digests(self.root, self.tree, ['empty', name])
 
+    def test_archived_producer_manifests_use_one_batch_and_current_checks_reject_edits(self):
+        import cache_maintenance_evidence
+        import doq_views_evidence
+        import forwarding_index_evidence
+        import native_integration_evidence
+
+        expected = {name: hashlib.sha256(data).hexdigest() for name, data in self.files.items()}
+        for module in (cache_maintenance_evidence, doq_views_evidence,
+                       native_integration_evidence, forwarding_index_evidence):
+            with self.subTest(module=module.__name__), patch.multiple(
+                    module, ROOT=self.root, SOURCES=tuple(self.files)):
+                def manifest(current):
+                    if module is forwarding_index_evidence:
+                        return module.source_manifest(self.tree, module.SOURCES, current=current)
+                    return module.source(self.tree, current=current)
+
+                (self.root / 'empty').write_bytes(b'')
+                self.assertEqual(manifest(True), expected)
+                (self.root / 'empty').write_bytes(b'edited')
+                with patch('subprocess.check_output', wraps=subprocess.check_output) as git:
+                    self.assertEqual(manifest(False), expected)
+                    git.assert_called_once()
+                    self.assertEqual(git.call_args.args[0], ['git', 'cat-file', '--batch'])
+                with self.assertRaisesRegex(ValueError, 'dirty|uncommitted'):
+                    manifest(True)
+
     def test_truncated_or_surplus_output_is_rejected(self):
         for data in (b'abc blob 2\na\n', b'abc blob 0\n\nextra'):
             with self.subTest(data=data), patch('subprocess.check_output', return_value=data):

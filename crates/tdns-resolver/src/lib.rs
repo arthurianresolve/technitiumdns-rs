@@ -81,7 +81,8 @@ enum EncryptedTrust {
     Quic(DoqTrust),
 }
 
-#[derive(Clone)]
+type AnswerCache = ScopedCache<QuestionKey, Arc<CachedReply>>;
+
 struct CachedReply {
     upstream_query: Datagram,
     response: Datagram,
@@ -89,6 +90,13 @@ struct CachedReply {
 }
 
 impl CachedReply {
+    // The scope stores a handle. Charge the allocation, including both Arc
+    // counters, once per resident answer regardless of concurrent readers.
+    const ENTRY_BYTES: usize = tdns_cache::entry_overhead::<Arc<Self>>()
+        + std::mem::size_of::<Arc<Self>>()
+        + std::mem::size_of::<Self>()
+        + 2 * std::mem::size_of::<usize>();
+
     fn rebind(&self, request: &Datagram, now_ms: u64, limit: u16) -> Option<Datagram> {
         let age = Duration::from_millis(now_ms.saturating_sub(self.stored_at_ms));
         self.response
@@ -340,7 +348,7 @@ pub struct PeerForwarder {
     queued: Arc<Semaphore>,
     queued_capacity: usize,
     waiters: Arc<Semaphore>,
-    cache: Arc<Mutex<ScopedCache<QuestionKey, CachedReply>>>,
+    cache: Arc<Mutex<AnswerCache>>,
     invalid_responses: Arc<Mutex<InvalidResponseCache>>,
     flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
     multi_flights: Arc<Mutex<HashMap<MultiFlightKey, Arc<Flight>>>>,
@@ -1131,7 +1139,7 @@ impl PeerForwarder {
                 .map_err(|_| ResolveError::TimedOut)?;
             cache
                 .lookup(&key, address, source, now)
-                .map(|hit| (hit.answer.clone(), hit.public_scope))
+                .map(|hit| (Arc::clone(hit.answer), hit.public_scope))
         };
         if let Some((cached, public_scope)) = hit
             && let Some(mut response) = cached.rebind(request, now, self.limits.udp_payload)
@@ -1169,9 +1177,13 @@ impl PeerForwarder {
             let cache = timeout_at(deadline, self.cache.lock())
                 .await
                 .map_err(|_| ResolveError::TimedOut)?;
-            cache
-                .lookup_stale(&key, address, source, now)
-                .map(|hit| (hit.answer.clone(), hit.public_scope, hit.retry_remaining))
+            cache.lookup_stale(&key, address, source, now).map(|hit| {
+                (
+                    Arc::clone(hit.answer),
+                    hit.public_scope,
+                    hit.retry_remaining,
+                )
+            })
         };
         let Some((cached, public_scope, retry_remaining)) = hit else {
             return Ok(None);
@@ -1214,7 +1226,7 @@ impl PeerForwarder {
                 .map_err(|_| ResolveError::TimedOut)?;
             cache
                 .lookup(key, client_ip, None, now)
-                .map(|hit| hit.answer.clone())
+                .map(|hit| Arc::clone(hit.answer))
         };
         let Some(cached) = hit else {
             return Ok(None);
@@ -1248,7 +1260,7 @@ impl PeerForwarder {
                 .map_err(|_| ResolveError::TimedOut)?;
             cache
                 .lookup_stale(key, client_ip, None, now)
-                .map(|hit| (hit.answer.clone(), hit.retry_remaining))
+                .map(|hit| (Arc::clone(hit.answer), hit.retry_remaining))
         };
         let Some((cached, retry_remaining)) = hit else {
             return Ok(None);
@@ -1326,8 +1338,7 @@ impl PeerForwarder {
                                 .and_then(|tls| tls.uri.as_ref())
                                 .map_or(0, String::len),
                         )
-                        .saturating_add(std::mem::size_of::<CachedReply>())
-                        .saturating_add(tdns_cache::entry_overhead::<CachedReply>())
+                        .saturating_add(CachedReply::ENTRY_BYTES)
                         .saturating_add(std::mem::size_of::<CacheKey<QuestionKey>>());
                     let address = request
                         .request_ecs()
@@ -1348,11 +1359,11 @@ impl PeerForwarder {
                         expires_at,
                         stale_until,
                         bytes,
-                        CachedReply {
+                        Arc::new(CachedReply {
                             upstream_query: request.clone(),
                             response: response.clone(),
                             stored_at_ms: now,
-                        },
+                        }),
                     ) {
                         cache.remove_key(key);
                     }
@@ -1757,16 +1768,15 @@ impl PeerForwarder {
         };
         if let Some(ttl) = ttl {
             let now = self.now_ms();
-            let retained = CachedReply {
+            let retained = Arc::new(CachedReply {
                 upstream_query,
                 response,
                 stored_at_ms: now,
-            };
+            });
             let bytes = query_bytes
                 .len()
                 .saturating_add(size)
-                .saturating_add(std::mem::size_of::<CachedReply>())
-                .saturating_add(tdns_cache::entry_overhead::<CachedReply>())
+                .saturating_add(CachedReply::ENTRY_BYTES)
                 .saturating_add(std::mem::size_of::<CacheKey<QuestionKey>>())
                 .saturating_add(key.question.name.len())
                 .saturating_add(key.question.tls.as_ref().map_or(0, |tls| tls.name.len()));
@@ -2092,7 +2102,7 @@ async fn framed_exchange(
 }
 
 fn invalidate_cached_scope(
-    cache: &mut ScopedCache<QuestionKey, CachedReply>,
+    cache: &mut AnswerCache,
     key: &CacheKey<QuestionKey>,
     upstream_ecs: UpstreamEcsScope,
     upstream_address: IpAddr,
