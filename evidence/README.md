@@ -8,6 +8,15 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [native route cohort at `532ac03a`](s05/native-route-pairs-532ac03a/README.md)
+requalified cap-zero and unsolicited iterative ECS plus 360 minimized-denial
+replies. Its focused registered replay passed at `f08c3edf`; only that campaign
+baseline advanced. Twenty-seven campaigns still require requalification.
+The [later runtime job](material-improvements/CI-VERIFY-FE9CC279.md#runtime-follow-up-at-69e7d26a)
+passed all stages before the final DNSCrypt interoperability diagnostic-reader
+failure. That reader's correction and focused real-peer repeat remain separate
+from DNSCrypt decision evidence, whose ordinary CI replay passed.
+
 The [native socket extension](material-improvements/Q046-NATIVE-SOCKETS.md)
 was checked on the `efee20a1` Rust tree, with Q046 capture and current-scope
 verification repeated at `fe9cc279`. The fresh schema-4 pair retains 13 original field

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "candidate": "f08c3edf5e2265df44c1e8ead9e2079c88595070",
+  "campaigns": [
+    {
+      "id": "s05-native-route-pairs",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ]
+}

@@ -1804,7 +1804,7 @@
         "S05-ECS-001",
         "S05-NEG-MINIMIZED-001"
       ],
-      "baseline": "143fba4d471fb2d0598bd2fe5e4b7aeb1b29a442",
+      "baseline": "f08c3edf5e2265df44c1e8ead9e2079c88595070",
       "inputs": [
         "crates",
         "vendor",
@@ -1852,7 +1852,10 @@
         "evidence/s05/native-route-pairs-87a08498",
         "evidence/s05/native-route-pairs-873d46f8",
         "evidence/s05/native-route-pairs-458cdc94",
-        "evidence/s05/native-route-pairs-90c79f6e"
+        "evidence/s05/native-route-pairs-90c79f6e",
+        ".github/workflows/native-route-capture.yml",
+        "tools/reference/runtime_test_fixture.py",
+        "evidence/s05/native-route-pairs-532ac03a"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     }

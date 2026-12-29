@@ -47,3 +47,29 @@ forwarder and other affected campaign captures. The [fresh Q046 pair](candidate-
 and [DNSCrypt release refresh](../dnscrypt/SOURCE-REFRESH-4C12875B.md) retain
 their narrower scope. Independent review, measured decision coverage and
 slice acceptance remain open.
+
+## Runtime follow-up at `69e7d26a`
+
+The [next hosted runtime job](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52454479574/job/162268225938)
+passed the complete default workspace suite again. It also passed the corrected
+destination-counter build and replays, wildcard UDP, decoder, service, IPv6 ECS,
+authority, zone publication, forwarding/admission, package smoke, source-removal
+and reuse checks, optional DNSCrypt compilation, all 11 DNSCrypt protocol unit
+tests, and the administration replay. The final independent interoperability
+step failed after the initial UDP/TCP peer exchanges.
+
+Its fixture assumed that the next stderr line after SIGUSR2 must be the reload
+result. The daemon's main task also prints an admission snapshot for that signal,
+so the independent signal handlers can emit either record first. The corrected
+[reader](../../tools/transport/dnscrypt/interop.py) accepts only the four known
+admission-record prefixes before the required DNSCrypt status, with a bound
+covering both signals' snapshots. It still rejects a wrong reload result, an
+unknown diagnostic, EOF and excessive telemetry. All five
+[reader controls](../../tools/transport/dnscrypt/test_interop.py) passed locally.
+The dedicated interoperability job repeats both suites over IPv4 and IPv6
+twice; that real-peer replay is pending. No daemon behavior changed.
+
+The [ordinary DNSCrypt decision workflow](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52454479673)
+passed source freshness, both release-profile reports and the retained paired
+samples. This does not resolve the integrated forwarder's stale runtime or
+the remaining campaign, coverage and independent-review obligations.
