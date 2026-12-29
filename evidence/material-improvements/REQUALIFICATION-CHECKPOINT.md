@@ -20,6 +20,12 @@ and two verifier tests passed there. The current publications use the later
 requalification. Original DoH connection counts, daemon cancellation/reload
 races, matched-load evidence, independent review and acceptance remain open.
 
+The reconciled `e34b5985` tree repeats all 1,209 workspace tests successfully,
+plus build, all-target Clippy and formatting. Its current Q046 verification
+uses the incoming `2254d3c6` scoped-source pair, and all 24 comparator/verifier
+regressions pass. The execution record retains the historical `a8413e1b`
+capture separately from this merged verification.
+
 ## Native follow-up refresh at `c2d4fbab`
 
 The [versioned native evidence set](../s05/native-source-c2d4fbab/README.md)

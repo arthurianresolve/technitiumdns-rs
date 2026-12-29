@@ -66,6 +66,13 @@ and independent review remain open under `S05-DOH-REUSE`. The
 identity and the applicable checks. This adds no performance, MC/DC or slice
 acceptance claim.
 
+After reconciliation with `dev`, `e34b5985` again passed all 1,209 workspace
+tests, workspace build, all-target Clippy and formatting. The incoming Q046
+pair at `2254d3c6` passes its scoped current-source verifier on this merged
+tree; all 19 comparator and five verifier regressions pass. The execution
+record keeps both tested revisions and their Q046 results separate. The
+earlier `a8413e1b` paired reports remain in commit `78fcf87e`.
+
 Reproduce the focused schedules with the locked MSRV runner:
 
 ```sh

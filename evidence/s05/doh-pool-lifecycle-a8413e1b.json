@@ -140,5 +140,125 @@
     "comparator_tests_passed": 19,
     "verifier_tests_passed": 2,
     "independent_review": "pending"
+  },
+  "reconciled_verification": {
+    "source_commit": "e34b598594b3d36901374a343af1f8b5cb91f1d9",
+    "runtime_source": {
+      "schema": 1,
+      "objects": {
+        "crates": "8329b44dcab4f31a1f41ea29d393e2eb7716806b",
+        "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+        "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+        "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+        "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+        ".cargo": null,
+        "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+      }
+    },
+    "checks": [
+      {
+        "command": [
+          "python3",
+          "-B",
+          "tools/check_migration_plan.py",
+          "--base",
+          "5013cc87"
+        ],
+        "exit_code": 0,
+        "log_sha256": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "tools/check_api_plan.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8"
+      },
+      {
+        "command": [
+          "/home/developer/technitiumdns-rs/.reference/forwarder-5105-venv/bin/python",
+          "-B",
+          "tools/reference/verify_q046_current.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "4881cbac03cd9c8dab1e7561570617df186fdacc702fa71214d6dcad16319def"
+      },
+      {
+        "command": [
+          "/home/developer/technitiumdns-rs/.reference/forwarder-5105-venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tools/reference",
+          "-p",
+          "test_verify_q046_current.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "4ab0677a16713de06b1d14e49820176b6ad19fbb836219ac2ceae9c0394421cd"
+      },
+      {
+        "command": [
+          "/home/developer/technitiumdns-rs/.reference/forwarder-5105-venv/bin/python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tools/reference",
+          "-p",
+          "test_compare_q046_resource_reporting.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "d604d5b4a307d14f9b407f9dc4ec3c155113ee4ba72b98ed71fc618e7f6974db"
+      },
+      {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": "cargo +1.99.1 build --workspace --locked --offline",
+        "exit_code": 0,
+        "log_sha256": "c73493497a5fb607dfdae2895b8f6ce3be8eed0a2d06fe2bef98a596daffc44a"
+      },
+      {
+        "command": "cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings",
+        "exit_code": 0,
+        "log_sha256": "cb3e890cc5030fbaad5b745c69cf31f02c39f21cb4ba56d6a55edd44dd568919"
+      },
+      {
+        "command": "python3 -B tools/run_workspace_tests.py",
+        "exit_code": 0,
+        "log_sha256": "98b32ced59713d1fe8da56c6577aa1fdf90660505826b3763a2d7990593189f1"
+      }
+    ],
+    "workspace_tests": {
+      "passed": 1209,
+      "failed": 0,
+      "ignored": 16
+    },
+    "q046_current": {
+      "candidate_source_commit": "2254d3c60c6ce16c9a50c41b43dafe9b88799bd3",
+      "field_mappings": 13,
+      "candidate_captures": 2,
+      "candidate_controls_rejected": 43,
+      "original_controls_rejected": 14,
+      "independent_review": "pending"
+    },
+    "q046_comparator_tests_passed": 19,
+    "q046_verifier_tests_passed": 5,
+    "historical_q046_reports_commit": "78fcf87e",
+    "note": "The a8413e1b reports remain in their committed historical snapshot. The current Q046 publications use the incoming scoped-source 2254d3c6 pair, which passes on the reconciled tree."
   }
 }
