@@ -3887,7 +3887,8 @@ for revision, digest, current in (
         ('current-a6c4c725', '2a494282387a2dc053b128baac00a9fdfb670ca9959729784c612020794e9e45', False),
         ('current-458cdc94', 'af7e23ead8ac306994a0ae102e5e73038fe41cefc4ba3165af85cf4b04629dab', False),
         ('current-47a34919', '4a7ada37dbe7e15038ecb1957a3b7a2fc6115a8be444f9cfab91266094eb7d99', False),
-        ('current-09b11c12', '594b3b5ae4ffd6b9b29e79a33dd17dae1d704eec6d7b7bdd4b3db1184a883366', True)):
+        ('current-09b11c12', '594b3b5ae4ffd6b9b29e79a33dd17dae1d704eec6d7b7bdd4b3db1184a883366', False),
+        ('current-beb8f437', '89cd29f7436adb247b21b34c6a378f6dd48f80e6bdb249a22db314c661703fb4', True)):
     multi_option_candidate_path = s05 / f'resolver-multi-target-option-sharing-candidate-{revision}.json'
     verify_group(ROOT, [multi_option_candidate_path], digest,
                  f'S05 multi-target distinct EDNS option sharing regression at {revision}')

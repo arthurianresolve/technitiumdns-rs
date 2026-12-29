@@ -1,0 +1,59 @@
+{
+  "schema": "technitiumdns-rs.s05-sharing-option-candidate.v1",
+  "case_id": "S05-SHARING-001",
+  "route_case_id": "S05-FORWARD-002",
+  "scenario": "same-view-distinct-edns-options",
+  "source_commit": "beb8f437fa94974645b58a199c8e9c553c54f94d",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "b3a9e7b188ecf725c4b69c700113d2104e138f13",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "toolchain": "Rust 1.99.1",
+  "command": "cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config s05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate -- --exact --test-threads=1",
+  "result": "passed",
+  "reference_input_sha256": "2025852d4c6844be55e1eb70a5c4123b2f8b5388fd8531d748722d56a169a1bb",
+  "reference_report_sha256": "e687ab4e805873edb19caacfca0056d67ffaec01639d2d1015b883fff18d493b",
+  "observed_candidate_contract": {
+    "client_unknown_options": [
+      [
+        65001,
+        "01"
+      ],
+      [
+        65002,
+        "02"
+      ]
+    ],
+    "queries_per_peer": 2,
+    "upstream_options_preserved": true,
+    "first_client": {
+      "rcode": "SERVFAIL",
+      "ede_code": 0
+    },
+    "second_client": {
+      "id_offset": 1,
+      "rcode": "NOERROR",
+      "answer": "192.0.2.62"
+    },
+    "additional_peer_queries_after_release": 0
+  },
+  "status": "candidate regression passed at beb8f437; independent compatibility review, signed-request parity and original same-client policy-view comparison remain open",
+  "candidate_test_binary_sha256": "717339527992a05aa1660f089f1fc65da9a748a21bdf1cb83235f0f8b8c1386b",
+  "build_profile": {
+    "target": "x86_64-unknown-linux-gnu",
+    "profile": "test",
+    "debug_info": false,
+    "incremental": false,
+    "locked": true,
+    "offline": true
+  },
+  "execution_log_sha256": "aba472751706403767f248f2daced4601c473eb81b1a9ce40b77f16040a557a1"
+}

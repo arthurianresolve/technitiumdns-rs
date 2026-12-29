@@ -65,7 +65,9 @@
         "evidence/s05/native-waiter-lifecycle-c1ee97d7/inputs.json",
         "evidence/s05/native-waiter-lifecycle-c1ee97d7/report.json",
         "evidence/s05/native-waiter-lifecycle-1f1f9700/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-1f1f9700/report.json"
+        "evidence/s05/native-waiter-lifecycle-1f1f9700/report.json",
+        "evidence/s05/native-waiter-lifecycle-beb8f437/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-beb8f437/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py"
     },
@@ -252,7 +254,9 @@
         "evidence/s05/waiter-deadlines-c1ee97d7/inputs.json",
         "evidence/s05/waiter-deadlines-c1ee97d7/report.json",
         "evidence/s05/waiter-deadlines-09b11c12/inputs.json",
-        "evidence/s05/waiter-deadlines-09b11c12/report.json"
+        "evidence/s05/waiter-deadlines-09b11c12/report.json",
+        "evidence/s05/waiter-deadlines-beb8f437/inputs.json",
+        "evidence/s05/waiter-deadlines-beb8f437/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py"
     },
@@ -1331,7 +1335,9 @@
         "evidence/s03/release-harness-current-c1ee97d7/a.json",
         "evidence/s03/release-harness-current-c1ee97d7/b.json",
         "evidence/s03/release-harness-current-09b11c12/a.json",
-        "evidence/s03/release-harness-current-09b11c12/b.json"
+        "evidence/s03/release-harness-current-09b11c12/b.json",
+        "evidence/s03/release-harness-current-beb8f437/a.json",
+        "evidence/s03/release-harness-current-beb8f437/b.json"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
     },
@@ -1385,7 +1391,9 @@
         "evidence/s03/receive-harness-c1ee97d7/a.json",
         "evidence/s03/receive-harness-c1ee97d7/b.json",
         "evidence/s03/receive-harness-09b11c12/a.json",
-        "evidence/s03/receive-harness-09b11c12/b.json"
+        "evidence/s03/receive-harness-09b11c12/b.json",
+        "evidence/s03/receive-harness-beb8f437/a.json",
+        "evidence/s03/receive-harness-beb8f437/b.json"
       ],
       "checker": "tools/reference/verify_s03_receive_harness.py"
     },
@@ -1433,7 +1441,9 @@
         "evidence/s03/listener-tls-current-c1ee97d7/a.json",
         "evidence/s03/listener-tls-current-c1ee97d7/b.json",
         "evidence/s03/listener-tls-current-09b11c12/a.json",
-        "evidence/s03/listener-tls-current-09b11c12/b.json"
+        "evidence/s03/listener-tls-current-09b11c12/b.json",
+        "evidence/s03/listener-tls-current-beb8f437/a.json",
+        "evidence/s03/listener-tls-current-beb8f437/b.json"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
     },
@@ -1827,7 +1837,8 @@
         "evidence/s05/adaptive-health-regressions-c05032b7.json",
         "evidence/s05/adaptive-health-regressions-c2b04fd5.json",
         "evidence/s05/adaptive-health-regressions-444142c3.json",
-        "evidence/s05/adaptive-health-regressions-09b11c12.json"
+        "evidence/s05/adaptive-health-regressions-09b11c12.json",
+        "evidence/s05/adaptive-health-regressions-beb8f437.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },
@@ -1892,7 +1903,8 @@
         "evidence/s05/native-route-pairs-532ac03a",
         "evidence/s05/native-route-pairs-c2b04fd5",
         "evidence/s05/native-route-pairs-444142c3",
-        "evidence/s05/native-route-pairs-09b11c12"
+        "evidence/s05/native-route-pairs-09b11c12",
+        "evidence/s05/native-route-pairs-beb8f437"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     }
