@@ -466,6 +466,79 @@ async fn s05_validation_002_ds_coverage_requires_a_complete_parent_proof() {
         .unwrap();
     assert!(!complete.metadata.authentic_data);
 }
+
+#[tokio::test]
+async fn s05_validation_002_ds_opt_out_one_nsec3_can_fill_multiple_roles() {
+    // For c.example. DS, H(example.) is the closest-encloser owner and
+    // H(c.example.) is the next-closer hash. This synthetic interval contains
+    // both names, so one authenticated record fills both proof roles.
+    let closest_encloser_hash = hash_label("example.").to_ascii_lowercase();
+    let next_closer_hash = hash_label("c.example.").to_ascii_lowercase();
+    let complete_data = NSEC3::try_new(
+        Nsec3HashAlgorithm::SHA1,
+        true,
+        12,
+        SALT.to_vec(),
+        vec![0x60; 20],
+        [RecordType::A],
+    )
+    .unwrap();
+    let complete_interval_end = complete_data
+        .next_hashed_owner_name_base32()
+        .unwrap()
+        .to_string()
+        .to_ascii_lowercase();
+    assert!(closest_encloser_hash < next_closer_hash);
+    assert!(next_closer_hash < complete_interval_end);
+    let closest_and_next_closer = Record::from_rdata(
+        name(&format!("{closest_encloser_hash}.example.")),
+        60,
+        RData::DNSSEC(DNSSECRData::NSEC3(complete_data)),
+    );
+    let query = Query::query(name("c.example."), RecordType::DS);
+    let complete = denial(
+        query.clone(),
+        ResponseCode::NoError,
+        vec![closest_and_next_closer],
+    )
+    .await
+    .unwrap();
+    assert!(!complete.metadata.authentic_data);
+    assert_eq!(complete.soa().unwrap().proof(), Proof::Insecure);
+
+    // Remove the matching closest-encloser owner while preserving an
+    // opt-out interval that covers the next closer. The candidate must not
+    // infer the missing role from the covering record alone.
+    let incomplete_data = NSEC3::try_new(
+        Nsec3HashAlgorithm::SHA1,
+        true,
+        12,
+        SALT.to_vec(),
+        vec![0x60; 20],
+        [RecordType::A],
+    )
+    .unwrap();
+    let incomplete_owner = hash_label("ns1.example.");
+    let incomplete_end = incomplete_data
+        .next_hashed_owner_name_base32()
+        .unwrap()
+        .to_string()
+        .to_ascii_lowercase();
+    let missing_cpe_next_closer_hash = hash_label("c.example.").to_ascii_lowercase();
+    assert!(incomplete_owner < missing_cpe_next_closer_hash);
+    assert!(missing_cpe_next_closer_hash < incomplete_end);
+    let incomplete = Record::from_rdata(
+        name(&format!("{incomplete_owner}.example.")),
+        60,
+        RData::DNSSEC(DNSSECRData::NSEC3(incomplete_data)),
+    );
+    assert!(
+        denial(query, ResponseCode::NoError, vec![incomplete])
+            .await
+            .is_err()
+    );
+}
+
 #[tokio::test]
 async fn s05_validation_002_exact_dname_nodata_preserves_descendant_restrictions() {
     for use_nsec3 in [false, true] {

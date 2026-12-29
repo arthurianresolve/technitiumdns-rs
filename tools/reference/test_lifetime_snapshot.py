@@ -5,7 +5,7 @@ import subprocess
 import sys
 import unittest
 
-from capture_validation_lifetimes import await_signal_handlers, decode_snapshot
+from capture_validation_lifetimes import BASELINE_SCHEMA, CURRENT_SCHEMA, await_signal_handlers, decode_snapshot
 
 
 VALUES = dict(cache_entry_limit=1, cache_entries=0, cache_reserved_bytes=0,
@@ -20,10 +20,16 @@ def sample(schema, **changes):
 
 class LifetimeSnapshotTests(unittest.TestCase):
     def test_explicit_before_and_after_schemas(self):
-        for schema in (3, 4):
+        self.assertEqual((BASELINE_SCHEMA, CURRENT_SCHEMA), (3, 6))
+        for schema in (3, 4, 6):
             self.assertEqual(decode_snapshot(sample(schema), schema), VALUES)
         with self.assertRaisesRegex(ValueError, 'schema differs'):
             decode_snapshot(sample(3), 4)
+        for previous in (3, 4, 5):
+            with self.subTest(previous=previous), self.assertRaisesRegex(ValueError, 'schema differs'):
+                decode_snapshot(sample(previous), CURRENT_SCHEMA)
+        with self.assertRaisesRegex(ValueError, 'duplicate native resource field'):
+            decode_snapshot(sample(6).replace(b'version=6', b'version=4 version=6'), CURRENT_SCHEMA)
 
     def test_missing_duplicate_unavailable_or_negative_values(self):
         for raw in (b'', sample(4) * 2, sample(4, quiescent='false'),

@@ -4,6 +4,8 @@ import copy
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -28,6 +30,12 @@ class NativeFinTests(unittest.TestCase):
         mutate(run)
         with self.assertRaisesRegex(ValueError, message):
             validate_run(run, 'rust-managed', 'TLSv1_3')
+
+    def test_offline_checker_imports_without_the_live_http2_peer(self):
+        subprocess.run(
+            [sys.executable, '-B', '-c', "import sys; sys.modules['h2'] = None; import verify_native_doh_fin"],
+            cwd=Path(__file__).parent, check=True,
+        )
 
     def test_pinned_archive_matches_replies_without_hiding_upstream_differences(self):
         result = publication.verify(current=False)

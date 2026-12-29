@@ -11,6 +11,7 @@ import subprocess
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from reviewed_evidence import verify_group
+from runtime_source import runtime_objects
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 
 
@@ -54,11 +55,17 @@ PRE_RELOAD = Replay(
     'b61ffa110fb168b98b6e3353650e8cfa7077e04355dc05ece0209ab4874a5690',
     'c4a873e01c75d191bb2c8dac30b736aba0b423316b0f598fbab3970601678290',
 )
-CURRENT = Replay(
+PRE_ACCOUNTING = Replay(
     'c1ee97d7',
     '56568cb336550a3eb52147b392b0f5692b81394cce3f012a8ce15397661d8826',
     '2cb648a44ab45ad612a6b319edca463d608d7c54c826e7e63fa545f0b7004ee5',
 )
+CURRENT = Replay(
+    '10f2e50c',
+    '3c5af312a43e434e37d0284995e9cdb7bdf809b08d41e0b77b39b553d64134a1',
+    '796834a27ba6daa8703aa397a3d3130b01c7e11892faef9fbcf6417ee23b7a0b',
+)
+BASELINE_LOG_SHA = '6f6bd6dcdb8b6c7a871744e1402f37a2e7920752f4e9f8cb98294c2563c81b19'
 SOURCES = ('tools/perf/qualify_vm108_cache.py', 'tools/perf/qualify_doq_cache.py',
            'tools/perf/socket_trial.py', 'tools/perf/profile_forwarding_tls.py',
            'tools/reference/replay_resolver_service.py')
@@ -106,6 +113,16 @@ def validate_builds(record, replay):
                                      '-p', 'tdnsd'] and re.fullmatch('[a-f0-9]{64}', build['build_log_sha256']),
                 'VM108 release build binding differs')
 
+    if replay is CURRENT:
+        # The independent rebuild retains the original executable, compiler and recipe.
+        # Its fresh Cargo log and schema-three source manifest are pinned separately.
+        original = json.loads((FOLDER / 'report.json').read_bytes())
+        baseline = original['builds']['baseline']
+        manifest = {'schema': 3, 'objects': runtime_objects(ROOT, baseline['source_commit'])}
+        rebuilt = {**baseline, 'build_log_sha256': BASELINE_LOG_SHA, 'runtime_source': manifest}
+        require(same_record(record['builds']['baseline'], rebuilt) and record['rustc'] == original['rustc'],
+                'VM108 rebuilt baseline or compiler differs')
+
 
 def validate(record, *, require_current=True):
     require(type(require_current) is bool, 'VM108 qualification mode must be boolean')
@@ -115,7 +132,7 @@ def validate(record, *, require_current=True):
 def validate_run(record, replay):
     commit = record['source_commit']
     validate_builds(record, replay)
-    paired = replay in (PRE_EXPIRY, PRE_REFRESH, PRE_RELOAD, CURRENT)
+    paired = replay in (PRE_EXPIRY, PRE_REFRESH, PRE_RELOAD, PRE_ACCOUNTING, CURRENT)
     require(type(record['schema']) is int and record['schema'] == (2 if paired else 1) and
             record['case'] == 'S15-IO-001' and
             record['host_label'] == 'VM108' and record['machine'] == 'x86_64' and
@@ -250,12 +267,15 @@ def verify(folder=FOLDER, *, require_current=True):
     pre_reload = checked_run(PRE_RELOAD.folder, PRE_RELOAD)
     require(same_record(pre_reload['sources_sha256'], paired['sources_sha256']),
             'VM108 pre-reload workload differs from paired memory sampling')
+    pre_accounting = checked_run(PRE_ACCOUNTING.folder, PRE_ACCOUNTING)
+    require(same_record(pre_accounting['sources_sha256'], paired['sources_sha256']),
+            'VM108 pre-accounting workload differs from paired memory sampling')
     record = archive
     if require_current:
         record = checked_run(CURRENT.folder, CURRENT)
         require(same_record(record['sources_sha256'], paired['sources_sha256']),
                 'VM108 workload changed since paired memory sampling')
-    for replay in (previous, paired, prior, pre_reload, record):
+    for replay in (previous, paired, prior, pre_reload, pre_accounting):
         require(same_record(replay['builds']['baseline'], archive['builds']['baseline']) and
                 replay['rustc'] == archive['rustc'], 'VM108 retained baseline or compiler differs')
     return sum(run['matched'] for run in record['runs'])

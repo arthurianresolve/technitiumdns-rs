@@ -189,10 +189,14 @@ def coverage(raw, binary, llvm, lines):
         [str(llvm / 'llvm-profdata'), 'merge', '-sparse', str(raw), '-o', str(profile)],
         cwd=ROOT, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
-    exported = subprocess.check_output(
-        [str(llvm / 'llvm-cov'), 'export', str(binary),
-         f'-instr-profile={profile}', str(ROOT / SOURCE)], cwd=ROOT, text=True,
-    )
+    # LLVM silently exports every file when the requested path is absent.
+    # A detached replay must select the filename embedded at build time.
+    command = [str(llvm / 'llvm-cov'), 'export', str(binary), f'-instr-profile={profile}']
+    summary = json.loads(subprocess.check_output([*command, '-summary-only'], cwd=ROOT))
+    filenames = [file['filename'] for unit in summary['data'] for file in unit['files']
+                 if source_path_matches(Path(file['filename']))]
+    require(len(filenames) == 1, 'UDP destination coverage source is missing or ambiguous')
+    exported = subprocess.check_output([*command, filenames[0]], cwd=ROOT, text=True)
     data = json.loads(exported)
     sites = {name: mapped_branch(data, name, lines[name]) for name in SITES}
     return sites, hashlib.sha256(exported.encode()).hexdigest()

@@ -21,11 +21,13 @@ ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 NATIVE_REPLAYS = 'a22f2952edbb036d06abe523e3c56061b4827815'
-NATIVE_ROUTE_PAIRS = NATIVE_CACHE = TRANSPORT_HARNESSES = COMPANIONS = DOH_FIN = NATIVE_REPLAYS
-# Archived forwarder and cache controls still use the descriptor-reporting tree.
+TRANSPORT_HARNESSES = COMPANIONS = NATIVE_REPLAYS
+# Archived controls still use the descriptor-reporting tree.
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
-FORWARDER = REQUALIFIED = DESCRIPTOR_REPORTING
-INTEGRATED_FORWARDER = TRANSPORT_INVENTORY = '9d6fe3d3dc3628e234b3627ed41b5284f917259f'
+REQUALIFIED = DESCRIPTOR_REPORTING
+FORWARDER = 'b0ce91659149dfeeaf3c4d3f6747db31902b83fe'
+NATIVE_CACHE = NATIVE_ROUTE_PAIRS = '36c3a98dfc08aeb10d807a33b8839fa97bb1c8ba'
+INTEGRATED_FORWARDER = TRANSPORT_INVENTORY = '9952c075771df0741eb85bdfdaf4aefc960da884'
 DOH_FIN = '38ac46e44b0f94b45876178b29de67f4ed3d037b'
 
 
@@ -42,10 +44,15 @@ def checkout(commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
                         'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
+    elif commit == DOH_FIN:
+        subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
+                        'tools/reference', 'evidence/s00/review-2026-12-15', 'evidence/s04/feed-status',
+                        'evidence/s05/doh-fin-comparison-4d5426ec', 'evidence/s05/doh-fin-comparison-ca372bd6'],
+                       cwd=root, check=True, capture_output=True)
     elif commit != ROUTES:
         # Only the broad ECS tests need the large route and view matrices.
         patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
-        if commit == NATIVE_REPLAYS:
+        if commit in (NATIVE_REPLAYS, NATIVE_CACHE):
             # One source tree serves the paired transport, cache and routing checkers.
             patterns.extend(['!/evidence/s15/', '!/evidence/s03/*/', '!/evidence/s05/*/',
                              '/evidence/s03/*-harness-*/', '/evidence/s03/listener-tls-current-*/',
@@ -91,7 +98,9 @@ def verify_routes(verify):
     # their own modules. Pass the folder explicitly as defaults bind at import.
     modules = (verify.__module__, 'verify_short_source_ecs', 'verify_zero_coexistence',
                'verify_encrypted_zero_denial', 'native_stock_build')
-    with recorded_runtime(ROUTES, *modules):
+    refreshed = {'verify_pinned_pq_positive', 'verify_zero_coexistence',
+                 'verify_original_zero_coexistence', 'verify_signed_zero_denial'}
+    with recorded_runtime(FORWARDER if verify.__module__ in refreshed else ROUTES, *modules):
         return verify(import_module(verify.__module__).FOLDER)
 
 

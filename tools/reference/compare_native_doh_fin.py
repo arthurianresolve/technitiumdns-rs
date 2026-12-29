@@ -7,13 +7,14 @@ from pathlib import Path
 import re
 import subprocess
 
-from capture_native_doh_fin import MODES
 from compare_doh_reuse import expected_reference_files
 from compare_policy_lists import require
 from compare_resolver_multi_target import expected_assemblies
 from runtime_source import validate_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
+# The offline comparison owns the expected roles independently of the live HTTP/2 peer.
+MODES = ('original', 'rust-managed', 'rust-hickory')
 PHASES = ('prime', 'fin', 'failure-warm', 'recovery', 'recovery-warm',
           'failed-key-refetch', 'failed-key-warm')
 NAMES = ('prime', 'held', 'held', 'recovery', 'recovery', 'held', 'held')

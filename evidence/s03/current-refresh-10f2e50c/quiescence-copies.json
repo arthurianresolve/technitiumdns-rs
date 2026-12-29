@@ -1,0 +1,3442 @@
+{
+  "schema": 1,
+  "case": "S01-RESOURCE-001/quiescence-copies",
+  "capture_commit": "ffe9cef4dfa472b0e133c55042299d2df1389f39",
+  "build_source_commit": "10f2e50cd96cf6c200478852f1ad4c6db86b8b09",
+  "runtime_source": {
+    "schema": 3,
+    "objects": {
+      ".cargo": null,
+      "Cargo.lock": "100644 7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "Cargo.toml": "100644 f76488204a3528ac2532543dcd0023d675be8981",
+      "crates/tdns-authority/Cargo.toml": "100644 24c721f81c80ab7a03a57d26dde616f18f2572ad",
+      "crates/tdns-authority/src/lib.rs": "100644 833bd28eec85e8d9cda8a7b47f7f074ffb3a97a3",
+      "crates/tdns-authority/src/preview.rs": "100644 15b6473df255a10818f22d9e3708818def8d7214",
+      "crates/tdns-authority/src/special.rs": "100644 8ada0fa76aad62182d058d2f810a9bc6d4000db5",
+      "crates/tdns-authority/src/store.rs": "100644 6149e732ba57ea9b7d862e494dd0a8f8037fdb7d",
+      "crates/tdns-authority/src/store/tests/publication.rs": "100644 a6f30f7fae749a5172fba38128a3487a9f9d3f5d",
+      "crates/tdns-authority/src/zone.rs": "100644 45a4e23f7c61f9fa64382a5e0758e2b71c9d4753",
+      "crates/tdns-cache/Cargo.toml": "100644 d48e280f3601001c6affe73fed8cc89ec550b525",
+      "crates/tdns-cache/src/ecs_cache.rs": "100644 5c0c1b18e42f5a212ee5b6834d3a1fcab92adde0",
+      "crates/tdns-cache/src/lib.rs": "100644 6b3fb09f2cd87214d8f4f618d081e159a78ebab3",
+      "crates/tdns-config/Cargo.toml": "100644 f24f5730c32fcf4d98ccc8d053f49728aad57098",
+      "crates/tdns-config/src/blocking.rs": "100644 a6a358a0cf8feb40737a30da717c5a453fdded20",
+      "crates/tdns-config/src/blocking/advanced.rs": "100644 0a9241272479eccfd693739c680f3a88c0783c66",
+      "crates/tdns-config/src/connection_pool.rs": "100644 5f4ee53531c7eeee39a31a70fea9812dd10e039c",
+      "crates/tdns-config/src/forwarding.rs": "100644 c4d22165d8b279c361beeaff406723c9c50057c5",
+      "crates/tdns-config/src/lib.rs": "100644 e1852c8041f4724b39f35634fda29f274ec2055f",
+      "crates/tdns-dnscrypt/Cargo.toml": "100644 2497a55722e90bc7527bd0c4e446ed6893b61835",
+      "crates/tdns-dnscrypt/src/bin/tdns-dnscrypt-key.rs": "100644 c9c75125ae831e274d82005c367a0c12246e50ad",
+      "crates/tdns-dnscrypt/src/client.rs": "100644 23f7533419a08cf6c1747e688e245293f8619477",
+      "crates/tdns-dnscrypt/src/lib.rs": "100644 dcdec57ebf056df8d037c2b047fb50fb81a6a19d",
+      "crates/tdns-dnscrypt/src/server.rs": "100644 86b5119e4d74bdc155b9aeb10ef789b66fd72e48",
+      "crates/tdns-dnscrypt/src/stamp.rs": "100644 514b66e15b5a243fbf1fbd43dbc6a1e9ee3169fa",
+      "crates/tdns-engine/Cargo.toml": "100644 9c1e569ce5ddf68e72c50bbffa6a730a79762fbc",
+      "crates/tdns-engine/src/blocking.rs": "100644 5acf38c3c344f189f48befb9ddda9d03a7ed92ad",
+      "crates/tdns-engine/src/blocking/advanced.rs": "100644 2a400cf1c7e983b58aa03dded15d33e3a1ca5a54",
+      "crates/tdns-engine/src/blocking/explain.rs": "100644 feb4c74e7fb725fa0c281651b74dde4e0fc3493f",
+      "crates/tdns-engine/src/feeds.rs": "100644 be0b6185889e0f51bb97da66c9fd3f07a2dcbd2b",
+      "crates/tdns-engine/src/lib.rs": "100644 d563152ab7246c12f683270e1f57b5a0602a31b1",
+      "crates/tdns-engine/src/waiters.rs": "100644 ba9a9db62e65ed2bd3d0d9cdd2a7811fbdbf0786",
+      "crates/tdns-legacy/Cargo.toml": "100644 e3bc24cd99b1ee0047bf5692c20a439afed88f1d",
+      "crates/tdns-legacy/src/envelope.rs": "100644 a17f7f7946c5d0517c27e2e36a576fe4c29fcd18",
+      "crates/tdns-legacy/src/lib.rs": "100644 c7f6abac76581cb3846a6fae05252bd07a432154",
+      "crates/tdns-legacy/src/zone.rs": "100644 2e9bde468d179cca3dc31f60005023ce58828058",
+      "crates/tdns-policy/Cargo.toml": "100644 b208b78fc0658f885473ec1a6040cdbc68daef07",
+      "crates/tdns-policy/src/forwarding.rs": "100644 b646172d494a0545444a6eafaed36c2402044345",
+      "crates/tdns-policy/src/forwarding/adguard.rs": "100644 3d83911e5520e063c0156f6561a7aa8020aeeb77",
+      "crates/tdns-policy/src/forwarding/adguard/endpoint.rs": "100644 6f8f1daf45e1f9e5de27ebdce5c06035d10b4545",
+      "crates/tdns-policy/src/forwarding/config.rs": "100644 a6a967079aa7c528139240461e27351b48e81fa1",
+      "crates/tdns-policy/src/forwarding/index.rs": "100644 27a948527ea9fc105a2c0cd7f020ebf9e4692381",
+      "crates/tdns-policy/src/lib.rs": "100644 9cd544a4901d195fef96f68850effe1a67b18a57",
+      "crates/tdns-policy/src/patterns.rs": "100644 0236f7b5917ca67f1d272cf792f4d09b60bd0b77",
+      "crates/tdns-policy/src/refresh.rs": "100644 4b1d3307d651f768caf6de042c57f39c84001f5c",
+      "crates/tdns-policy/src/selector.rs": "100644 53f7d3537246b70c7429fc90d895a379af4b27de",
+      "crates/tdns-resolver/Cargo.toml": "100644 75ffba5c6ecd5f473fd50b8f9e35a6491ca5345d",
+      "crates/tdns-resolver/src/backend.rs": "100644 48cd2c650a47f16eb6112a6b44c540fcd642d2f1",
+      "crates/tdns-resolver/src/backend/child.rs": "100644 957ec1ce944005e693e536ef121421552d561fd8",
+      "crates/tdns-resolver/src/backend/diagnostics.rs": "100644 d234526458ffc3bc3737cdc250d7de81c47867c8",
+      "crates/tdns-resolver/src/backend/encrypted.rs": "100644 c24a13da3c32b75b6160ab12bec4e446e13527e1",
+      "crates/tdns-resolver/src/backend/tls.rs": "100644 e429cb486a29647faaeaa7e2d9d24afea1477ec5",
+      "crates/tdns-resolver/src/backend/udp.rs": "100644 977e9ae67ca01a51dc3bb217008d049483a2a9e9",
+      "crates/tdns-resolver/src/config.rs": "100644 b62554e18bc08fab89f4c37f2095fc0366296e63",
+      "crates/tdns-resolver/src/counters.rs": "100644 391719330ffd8c2ed861286af9b740bd82de57d4",
+      "crates/tdns-resolver/src/dnssec.rs": "100644 28af2d6efb1f22281a341e652e74cdce79fd7214",
+      "crates/tdns-resolver/src/dnssec/cache.rs": "100644 3ddd1fb120e777f0edc15e843d2302936a9a8ae4",
+      "crates/tdns-resolver/src/dnssec/delegation.rs": "100644 ef4dbcae7744ec50ac333386063c19a3cf0facc6",
+      "crates/tdns-resolver/src/doh_diagnostics.rs": "100644 c9e09fa3cf9e2922563dfdf0ce23f237453a5408",
+      "crates/tdns-resolver/src/forwarder_resources.rs": "100644 7e7dce099c4172891cb7ec13e6ca2563dfbca8c7",
+      "crates/tdns-resolver/src/health.rs": "100644 28889758bef817a26f7f14a8d4e31ff9c7c9ae00",
+      "crates/tdns-resolver/src/health/adaptive.rs": "100644 beb716f82f7d15cbc50e23e2a192033591af0ffc",
+      "crates/tdns-resolver/src/health/encrypted.rs": "100644 bb05a44c1ccf3539b13d0360b1b5fd8b50f343bd",
+      "crates/tdns-resolver/src/lib.rs": "100644 d427cbaa08215678b98de5af17cbd5b5e94b3132",
+      "crates/tdns-resolver/src/native.rs": "100644 bad7a5b7f3f98348f1af03ecfba9e1cc88c5e6cf",
+      "crates/tdns-resolver/src/native_sockets.rs": "100644 7354f276c1eb63df069c8e62c5e17d5ac6052f15",
+      "crates/tdns-resolver/src/pool.rs": "100644 eb11f4d42f83dddfa19b8a03571150f08bcbd821",
+      "crates/tdns-resolver/src/pool/tests/native_admission.rs": "100644 05fde5f5a09354c15e53406903b30eb7af060187",
+      "crates/tdns-resolver/src/pool/tests/retry.rs": "100644 c62f5e51e2c6e6b74d90c42eb0e3f9ee2feae7fb",
+      "crates/tdns-resolver/src/reply.rs": "100644 5e332958566b2fc4d7df93d3c4d9efb7845f60c5",
+      "crates/tdns-testkit/Cargo.toml": "100644 1fda85fc7f84d25f6d7a7f5fee1500b2563b0116",
+      "crates/tdns-testkit/src/dns_fixtures.rs": "100644 a8f4a6c75176b94b4addffefa23a5f69830d8a55",
+      "crates/tdns-testkit/src/lib.rs": "100644 9c917c6828f38c35bc920aa411c6259ea6f841af",
+      "crates/tdns-testkit/src/main.rs": "100644 61cd50678abcb0527b6c65fadc9e39b0294170cc",
+      "crates/tdns-transport/Cargo.toml": "100644 3bfa3cf58ec99e105fad43f61ab82e354dec446b",
+      "crates/tdns-transport/src/admission.rs": "100644 9f77781c0a55a4a85bcfbcddef763e4b5ce08267",
+      "crates/tdns-transport/src/connection_pool.rs": "100644 5e3aa9a16615f412d32d34fec26a531f136b02dc",
+      "crates/tdns-transport/src/connection_pool/exclusive.rs": "100644 c7192b8bf8fd518b8861446d4cfe05dbaa96f6b6",
+      "crates/tdns-transport/src/connection_pool/resources.rs": "100644 a7e299a14668d6a8a61a57302362eb545c1bdc5e",
+      "crates/tdns-transport/src/counters.rs": "100644 4f34ebfc142c22dc1f32c69cc146ab0a9394c562",
+      "crates/tdns-transport/src/crypto.rs": "100644 74c1e5ab8816ec170a8347e10def50f6784c34b7",
+      "crates/tdns-transport/src/doh.rs": "100644 81ec801cc7ea6e1cebfa74b1234d9ffb6a03b6bb",
+      "crates/tdns-transport/src/doh3.rs": "100644 e4ed829fcebdef5575403edec14fed9705478b05",
+      "crates/tdns-transport/src/doh3/quinn_adapter.rs": "100644 d08399f8e8b91da002e29cdc5c2696f0630a36ae",
+      "crates/tdns-transport/src/doh_client.rs": "100644 352274a4686fb807c294edfbade1f88c260ef80c",
+      "crates/tdns-transport/src/doh_client/body_error.rs": "100644 950e89a9d78e9f4c18eea15fbdb6654e3960efb8",
+      "crates/tdns-transport/src/doh_client/writes.rs": "100644 aa2762855b992d07ebc58d1a977b4804a2e21de4",
+      "crates/tdns-transport/src/doh_pool.rs": "100644 fa3f2cc852ec6744becdc3c53e32dd6cca0981d3",
+      "crates/tdns-transport/src/doq.rs": "100644 a015ba6126f9fb69a4d88a0d79b694566bb62ae7",
+      "crates/tdns-transport/src/doq_client.rs": "100644 a89d0a2ce75b42d33a0a3f777f47d517c1841ebd",
+      "crates/tdns-transport/src/doq_client/pool.rs": "100644 5485bdfdc6dcb02ad94cdca58f225875fbcc6304",
+      "crates/tdns-transport/src/dot_pool.rs": "100644 4f265704abb0b1a7b26a32e5f592305387c7d5f7",
+      "crates/tdns-transport/src/early_data.rs": "100644 f5918e79d2a5624626eec816007dffdb1732c068",
+      "crates/tdns-transport/src/egress.rs": "100644 1646055d1db53a2fdf5f44ccf6d10b4760c04f5c",
+      "crates/tdns-transport/src/feed.rs": "100644 3401f196cfff3121600383e3dec8447563667f3b",
+      "crates/tdns-transport/src/ingress.rs": "100644 f9bf6e3d884eddbadf335443174fa0159c514e5a",
+      "crates/tdns-transport/src/lib.rs": "100644 7dd7774238b35b0191e24c46e30d3d8b59d90b76",
+      "crates/tdns-transport/src/proxy.rs": "100644 5792541d5473807362600e5214d20c75488b8a4c",
+      "crates/tdns-transport/src/quic.rs": "100644 b311f481cb9d06b8603c0e969a917b89cad1aed3",
+      "crates/tdns-transport/src/tls.rs": "100644 1cef994391b8575d0a72472304612edc22d96d3d",
+      "crates/tdns-transport/src/udp_destination.rs": "100644 d7c878fae491192dd0f386b7a30a8e3a2be5c7db",
+      "crates/tdns-wire/Cargo.toml": "100644 2f26f81674eba2dfd9f9db8d7da893524ef2ea16",
+      "crates/tdns-wire/src/datagram.rs": "100644 7031c4ec4ec204bf9f143921b09899dc51c7805c",
+      "crates/tdns-wire/src/datagram/ecs_wire.rs": "100644 eb9b404ab3582dc97527aff41a609f1c43ae009d",
+      "crates/tdns-wire/src/datagram/encode.rs": "100644 d21377c4130f7b178b0ffafcfd2e07dcbf39b1b9",
+      "crates/tdns-wire/src/datagram/measure.rs": "100644 58e12656f1dbfd2f5b7a1974c66428dfe0b96db6",
+      "crates/tdns-wire/src/datagram/policy.rs": "100644 9a58fef2756a2947ceb3a1cbf20569eae7f1eb29",
+      "crates/tdns-wire/src/lib.rs": "100644 a8d36786e70216814a7087c91cf01c38856039f7",
+      "crates/tdns-wire/src/private_rdata.rs": "100644 be6b78bcab0a62c87afce0a609a9bb6ababbdd2c",
+      "crates/tdns-wire/src/standalone.rs": "100644 d22a44ef668f08df8d38624f4335889b5273fbe8",
+      "crates/tdns-wire/src/ttl.rs": "100644 83a38e74b88d408c6f9b679f9a04e7ea443b4d55",
+      "crates/tdnsd/Cargo.toml": "100644 cb2f47a92b60ff8fca7a9919aeba1dded569bc76",
+      "crates/tdnsd/src/authority.rs": "100644 6e1d80f69542707206f22102a8f953c85edd43f2",
+      "crates/tdnsd/src/authority_control.rs": "100644 164e167545b64e05ca01065969d5b9422a6756dc",
+      "crates/tdnsd/src/blocking.rs": "100644 65a95bcf4516932e35e429e06be19d3035cd37e1",
+      "crates/tdnsd/src/blocking/advanced.rs": "100644 5e6104be48215ad3108a47a4e46ca621518f8ff1",
+      "crates/tdnsd/src/blocking/check.rs": "100644 29947714e417f278aaf560f37a0b0cbb448c080e",
+      "crates/tdnsd/src/crypt_admin.html": "100644 d061d1243c5d7754394b94416ed7039abea1f838",
+      "crates/tdnsd/src/crypt_admin.js": "100644 6b485c2ed38673443a622e2456c3edc6f36a5cc6",
+      "crates/tdnsd/src/crypt_admin.rs": "100644 a597174e15a49d8c715391bbca09a40c414dc067",
+      "crates/tdnsd/src/dns.rs": "100644 28891acc626cf728a8cc44f553a45378a4d2a1cf",
+      "crates/tdnsd/src/forwarding.rs": "100644 69fdaa8c65e0be3ee52cb3f6a4e2c2eba6f90832",
+      "crates/tdnsd/src/lifecycle.rs": "100644 9bf500b3b77b52f5384ab17168cb0b95c1a8fa00",
+      "crates/tdnsd/src/main.rs": "100644 613f32449bf059b33798d7a26f7d0efe6a8fc16e",
+      "rust-toolchain.toml": "100644 57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      "vendor/hickory-net/Cargo.toml": "100644 c4bdc1e6ddf59fbde4b7b131efd536bb76680432",
+      "vendor/hickory-net/Cargo.toml.orig": "100644 84dfc4bf2ae9ea49f522baede18706682493084e",
+      "vendor/hickory-net/LICENSE-APACHE": "100644 9b259bdfcf9022e7f4999a318ab7261300644e11",
+      "vendor/hickory-net/LICENSE-MIT": "100644 cc6341a36e971b2bfcceb7860456765131da96e9",
+      "vendor/hickory-net/PATCHES.md": "100644 994a60e48316239e55d045decc6e1d7e792bcdca",
+      "vendor/hickory-net/README.md": "100644 4fe4a59fcbb32b78e5e9f103e2aab757264b63ba",
+      "vendor/hickory-net/src/client/dnssec_client.rs": "100644 cceb1df8b27f95c43a53d3c34654950dd5991d3b",
+      "vendor/hickory-net/src/client/memoize_client_handle.rs": "100644 a999e83232463ad3f3e707ef89c487988ca10dbe",
+      "vendor/hickory-net/src/client/mod.rs": "100644 c4f8e9ab198b3c6c73e6f3ce4314547969461087",
+      "vendor/hickory-net/src/client/rc_stream.rs": "100644 c824934da70da3ffd5ee32425afe9526b26e25a4",
+      "vendor/hickory-net/src/dnssec/authenticated_cache.rs": "100644 40cd007a689f79d1188f7eb453070615ede899f4",
+      "vendor/hickory-net/src/dnssec/dname.rs": "100644 7bb4579f466dde16ba5bbd613740fcff471266bd",
+      "vendor/hickory-net/src/dnssec/error.rs": "100644 51c52677c041cb4951b1c269e4bd775cf921aa88",
+      "vendor/hickory-net/src/dnssec/mod.rs": "100644 84d3f2e5cbf43567f8b55c9ff6fc81f89584f982",
+      "vendor/hickory-net/src/dnssec/nsec3.rs": "100644 1ffa1277a32d6cfce4b31dbb3561e086ad325f16",
+      "vendor/hickory-net/src/error.rs": "100644 eb463adadf2b521b339fd8f468ccba21833f4716",
+      "vendor/hickory-net/src/h2.rs": "100644 5936df7bc806d856834955cf0c27eb490e0ef760",
+      "vendor/hickory-net/src/h3/h3_client_stream.rs": "100644 97d70049677243425aa639cdc6fc1a88c90462dc",
+      "vendor/hickory-net/src/h3/h3_server.rs": "100644 f4fa60d0acd06b915bba437be9e51a1bff901aea",
+      "vendor/hickory-net/src/h3/mod.rs": "100644 4e34372b4a44c93bd1e9d42c4b6af5140b9de5db",
+      "vendor/hickory-net/src/http.rs": "100644 934b341a65a5be956c82cb0916ea3fe3126e553b",
+      "vendor/hickory-net/src/lib.rs": "100644 b219afac5f1c572f07345fe656a26075185a24e5",
+      "vendor/hickory-net/src/multicast/mdns_client_stream.rs": "100644 d9cf19bb65a453b1aa6c15e647e51f2c33269814",
+      "vendor/hickory-net/src/multicast/mdns_stream.rs": "100644 57026be399e34be8c2ad96407f43eb6c1120c059",
+      "vendor/hickory-net/src/multicast/mod.rs": "100644 ee768b7082f9f04ad54d8e954e4347d9ff380185",
+      "vendor/hickory-net/src/quic/mod.rs": "100644 91327b67c3d164db8233e315ceb920d575589412",
+      "vendor/hickory-net/src/quic/quic_client_stream.rs": "100644 ee44b0fd7952bb56e15f2024ddf6efe8dc06f1ff",
+      "vendor/hickory-net/src/quic/quic_config.rs": "100644 f16cd685a0b04f262c3c9129c54377915b144e6f",
+      "vendor/hickory-net/src/quic/quic_server.rs": "100644 bcda72df540347b45ff2e77cf7ee5ca833e476fb",
+      "vendor/hickory-net/src/quic/quic_stream.rs": "100644 5a1d810f6d1248e816897e9a00dda6d9c0b3dbc9",
+      "vendor/hickory-net/src/runtime.rs": "100644 c55880c9bd9acbbbf517bc3fb0b9b520d410bbfc",
+      "vendor/hickory-net/src/tcp/mod.rs": "100644 7fdaff053caec5425edcb3e189aa7f54520beaae",
+      "vendor/hickory-net/src/tcp/tcp_client_stream.rs": "100644 92a30a037576eaef65fe64fd98e1cab2bf96ddc9",
+      "vendor/hickory-net/src/tcp/tcp_stream.rs": "100644 8bfe27d6e6420a5f56f1fc48bc494c6b2444fd76",
+      "vendor/hickory-net/src/tls.rs": "100644 890a7c229b5df9f3ba4235347807cc88f57a4df3",
+      "vendor/hickory-net/src/udp/mod.rs": "100644 e961510c51df59042bacf206c9f05e70bb432243",
+      "vendor/hickory-net/src/udp/udp_client_stream.rs": "100644 fb7159ee9b6373af79bb840245925f85f53ca18e",
+      "vendor/hickory-net/src/udp/udp_stream.rs": "100644 3168ca1f71aea90322091b7b1ea9d547b827521b",
+      "vendor/hickory-net/src/xfer/dns_exchange.rs": "100644 4869e8e96c47d0f8b59ff26bc1eadfa64e89c301",
+      "vendor/hickory-net/src/xfer/dns_handle.rs": "100644 00cdae2317ed83866c77027d94644432da84b850",
+      "vendor/hickory-net/src/xfer/dns_multiplexer.rs": "100644 391bee0afb796c97dad1536850d235266a5354e2",
+      "vendor/hickory-net/src/xfer/mod.rs": "100644 18e557b69a1ae0fb9ff1b0bb101cb5920db3800d",
+      "vendor/hickory-net/src/xfer/retry_dns_handle.rs": "100644 826ff24f5e74c15b8e2c77f0f0f8f34fdf6fc060",
+      "vendor/hickory-net/test-support/Cargo.toml": "100644 6b982e149ee6a90d151f91ebaf01d7b7b6680e68",
+      "vendor/hickory-net/test-support/src/lib.rs": "100644 73d8e53f5476a45f30a1cc8b517ec9bf442915ca",
+      "vendor/hickory-proto/Cargo.toml": "100644 b0bd2ae32485908e3a3ccacfcc79258aa81bda6b",
+      "vendor/hickory-proto/Cargo.toml.orig": "100644 29f32a7283f8a9e2120106d1bb5dff6fb1b87806",
+      "vendor/hickory-proto/LICENSE-APACHE": "100644 9b259bdfcf9022e7f4999a318ab7261300644e11",
+      "vendor/hickory-proto/LICENSE-MIT": "100644 cc6341a36e971b2bfcceb7860456765131da96e9",
+      "vendor/hickory-proto/PATCHES.md": "100644 6eabf72e2dd412d30aa7710b64f78ff853eda96f",
+      "vendor/hickory-proto/README.md": "100644 3a7700229b0123e2147fc03038cf1ff3358602fc",
+      "vendor/hickory-proto/src/access_control.rs": "100644 15667e5aff082cb9e9bce2620a9f5a235f652474",
+      "vendor/hickory-proto/src/dnssec/algorithm.rs": "100644 8c74c0022cac42185f559662dad189553636d172",
+      "vendor/hickory-proto/src/dnssec/crypto.rs": "100644 c9432717414adad2d10d4d218f56cff6821b5a3c",
+      "vendor/hickory-proto/src/dnssec/ec_public_key.rs": "100644 43e39db2c782cd9cbea98e84da518c868d6f9fa7",
+      "vendor/hickory-proto/src/dnssec/mod.rs": "100644 d6c0f86f47ee5ae9399253be1c7362c9500a80c2",
+      "vendor/hickory-proto/src/dnssec/mtl.rs": "100644 bbb8d85d02cf40f71bc2a77fe41e1914e286ee96",
+      "vendor/hickory-proto/src/dnssec/proof.rs": "100644 3b7a9010ebb233d9cc32ecf6507ccdb352c4ca90",
+      "vendor/hickory-proto/src/dnssec/public_key.rs": "100644 69b65aa60d71f593d63b0d2a19b3f252d36a3b3d",
+      "vendor/hickory-proto/src/dnssec/rdata/cdnskey.rs": "100644 45ae7d06fd011d78df714d781945cbb47c941570",
+      "vendor/hickory-proto/src/dnssec/rdata/cds.rs": "100644 8b8906d41c65858ef845e070d044310608f55bbb",
+      "vendor/hickory-proto/src/dnssec/rdata/dnskey.rs": "100644 2160cc83146960338def08bddb0c5df6f34d5fba",
+      "vendor/hickory-proto/src/dnssec/rdata/ds.rs": "100644 7f10b5dd8f872e01b37536ac0eb20fa8ad62ec3c",
+      "vendor/hickory-proto/src/dnssec/rdata/key.rs": "100644 1c63f191916adc7838008928edc2ec7c1ecdc613",
+      "vendor/hickory-proto/src/dnssec/rdata/mod.rs": "100644 4005637f41248474e5cf803e5fb39f5cf9400589",
+      "vendor/hickory-proto/src/dnssec/rdata/nsec.rs": "100644 5ed801a69cb213d97377fecb43127a5ab3093f93",
+      "vendor/hickory-proto/src/dnssec/rdata/nsec3.rs": "100644 957a74121053206752c8d667dfb75c2c254558bb",
+      "vendor/hickory-proto/src/dnssec/rdata/nsec3param.rs": "100644 615f35266970e8359e7a592b592e0e015c14cb82",
+      "vendor/hickory-proto/src/dnssec/rdata/rrsig.rs": "100644 a8e6ce96929a29e84dd8a71878d1958a2f483e76",
+      "vendor/hickory-proto/src/dnssec/rdata/sig.rs": "100644 18aeeae2cd04c26a2608bd97a905aa5363bb5250",
+      "vendor/hickory-proto/src/dnssec/roots/20326.rsa": "100644 352389e4ed7e8088797a0da946de6662ef93229e",
+      "vendor/hickory-proto/src/dnssec/roots/38696.rsa": "100644 182d1b57410a2c6a3a60903217d33805247af017",
+      "vendor/hickory-proto/src/dnssec/roots/README.md": "100644 8fadbe49b4169f89396966becde0d387583afbb4",
+      "vendor/hickory-proto/src/dnssec/rsa_public_key.rs": "100644 a4f19f33d66f6f5b5fb8a5e13a8de65ca9b815e1",
+      "vendor/hickory-proto/src/dnssec/signer.rs": "100644 6f4f0f50c79c42889e6cecd737902546c54f08f5",
+      "vendor/hickory-proto/src/dnssec/supported_algorithm.rs": "100644 f392e4d458b680c8de9a8cbe1200f81f5d9bb13f",
+      "vendor/hickory-proto/src/dnssec/tbs.rs": "100644 34870a0719336ee825c63d74e33dd031e1d1a51f",
+      "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire": "100644 28330673eba6fb038fcf77f26741ae81847ecaa5",
+      "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire": "100644 49e3b4b5f57176026b141b08b28fd47f55b85e5d",
+      "vendor/hickory-proto/src/dnssec/testdata/mldsa44_powerdns_draft02.txt": "100644 2cf11217e3a5aa614d325fca4c85b5cdcb29f74e",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_deduplicated.wire": "100644 8b823e60d999affa7f36a5567b4bfb19fbf4e2c2",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_dnskey.wire": "100644 f1e644a8b8b4a2db6a42a5755bcd13b84365b10c",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_full.wire": "100644 25208339c8cf569359ffe5a6eacdbb8dbc3d8116",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_verisign_LICENSE.md": "100644 f331fe7accfb057dd3f8725008436579f541ceb7",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_verisign_draft07.txt": "100644 391e04325a180f4c62bd9bb76c02436b112080a2",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_wire_provenance.json": "100644 2df9dd183f9a46c69e397310e74b32e2f94217c6",
+      "vendor/hickory-proto/src/dnssec/trust_anchor.rs": "100644 a156674b7498bbb74a1c842c6a3005ec89db6062",
+      "vendor/hickory-proto/src/dnssec/verifier.rs": "100644 e84903fd3fd450768ee0625e5c298e72881a2a6b",
+      "vendor/hickory-proto/src/error.rs": "100644 45ad154b65c0c8e4de83d175eb5be4ba9aca6008",
+      "vendor/hickory-proto/src/lib.rs": "100644 7927b38c1cbb45ad518ee2910cdecfe0f35e8302",
+      "vendor/hickory-proto/src/op/dns_request.rs": "100644 4aeedaeb44a77aabf011807996795461b172b93c",
+      "vendor/hickory-proto/src/op/dns_response.rs": "100644 f368814db154c2e8c3189e3b3a415ed3da0b512e",
+      "vendor/hickory-proto/src/op/edns.rs": "100644 90de47de62a3bfd9f38d9f88f7b57d45ec70ffa2",
+      "vendor/hickory-proto/src/op/header.rs": "100644 ea5e14c366d771b55b8bc31fa1f1767ccdc4579d",
+      "vendor/hickory-proto/src/op/lower_query.rs": "100644 a1ce113e6efa4aaaddef179a885042408ecfc0e5",
+      "vendor/hickory-proto/src/op/message.rs": "100644 4d36d4259bed80df53b5fe798bd2b4f1adc57f51",
+      "vendor/hickory-proto/src/op/mod.rs": "100644 b96b6851206259e80749c30c8a660b6b2e87e3c9",
+      "vendor/hickory-proto/src/op/op_code.rs": "100644 80b533938251b59346d7c1437808301fa6d834b9",
+      "vendor/hickory-proto/src/op/query.rs": "100644 f57202fdf555f469f5afa834b9ae6b38ce98ef42",
+      "vendor/hickory-proto/src/op/response_code.rs": "100644 938f7ab0559f2fdbcc90a30bb87c636ffd42ee61",
+      "vendor/hickory-proto/src/op/serial_message.rs": "100644 1efbfac60a80e9dc1e74ad4e7ed59d3768fc4639",
+      "vendor/hickory-proto/src/op/update_message.rs": "100644 dc7b2c8d13fa2abefea1c4e11c5640b7139e5b1f",
+      "vendor/hickory-proto/src/rr/dns_class.rs": "100644 d312477ee6abd0e99a5f5c50193a4d320083e639",
+      "vendor/hickory-proto/src/rr/domain/label.rs": "100644 7fee915d87a5640af5f949dfe9fc9dfd79ff06ec",
+      "vendor/hickory-proto/src/rr/domain/mod.rs": "100644 7fcce716d1ca3b146dd12b6ac6de6ccf35490a01",
+      "vendor/hickory-proto/src/rr/domain/name.rs": "100644 4f263564dfd0e7d1dd35f7217d73bf07a24d9fdc",
+      "vendor/hickory-proto/src/rr/domain/usage.rs": "100644 2f989e4eee32875231997ced9765837cea04d0bf",
+      "vendor/hickory-proto/src/rr/lower_name.rs": "100644 83db84546d363520ef85db65a9edffbee19b35d1",
+      "vendor/hickory-proto/src/rr/mod.rs": "100644 dedaa28699a2e22b5b101d0861e639c25d7c60f8",
+      "vendor/hickory-proto/src/rr/rdata/a.rs": "100644 a18c2d04d85a2fcf3e4d71f299e480062dd7167c",
+      "vendor/hickory-proto/src/rr/rdata/aaaa.rs": "100644 21c82059dff77caee7591f7303d0572e99d2c645",
+      "vendor/hickory-proto/src/rr/rdata/caa.rs": "100644 7594c094e132305cc3ffdc9e208c092aa797e278",
+      "vendor/hickory-proto/src/rr/rdata/cert.rs": "100644 9beef997b4329310b5ae43d3f1f20ccde465fca4",
+      "vendor/hickory-proto/src/rr/rdata/csync.rs": "100644 bc291b36daf9917e0bb54bf2f4325cf9187fcbcc",
+      "vendor/hickory-proto/src/rr/rdata/hinfo.rs": "100644 43b006b4b26eb2a41eea15ea49c9a4b4d63d659a",
+      "vendor/hickory-proto/src/rr/rdata/https.rs": "100644 af8fad5c41532203687a28762f5ab16078ed5346",
+      "vendor/hickory-proto/src/rr/rdata/mod.rs": "100644 f55bfc197cbba5e559cea3f0c43e91940e1f6126",
+      "vendor/hickory-proto/src/rr/rdata/mx.rs": "100644 5b6dce3a4b99e81d63aae728e0147ad963f5c8b4",
+      "vendor/hickory-proto/src/rr/rdata/name.rs": "100644 242a143d4d5a31ab93eeb292dbcf3aede6ad011e",
+      "vendor/hickory-proto/src/rr/rdata/naptr.rs": "100644 e05d4323de4d3a10b60aa165934b0c066bcb7886",
+      "vendor/hickory-proto/src/rr/rdata/null.rs": "100644 870891e98bead128d4e10d0c47338363e9c47226",
+      "vendor/hickory-proto/src/rr/rdata/openpgpkey.rs": "100644 7dd24503df6ed3de0e196e531fb00f0a2878b51b",
+      "vendor/hickory-proto/src/rr/rdata/opt.rs": "100644 bdafe6944a381a27e17b55e8e5bf5161c2339a96",
+      "vendor/hickory-proto/src/rr/rdata/smimea.rs": "100644 c3e2c2bc2768649457bf459e7b78d8aae6b6d30b",
+      "vendor/hickory-proto/src/rr/rdata/soa.rs": "100644 9b7e029f4f6a63a129c050db54e19602b7505e03",
+      "vendor/hickory-proto/src/rr/rdata/srv.rs": "100644 6e67c4b3c007046bd8df004a75499a46f3b49a84",
+      "vendor/hickory-proto/src/rr/rdata/sshfp.rs": "100644 6afbfeb423adeb439968ce214d8686c78635e254",
+      "vendor/hickory-proto/src/rr/rdata/svcb.rs": "100644 2b71904ed30a0cd71c1a802836aa91f19ff636df",
+      "vendor/hickory-proto/src/rr/rdata/tlsa.rs": "100644 a2d02e40758478b3b39d764e01cb0e24bcc2915c",
+      "vendor/hickory-proto/src/rr/rdata/tsig.rs": "100644 07f41dcf32e73578c2777127aa65bed84bb1ff22",
+      "vendor/hickory-proto/src/rr/rdata/txt.rs": "100644 2a1a8bfe14e1938cb239716967f0d1c74590cd60",
+      "vendor/hickory-proto/src/rr/record.rs": "100644 5f6810a54f03aea02a2a2bc49732a310e2c7e03d",
+      "vendor/hickory-proto/src/rr/record_data.rs": "100644 3cccb0098e022dcb58d367da4cce402554e1a087",
+      "vendor/hickory-proto/src/rr/record_type.rs": "100644 77aaa33ce371aa44108559d6621800a28634ccd5",
+      "vendor/hickory-proto/src/rr/record_type_set.rs": "100644 e1efb3967d7d1dfd826fc773a8bbbb57e930b25c",
+      "vendor/hickory-proto/src/rr/rr_key.rs": "100644 d8465657f57363b84e5244e9d29c388571494915",
+      "vendor/hickory-proto/src/rr/rr_set.rs": "100644 49c61108982f4e83bbfc0188032b0e382a5ee400",
+      "vendor/hickory-proto/src/rr/serial_number.rs": "100644 28a52f5d70bbe4dde16da61f4727d2a5b7f18f75",
+      "vendor/hickory-proto/src/rr/tsig.rs": "100644 ca2fa56d12014e249eb87e6eab72c5cb8837203b",
+      "vendor/hickory-proto/src/serialize/binary/decoder.rs": "100644 0af285121954733e49e757e440f586d4e764bfb3",
+      "vendor/hickory-proto/src/serialize/binary/encoder.rs": "100644 42b0dabd7004eee3a46b69b605f7a90de53b15ec",
+      "vendor/hickory-proto/src/serialize/binary/mod.rs": "100644 251a657281c0f1bd38f9a911bc3d8cc0aa07c872",
+      "vendor/hickory-proto/src/serialize/binary/restrict.rs": "100644 bd3c399052b0178f03291cc8c50d924297df8a30",
+      "vendor/hickory-proto/src/serialize/mod.rs": "100644 bcce74b9a2a1b500ee9b570a6b1b591ce1756353",
+      "vendor/hickory-proto/src/serialize/txt/errors.rs": "100644 fab1f5d81416768afd0caf65cd32a73300196eb3",
+      "vendor/hickory-proto/src/serialize/txt/mod.rs": "100644 8e6617007dc213d2dc42dae9206630b58b8c75d1",
+      "vendor/hickory-proto/src/serialize/txt/rdata_parsers/svcb.rs": "100644 d637dfe338492351ea3e27a35dad8bebc31c61ad",
+      "vendor/hickory-proto/src/serialize/txt/trust_anchor.rs": "100644 8dbf42fe08f872f0066689fe71f28501c21bd2b3",
+      "vendor/hickory-proto/src/serialize/txt/zone.rs": "100644 0f6153433d5d80adfb94e60394d49a1ac03e24ec",
+      "vendor/hickory-proto/src/serialize/txt/zone_lex.rs": "100644 4ee7a584c12e6a942373bd814f5aa1599bf6ae17",
+      "vendor/hickory-resolver/.cargo_vcs_info.json": "100644 58ca40d3fa3f2ef76e7c7352f16038770b777892",
+      "vendor/hickory-resolver/Cargo.toml": "100644 ea5e1083bac664f79df12e9a5a3b5e151a762891",
+      "vendor/hickory-resolver/Cargo.toml.orig": "100644 62e774260a33851200e702381b39d17f66abd483",
+      "vendor/hickory-resolver/LICENSE-APACHE": "100644 d5dd862b1759bce588502bc0a7d4040e5fa9154e",
+      "vendor/hickory-resolver/LICENSE-MIT": "100644 cc6341a36e971b2bfcceb7860456765131da96e9",
+      "vendor/hickory-resolver/PATCHES.md": "100644 7436e8249a4ca087432c8f9fe1bbc1e519c82638",
+      "vendor/hickory-resolver/README.md": "100644 938599e01f5fd12400d09e9a9ebcf7f22712b015",
+      "vendor/hickory-resolver/src/cache.rs": "100644 14421d47786d24c43a6b3afc48e48e04fa53ab70",
+      "vendor/hickory-resolver/src/caching_client.rs": "100644 68a7e3f18897e7ac36d9db16d9f11b4635744c30",
+      "vendor/hickory-resolver/src/config.rs": "100644 0b8c14f3ef90f334e5b99deef9a90acc2c11ea59",
+      "vendor/hickory-resolver/src/connection_provider.rs": "100644 524af068eb7022bc06c16af441b7d505de9dec2a",
+      "vendor/hickory-resolver/src/hosts.rs": "100644 08dafd1cca08caea67c7b4bb0eacb1fa9376fc00",
+      "vendor/hickory-resolver/src/lib.rs": "100644 76b1137c9c129a18131f103f17bffbd89e7703a8",
+      "vendor/hickory-resolver/src/lookup.rs": "100644 1dc6a3a0ff8ad4dc1312bcdc5d0f60f71d651602",
+      "vendor/hickory-resolver/src/lookup_ip.rs": "100644 419b8594e40076256cc96cbe9bd2ed0087e93efe",
+      "vendor/hickory-resolver/src/metrics.rs": "100644 40c103cf114b0c3079e326adfc43c7ecba5a648f",
+      "vendor/hickory-resolver/src/name_server.rs": "100644 e5c078faa6a5625e45277478480562c6fd5ff1f4",
+      "vendor/hickory-resolver/src/name_server_pool.rs": "100644 834f22a56fc1bb362a651a9ba17cdbe26f7bab0d",
+      "vendor/hickory-resolver/src/recursor/error.rs": "100644 2485a9daac2b29ad5a5a5081fe488648b6010c46",
+      "vendor/hickory-resolver/src/recursor/handle.rs": "100644 a7f158678e248ce4f2c7847bca0306eb023b8d4d",
+      "vendor/hickory-resolver/src/recursor/mod.rs": "100644 dab3077c548bf5297f432445a505c8420e756298",
+      "vendor/hickory-resolver/src/resolver.rs": "100644 470328a6c4f513804f45e93a5539c0692ef3a97f",
+      "vendor/hickory-resolver/src/system_conf/android.rs": "100644 b14640b631dfc7ef9fd46179b534e846685b0f74",
+      "vendor/hickory-resolver/src/system_conf/apple.rs": "100644 f1d659f3c1b38ebe002f00e712ae537d49350596",
+      "vendor/hickory-resolver/src/system_conf/mod.rs": "100644 3655555baac85458280ff1ddb23e4825f17016f0",
+      "vendor/hickory-resolver/src/system_conf/unix.rs": "100644 74ea3222537edd4f66b995153aca76246ec2fdf6",
+      "vendor/hickory-resolver/src/system_conf/windows.rs": "100644 125a29e182548bbeb0f0845d35d6993d66d7a08d",
+      "vendor/hickory-resolver/src/tls.rs": "100644 8b326383151f72056b641302f28258bae2245d30"
+    }
+  },
+  "sources": {
+    "tools/reference/quiescence_copies.py": "3886122918923d4d8227d89f200a75c344ffcf6a38266ca905ffe728042c97f0",
+    "tools/reference/s03_physical_profile.py": "8b31f4c8f5eecc51ee0b637ad69ada5d1771bcdaa6b671609d7b122ea958b864",
+    "tools/reference/s03_linked_counters.py": "e35eb8efe30beba5eefb60c19a107bdd32762dda8cbcec1cc99942594f761fd4",
+    "tools/reference/runtime_source.py": "e3fcc8e56bce4e556d1d59bfa5529d1eaa4c8b6ac66a3a2c5a6010385e8fe66d",
+    "tools/reference/s03_cohort.py": "e1b91e5db1b9ab5292b0e2b8efdac47f12caa2fb09b8bd00fd777af6ff6a5ee3",
+    "crates/tdns-transport/src/connection_pool/resources.rs": "a986f350f2944a8185b3f6858a44b4ee0fe2ac4afd4673a747d0a16c7d2084f6",
+    "crates/tdns-resolver/src/pool.rs": "5dbc03ae31a8ac1e8a7c815b93661769f7a7f1a3e9811119d0c767f75484a0ec",
+    "crates/tdns-resolver/src/forwarder_resources.rs": "0bafda9a6f8bf303c25357c8e82606257ab4ee51cc2fdcae85fe65e9ba344ddc",
+    "crates/tdnsd/src/main.rs": "7d8cb337a0a3506bd2d8092d507e75df42ac46dbfe73a6e1680e1a4108ed6f77"
+  },
+  "binary_sha256": {
+    "instrumented": "ae904043342ddc3d00c36e7554c9d7ae01ab2ab3253613be6e6a92ec65481431",
+    "ordinary": "685db6c429413127a211ccdfce904b3f54a0d970eef2f99f8077922d8cb659b8"
+  },
+  "symbol": "_RNvMNtNtCscbZ4quBpkJY_14tdns_transport15connection_pool9resourcesNtB2_24ConnectionBudgetSnapshot9quiescent",
+  "llvm_sha256": "4e8da73598941086fa74f1fd6894e4bea6efddd243aac0e799f8f95b832670ca",
+  "inventory_sha256": "586b44065312c543c05ec3697ebb9070f49d22e4d97542b49650938988161427",
+  "mapping_sha256": "111d4ae709c33b2c68998e79854a91c3e7ada681033a6b970fab1ec13017a253",
+  "ordinary_record_sha256": "7fe2e43c783bb41efb60405c8fe6955d11083f2cae602b61fddaffef954a1654",
+  "parent_namespace": "net:[4026531840]",
+  "scope": "idle path attribution only; no accepted MC/DC pairs or complete predicate coverage",
+  "rows": [
+    {
+      "order": "forward",
+      "mode": "none",
+      "reporting": false,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351280,
+        "start_ticks": 9126787,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "165372fa3ee63e1681c15ccc59b0b8970205d70d9bb48823a73b1af26bbe950d",
+        "stderr": "38f5a363143f2e77e3461a600758bc53a8c513846012311fe34be7366462a2c3"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "none",
+      "reporting": false,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351281,
+        "start_ticks": 9126790,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "99b104fa2ace5b48f2d53ba916ec450d6b81fe3d9f27a585cb2b12c753089cab",
+        "stderr": "38f5a363143f2e77e3461a600758bc53a8c513846012311fe34be7366462a2c3",
+        "run.profraw": "d52c2288505e28599abf00f3bc5fe81b46f9b40978c2d8f896d3714a1bea1778",
+        "llvm.txt": "22519d73f46067f6136598f0d868bda4f26b3b56ab82c44a589eaacedbf88fe8"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "none",
+      "reporting": true,
+      "signals": 0,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351288,
+        "start_ticks": 9126802,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "3b7746bc8a639dcc57a3997f4695f112494eebed88680e977e6a5b0dd2aedb6b",
+        "stderr": "94faa8d38bb8024ce0789f1587d55a59e4c401562346622f8568e283e305fe44"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "none",
+      "reporting": true,
+      "signals": 0,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351290,
+        "start_ticks": 9126804,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "a2882f812b53f401bbdedb30831e84dbbe3398e216bf62df0b925c6c70e1dbf7",
+        "stderr": "c2ce59998697d3989929b0374929efe2a19a123db24e4d9fd53a9a901c75e82a",
+        "run.profraw": "5cf166355d22ffeb1acf1553e8b34c2405ae1dd615e87935c4dfeaf614ec7b15",
+        "llvm.txt": "85c5dc2daa5e42dc6413eab122ebb47d58b10e41e21fa14cd0911935bd45af78"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "none",
+      "reporting": true,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351292,
+        "start_ticks": 9126816,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "d0e3433e29eeea31f0e2be58b13b0c66e54f186acd0bb4a08549595742d1dbb6",
+        "stderr": "da4d8cb70b9583a996efb24252352f7271d49a961dafbc6874c94c56b906ba7d"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "none",
+      "reporting": true,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351293,
+        "start_ticks": 9126818,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "20102e39ef915c120b4a0693c46d481b7fbe43d1e93f1f9e086e14453b53d868",
+        "stderr": "881b8e890454c317aaac6c338e4484119eb87360ee131bd5f805cafd00c6b23c",
+        "run.profraw": "9f24e76994d3019647f741e6b70e9753d25e7feaaf1354a7da6604a4675d70f3",
+        "llvm.txt": "7d12677896d690e11393623cd48ee0963f4454a0d6020534bd3bd9590d0557e9"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "none",
+      "reporting": true,
+      "signals": 2,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351295,
+        "start_ticks": 9126830,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 416
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "29d690a2e5746b0e8c9304aef0942225ac1fa2c12b779a2cb10626cf52b73908",
+        "stderr": "6f1e733fb62262925a92f7ebe0a9bb3926b8377045776d6787000f6385cf2341"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "none",
+      "reporting": true,
+      "signals": 2,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351296,
+        "start_ticks": 9126833,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 416
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "e4a9c35f42cc89591dac3edc54a06bc905cdaeef7f2496a2e66257c76f6ac09a",
+        "stderr": "d9da0a7e45db1ede0d71733808057ddc314efdf288b42f550fd5dc5dec71e023",
+        "run.profraw": "ba765fb036da1dccfc946537202093ea8fe46b07170b3dd3343e448ffffee1dc",
+        "llvm.txt": "f09af805d4c714fa30b34db9f646f63146fda4f972ef54deb66a81e0a421dfc5"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "native",
+      "reporting": false,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351298,
+        "start_ticks": 9126846,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 224
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "7ced9e3b3d46117a7dc3580aa13142fea99731f3846610fbc3fa5612f1325e0a",
+        "stderr": "70bf655199ca28062c341a8ac4bbd57aea414b48a616348561918aecae01aca4",
+        "resolver.json": "1ca8428b15f9d1ac18f6ed6184c5c91a47955874c903d4b425e9f1e8a049fd31"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "native",
+      "reporting": false,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351315,
+        "start_ticks": 9126855,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 224
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "25bc052e53787a8ed20927bf7c32c06bb6a0b3904cd716a15bfa135c02cd1135",
+        "stderr": "70bf655199ca28062c341a8ac4bbd57aea414b48a616348561918aecae01aca4",
+        "resolver.json": "5bdcda0be4e16111ed252664e7a0716b71feded74203e4a8d5f213d54aacfcbd",
+        "run.profraw": "b35fe1202d99f4fa70f27de3eb55a49615b150085bceb4dfbb6960f9ca2fc157",
+        "llvm.txt": "e4a26613dd4c0bba86277d82820437772c9be65c6244105eedce5fa2cacd0161"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "native",
+      "reporting": true,
+      "signals": 0,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351317,
+        "start_ticks": 9126869,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "d149a5f9da14466ebb71300c063538d9beee3dff23b58f412c82990486f09742",
+        "stderr": "86fe3cbaeec20696f999af581970f3d7750bb80933e95ff36e5da7080e1a0ffa",
+        "resolver.json": "7fc16331124cdc796a706cbffe144566eda7440da3f6b70dc4ddcc0a8e483064"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "native",
+      "reporting": true,
+      "signals": 0,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351318,
+        "start_ticks": 9126878,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "branches": [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "cea96e4a4ae38a6b99b7bf161fd81a30ef9123c4748011dcdd249cac90402e50",
+        "stderr": "eefc0448eceaa3808b30d827b4837ff2afd6f18cdfb7cd62a17b9275ad9d6530",
+        "resolver.json": "a00edb4ddfc649be067b730bdcc2d20c7571afa92a0878188b9572a50392908a",
+        "run.profraw": "dc8091cd812d2657ed4c6660e9d73bd38db9fcb9701a1ade7c4518ca59784f01",
+        "llvm.txt": "410dc792fc512df3182d3ec54a8809efae786c7173bf384139daae1ef3e10ef4"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "native",
+      "reporting": true,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351323,
+        "start_ticks": 9126892,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 224
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "97e9fe8d5334b4700fb0569012268efe277f0485e3bdf4119d72ce962c69e20f",
+        "stderr": "180822e7c2da235c25def64293d15f4e39f695032cc60cd22bc06a92a66b25d7",
+        "resolver.json": "0126ea169f5d5364c1a2d2f11778cd61e07df1c0286f6d113a12e141fde8fd3f"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "native",
+      "reporting": true,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351324,
+        "start_ticks": 9126901,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 224
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "branches": [
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "06a6da1878f179b5b4cd0305fec05a4fe7d7cfff586cdcf3021e86fe30720cdf",
+        "stderr": "477694941284639dc946453fe0a411e2e381539e8eb89eb506e2bbb531eed558",
+        "resolver.json": "60bb51a3dc885511ef5c31e34815f6cd17deece8f323c86d2b1ee5b56076ac4c",
+        "run.profraw": "683ced869ea7eb32b15d663723e5913f55414e6cf2323ffe500927e9a19f62bf",
+        "llvm.txt": "ba13cf6fb22a932c3dbd8562ba0aad5a04bdfb9c3f19a2ec1f5c300a6227c1f8"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "native",
+      "reporting": true,
+      "signals": 2,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351326,
+        "start_ticks": 9126916,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 448
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "c70a14cb185deb09a44a76143cb05b4e60683557ac0dcf82d49a178794b1a82c",
+        "stderr": "a92c759e8f45810211179975b6d190af8cdf571b51265ce980e712739911f95a",
+        "resolver.json": "3165cd5460fb17271b408fd4fb7467860422015fea512210592000bc5abc4210"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "native",
+      "reporting": true,
+      "signals": 2,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351327,
+        "start_ticks": 9126926,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 448
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "branches": [
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "8228dd857725edaf03c11540d57ae5eea3091038eaae561066f492d9cae2934c",
+        "stderr": "d46fdc085ca10b909e83e432b830859f4ddbfd2571c4668079024cb45b598f82",
+        "resolver.json": "ae6d80618e5c0cef3757d2bce9653fcaaf30b36cb333816e22951f0db02e703d",
+        "run.profraw": "8de4ca39de068570f6b2beb0ebaf9aa56da28a4fe4b7beeb08808af60a201781",
+        "llvm.txt": "1012946720386e69f882baa40b31f61ae8d720f3ae343decd3fef2541af04d12"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "explicit",
+      "reporting": false,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351343,
+        "start_ticks": 9126941,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "a2085ecf2a1897bd44e32bbb5008c05a8ae946802edde6e1f330fddb6ba7477f",
+        "stderr": "38f5a363143f2e77e3461a600758bc53a8c513846012311fe34be7366462a2c3"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "explicit",
+      "reporting": false,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351345,
+        "start_ticks": 9126944,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "3fdbab0dc3a9d8e710fc02b8e1a40912ddb5ffaf39b16809c6ceba0003def8a5",
+        "stderr": "38f5a363143f2e77e3461a600758bc53a8c513846012311fe34be7366462a2c3",
+        "run.profraw": "efd2248e5dcdf1fd6b20321d4a337c4601fbf7d81656662eb797a5f4d20e7fc7",
+        "llvm.txt": "10e8a4daaccb890738ca1752c0ecca9e08041ad756276a4ff31e7a9057b2a442"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 0,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351350,
+        "start_ticks": 9126956,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "7b86c0d68ea335c2e47959b6f815b78c869e0048895cd981d161e9823b9cf3ea",
+        "stderr": "4603ad52f05acb9e27a0341fc9779838cca41c3239d9451becc27de4905b66f5"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 0,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351351,
+        "start_ticks": 9126958,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "branches": [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "be5cb69ff769b1f220f1aee7968a34b87773f40e74b8379387597b474577e632",
+        "stderr": "90c16acdcd928b07341499cd139e6887d1985c6adec26c138c85058038d5476a",
+        "run.profraw": "6d2f6a402889c7eb10948db0fe2a59a93dde97e5caf3765a7a615533b9c54722",
+        "llvm.txt": "32e8010be40bd1996808798523539bc074a4cdfacb63d80f9b27525ada2f7f9b"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351353,
+        "start_ticks": 9126970,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "2161f2a90b1bf2990d3d64553be8da702df7ea638158e299bf8e7297b5966eae",
+        "stderr": "e1ad33ecb44ba112b5d72deaaa2e04c38091b54a4d01c1bf781366308b7189c2"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351354,
+        "start_ticks": 9126973,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "branches": [
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "52faa81ab0e52cdc7ae27110d2628507708a29f003657b7d89a82026fa24119c",
+        "stderr": "1cd6b85689235c6866489e7204ddac429b9e239bd40a8f4a4e39c0ea677d3388",
+        "run.profraw": "f0840936b5906351bad163785554b207a9f501401379c14a54f6804a6ffae593",
+        "llvm.txt": "162e8dbb812af652340d6b89a639a0579de36918e3a2c675c22fecb2983c4589"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 2,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351357,
+        "start_ticks": 9126985,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 416
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "df8e8f78cf4061052544560dfc0772e500c8089f72f4a48d74f61a4c620f8c13",
+        "stderr": "bb3a514c7bf90dffcb3265d73a91aa763d05863cc45e604c822369ff789c5302"
+      }
+    },
+    {
+      "order": "forward",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 2,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351358,
+        "start_ticks": 9126988,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 416
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "branches": [
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "a8d48872f11d8aa0fe7b0d5e430f5e6045c5ec67900b6ad59edd64af1c009e53",
+        "stderr": "326355695838294fd10216261c94572dedde5f0645a78d997ab7c8b713cdc5b3",
+        "run.profraw": "5a270224544fdc962c1bc8213ef57caf84d3cfeff32c3d8cfee2386c76033bec",
+        "llvm.txt": "d7bca03fc050a392f1070590cf5538f083dd619bd9e7171a5ad7f40e8bb4ea02"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 2,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351360,
+        "start_ticks": 9127001,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 416
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "branches": [
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "074cd1e7dd81b2422a73a46e8ebdce93bf4f39d9ca52ad303b7b6bcc72bfc123",
+        "stderr": "4c0f3ac351a7aae8f351a2b542a52765570287887ec0134005d5a90719972e45",
+        "run.profraw": "7bf4f97f104e018c4d14119d84673554fb686b5382c17b5f61a99148578647bb",
+        "llvm.txt": "e464243fe72658b8544c039849e85cb8c3e3376bbc086d66ffa06fa91b2e49f9"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 2,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351363,
+        "start_ticks": 9127013,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 416
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "769df8183d6a6cb9995dd510f7f2fc820817670c2d9f210415210e62a276bdd6",
+        "stderr": "bc8e93e7a22dd78464403537e1aeb50e0a0694f5b3a35c04d1b394d819ef70e1"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351364,
+        "start_ticks": 9127016,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "branches": [
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "54fe76a06d8d39b04f9132836f927870cf11f33aa0a5aa6a4045c454d6c9bc5c",
+        "stderr": "2d3220794bdba6617f6677f15593d4e669c494fbb4c9bbe77b8caef92c5c8d4e",
+        "run.profraw": "2d2d2d0eb8e8a01b40d4cddff99b67796efd01440eb2ad0c1da7eb439357b777",
+        "llvm.txt": "b30fb6147cc5d2731d04c62e58f4d0591ec8846c1bbe2ac3e054a88c6dd1c403"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351368,
+        "start_ticks": 9127028,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "d3e152e389a5429b9086a3df0bcae54ba4b8bc2a92a154ded196426d17a56caa",
+        "stderr": "ae9e210ad8eeea5e0a89ef9fcfe73763835161cef3718fc4c165b70db57df99e"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 0,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351369,
+        "start_ticks": 9127031,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "branches": [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "d28dc1cc81b8b8ff20d7c6b863f1944b3fae50c0fcb2f4f75e3169a8f1824069",
+        "stderr": "338a5368b647d39d061b209db17e1a11c8abd1523bc72f045b3d777841907f25",
+        "run.profraw": "ca7fecd7365c866cb0a1647a9f5249b3954a73cb8821591c1581d5f50eeaf2f9",
+        "llvm.txt": "83884b1ece80720af4caf76dfb771d97363ec48b88023b9baddfee2bd9317bfd"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "explicit",
+      "reporting": true,
+      "signals": 0,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351371,
+        "start_ticks": 9127042,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": {
+              "version": 3,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            }
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "e120b85773e8ffb3a85c01921a26ebe2596ef232c5b9659f52d985f5b8d8b916",
+        "stderr": "08858d84afaa2a09174a1ae79fd11eb9fdc6c77a52560a37133bf371390255a8"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "explicit",
+      "reporting": false,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351372,
+        "start_ticks": 9127044,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "4c5ebcc4ed1b6052c28e39e2a1caeb004113ff58ee664035bfa2e18bed413be9",
+        "stderr": "38f5a363143f2e77e3461a600758bc53a8c513846012311fe34be7366462a2c3",
+        "run.profraw": "cceac0872115c1acbb747010bfbd06825991cf6e3d0527db979a38014571b8d8",
+        "llvm.txt": "1d12a18515372078f7425e596ee2966dc7a7a9e4865090af7b5605162209f668"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "explicit",
+      "reporting": false,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351374,
+        "start_ticks": 9127056,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "c58dca32a1680b384659657be69ea9075ecf7cd497af4abf8c5172709a7ff3a9",
+        "stderr": "38f5a363143f2e77e3461a600758bc53a8c513846012311fe34be7366462a2c3"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "native",
+      "reporting": true,
+      "signals": 2,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351375,
+        "start_ticks": 9127059,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 448
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "branches": [
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "d38f9d9fd6e2d7a99f62b6c30bd9f5ccdd0f3549c3e150e33deda902f27393e8",
+        "stderr": "bcd9f88facee6e89318a61730839655cb50e01bce0ddb5610ef12ee5ed7e8481",
+        "resolver.json": "1887e103c74bcf0b53d87f7e86f4b6717b6ef47cd95d97b6848c3464ed4243e5",
+        "run.profraw": "18637cef5faae3bf3fe1bdd0f7997928aeb7cb2f1404136287a94f4c8c8617a0",
+        "llvm.txt": "cb2af52309b31628213771f09e1a6051698204a81faefa98885b103eb4183afd"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "native",
+      "reporting": true,
+      "signals": 2,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351378,
+        "start_ticks": 9127075,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 448
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "688acfc3d5bd301cf787476ed9b46f49f293533c51571bc0dc1a58127150ed11",
+        "stderr": "6be612073c27acb186cdc10743f0ea3618220906df045ad0aaa5cd49305da7a0",
+        "resolver.json": "9756fe1e17ffe5f08ec0267a47d69c4f54226e5f72c560c7b12e8e2436b06be5"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "native",
+      "reporting": true,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351379,
+        "start_ticks": 9127084,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 224
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "branches": [
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "652deea836d7e52ad574d3e2459ec54e2b0706717a1f574828be49bba8d08ab7",
+        "stderr": "6bc87db20d72ace4cc3c05e3506e80f7d0db25c7407b26dec11591bd94382dd5",
+        "resolver.json": "a3b1613b8f7b36e23bdf6c5c07f60d703eb122f1b14262bc98768068ecbf3bcd",
+        "run.profraw": "d5b88d0bc96d3433fab356d6a8e042cfce02fe65d3e1d04b7d76c4b7d5edd729",
+        "llvm.txt": "1289522d72ce72d9ccc2c53107fb3b612685096192fd978fea41bc491b305969"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "native",
+      "reporting": true,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351393,
+        "start_ticks": 9127100,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 224
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "0f62873a9613c340c3aa5be66708369cb64c41c7cc338b2c40803906fbdadd9c",
+        "stderr": "314b9f9340e098f353b345a6de1235639719c0f8e9a261f574368fa5681a62f1",
+        "resolver.json": "eb6751a46d0cff97ef4f009c817d874b9afc28e5797cfd0a0617c79ac6d8b5b8"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "native",
+      "reporting": true,
+      "signals": 0,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351394,
+        "start_ticks": 9127109,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "branches": [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "127c77c6d459ed80722c57ef96900200690e1ef0c3d0bf28b5a5419ddc2d5b2a",
+        "stderr": "3984cf867dcc9cdddb80afd88214a8c958ce2e4d387c2f2fdf4c3e70f4f7cad2",
+        "resolver.json": "1a59b9902b5857785185714431c51d8ffa56961d2a3e3543267f70a5af879831",
+        "run.profraw": "0f71591ab68a855da3a25ea3b4e213e05c8755cd8cec5f5d0aac7be1ddf990a0",
+        "llvm.txt": "82cf11bacb5641c6a0b9d0c69d2a084ac2da8b9f60ef6e90d88de7ac2428180e"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "native",
+      "reporting": true,
+      "signals": 0,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351396,
+        "start_ticks": 9127123,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": {
+              "version": 6,
+              "quiescent": "true",
+              "owners": {
+                "managed_connections_reserved": 0,
+                "managed_connections_claimed": 0,
+                "managed_connection_waiters": 0,
+                "managed_quic_retiring_reservations": 0,
+                "managed_upstream_connections_reserved": 0,
+                "managed_upstream_connections_claimed": 0,
+                "managed_upstream_waiters": 0,
+                "managed_upstream_quic_retiring_reservations": 0
+              }
+            },
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "7d7a7b1b98d4a8b63a7762a83b6faf46ec2bd65d0f203b4ab6f6637ad4e44e07",
+        "stderr": "4063239dd8faeb220b77274d78d4ddfabdacf85ce0f4d423acc0938d704ebd88",
+        "resolver.json": "336e976d98d945263f5e408bfec20f2e7a272ce0241062426de6e820790fac87"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "native",
+      "reporting": false,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351397,
+        "start_ticks": 9127131,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 224
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "c88e33d817314c1384f4a9d6308fc8898102ef25bd42bd289beb8d539483a121",
+        "stderr": "70bf655199ca28062c341a8ac4bbd57aea414b48a616348561918aecae01aca4",
+        "resolver.json": "0f56aa8c51186ef90b5d0e9ec1a5263ba21a6cd1e4cd90d2b6ec9f33e3aef87f",
+        "run.profraw": "78146fdd38a82e4e31dfa52bf3dd0dcf5d64a854d82292a3963f8e588daafd45",
+        "llvm.txt": "4ecbd054a49c8777eeb453de370a4e4bb32042cd803568289b106a8a75290068"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "native",
+      "reporting": false,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351399,
+        "start_ticks": 9127146,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 224
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "db14be58d0574436be39da610bccb93ec7b48066c2889a2186dcb23f1c920d0c",
+        "stderr": "70bf655199ca28062c341a8ac4bbd57aea414b48a616348561918aecae01aca4",
+        "resolver.json": "dbec0059327c0d04cf13772f8e36beb6bcb94992967f478015a23bce0f00f14a"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "none",
+      "reporting": true,
+      "signals": 2,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351400,
+        "start_ticks": 9127154,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 416
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "57475e850f031809e57c0d3f359a747cb2f950719038a1a26c7d94724c2fab86",
+        "stderr": "00d6df619401b0eeb1ce096aa8d9119db483ff37640df4c2e1b14d2ef9586a2f",
+        "run.profraw": "5d7b5de3cfc4cf3145464ce3205086b02311cb9f0e6d1b91e24955d670148761",
+        "llvm.txt": "f9dfa42983b45f22c8f9522ab18d748f7130b1f32d725446e237b23b0d766e3a"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "none",
+      "reporting": true,
+      "signals": 2,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351402,
+        "start_ticks": 9127167,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 2,
+        "counter_lines": 416
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "2dbe62d67a9b7d80daf64dc616a97c13a7fedd26ef46d5f0e7888189fbd77ba2",
+        "stderr": "2a150d62f4f0df9d619e41acabb174d6dfe3a7313a8b7feb4cb070423f2a395c"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "none",
+      "reporting": true,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351403,
+        "start_ticks": 9127170,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "036cdb116eafecb140f2dfaf5a3dbcf7816d723c6f17f500aea4aff60e3a28bb",
+        "stderr": "aee8cf1f15f1c6c78799603b486dffe347bc2352cb12ce165d2b15f5760d4f19",
+        "run.profraw": "c870b773e9e7abdc9e504193b39f8c5d15ff24c9fcebf7123b55bd74a52f2d14",
+        "llvm.txt": "ffae5ea24991e6bfb9cd5f45e22ca02993950d26e5d3567335e7048e462931ea"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "none",
+      "reporting": true,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351405,
+        "start_ticks": 9127182,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "running",
+            "native": null,
+            "explicit": null
+          },
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "2ba788d3f085603207cf8e2ece8511e93a6950705c5210f2a47a57514d7ec919",
+        "stderr": "58945eb875dcb27aed2bf397e53da8f8bc2056fe019232f2c73f469fc8deebb5"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "none",
+      "reporting": true,
+      "signals": 0,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351406,
+        "start_ticks": 9127185,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "daf2887345225858e37b7e65239f2b5940a5fab2c7b7faf32c74a8b22c18ae15",
+        "stderr": "c437f4a833e0ba02d0d182d5c08716a53ae8ebca92dd7813519fc493ea61f3aa",
+        "run.profraw": "571eefe7a88b9a6b6f74040efcd82daa25806df4aaf796816c4d93368e8f526d",
+        "llvm.txt": "dfce4cf272f4253ace54a2001854f4afc35b825af6c1571e3979228280703ffc"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "none",
+      "reporting": true,
+      "signals": 0,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351408,
+        "start_ticks": 9127196,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [
+          {
+            "phase": "shutdown",
+            "native": null,
+            "explicit": null
+          }
+        ],
+        "transport_snapshots": 0,
+        "counter_lines": 0
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "0b795e46f3b801af199b4a6aa26c50e03d8afa32a32a62c3c97aff2f9a7505ef",
+        "stderr": "9d590ee7dda063312a92e1aeb284bbaa20e3a46d894550bd6412e0a758f3e6ec"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "none",
+      "reporting": false,
+      "signals": 1,
+      "role": "instrumented",
+      "process": {
+        "pid": 2351409,
+        "start_ticks": 9127198,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": [
+        {
+          "physical_record": 17665,
+          "counters": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": {
+        "stdout": "2c4b5acbc499940b6a82506032ff06cd0ad27c5f276c4df3eee1a2dc338237fe",
+        "stderr": "38f5a363143f2e77e3461a600758bc53a8c513846012311fe34be7366462a2c3",
+        "run.profraw": "6f2ff790f318b654c455b5b0e0f0fd95555c768d154ecc6969597ad486a137c8",
+        "llvm.txt": "a53eadf6fc96bd4986537599a0b60b06a1101e22ea89c8d4582ba825f6cdd0f3"
+      }
+    },
+    {
+      "order": "reverse",
+      "mode": "none",
+      "reporting": false,
+      "signals": 1,
+      "role": "ordinary",
+      "process": {
+        "pid": 2351411,
+        "start_ticks": 9127210,
+        "namespace": "net:[4026532822]"
+      },
+      "peer_probe": true,
+      "peer_queries": 0,
+      "exit_code": 0,
+      "observations": {
+        "frames": [],
+        "transport_snapshots": 1,
+        "counter_lines": 208
+      },
+      "copies": null,
+      "raw_sha256": {
+        "stdout": "8de5883ed65dd8a4c7ceef26e0375b90ed5c972dcc960ba274a89d26a8652e54",
+        "stderr": "38f5a363143f2e77e3461a600758bc53a8c513846012311fe34be7366462a2c3"
+      }
+    }
+  ],
+  "physical_records": {
+    "explicit": 17665,
+    "native": 17665
+  }
+}

@@ -5,7 +5,7 @@ import json
 import unittest
 
 import verify_do_signature as checker
-from runtime_test_fixture import DESCRIPTOR_REPORTING, recorded_runtime
+from runtime_test_fixture import FORWARDER, recorded_runtime
 from verify_do_signature import FOLDER, validate_native, validate_negative, validate_original, verify
 
 
@@ -20,7 +20,7 @@ class DoSignatureEvidenceTests(unittest.TestCase):
         self.assertEqual(verify(require_current=False), 84)
 
     def test_current_evidence(self):
-        with recorded_runtime(DESCRIPTOR_REPORTING, 'verify_do_signature'):
+        with recorded_runtime(FORWARDER, 'verify_do_signature'):
             self.assertEqual(verify(checker.FOLDER), 84)
         with self.assertRaises(ValueError):
             validate_native(self.native)

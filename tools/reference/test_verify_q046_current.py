@@ -23,6 +23,7 @@ from rust_source_projection import normalize_rust
 
 
 POOL = "crates/tdns-resolver/src/pool.rs"
+SCOPED_CACHE = "crates/tdns-cache/src/lib.rs"
 COUNTERS = "crates/tdns-resolver/src/counters.rs"
 FORWARDER_RESOURCES = "crates/tdns-resolver/src/forwarder_resources.rs"
 OBSERVER = "crates/tdnsd/tests/q046_resource_comparison.rs"
@@ -398,6 +399,58 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                     project_source(POOL, source.replace(before, after), observer=observer),
                     project_source(POOL, changed.replace(before, after), observer=observer),
                 )
+
+    def test_explicit_cache_index_threshold_requires_the_reviewed_four_entry_profile(self):
+        declaration = b"const ECS_SCOPE_INDEX_THRESHOLD: usize = 16;"
+        source, count = re.subn(
+            rb"const ECS_SCOPE_INDEX_THRESHOLD: usize = [0-9]+;", declaration,
+            (ROOT / SCOPED_CACHE).read_bytes(),
+        )
+        self.assertEqual(count, 1)
+        observer = project_source(OBSERVER, (ROOT / OBSERVER).read_bytes())
+
+        def threshold(value, content=source):
+            return content.replace(declaration, f"const ECS_SCOPE_INDEX_THRESHOLD: usize = {value};".encode())
+
+        def project(content, profile=observer, default=True):
+            return project_source(SCOPED_CACHE, content, observer=profile, default_daemon=default)
+
+        baseline = project(source)
+        for value in (0, 1, 2, 3, 4, 5, 32):
+            with self.subTest(value=value):
+                self.assertEqual(baseline == project(threshold(value)), value > 4)
+        larger = observer.replace(b'"--forwarder-cache-entries", "4"', b'"--forwarder-cache-entries", "32"')
+        self.assertNotEqual(larger, observer)
+        for profile, default in ((b"", True), (larger, True), (observer, False)):
+            self.assertNotEqual(project(source, profile, default), project(threshold(32), profile, default))
+        for before, after in (
+            (b"entries.len() + 1 <", b"entries.len() + 2 <"),
+            (b"entries.len() >= ECS_SCOPE_INDEX_THRESHOLD", b"entries.len() < ECS_SCOPE_INDEX_THRESHOLD"),
+            (b"self.entry_count += 1", b"self.entry_count += 2"),
+            (b"now < entry.expires_at", b"now <= entry.expires_at"),
+        ):
+            with self.subTest(before=before):
+                modified = source.replace(before, after)
+                self.assertNotEqual(baseline, project(threshold(32, modified)))
+                self.assertNotEqual(project(modified), project(threshold(32, modified)))
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_fixture(root)
+            for path in (OBSERVER, "crates/tdnsd/Cargo.toml",
+                         "tools/reference/capture_q046_candidate_resource.sh"):
+                (root / path).write_bytes((ROOT / path).read_bytes())
+            cache = root / SCOPED_CACHE
+            cache.write_bytes(source)
+            git(root, "commit", "-qam", "Use the four-entry Q046 observer and hybrid cache")
+            capture = git(root, "rev-parse", "HEAD")
+            cache.write_bytes(threshold(32))
+            check_source_freshness(root, capture)
+            git(root, "commit", "-qam", "Raise the large-vector promotion threshold")
+            check_source_freshness(root, capture)
+            cache.write_bytes(threshold(4))
+            with self.assertRaisesRegex(SourceScopeError, SCOPED_CACHE):
+                check_source_freshness(root, capture)
 
     def test_dnscrypt_monitor_does_not_reopen_the_default_pair(self):
         main = "crates/tdnsd/src/main.rs"

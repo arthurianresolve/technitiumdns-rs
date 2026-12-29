@@ -13,7 +13,7 @@ pub(super) fn exercise_state(stamp: Stamp, bundle: &[u8]) {
         ("key-limit", 512),
         ("nonce-limit", 8192),
     ] {
-        let mut state = State::default();
+        let mut state = State::new(Arc::new(ResourceCounters::default()));
         for i in 0..count {
             let item = (peer(i), [0; 12]);
             state.seen.insert(item);

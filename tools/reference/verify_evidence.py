@@ -4664,7 +4664,6 @@ for before, after in zip(alias_policy['cases'], latest_policy['cases'], strict=T
         raise ValueError('S05 advertised-PQ replay changed a non-count outcome or did not reduce cold peer work')
 print(f'S05 current-source advertised-PQ policy at {pq_short} validates 55 scenarios and their recorded peer-work reductions.')
 
-verify_s05_followups()
 count = check_compat_deviations(ROOT)
 print(f'{count} registered intended or potential differences have traceable evidence, Rust implementation and regression paths; this check does not grant review approval.')
 print(f'{check_adjudication(ROOT)} registered differences have individual engineering dispositions; this check does not grant review approval.')
@@ -4779,3 +4778,7 @@ zone_transfer_report = json.loads((s07 / 'zone-transfer-reference.json').read_by
 verify_zone_transfer_report(zone_transfer_report, zone_transfer_input)
 zone_transfer_controls(zone_transfer_report, zone_transfer_input)
 print('S07 original AXFR/IXFR, TSIG policy, custom SOA, multi-frame and secondary upstream observations and twenty-nine controls verified; Q038 remains open.')
+
+# Run independent S06 and S07 comparisons even when S05 needs new captures.
+# Stale follow-ups still fail the combined evidence check.
+verify_s05_followups()

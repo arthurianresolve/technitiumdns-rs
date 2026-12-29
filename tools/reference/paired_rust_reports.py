@@ -8,7 +8,9 @@ from replay_resolver_service import require
 
 
 ARCHIVES = ('608c18b5', 'd91aae8d')
-CURRENT = '0ffdc971'
+PRE_ACCOUNTING = '0ffdc971'
+# Only these paired schedules have a complete schema-seven capture.
+ACCOUNTING_REPLAYS = {'pinned-pq-positive', 'native-zero-coexistence', 'signed-zero-denial'}
 # These schedules were repeated with nonblocking daemon shutdown.
 VIEW_REPLAYS = {'overlap-views': '946a9264', 'source-zero-views': '946a9264'}
 
@@ -16,7 +18,11 @@ VIEW_REPLAYS = {'overlap-views': '946a9264', 'source-zero-views': '946a9264'}
 def pinned_replay(folder, stem, digests, label):
     """Check every archived digest before decoding the current capture."""
     archives = (*ARCHIVES, VIEW_REPLAYS.get(folder.name, 'a7330b6f'))
-    require(type(digests) is dict and set(digests) == {*archives, CURRENT},
+    current = PRE_ACCOUNTING
+    if folder.name in ACCOUNTING_REPLAYS:
+        archives = (*archives, PRE_ACCOUNTING)
+        current = 'bc8be5d9'
+    require(type(digests) is dict and set(digests) == {*archives, current},
             f'{label} revisions differ')
     extension = 'json' if stem == 'comparison' else 'json.gz'
 
@@ -29,7 +35,7 @@ def pinned_replay(folder, stem, digests, label):
 
     for revision in archives:
         checked_bytes(revision)
-    data = checked_bytes(CURRENT)
+    data = checked_bytes(current)
     return json.loads(data if extension == 'json' else gzip.decompress(data))
 
 

@@ -5,7 +5,7 @@ retains 72 fresh HTTP/2 and HTTP/3 daemon processes and 36 raw reconstructions
 at the schema-six runtime. The newer schema-seven cohorts remain selected;
 independent review and slice acceptance remain open.
 
-The [current schema-7 Q046 pair](candidate-resource-comparison.json) at `f65296ac`
+The [current schema-7 Q046 pair](candidate-resource-comparison.json) at `dab34453`
 checks 42 owner checkpoints in each capture. It maps 13 original fields and
 records 25 candidate-only owner fields. The [source-bound verifier](../../tools/reference/verify_q046_current.py)
 rejected 63 candidate and 14 original controls. The [ownership report](Q046-NATIVE-SOCKETS.md)
