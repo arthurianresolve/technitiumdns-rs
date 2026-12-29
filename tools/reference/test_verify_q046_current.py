@@ -32,6 +32,7 @@ FORWARDER_RESOURCES = "crates/tdns-resolver/src/forwarder_resources.rs"
 OBSERVER = "crates/tdnsd/tests/q046_resource_comparison.rs"
 MAIN = "crates/tdnsd/src/main.rs"
 DNSSEC = "vendor/hickory-net/src/dnssec/mod.rs"
+UNSIGNED_CAPTURE = "dab34453151951db6821a44be699f7799969733f"
 COUNTER_TEST = b"""
 #[test]
 fn s05_resource_counter_cap() {
@@ -458,7 +459,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 check_source_freshness(root, capture)
 
     def test_unsigned_schedule_requires_every_inactive_function_in_its_original_context(self):
-        frozen = dict(source_blobs(ROOT, "dab34453151951db6821a44be699f7799969733f", _INACTIVE_FUNCTIONS))
+        frozen = dict(source_blobs(ROOT, UNSIGNED_CAPTURE, _INACTIVE_FUNCTIONS))
         for path, source in frozen.items():
             baseline = project_source(path, source, unsigned=True)
             for name in _INACTIVE_FUNCTIONS[path]:
@@ -475,6 +476,9 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                     with self.assertRaisesRegex(SourceScopeError, "missing Q046 function"):
                         project_source(path, renamed, unsigned=True)
         source = frozen[DNSSEC]
+        helper = b"\n#[cfg(test)] mod helper { fn verify_nsec() {} }"
+        self.assertEqual(project_source(DNSSEC, source, unsigned=True),
+                         project_source(DNSSEC, source + helper, unsigned=True))
         for changed in (
             source.replace(b"impl<H: DnsHandle> DnssecDnsHandle<H> {", b"impl<H: DnsHandle> OtherHandle<H> {"),
             source.replace(b"fn verify_nsec(", b"impl OtherHandle { fn verify_nsec(")
@@ -490,7 +494,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             paths = (*_UNSIGNED_ROUTES, OBSERVER, "crates/tdnsd/Cargo.toml",
                      "tools/reference/capture_q046_candidate_resource.sh")
             # Use the reviewed route set even after an unrelated working-tree edit.
-            frozen = dict(source_blobs(ROOT, "dab34453151951db6821a44be699f7799969733f", paths))
+            frozen = dict(source_blobs(ROOT, UNSIGNED_CAPTURE, paths))
             for path, content in frozen.items():
                 (root / path).write_bytes(content)
             git(root, "commit", "-qam", "Use the unsigned Q046 daemon and resolver routes")
@@ -523,6 +527,8 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 (DNSSEC, "let _ = 1;", "let _ = (1];"),
                 (DNSSEC, "let _ = 1;", "static GLOBAL: usize = 0;"),
                 (DNSSEC, "let _ = 1;", "impl ActiveOwner {}"),
+                (DNSSEC, "let _ = 1;", "register_owner!();"),
+                (DNSSEC, "let _ = 1;", "other::debug!();"),
                 (MAIN, "let operation = args", "#[allow(unused)] let operation = args"),
                 (OBSERVER, '"validate": false', '"validate": true'),
                 ("crates/tdns-resolver/src/backend.rs", "opts.validate = validate;", "opts.validate = true;"),
@@ -534,13 +540,18 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                         check_source_freshness(root, capture)
                     (root / path).write_text(original)
 
-            for path in (MAIN, DNSSEC):
-                (root / path).write_bytes(frozen[path])
-            replace(OBSERVER, '"validate": false', '"validate": true')
-            git(root, "commit", "-qam", "Capture a different validating observer")
-            replace(DNSSEC, "let nsec1_yield =", "let _ = 2; let nsec1_yield =")
-            with self.assertRaisesRegex(SourceScopeError, DNSSEC):
-                check_source_freshness(root)
+            for path, before, after in (
+                (OBSERVER, '"validate": false', '"validate": true'),
+                ("crates/tdns-resolver/src/backend.rs", "opts.validate = validate;", "opts.validate = true;"),
+            ):
+                with self.subTest(capture=path):
+                    for item in (MAIN, DNSSEC, OBSERVER):
+                        (root / item).write_bytes(frozen[item])
+                    replace(path, before, after)
+                    git(root, "commit", "-qam", "Capture a different validation profile")
+                    replace(DNSSEC, "let nsec1_yield =", "let _ = 2; let nsec1_yield =")
+                    with self.assertRaisesRegex(SourceScopeError, DNSSEC):
+                        check_source_freshness(root)
 
     def test_dnscrypt_monitor_does_not_reopen_the_default_pair(self):
         main = "crates/tdnsd/src/main.rs"

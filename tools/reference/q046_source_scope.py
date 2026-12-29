@@ -380,7 +380,11 @@ _INACTIVE_FUNCTIONS = {
 }
 _PRIVATE_FN = re.compile(r"""\bfn (\w+)(?:<'a>)?\([^;{}"]*\)(?: -> [^;{}"]+)? \{""")
 # Local declarations can have effects outside their enclosing function.
-_NONLOCAL_ITEM = re.compile(r"#\[|\b(?:impl|static|extern|mod|macro_rules|include)\b")
+_NONLOCAL_ITEM = re.compile(r"#\s*!?\s*\[|\b(?:impl|static|extern|mod|macro_rules|include)\b")
+_MACRO_CALL = re.compile(r"\b(\w+(?:\s*::\s*\w+)*)\s*!\s*[({\[]")
+_LOCAL_MACROS = {
+    "debug", "error", "format", "matches", "panic", "println", "trace", "unreachable", "vec", "warn",
+}
 
 
 def _project_runtime_items(path: str, source: str, four_entry_cache: bool, unsigned: bool) -> str:
@@ -455,7 +459,8 @@ def _project_runtime_items(path: str, source: str, four_entry_cache: bool, unsig
             omit_depth = len(stack)
             stack.append((header_end - 1, "}"))
         elif symbol in _CLOSE:
-            if name := openings.get(pos):
+            # A test module can have helpers with the same names.
+            if (name := openings.get(pos)) and (omit_depth is None or inactive_start is not None):
                 parent = inactive[name]
                 in_context = not stack if parent is None else (
                     len(stack) == 1 and source.endswith(parent, 0, stack[0][0] + 1)
@@ -474,7 +479,10 @@ def _project_runtime_items(path: str, source: str, four_entry_cache: bool, unsig
             raise SourceScopeError(f"unbalanced Rust delimiters in {path}")
         elif omit_depth == len(stack):
             start = pos + 1 if omit_braces else pos
-            if inactive_start is not None and _NONLOCAL_ITEM.search(source, inactive_start, pos):
+            if inactive_start is not None and (
+                _NONLOCAL_ITEM.search(source, inactive_start, pos)
+                or set(_MACRO_CALL.findall(source, inactive_start, pos)) - _LOCAL_MACROS
+            ):
                 start = inactive_start
             inactive_start = None
             omit_depth = None
