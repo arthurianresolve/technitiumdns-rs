@@ -2617,7 +2617,10 @@
         "tools/reference/verify_native_doh_fin.py",
         "tools/reference/test_compare_native_doh_fin.py",
         "evidence/s05/native-doh-fin-ca372bd6",
-        "evidence/material-improvements/verification-e15ff9d9-http-reconciliation.json"
+        "evidence/material-improvements/verification-e15ff9d9-http-reconciliation.json",
+        "tools/reference/test_doh_origin_publication.py",
+        "evidence/s05/native-doh-fin-43209121",
+        "evidence/material-improvements/verification-43209121-doh-origin.json"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     }

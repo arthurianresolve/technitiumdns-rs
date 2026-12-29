@@ -32,7 +32,7 @@ construction. Those tests use a separately generated development-only lockfile;
 the workspace lockfile and dependency requirements are unchanged. The live
 regression uses the workspace's locked offline Rust 1.99.1 dependency graph.
 
-Native daemon recapture and current integration qualification are pending.
+The [new native daemon comparison](native-doh-fin-43209121/README.md) at `43209121` uses four fresh original and eight fresh Rust processes. All 84 client replies match, and all original/managed/unpooled authorities retain `:8854`. The locked offline workspace run passed 1,310 tests with zero failures and 16 ignored; workspace all-target Clippy and formatting passed. The [qualification record](../material-improvements/verification-43209121-doh-origin.json) binds the source, stock build, regression and retained logs. Current wider integration qualification remains open.
 This source correction is intended to match the pinned original's authority;
 it is not a request to approve an additional compatibility deviation. The
 native upstream DO-bit and automatic FIN-replay findings remain separate and
