@@ -1840,7 +1840,8 @@
         "evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json",
         "evidence/s05/resolver-iterative-unsolicited-ecs-reference.json",
         "evidence/s05/native-route-pairs-2cb17e64",
-        "evidence/s05/native-route-pairs-c1ee97d7"
+        "evidence/s05/native-route-pairs-c1ee97d7",
+        "tools/reference/committed_sources.py"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     }

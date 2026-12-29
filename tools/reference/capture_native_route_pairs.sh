@@ -21,7 +21,7 @@ cp "$CARGO_TARGET_DIR/release/tdnsd" "$work/stock"
 # Only the iterative cases can use the development-only root zone.
 cargo +1.99.1 build --release --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
 cp "$CARGO_TARGET_DIR/release/tdnsd" "$work/iterative"
-cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
+CARGO_PROFILE_DEV_DEBUG=0 cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
 peer="$CARGO_TARGET_DIR/debug/tdns-resolver-spike"
 sha256sum "$work/stock" "$work/iterative" "$peer" > "$work/executables"
 outer=$(readlink /proc/self/ns/net)
@@ -29,32 +29,34 @@ export TDNS_ECS_PARENT_NETNS="$outer"
 run_isolated() {
     timeout 240 unshare -Urn sh -ec 'ip link set lo up; exec python3 -B "$@"' sh "$@"
 }
-for part in a b; do
-    check_checkout
+# Start the denial passes together. Linux can recycle a namespace inode
+# after the last process exits, which would invalidate a sequential pair.
+capture_pass() {
+    local part=$1 report
+    run_isolated tools/reference/replay_iterative_nxdomain.py \
+        "$work/iterative" "$peer" "$outer" --output "$out/iterative-nxdomain-$part.json"
     report=$(run_isolated tools/reference/replay_native_ecs_cap_zero.py "$work/stock")
     cp "$report" "$out/cap-zero-$part.json"
     run_isolated tools/reference/replay_iterative_unsolicited_ecs.py \
         "$work/iterative" "$peer" "$outer" "$out/iterative-ecs-$part.json"
     sha256sum --check "$work/executables"
-done
-# Linux can recycle a namespace inode as soon as the last process exits.
-# Run both denial passes together so their namespace identities stay distinct.
-denial_pids=()
+    check_checkout
+}
+check_checkout
+pids=()
 for part in a b; do
-    run_isolated tools/reference/replay_iterative_nxdomain.py \
-        "$work/iterative" "$peer" "$outer" --output "$out/iterative-nxdomain-$part.json" \
-        > "$work/iterative-nxdomain-$part.log" 2>&1 &
-    denial_pids+=("$!")
+    capture_pass "$part" > "$work/pass-$part.log" 2>&1 &
+    pids+=("$!")
 done
+# Reap both passes even on failure. Keep the two logs with their raw runs.
 failed=0
-for pid in "${denial_pids[@]}"; do
+for pid in "${pids[@]}"; do
     wait "$pid" || failed=1
 done
 if ((failed)); then
-    cat "$work"/iterative-nxdomain-*.log >&2
+    cat "$work"/pass-*.log >&2
     exit 1
 fi
-sha256sum --check "$work/executables"
 check_checkout
 python3 -B - "$out" "$commit" <<'PY'
 from pathlib import Path

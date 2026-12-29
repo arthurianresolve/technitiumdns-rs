@@ -80,6 +80,11 @@ def projection(record):
 def verify_pair(first, second, *, require_current=True):
     for record in (first, second):
         verify(record, require_current=require_current)
+    verify_independence(first, second)
+
+
+def verify_independence(first, second):
+    """Check relationships between two individually verified route captures."""
     require(first['namespace'] != second['namespace'], 'iterative negative namespace reused')
     ids = lambda r: {r['runner_pid'], *[row[key] for row in r['cases'] for key in ('daemon_pid', 'peer_pid')]}
     require(ids(first).isdisjoint(ids(second)), 'iterative negative process reused across runs')
@@ -153,7 +158,7 @@ def controls(first, second):
         changed = copy.deepcopy(second)
         change(changed)
         try:
-            verify_pair(first, changed, require_current=False)
+            verify_independence(first, changed)
         except ValueError:
             continue
         raise ValueError('iterative negative independence control accepted')

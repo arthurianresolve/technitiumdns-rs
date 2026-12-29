@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import subprocess
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 
@@ -57,7 +58,7 @@ SOURCES = HISTORICAL_SOURCES + (
     'evidence/s05/resolver-iterative-unsolicited-ecs-reference.json',
 )
 PRE_UDP_SOURCES = SOURCES
-SOURCES = PRE_UDP_SOURCES + (
+PRE_BATCH_SOURCES = PRE_UDP_SOURCES + (
     'crates/tdns-resolver/src/backend/udp.rs',
     'crates/tdns-wire/src/datagram.rs',
     'crates/tdns-wire/src/datagram/ecs_wire.rs',
@@ -67,6 +68,7 @@ SOURCES = PRE_UDP_SOURCES + (
     'crates/tdns-wire/Cargo.toml',
     'crates/tdnsd/Cargo.toml',
 )
+SOURCES = PRE_BATCH_SOURCES + ('tools/reference/committed_sources.py',)
 CONTROLS = (
     'warm client answer admitted',
     'warm peer work introduced',
@@ -86,10 +88,8 @@ def check_committed_sources(root):
     dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
                                     cwd=root, text=True).strip()
     require(not dirty, 'iterative ECS replay sources have uncommitted changes')
-    for path in SOURCES:
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=root,
-                              check=False, capture_output=True)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == sha(root / path),
+    for path, digest in source_digests(root, commit, SOURCES).items():
+        require(digest == sha(root / path),
                 f'iterative ECS replay source not committed: {path}')
     return commit
 
@@ -154,7 +154,7 @@ def validate(report, root, *, require_current=True):
         HISTORICAL_SOURCES if commit == HISTORICAL_COMMIT else None)
     source_set = set(report['source_sha256'])
     source_set_valid = (source_set == set(sources) if sources is not None else
-                        source_set in (set(PRE_UDP_SOURCES), set(SOURCES)))
+                        source_set in (set(PRE_UDP_SOURCES), set(PRE_BATCH_SOURCES), set(SOURCES)))
     require(report['case'] == 'S05-ECS-001'
             and source_set_valid
             and (not require_current or signature_complete)
@@ -163,11 +163,9 @@ def validate(report, root, *, require_current=True):
             and all(len(report[key]) == 64 and bytes.fromhex(report[key])
                     for key in ('daemon_executable_sha256', 'peer_executable_sha256')),
             'iterative ECS candidate identity or executable digest changed')
+    committed = source_digests(root, commit, report['source_sha256'])
     for path, digest in report['source_sha256'].items():
-        recorded = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=root,
-                                  check=False, capture_output=True)
-        require(recorded.returncode == 0
-                and hashlib.sha256(recorded.stdout).hexdigest() == digest
+        require(committed[path] == digest
                 and (not require_current or sha(root / path) == digest),
                 f'iterative ECS candidate source changed or was not committed: {path}')
     if require_current:
