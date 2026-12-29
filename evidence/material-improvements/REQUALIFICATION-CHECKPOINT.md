@@ -2395,3 +2395,64 @@ The destination campaign passed with its retained binary and profiles.
 The supplement inventory now pins that archive and the new `561c75f8`
 report separately. Neither run supplies independent review or new accepted
 coverage credit.
+
+## Full replay and first fresh parent at `4ee10ea6`
+
+The [complete registered replay](replay-4ee10ea6.json) ran all 32 campaigns on
+a clean `4ee10ea6` checkout. Six passed, 24 failed current runtime-source
+bindings, one returned archive-passing/requalification-required status, and
+target-host qualification remained unqualified with six missing target inputs.
+This preserves the full failed run; it does not turn source refusals into
+runtime regressions or silently close followup/deployment requirements.
+
+The first failed campaign, native caller lifecycle, now has
+[fresh stock/observer builds and measurements](../s05/native-waiter-lifecycle-4ee10ea6/README.md)
+at that exact commit. All 26 isolated processes and 2,128 direct observations
+pass against unchanged inputs. The raw audit matched actual executables,
+compiler artifacts, every log and exactly the two allowed test-only overlays.
+Eighteen rejection/regression tests pass; the current-source verifier retains
+the prior `7664bbfc` parent as an immutable archive. No source binding was
+relabeled or weakened. The qualification remains Linux library/default-feature
+scope, with no daemon socket, performance, release coverage, independent-review
+or slice-acceptance credit.
+
+Unused old task-owned workspace test executables were retained in chunked
+archives. Every decompressed member was rehashed before its unused cached
+original was unlinked; live executables, source, unrelated targets and raw
+reference state were left intact. The subsequent stock/observer build completed
+with the original locked/offline MSRV recipe. The ten frozen real-hour Q047
+periodic-edit trials continue separately and remain unqualified until terminal
+execution and comparison.
+
+
+The native lifecycle reconciliation also retains the incoming `6e772bdb`
+matrix. Both 26-process matrices now require current source qualification;
+52 process identities are distinct. Twenty-one rejection/regression tests
+pass, including mandatory additional digest checks and refusal to downgrade
+the additional matrix to archive scope. The primary report still returns its
+26-process count. This preserves both executions without changing their
+producers or granting additional ownership, performance or acceptance scope.
+
+## Reconciled registered replay at `6a29ef78`
+
+The [full replay](replay-6a29ef78.json) verifies all 32 registered campaigns
+on the clean merged candidate: **30 passed**, one requires requalification,
+and target-host qualification remains unqualified. The [qualification record](replay-6a29ef78-qualification.json)
+preserves the initial missing-private-artifact refusal, copied artifact scope,
+all prior baselines and retained log hashes. Only the 30 passing campaigns
+advance their input baselines to the tested commit. This does not reidentify
+any capture producer or change expected results.
+
+The separate S05 followup campaign has 11 current passes and 32 stale captures
+whose historical archive checks pass. Six target-host inputs remain missing.
+Neither unresolved campaign receives a new baseline. The scoped
+[lifecycle replay at `b307aee6`](replay-native-lifecycle-b307aee6.json)
+also passes with unchanged inputs before the later evidence merge.
+
+Postmerge checks passed 21 native lifecycle, 11 DoH publication and 57 feed
+comparison tests, Q046 current verification, local migration/API consistency
+and MSRV formatting. The freshness inventory initially failed to recognize
+the second current lifecycle matrix. It now enumerates every additional
+current pair, requires separation from archives and covers all recorded build
+dependencies; all 30 tests pass after correction. The failing run is retained
+by hash. Formal slice acceptance and independent review remain open.

@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "candidate": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+  "replay": "evidence/material-improvements/replay-6a29ef78.json",
+  "results": {
+    "passed": 30,
+    "requalification_required": 1,
+    "unqualified": 1
+  },
+  "prior_baselines": {
+    "native-lifecycle": "ba4fd67248f79a5346357953ed10afd6f679baf1",
+    "native-admission": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "authority-routing": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "caller-deadlines": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "forwarding-index": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "integrated-forwarder": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "transport-inventory": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "transport-mapping": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "transport-admission-options": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "transport-listener": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "transport-http": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "waiter-retry": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "doq-views": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "cache-maintenance": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "cache-state": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "transport-release-harness": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "transport-receive-harness": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "transport-listener-tls-current": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "authority-handoff": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "denial-handoff": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "insecure-child": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "quiescence-copies": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "s04-policy-feed": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "q042-shared-host-performance-history": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "s03-udp-wire-limits": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "s05-adaptive-health-regressions": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "s05-native-route-pairs": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "s03-udp-destination-current-release": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "s05-doh-fin-explicit-comparison": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+    "s05-doh-fin-native-comparison": "863d9a29e356d84f52ac94a151243a8210e10f72"
+  },
+  "new_baseline": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+  "remaining": {
+    "s05-followups": "11 passed; 32 stale with archive checks passed; no product failures in this run",
+    "q042-target-host-qualification": "six missing target inputs; zero qualification credit"
+  },
+  "startup_refusal": "Initial full replay exited 2 before producing a report: missing recorded S03 release build.log. Copied 14 exact private artifacts from retained capture checkout; daemon and build-log hashes verified before rerun.",
+  "test_correction": "Freshness inventory did not enumerate ADDITIONAL_CURRENT. Preserve the failed 30-test run; corrected inventory requires additional current cohorts disjoint from archives, and all 30 tests pass.",
+  "tests": {
+    "native_lifecycle": 21,
+    "doh_publication": 11,
+    "feed_comparisons": 57,
+    "freshness": 30
+  },
+  "checks": [
+    "Q046 current verifier passed",
+    "local migration/API plan checks passed",
+    "Rust 1.99.1 formatting passed",
+    "git diff --check passed"
+  ],
+  "private_log_sha256": {
+    "tdns-replay-post-lifecycle-merge.log": "6a14398b28ab912a8ee2f2463f24640854a6e27ba40317ae56dab2c23315596f",
+    "tdns-replay-post-lifecycle-merge-with-artifacts.log": "44ecea2a1414ef87428295c71350bf03c27b350b994ea331e2cf4ffe960fae2a",
+    "tdns-freshness-post-lifecycle-tests.log": "0d65d281dc052c7263a5c94388e16e6fc0c76cefbcd44393ebfef620d52b4959",
+    "tdns-freshness-post-lifecycle-corrected-tests.log": "b521bf82a8ac0f1210973c8d17de8b24492c18bb9cf02f080f8309c59589c1f9",
+    "tdns-native-waiter-lifecycle-postmerge-tests.log": "0bdb4d07b88ef3de8b4be101367ce4927f97af782fd0be3100ed037224c316ff",
+    "tdns-doh-body-post-lifecycle-tests.log": "bfcf0fa0ba7ef9e68edaf726a06fc228bdab30c28a16f04404c1ee935d601155",
+    "tdns-feed-post-lifecycle-tests.log": "503f82559dd529be42fdf8fad215888736ee5cdc7ae19a9174e36a5993cedf67",
+    "tdns-q046-post-lifecycle-verify.log": "d709d0c1bd0d9a117b8648bd138ade373abf2c29aa9f2ec9cb6cc2788f7bcfc7"
+  },
+  "review_status": "Pending independent review; no slice acceptance, target performance or MC/DC credit"
+}
