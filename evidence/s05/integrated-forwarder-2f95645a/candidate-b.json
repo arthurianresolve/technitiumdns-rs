@@ -2,7 +2,7 @@
   "case": "S05-STALE-ZERO-DENIAL",
   "path": "--resolver-config/udp",
   "provenance": {
-    "source_commit": "a113a95337a88eaddcaaea7fb4d2e5a7fea22730",
+    "source_commit": "7664bbfcd71bb01a4a7af533c6d1c51686c6828b",
     "source_committed": true,
     "source_sha256": {
       "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
@@ -102,7 +102,7 @@
       "crates/tdns-resolver/src/reply.rs": "16098179bc71b417d66d0f402ddf42fd773eb573ce474108944edeb436bdce0e",
       "crates/tdns-resolver/tests/adaptive_forwarding.rs": "4733509d1a51d0d25f80150f702d8bd09d84c4ec158f316feb8bfdeec8831171",
       "crates/tdns-resolver/tests/cache_admission.rs": "9874218f82f10b20881e2084d6ef0157ff9262c03159d531e9de0fd7daa69450",
-      "crates/tdns-resolver/tests/denial_review.rs": "d73ab58a8d30f418ca095143d5dda0b47abab0f1d5a599f5659f03e868828bb2",
+      "crates/tdns-resolver/tests/denial_review.rs": "dae29fc10b08635c719a0880e884ed1fb0e32e939f969455cbb97fa180ecfe35",
       "crates/tdns-resolver/tests/direct_tcp.rs": "609883efe2f77fb2bc54c5d6eff8e508b290b6bf99534d66e1e611bd6f51d881",
       "crates/tdns-resolver/tests/dname_resolution.rs": "3b34c01826906dcd9e97313cdc9cb91362e072bffd60e4302fc08d452c9daaae",
       "crates/tdns-resolver/tests/doh_authority.rs": "b00b645f1610aa7ae91f37306b018f925f38daef374d915aba4ea761521561d1",
@@ -558,15 +558,15 @@
         "vendor/hickory-resolver/src/tls.rs": "100644 8b326383151f72056b641302f28258bae2245d30"
       }
     },
-    "crates_tree_oid": "24641a8cfaa9402a011667a9a734a33811e7be4d",
+    "crates_tree_oid": "35694ed1e922bb085dee40817a4bef66bc4d7f9c",
     "daemon_executable_sha256": "46b24bd43a33d213c3c11d00238b70c53eb2fa2f3dd07825bc9ddca05c4f22b3",
-    "raw_capture_sha256": "3ca0a313a1f648538f90cfdb8e728f1acf1f1df7c0513f704149f860d6d88606",
+    "raw_capture_sha256": "c5a2586861c82b95c67f1b0758e8a32ab3efd89c43322f525ae7b59b5a84d921",
     "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
     "input_sha256": "13d693cbee4cc93974ee7f34c7e6793d671cbd1eeedc2254f646f0d319049597",
     "original_reference_sha256": "faac083bacdb70e4ea74dd2e1704bbdd7dce52d24ecd86353e763f22de50e5ff",
     "raw_capture_file": "raw-b.json"
   },
-  "process_id": 3022289,
+  "process_id": 3113406,
   "result": {
     "observer_control": true,
     "direct_cache_state_observed": false,
@@ -602,7 +602,7 @@
             "peer": [
               {
                 "query": {
-                  "id": 47960,
+                  "id": 14910,
                   "flags": 256,
                   "rcode": 0,
                   "answer": null,
@@ -647,7 +647,7 @@
             "peer": [
               {
                 "query": {
-                  "id": 52350,
+                  "id": 32789,
                   "flags": 256,
                   "rcode": 0,
                   "answer": null,
@@ -702,7 +702,7 @@
             "peer": [
               {
                 "query": {
-                  "id": 50448,
+                  "id": 18126,
                   "flags": 256,
                   "rcode": 0,
                   "answer": null,
@@ -747,7 +747,7 @@
             "peer": [
               {
                 "query": {
-                  "id": 44283,
+                  "id": 56977,
                   "flags": 256,
                   "rcode": 0,
                   "answer": null,
@@ -823,7 +823,7 @@
             "peer": [
               {
                 "query": {
-                  "id": 27784,
+                  "id": 64180,
                   "flags": 256,
                   "rcode": 0,
                   "answer": null,
@@ -868,7 +868,7 @@
             "peer": [
               {
                 "query": {
-                  "id": 1298,
+                  "id": 61130,
                   "flags": 256,
                   "rcode": 0,
                   "answer": null,
@@ -923,7 +923,7 @@
             "peer": [
               {
                 "query": {
-                  "id": 43348,
+                  "id": 11185,
                   "flags": 256,
                   "rcode": 0,
                   "answer": null,
@@ -968,7 +968,7 @@
             "peer": [
               {
                 "query": {
-                  "id": 15931,
+                  "id": 3603,
                   "flags": 256,
                   "rcode": 0,
                   "answer": null,

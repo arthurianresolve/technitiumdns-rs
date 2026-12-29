@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import json
 from pathlib import Path
@@ -58,6 +59,7 @@ async fn counts_one_request() {
     assert_eq!(counters.snapshot().get(ResolverEvent::Requests), 1);
 }
 """
+TEST_IMPORT = b"#[cfg(test)]\nuse std::time::Duration;\n"
 
 
 def git(root: Path, *args: str) -> str:
@@ -164,6 +166,33 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             self.assertNotIn(
                 b"Q046-SCOPE-EXCLUDE",
                 project_source(path, (ROOT / path).read_bytes()),
+            )
+
+    def test_identical_capture_head_and_worktree_skip_all_source_projections(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            capture = source_fixture(root)
+            git(root, "commit", "--allow-empty", "-qm", "Advance HEAD without changing inputs")
+            with patch("q046_source_scope.project_source", wraps=project_source) as project:
+                check_source_freshness(root, capture)
+                project.assert_not_called()
+
+    def test_only_changed_owner_is_projected_once_per_revision(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            capture = source_fixture(root)
+            counters = root / COUNTERS
+            original = counters.read_bytes()
+            committed = original + b"\n// updated docs"
+            working = committed + b"\n// more docs"
+            counters.write_bytes(committed)
+            git(root, "commit", "-qam", "Edit counter docs")
+            counters.write_bytes(working)
+            with patch("q046_source_scope.project_source", wraps=project_source) as project:
+                check_source_freshness(root, capture)
+            self.assertCountEqual(
+                [call.args for call in project.call_args_list],
+                [(COUNTERS, content) for content in (original, committed, working)],
             )
 
     def test_each_reviewed_test_body_is_outside_runtime_projection(self):
@@ -433,6 +462,34 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(SourceScopeError, "modules changed"):
             project_source(COUNTERS, b"#[cfg(test)] fn tests() {}")
 
+    def test_private_test_imports_require_complete_top_level_direct_gates(self):
+        source = (ROOT / COUNTERS).read_bytes()
+        baseline = project_source(COUNTERS, source)
+        self.assertEqual(baseline, project_source(COUNTERS, TEST_IMPORT + source))
+        self.assertEqual(baseline, project_source(COUNTERS, source + TEST_IMPORT))
+        for item in (
+            TEST_IMPORT.replace(b"#[cfg(test)]", b""),
+            TEST_IMPORT.replace(b"#[cfg(test)]", b'#[cfg(any(test, feature = "tokio"))]'),
+            TEST_IMPORT.replace(b"use ", b"pub use "),
+            TEST_IMPORT.replace(b"Duration;", b"Duration as Clock;"),
+            TEST_IMPORT.replace(b"Duration;", b"*;"),
+            TEST_IMPORT.replace(b"Duration;", b"{Duration, Instant};"),
+            TEST_IMPORT.replace(b";", b""),
+            b"#[other_attribute]" + TEST_IMPORT,
+            b"emit!(" + TEST_IMPORT + b");",
+            b"mod nested {" + TEST_IMPORT + b"}",
+            b'const DATA: &str = r#"' + TEST_IMPORT + b'"#;',
+            TEST_IMPORT + b"use std::time::Instant;",
+        ):
+            with self.subTest(item=item):
+                self.assertNotEqual(baseline, project_source(COUNTERS, source + item))
+        for observer in (OBSERVER, "crates/tdnsd/tests/support/q046_peer.rs"):
+            self.assertNotEqual(project_source(observer, b""), project_source(observer, TEST_IMPORT))
+        with self.assertRaisesRegex(SourceScopeError, "duplicate test item"):
+            project_source(COUNTERS, source + TEST_IMPORT + TEST_IMPORT)
+        with self.assertRaisesRegex(SourceScopeError, "modules changed"):
+            project_source(COUNTERS, b"#[cfg(test)] use crate::tests;")
+
     def test_private_counter_fixtures_do_not_reopen_the_pair(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -442,12 +499,13 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             counters.write_bytes(source)
             git(root, "commit", "-qam", "Use the real Q046 counters")
             capture = git(root, "rev-parse", "HEAD")
-            added = source + COUNTER_FIXTURE + ASYNC_COUNTER_TEST
+            added = source + TEST_IMPORT + COUNTER_FIXTURE + ASYNC_COUNTER_TEST
             counters.write_bytes(added)
             check_source_freshness(root, capture)
             git(root, "commit", "-qam", "Add a private test fixture and asynchronous counter test")
             check_source_freshness(root, capture)
             for changed in (
+                added.replace(TEST_IMPORT, b"use std::time::Duration;\n"),
                 source + COUNTER_FIXTURE.replace(b"#[cfg(test)]", b"") + ASYNC_COUNTER_TEST,
                 added.replace(b"n.saturating_add(1)", b"n.saturating_add(2)"),
                 added + b"fn adjacent_runtime_owner() {}",

@@ -2040,7 +2040,8 @@
         "evidence/s05/denial-handoff/d6f56980-report.json.gz",
         "evidence/s05/denial-handoff/bf58869f-report.json.gz",
         "evidence/s05/denial-handoff/bc8be5d9-report.json.gz",
-        "evidence/s05/denial-handoff/ff1933d3-report.json.gz"
+        "evidence/s05/denial-handoff/ff1933d3-report.json.gz",
+        "evidence/s05/denial-handoff/37f77426-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py",
       "exclude_inputs": [
@@ -2254,6 +2255,7 @@
         "evidence/s15/vm108-cache-0ffdc971",
         "evidence/s15/vm108-cache-c1ee97d7",
         "evidence/s15/vm108-cache-10f2e50c",
+        "evidence/s15/vm108-cache-2f95645a",
         "evidence/s15/warm-cache-bb474db3",
         "evidence/s15/warm-cache-multitransport-915263b8",
         "evidence/s03/udp-shards-evaluation",
