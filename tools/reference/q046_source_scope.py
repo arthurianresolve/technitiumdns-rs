@@ -121,7 +121,8 @@ SCOPED_PATHS = frozenset(
 
 # The integration capture builds these libraries and the daemon without
 # cfg(test). Its own test binary and peer are observers, so never project
-# their modules away. Require the reviewed top-level declarations in order.
+# their modules away. Require the reviewed top-level declarations in order,
+# even if a separate, directly test-gated module is added alongside them.
 INLINE_TEST_MODULES = {
     "crates/tdns-authority/src/lib.rs": ("tests",),
     "crates/tdns-cache/src/ecs_cache.rs": ("tests",),
@@ -303,16 +304,17 @@ _IMPORT_NAMES = re.compile(r"\s*[a-zA-Z_]\w*(?:\s*,\s*[a-zA-Z_]\w*)*\s*,?\s*\}\s
 
 
 def _exclude_test_items(path: str, source: str) -> str:
-    """Omit only the reviewed test bodies and external test wiring."""
-    external = path in EXTERNAL_TEST_MODULES
-    pattern = _EXTERNAL_TEST_MODULE if external else _INLINE_TEST_MODULE
-    expected = EXTERNAL_TEST_MODULES[path] if external else INLINE_TEST_MODULES.get(path, ())
+    """Keep the reviewed anchors and omit additional standalone test modules."""
+    expected = EXTERNAL_TEST_MODULES.get(path, INLINE_TEST_MODULES.get(path, ()))
     bodies = TEST_BODIES.get(path, ())
     body_index = 0
     parts: list[str] = []
     found: list[str] = []
+    seen: set[str] = set()
     stack: list[tuple[int, str]] = []
     omit_depth: int | None = None
+    omit_braces = False
+    removed_module = False
     start = header_end = 0
     for pos, symbol in rust_symbols(path, source):
         if pos < header_end:
@@ -321,13 +323,29 @@ def _exclude_test_items(path: str, source: str) -> str:
             if omit_depth is not None:
                 continue
             # A matching attribute inside a macro argument is arbitrary input.
-            if not stack and (module := pattern.match(source, pos)):
-                found.append(module[1])
+            if not stack and (module := _INLINE_TEST_MODULE.match(source, pos)
+                              or _EXTERNAL_TEST_MODULE.match(source, pos)):
+                name = module[1]
+                external = module[0].endswith(";")
+                if name in expected:
+                    if external != (path in EXTERNAL_TEST_MODULES):
+                        raise SourceScopeError(f"Q046 test module changed form in {path}: {name}")
+                    found.append(name)
+                elif pos and not source.endswith((";", "}", "; ", "} "), 0, pos):
+                    # In particular, never strip a module after an outer
+                    # attribute: doing so could transfer it to a runtime item.
+                    continue
+                if name in seen:
+                    raise SourceScopeError(f"duplicate test module in {path}: {name}")
+                seen.add(name)
                 header_end = module.end()
+                if external or name not in expected:
+                    removed_module = True
                 if external:
                     parts.append(source[start:pos])
                     start = header_end
                     continue
+                omit_braces = name not in expected
             else:
                 body = next((item for item in bodies if source.startswith(item.header, pos)), None)
                 if body is None:
@@ -343,7 +361,7 @@ def _exclude_test_items(path: str, source: str) -> str:
                 header_end = pos + len(body.header)
                 if body.header.endswith("::{") and not _IMPORT_NAMES.match(source, header_end):
                     raise SourceScopeError(f"malformed test import in {path}")
-            parts.append(source[start:header_end])
+            parts.append(source[start:pos if omit_braces else header_end])
             omit_depth = len(stack)
             stack.append((header_end - 1, "}"))
         elif symbol in _CLOSE:
@@ -351,8 +369,9 @@ def _exclude_test_items(path: str, source: str) -> str:
         elif not stack or stack.pop()[1] != symbol:
             raise SourceScopeError(f"unbalanced Rust delimiters in {path}")
         elif omit_depth == len(stack):
-            start = pos
+            start = pos + 1 if omit_braces else pos
             omit_depth = None
+            omit_braces = False
 
     if stack:
         raise SourceScopeError(f"unterminated Rust item in {path}")
@@ -363,7 +382,12 @@ def _exclude_test_items(path: str, source: str) -> str:
             f"Q046 #[cfg(test)] modules changed in {path}: expected {expected}, found {found}"
         )
     parts.append(source[start:])
-    return "".join(parts)
+    projected = "".join(parts)
+    # Removing a whole module can leave a gap on each side of its former
+    # location. Fold the join without rewriting spaces inside literals.
+    if removed_module:
+        return normalize_rust(path, projected)
+    return projected
 
 
 def project_source(path: str, content: bytes) -> bytes:
@@ -377,7 +401,9 @@ def project_source(path: str, content: bytes) -> bytes:
     if path in SCOPED_PATHS:
         source = _exclude_regions(path, source)
     source = normalize_rust(path, source)
-    if path in INLINE_TEST_MODULES or path in EXTERNAL_TEST_MODULES or path in TEST_BODIES:
+    if path in INLINE_TEST_MODULES or path in EXTERNAL_TEST_MODULES or path in TEST_BODIES or (
+        "/src/" in path and "#[cfg(test)]" in source
+    ):
         source = _exclude_test_items(path, source)
     return source.encode("utf-8")
 

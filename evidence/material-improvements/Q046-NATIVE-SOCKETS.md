@@ -290,6 +290,15 @@ in `crates/tdns-resolver/src/pool/tests.rs` and
 do not reopen its pair; `crates/tdns-resolver/src/pool.rs` remains in scope as
 the measured resource owner.
 
+Adding a separate top-level `#[cfg(test)] mod cap_checks { ... }` or
+`#[cfg(test)] mod cap_checks;` to a runtime owner also preserves the pair.
+The scope checker recognizes these additions at the start of the file or
+after a complete item ending in `;` or `}`. It checks balanced delimiters and
+keeps the existing inventory of required modules in order. A module inside
+a macro, after an outer attribute, or behind a gate that can select production
+code stays in the fingerprint. The Q046 integration test and its peer are
+capture inputs even when their code uses `#[cfg(test)]`.
+
 The recorded Q046 schedule uses one configured target and does not enable
 adaptive target health. Accordingly, unrelated health and multi-target tests
 are outside this resource-counter comparison. The Rust projection removes
