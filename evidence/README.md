@@ -8,6 +8,20 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [merged verification at `873a8b3a`](material-improvements/verification-873a8b3a-s03-merge.json)
+passes **1,296 workspace tests**, zero failures and 16 ignores across 100 test
+groups, plus formatting, locked offline Rust 1.99.1 build and all-target Clippy.
+All 113 focused checker tests and the DNSCrypt feature checks pass. Current
+Q046 verification passes 13 original fields, 24 candidate-only gauges,
+59 candidate controls and 14 original controls.
+
+All **31 campaign input sets require requalification** on the schema-6 runtime.
+The aggregate gate passes Q046/Q045, then rejects stale integrated forwarding.
+No campaign baseline advances in this merge. The [partial S03 captures at
+`d063d3e0`](s03/source-inventory-d063d3e0/README.md) remain historical; the incoming
+complete `0679be00` cohort retains its source scope. Independent review,
+remaining lifecycle cases, MC/DC and slice acceptance remain open.
+
 The [Q046 schema-6 pair](material-improvements/Q046-NATIVE-SOCKETS.md#schema-6-ownership-at-6b5c4855)
 at `6b5c4855` requalifies resource ownership on the merged runtime. It covers
 13 original fields and 24 candidate-only cache gauges. The earlier campaign
@@ -572,8 +586,8 @@ The [S03 selector](s03/current-cohort.json) selects a complete cohort without
 changing source-bound collector code. All ten owning files must exist before
 selection; their verifiers still check content, provenance and current-source
 bindings. Changing selection requires replay of the seven registered input
-sets that include it. The selected cohort remains `d6f56980` pending a complete
-replacement; separating selection grants no new qualification.
+sets that include it. The selected `0679be00` cohort retains its historical
+source scope; separating selection grants no new qualification.
 
 Run each command from a clean checkout with full Git history. Omit
 `--committed-only` to include local changes. The first command checks the

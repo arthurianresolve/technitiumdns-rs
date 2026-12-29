@@ -1,5 +1,28 @@
 # Requalification checkpoint
 
+## S03 tooling and ownership merge at `873a8b3a`
+
+The [verification record](verification-873a8b3a-s03-merge.json)
+records **1,296 passing workspace tests**, zero failures and 16 ignores in
+100 groups, Rust 1.99.1 formatting/build/Clippy, 113 focused Python tests and
+all DNSCrypt feature checks. The current Q046 pair passes 13 original fields,
+24 candidate-only gauges, 59 candidate controls and 14 original controls.
+
+The S03 selector now reads a separate registered input and rejects incomplete
+cohorts. It selects the incoming complete `0679be00` cohort. Source and report
+verifiers still enforce freshness. Exact listener source mappings support both
+retained revisions; archive tests use matching source and evidence roots.
+The [partial `d063d3e0` cohort](../s03/source-inventory-d063d3e0/README.md) preserves
+its real build and capture identities after remote `f7de9d3d` changed runtime
+code. Its listener setup failed before any daemon trial; no incomplete cohort
+was promoted.
+
+All **31 campaign input sets require requalification**. The aggregate gate
+passes Q046/Q045, then rejects integrated-forwarder runtime source. No baseline
+advances with this merge. The earlier 14 passing campaign replays retain their
+recorded scope. Missing lifecycle/original counterparts, load, MC/DC, independent
+review and slice acceptance remain open.
+
 ## Q046 schema-6 capture at `6b5c4855`
 
 The [current pair](candidate-resource-comparison.json) covers the merged

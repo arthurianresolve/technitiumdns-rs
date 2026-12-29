@@ -29,6 +29,12 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 
 ## Campaign freshness
 
+At the [merged verification `873a8b3a`](../evidence/material-improvements/verification-873a8b3a-s03-merge.json),
+all **31 campaign input sets require requalification** on the schema-6 runtime.
+The aggregate gate passes Q046/Q045 and next rejects integrated forwarding.
+The workspace passes 1,296 tests and 113 focused checker tests. No campaign
+baseline, deviation approval or slice acceptance advances with this merge.
+
 The [route-sharing checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md)
 records 14 successful checks and 17 remaining campaigns on the earlier runtime. Q045, Q046,
 integrated forwarding and S03 replay passed there. Strict replay stopped at S05 retry

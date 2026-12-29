@@ -21,6 +21,11 @@ behavior, implementation, regressions and review status.
 
 ## Current-source freshness
 
+At [merged verification `873a8b3a`](../material-improvements/verification-873a8b3a-s03-merge.json),
+Q046/Q045 pass and the aggregate gate rejects the forwarding runtime binding
+after schema-6 production changes. All 31 registered input sets require
+requalification. The earlier comparisons retain their producer identities.
+
 The [requalification checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
 identifies the runtime and tested producers. The [PQ validation replay](DNSSEC-REPLAY-C1EE97D7.md)
 records both the accepted comparison inputs and the excluded attempts.
