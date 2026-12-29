@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
@@ -7,7 +8,7 @@ use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
 };
 use bytes::{Buf, Bytes};
-use http::{Request, Response, StatusCode, header};
+use http::{HeaderMap, Request, Response, StatusCode, header};
 use quinn::crypto::rustls::QuicClientConfig;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
 use rustls::{ClientConfig, RootCertStore, ServerConfig};
@@ -18,7 +19,7 @@ use tdns_transport::{
     is_tls_certificate_error, serve_doh2, serve_dot,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::{TcpListener, TcpSocket, TcpStream};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::timeout;
 use tokio_rustls::{TlsAcceptor, TlsConnector};
@@ -64,6 +65,19 @@ async fn tls_client(
         .await
 }
 
+async fn tls_client_from(
+    config: ClientConfig,
+    source: Ipv4Addr,
+    address: SocketAddr,
+) -> std::io::Result<tokio_rustls::client::TlsStream<TcpStream>> {
+    let socket = TcpSocket::new_v4()?;
+    socket.bind(SocketAddr::from((source, 0)))?;
+    let client = socket.connect(address).await?;
+    TlsConnector::from(Arc::new(config))
+        .connect(ServerName::try_from("localhost").unwrap(), client)
+        .await
+}
+
 fn quic_client(cert: CertificateDer<'static>, alpn: &[u8]) -> quinn::Endpoint {
     let crypto = QuicClientConfig::try_from(client_config(cert, alpn)).unwrap();
     let mut endpoint = quinn::Endpoint::client(loopback()).unwrap();
@@ -81,6 +95,12 @@ fn query(id: u16) -> Vec<u8> {
 
 fn answer(mut query: Vec<u8>) -> Vec<u8> {
     query[2] |= 0x80;
+    query
+}
+
+fn refused(mut query: Vec<u8>) -> Vec<u8> {
+    query[2] |= 0x80;
+    query[3] = (query[3] & 0xf0) | 5;
     query
 }
 
@@ -130,6 +150,35 @@ async fn assert_ingress(
         };
         assert_eq!(name, Some(expected));
     }
+}
+
+async fn doh_get_from(
+    certificate: CertificateDer<'static>,
+    address: SocketAddr,
+    source: Ipv4Addr,
+    uri: &str,
+) -> (StatusCode, HeaderMap, Vec<u8>) {
+    let tls = tls_client_from(client_config(certificate, b"h2"), source, address)
+        .await
+        .unwrap();
+    let (client, connection) = h2::client::handshake(tls).await.unwrap();
+    let driver = tokio::spawn(connection);
+    let request = Request::get(uri).body(()).unwrap();
+    let (response, _) = client
+        .ready()
+        .await
+        .unwrap()
+        .send_request(request, true)
+        .unwrap();
+    let mut response = response.await.unwrap();
+    let status = response.status();
+    let headers = response.headers().clone();
+    let mut body = Vec::new();
+    while let Some(chunk) = response.body_mut().data().await {
+        body.extend_from_slice(&chunk.unwrap());
+    }
+    driver.abort();
+    (status, headers, body)
 }
 
 #[tokio::test]
@@ -348,6 +397,91 @@ async fn doh2_serves_wire_get_and_post_and_rejects_bad_requests_before_dispatch(
         listener.await.unwrap();
         driver.abort();
         assert!(log.try_recv().is_err());
+    })
+    .await
+    .unwrap();
+}
+
+/// A URL-keyed shared cache must not reuse one client's DNS view for another.
+#[tokio::test]
+async fn s03_doh_no_store_prevents_shared_cache_reuse_across_client_views() {
+    timeout(WINDOW, async {
+        let (identity, certificate) = certificate();
+        let server = TcpListener::bind(loopback()).await.unwrap();
+        let local = server.local_addr().unwrap();
+        let (stop, wait) = oneshot::channel();
+        let (seen, mut log) = mpsc::unbounded_channel();
+        let listener = tokio::spawn(async move {
+            serve_doh2(
+                server,
+                &identity,
+                IngressLimits::default(),
+                move |request: ClientRequest| {
+                    let peer = request.ingress.peer;
+                    seen.send(peer).unwrap();
+                    let response = if peer.ip() == Ipv4Addr::LOCALHOST {
+                        answer(request.payload)
+                    } else {
+                        refused(request.payload)
+                    };
+                    std::future::ready(Some(response))
+                },
+                async {
+                    let _ = wait.await;
+                },
+            )
+            .await
+            .unwrap();
+        });
+
+        let wire = query(4242);
+        let uri = format!(
+            "https://localhost:{}/dns-query?dns={}",
+            local.port(),
+            URL_SAFE_NO_PAD.encode(&wire)
+        );
+        let mut shared_cache = HashMap::<String, (StatusCode, Vec<u8>)>::new();
+        let mut cache_hits = 0;
+        let mut no_store_replies = 0;
+        for (source, expected) in [
+            (Ipv4Addr::LOCALHOST, answer(wire.clone())),
+            (Ipv4Addr::new(127, 0, 0, 2), refused(wire.clone())),
+        ] {
+            let (result, reached_server) = if let Some(cached) = shared_cache.get(&uri) {
+                cache_hits += 1;
+                (cached.clone(), false)
+            } else {
+                let (status, headers, body) =
+                    doh_get_from(certificate.clone(), local, source, &uri).await;
+                assert_eq!(status, StatusCode::OK);
+                let cache_control = headers.get(header::CACHE_CONTROL).unwrap();
+                assert_eq!(headers[header::CONTENT_LENGTH], expected.len().to_string());
+                assert_eq!(headers[header::CONTENT_TYPE], DNS_TYPE);
+                if cache_control == "no-store" {
+                    no_store_replies += 1;
+                } else {
+                    shared_cache.insert(uri.clone(), (status, body.clone()));
+                }
+                ((status, body), true)
+            };
+            assert_eq!(result, (StatusCode::OK, expected));
+            if reached_server {
+                assert_eq!(log.recv().await.unwrap().ip(), source);
+            }
+        }
+
+        assert_eq!(no_store_replies, 2);
+        assert_eq!(
+            cache_hits, 0,
+            "view-specific DNS responses must not be shared"
+        );
+        assert!(
+            shared_cache.is_empty(),
+            "no-store responses must not enter the cache"
+        );
+        assert!(log.try_recv().is_err());
+        stop.send(()).unwrap();
+        listener.await.unwrap();
     })
     .await
     .unwrap();
