@@ -328,7 +328,10 @@
         "evidence/s05/waiter-deadlines-material-refresh/report.json",
         "evidence/s05/forwarding-index-636825e2/inputs.json",
         "evidence/s05/forwarding-index-636825e2/report.json",
-        "evidence/s05/waiter-deadlines-c1ee97d7/report.json"
+        "evidence/s05/waiter-deadlines-c1ee97d7/report.json",
+        "evidence/s05/forwarding-index-9ee95f12/inputs.json",
+        "evidence/s05/forwarding-index-9ee95f12/report.json",
+        "evidence/s05/waiter-deadlines-09b11c12/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py"
     },
