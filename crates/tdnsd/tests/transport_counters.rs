@@ -148,6 +148,8 @@ fn explicit_forwarder_resources(stop_with_held_work: bool) {
                 "127.0.0.1:0",
                 "--dns-listen",
                 "127.0.0.1:0",
+                "--dns-request-timeout-ms",
+                "3000",
                 "--upstream-udp",
                 &peer.local_addr().unwrap().to_string(),
                 "--resource-report",
@@ -437,7 +439,8 @@ fn native_resource_daemon(peer: &UdpSocket) -> (Daemon, SocketAddr, impl Fn(&str
         "views": [{"clients":"127.0.0.1/32","default":{
             "mode":"udp","address":peer.local_addr().unwrap(),"validate":false
         }}],
-        "limits":{"workers":1,"queue":0,"waiters":2,"entries":4,"cache_bytes":8192}
+        "limits":{"workers":1,"queue":0,"waiters":2,"entries":4,"cache_bytes":8192,
+            "client_ms":2500,"worker_ms":4000}
     });
     std::fs::write(&path, config.to_string()).unwrap();
     let mut daemon = Daemon(
@@ -447,6 +450,8 @@ fn native_resource_daemon(peer: &UdpSocket) -> (Daemon, SocketAddr, impl Fn(&str
                 "127.0.0.1:0",
                 "--dns-listen",
                 "127.0.0.1:0",
+                "--dns-request-timeout-ms",
+                "3000",
                 "--resource-report",
                 "--resolver-config",
             ])
