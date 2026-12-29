@@ -125,7 +125,7 @@ replace independent review.
 The current schema-4 pair binds two isolated Rust 1.99.1 captures to
 `2254d3c60c6ce16c9a50c41b43dafe9b88799bd3`. Both candidate runs used daemon
 SHA-256 `7c55588f87c1efba1f49219a4d0ce1aef570d50c23d7454c3dae9e4ed7abcd31`
-and distinct network namespaces `net:[4026532658]` and `net:[4026532713]`.
+and distinct network namespaces `net:[4026532768]` and `net:[4026532658]`.
 The iterative lifecycle retains the 10,000 ms resolver and listener deadlines,
 holds the terminal flight for 3,200 ms, and matches the original rejoin wire.
 

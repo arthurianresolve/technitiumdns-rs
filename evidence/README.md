@@ -43,18 +43,16 @@ suites over IPv4 and IPv6 twice. DNSCrypt decision evidence retains its
 separate scope; its ordinary CI replay passed.
 
 The [native socket extension](material-improvements/Q046-NATIVE-SOCKETS.md)
-has a fresh schema-4 pair at `f78dac80`. It retains 13 original field mappings,
+has a current schema-4 pair at `2254d3c6`. It retains 13 original mappings,
 checks 42 native-owner checkpoints, and rejects 43 candidate plus 14 original
-controls. The iterative resolver and DNS listener deadlines both match the
-pinned original at 10,000 ms; the held flight is released after 3,200 ms and
-the rejoin wire matches. Candidate bootstrap work and warm-read observations
-remain separately reported. The Q046 current-source verifier passes. Focused
-Q046 and resolver deadline tests pass; the full local workspace test attempt
-stopped at linking because the filesystem ran out of space. Independent review
-and broader Q046 ownership remain open. The committed-input check marks 28 of
-29 registered campaigns for requalification and one unchanged. No full
-current-source campaign replay is recorded; input drift alone does not
-establish a behavioral failure.
+controls. Both captures bind to the same Rust 1.99.1 source and distinct
+network namespaces. The resolver and listener deadlines match the pinned
+original's 10,000 ms schedule; the held flight is released after 3,200 ms and
+the rejoin wire matches. The Q046 verifier passes, and its five scope tests
+plus 19 comparator tests passed. Independent review and broader ownership
+remain open. The full [registered replay at `e50e693f`](material-improvements/REQUALIFICATION-CHECKPOINT.md#full-registered-replay-at-e50e693f)
+rejected stale source bindings; no campaign baseline advanced. At `e50e693f`,
+28 of 29 campaign inputs still require requalification and one is unchanged.
 
 At the preceding remote tip `27f3905a`, the hosted [native-cache capture]
 (https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52458628093)

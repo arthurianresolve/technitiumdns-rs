@@ -59,10 +59,10 @@ Bootstrap requests, warm-read work, original production defaults, other
 transports and cache owners remain outside parity. Independent review and S01
 acceptance remain open.
 
-The full registered replay at `5e86237f` predates MI-067's mask-safety source
-change. Its four passing campaign records therefore need replay on the
-reconciled candidate before they can qualify the current source. Other stale
-campaign results and the six missing Q042 target-host inputs remain open.
+The full replay at `e50e693f` below reran all 29 registered checks after the
+MI-067 mask-safety change and the latest reconciled dev updates. It did not
+advance campaign baselines: retained source fingerprints were rejected and
+the Q042 target-host inputs remain incomplete.
 
 ## Scoped registered replay at `c2d4fbab`
 
@@ -77,7 +77,24 @@ campaign baseline advanced. Freshness remains 28 of 29 campaigns requiring
 requalification, with Q042 shared-host history unchanged and the six Q042
 target-host input groups still missing.
 
-## Current replay
+## Full registered replay at `e50e693f`
+
+The [full replay report](replay-e50e693f.json) ran all 29 registered
+checks from a clean worktree at the latest reconciled `dev` tip. Twenty-six
+checkers rejected retained runtime or producer fingerprints. S05 follow-ups
+remained stale despite passing archive checks, the unchanged Q042 shared-host
+history passed, and Q042 target qualification remained unqualified with six
+missing input groups. No campaign baseline advanced. These are provenance
+and qualification failures, not measured response mismatches. The dedicated
+native-source cohort and the Q046 pair pass separately; neither advances the
+registered campaign baselines.
+
+Committed-input freshness at `e50e693f` remains 28 of 29 campaigns requiring
+requalification, with one unchanged.
+
+## Earlier replay at `5e86237f`
+
+<a name="current-replay"></a>
 
 The [corrected full replay at `5e86237f`](replay-5e86237f.json) ran all
 29 registered campaigns in a clean detached snapshot with sparse selection
