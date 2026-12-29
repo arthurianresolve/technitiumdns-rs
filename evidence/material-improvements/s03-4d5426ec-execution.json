@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "build_source_commit": "4d5426ecb4cabd4c28a70470ee38b7e26ce3c095",
+  "cohort": "evidence/s03/current-refresh-4d5426ec",
+  "status": "Complete scoped captures and raw audits; independent review and coverage acceptance remain pending.",
+  "instrumented_binary_sha256": "88ee76e017e3d32bcd627222def87afc2536f88531d2a49c216e9ab4cb388fd6",
+  "ordinary_binary_sha256": "04559d88a661fa64c7eae50222a18465df45c178b5e47c1658c5f3233abc2d4a",
+  "counts": {
+    "selected_daemon_processes": 176,
+    "additional_successful_http_daemon_processes": 72,
+    "total_new_daemon_processes": 248,
+    "selected_raw_reconstructions": 86,
+    "additional_http_raw_reconstructions": 36,
+    "inventory_controls": 15,
+    "mapping_controls": 13,
+    "ordinary_controls": 7,
+    "admission_controls": 26,
+    "listener_controls": 26,
+    "physical_layout_controls": 8
+  },
+  "physical_layout": {
+    "records": 51880,
+    "counters": 103932,
+    "names": 1232936,
+    "counter_delta": 831456,
+    "address_delta": 20241808,
+    "build_id": "88d9bd4ccd744613f6c9c8f3fab6b87c2af6b8ba",
+    "data_sha": "0916c3545099b7f36546bc60aed5a1e8e41e813ffe27288ccc116c3b28bf5596",
+    "names_sha": "fc3072d979e6077daa8341f2be9fbcfe962877b20680bc4d816912a6f15d483b"
+  },
+  "process_executions": {
+    "capture_commit": "2da0701ab340b33a5b40e5d8e0a9ee4b1228f5da",
+    "executions": [
+      {
+        "group": "admission",
+        "report": "client-admission-cli.json",
+        "exit_code": 0,
+        "report_sha256": "962efb7831aa2f1886a3b3a69d97ad8e75c1aa68d11529b1ec3668ce3980e6fa",
+        "log_sha256": "eda6757edcf8cc882fa05f23d533faaa4a712e615d042ec9ee698ba53faa018e",
+        "capture_commit": "8c5d3c1e5c1ceaa325574867c07751b491e03ab0"
+      },
+      {
+        "group": "listener",
+        "report": "listener-socket.json",
+        "report_sha256": "ec12ed0cb3d1ecf28c48672345c08e9fc549c81b4c965c142597a873ea4798ad",
+        "capture_commit": "8c5d3c1e5c1ceaa325574867c07751b491e03ab0",
+        "audit_commit": "2da0701ab340b33a5b40e5d8e0a9ee4b1228f5da",
+        "initial_controller_exit_code": 1,
+        "raw_audit_exit_code": 0,
+        "disposition": "All 24 application captures completed; raw audit initially rejected an unregistered executable. Corrected reader layout is derived from the ELF and matched against all 22 retained admission/listener profiles.",
+        "capture_log_sha256": "5ac7ad5672f66b00892800b884a3079e90fabedb50a3b5833116fa4ecafd25fb",
+        "audit_log_sha256": "9f8668d774b682cafdc5760404aa8ffa4d9fe0f237ffd569002c8981a5c3f1ee"
+      },
+      {
+        "group": "http",
+        "report": "http-physical.json",
+        "capture_commit": "2da0701ab340b33a5b40e5d8e0a9ee4b1228f5da",
+        "exit_code": 0,
+        "report_sha256": "fabd7f780eb16d52887c5b609dfbcd379aee9f6943f360aa4b8f18f29bd6a061",
+        "log_sha256": "e75b05ef3bd79d73d8a829adae00d71d6b9aac1e1427e3909d9da951adf02300",
+        "superseded_successful_run": {
+          "report_sha256": "e765f2c5065eea76efa90d70842ea34db97c0d0a05c1f923fbbc076a60fba0e3",
+          "log_sha256": "bfabe757c748e621276242ac7b0ef402422f395e67b173df6ec2f7caa7ae6add",
+          "processes": 72,
+          "disposition": "Successful first HTTP capture retained privately; user requested a fresh retry."
+        },
+        "retry_requested": true
+      },
+      {
+        "group": "ecs",
+        "report": "ecs-maximum-copies.json",
+        "capture_commit": "2da0701ab340b33a5b40e5d8e0a9ee4b1228f5da",
+        "exit_code": 0,
+        "report_sha256": "f5ad0ac593f5387afbe96b4ab06d54489a02377eadbf488b63476a1f666b0f7b",
+        "log_sha256": "ed3e0925d811077d8b607d3885e15937b87e25d81abad4a0ae8b55e220d85353"
+      },
+      {
+        "group": "quiescence",
+        "report": "quiescence-copies.json",
+        "capture_commit": "2da0701ab340b33a5b40e5d8e0a9ee4b1228f5da",
+        "exit_code": 0,
+        "report_sha256": "8f6eecae89edeaca4cf3ed5b1fac7c65e7eda2a4bda4e2efd08a1ffa63d0dd1a",
+        "log_sha256": "a34029592a30e76afaf2d71e0f27e9471cab9483509d3f6b6275e8ecc044a656"
+      }
+    ],
+    "setup_gap": "Initial HTTP setup lacked aioquic; stopped before a daemon or work directory was created. Task-local pinned environment supplies aioquic 1.3.0 and h2 4.3.0."
+  },
+  "parser_reuse": "Exact retained parser executable reused after verifying identical parser source hashes and executable digest.",
+  "qualification_limits": [
+    "Zero accepted MC/DC pair credit; complete critical denominator and release coverage remain unmeasured.",
+    "Four admission pairs, four listener pairs and three HTTP pairs are proposals pending independent review.",
+    "HTTP streamed upper-bound true path remains open. ECS zero record is not a global exclusion.",
+    "Quiescence covers idle path attribution, not the complete predicate.",
+    "No performance qualification, deviation approval or slice acceptance."
+  ],
+  "failures": [
+    {
+      "attempt": "listener raw audit",
+      "result": "All 24 application captures completed; raw reader rejected the unregistered image.",
+      "correction": "ELF-derived layout matched against 22 independently captured profiles; eight corruption controls and corrected twelve-profile listener audit passed."
+    },
+    {
+      "attempt": "HTTP setup",
+      "result": "Selected forwarding Python environment lacked aioquic. Stopped before daemon launch.",
+      "correction": "Installed exact pinned aioquic 1.3.0, h2 4.3.0, dnspython 2.9.2 and cryptography 51.0.1 in a task-local environment; HTTP capture and user-requested retry both passed."
+    },
+    {
+      "attempt": "capture filesystem",
+      "result": "Shared root filesystem exhausted free space.",
+      "correction": "Freed only task-owned Cargo caches after checking all seven current-role images and all S03 bound inputs. No captured observations or logs were removed."
+    }
+  ],
+  "private_log_sha256": {
+    "admission-capture.log": "eda6757edcf8cc882fa05f23d533faaa4a712e615d042ec9ee698ba53faa018e",
+    "build.log": "54aafd4f5b238f393b4a1c9cde7822534199764cfc7993e3df4a2a910e6fb72f",
+    "ecs-capture-corrected.log": "ed3e0925d811077d8b607d3885e15937b87e25d81abad4a0ae8b55e220d85353",
+    "http-capture-corrected.log": "bfabe757c748e621276242ac7b0ef402422f395e67b173df6ec2f7caa7ae6add",
+    "http-capture.log": "6ecbe55dd2324723539c645882b5c60de6e94336bef7e1a966e8dca171cec063",
+    "http-retry-controller.log": "e75b05ef3bd79d73d8a829adae00d71d6b9aac1e1427e3909d9da951adf02300",
+    "inventory-collector.log": "6e54feab25d2b41408e8810e91124e31f94ae2c167aacc1a2d5b46a0cacee490",
+    "inventory-verifier.log": "50d2d42e9db41f54f5eda3b40564e9f21977766a4f200e9381c664a4b239d2e8",
+    "layout-and-forwarder-tests.log": "31d8b233ace1fbf2ae83e776a9036d7e0d8de3810a15a779944dbf25cc2591ea",
+    "listener-audit-corrected.log": "9f8668d774b682cafdc5760404aa8ffa4d9fe0f237ffd569002c8981a5c3f1ee",
+    "listener-capture.log": "5ac7ad5672f66b00892800b884a3079e90fabedb50a3b5833116fa4ecafd25fb",
+    "physical-layout-controls.log": "d476a38dc8be5543df5e6b0f4f2121560cbc6e4caa9af703b2e3bb2eb7845268",
+    "physical-layout-tests.log": "5a7ae4bf2618ef06dba4b583fb46fe76a5a2341b42f594c2aad746934c5d3cfd",
+    "python-setup.log": "40304a88bd28b74d1f84dba529e0be93b90b2507a2ccdd5c776237321bcee7a6",
+    "quiescence-capture-corrected.log": "a34029592a30e76afaf2d71e0f27e9471cab9483509d3f6b6275e8ecc044a656",
+    "quiescence-version-tests.log": "f8d98838abfd127ba276a462ef14db63969f376cd783813bed1f3061b8e04e20"
+  },
+  "publication_scope": "Live dev 300455ed has different schema-seven runtime code. These complete schema-six captures retain their exact producer scope; no baseline or acceptance advances."
+}

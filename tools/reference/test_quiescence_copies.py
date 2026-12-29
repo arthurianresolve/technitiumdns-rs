@@ -72,13 +72,25 @@ class QuiescenceCopiesTests(unittest.TestCase):
         self.reject(lambda r: r['rows'][0].update(peer_queries=None))
 
     def test_archived_image_cannot_borrow_schema_six(self):
-        report = copy.deepcopy(self.report)
+        cohort = REPORT.parent.parent / 'current-refresh-0679be00'
+        report = json.loads((cohort / 'quiescence-copies.json').read_bytes())
         for row in report['rows']:
             for frame in row['observations']['frames']:
                 if frame['native'] is not None:
                     frame['native']['version'] = 6
         with self.assertRaisesRegex(ValueError, 'idle quiescence ownership or decision differs'):
-            validate(report, require_current=False)
+            validate(report, cohort=cohort, require_current=False)
+
+    def test_schema_six_image_cannot_borrow_an_older_native_report(self):
+        for version in (4, 5, True):
+            report = copy.deepcopy(self.report)
+            for row in report['rows']:
+                for frame in row['observations']['frames']:
+                    if frame['native'] is not None:
+                        frame['native']['version'] = version
+            with self.subTest(version=version):
+                with self.assertRaisesRegex(ValueError, 'idle quiescence ownership or decision differs'):
+                    validate(report, require_current=False)
 
 
 if __name__ == '__main__':
