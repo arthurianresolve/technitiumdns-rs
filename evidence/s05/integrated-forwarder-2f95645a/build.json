@@ -2,7 +2,7 @@
   "schema": 2,
   "source_commit": "2f95645acbcd955f76c4a10d19eb3ae2e1f87b37",
   "capture_commit": "82db38dea4c90f7cf398b06fcf042371b2c194d2",
-  "denial_capture_commit": "a113a95337a88eaddcaaea7fb4d2e5a7fea22730",
+  "denial_capture_commit": "7664bbfcd71bb01a4a7af533c6d1c51686c6828b",
   "peer_commit": "82db38dea4c90f7cf398b06fcf042371b2c194d2",
   "runtime_source": {
     "schema": 3,
