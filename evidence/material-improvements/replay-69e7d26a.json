@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "candidate": "69e7d26a5ab0a8b337f6072a6ef1ff1a846f0a1c",
+  "campaigns": [
+    {
+      "id": "native-lifecycle",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "native-admission",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "authority-routing",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "caller-deadlines",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "forwarding-index",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "integrated-forwarder",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "transport-inventory",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "transport-mapping",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "transport-admission-options",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "transport-listener",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "transport-http",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "waiter-retry",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "doq-views",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "cache-maintenance",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "cache-state",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "transport-release-harness",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "transport-receive-harness",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "transport-listener-tls-current",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "authority-handoff",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "denial-handoff",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "insecure-child",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "quiescence-copies",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "s05-followups",
+      "inputs": "requalification_required",
+      "result": "requalification_required"
+    },
+    {
+      "id": "s04-policy-feed",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "q042-shared-host-performance-history",
+      "inputs": "unchanged_inputs",
+      "result": "passed"
+    },
+    {
+      "id": "q042-target-host-qualification",
+      "inputs": "requalification_required",
+      "result": "unqualified"
+    },
+    {
+      "id": "s03-udp-wire-limits",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "s05-adaptive-health-regressions",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "s05-native-route-pairs",
+      "inputs": "requalification_required",
+      "result": "failed"
+    }
+  ]
+}

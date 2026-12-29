@@ -34,6 +34,18 @@ The runtime change reopens affected source qualification below. The focused
 records do not advance registered campaign baselines or close Q046/S01.
 The current adaptive-health pointer selects the `efee20a1` repeat.
 
+### Registered replay at `69e7d26a`
+
+The [complete replay](replay-69e7d26a.json) ran all 29 registered checkers
+in a clean detached checkout. One passed: Q042 shared-host history, retaining
+its diagnostic scope. Twenty-six rejected stale runtime, producer or collector
+bindings. These are source-qualification failures, not measurements of a
+current behavior discrepancy. S05 follow-ups returned one pass and 42 stale
+results whose archive checks passed, with zero archive failures. Q042 target
+qualification remained unqualified because six deployment input groups are
+missing. Registry freshness reported 28 changed campaigns, one unchanged and
+no missing registry paths. No baseline was advanced from these results.
+
 ### Earlier registered replay at `143fba4d`
 
 The [detached replay at `143fba4d`](replay-143fba4d.json) ran all 29

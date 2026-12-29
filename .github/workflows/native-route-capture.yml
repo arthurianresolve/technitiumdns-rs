@@ -30,6 +30,7 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
           outer=$(readlink /proc/self/ns/net)
+          # shellcheck disable=SC2016
           unshare -Urn sh -ec 'ip link set lo up; test "$(readlink /proc/self/ns/net)" != "$1"' sh "$outer"
       - run: rustup toolchain install 1.99.1 --profile minimal
       - run: cargo +1.99.1 fetch --locked
