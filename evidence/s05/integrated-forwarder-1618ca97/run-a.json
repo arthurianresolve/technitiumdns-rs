@@ -1,0 +1,356 @@
+{
+  "cache": [
+    {
+      "policy": "fifo",
+      "binary_sha256": "032f9d5c2a196399a78b79bd24deb4f5a9d2325b359d31d1d4c029fa3e611835",
+      "phases": {
+        "prime": {
+          "answers": 32,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 808
+        },
+        "pressure": {
+          "answers": 4096,
+          "hot_peer_calls": 736,
+          "unique_peer_calls": 1024,
+          "p99_us": 334
+        },
+        "recovery": {
+          "answers": 128,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 325
+        }
+      },
+      "peak_rss_kib": 9364
+    },
+    {
+      "policy": "sieve",
+      "binary_sha256": "032f9d5c2a196399a78b79bd24deb4f5a9d2325b359d31d1d4c029fa3e611835",
+      "phases": {
+        "prime": {
+          "answers": 32,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 768
+        },
+        "pressure": {
+          "answers": 4096,
+          "hot_peer_calls": 0,
+          "unique_peer_calls": 1024,
+          "p99_us": 435
+        },
+        "recovery": {
+          "answers": 128,
+          "hot_peer_calls": 0,
+          "unique_peer_calls": 0,
+          "p99_us": 156
+        }
+      },
+      "peak_rss_kib": 9288
+    },
+    {
+      "policy": "sieve",
+      "binary_sha256": "032f9d5c2a196399a78b79bd24deb4f5a9d2325b359d31d1d4c029fa3e611835",
+      "phases": {
+        "prime": {
+          "answers": 32,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 712
+        },
+        "pressure": {
+          "answers": 4096,
+          "hot_peer_calls": 0,
+          "unique_peer_calls": 1024,
+          "p99_us": 625
+        },
+        "recovery": {
+          "answers": 128,
+          "hot_peer_calls": 0,
+          "unique_peer_calls": 0,
+          "p99_us": 2350
+        }
+      },
+      "peak_rss_kib": 9316
+    },
+    {
+      "policy": "fifo",
+      "binary_sha256": "032f9d5c2a196399a78b79bd24deb4f5a9d2325b359d31d1d4c029fa3e611835",
+      "phases": {
+        "prime": {
+          "answers": 32,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 2525
+        },
+        "pressure": {
+          "answers": 4096,
+          "hot_peer_calls": 736,
+          "unique_peer_calls": 1024,
+          "p99_us": 3598
+        },
+        "recovery": {
+          "answers": 128,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 1704
+        }
+      },
+      "peak_rss_kib": 9260
+    },
+    {
+      "policy": "fifo",
+      "binary_sha256": "032f9d5c2a196399a78b79bd24deb4f5a9d2325b359d31d1d4c029fa3e611835",
+      "phases": {
+        "prime": {
+          "answers": 32,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 2375
+        },
+        "pressure": {
+          "answers": 4096,
+          "hot_peer_calls": 736,
+          "unique_peer_calls": 1024,
+          "p99_us": 458
+        },
+        "recovery": {
+          "answers": 128,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 450
+        }
+      },
+      "peak_rss_kib": 9244
+    },
+    {
+      "policy": "sieve",
+      "binary_sha256": "032f9d5c2a196399a78b79bd24deb4f5a9d2325b359d31d1d4c029fa3e611835",
+      "phases": {
+        "prime": {
+          "answers": 32,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 1050
+        },
+        "pressure": {
+          "answers": 4096,
+          "hot_peer_calls": 0,
+          "unique_peer_calls": 1024,
+          "p99_us": 354
+        },
+        "recovery": {
+          "answers": 128,
+          "hot_peer_calls": 0,
+          "unique_peer_calls": 0,
+          "p99_us": 154
+        }
+      },
+      "peak_rss_kib": 9284
+    },
+    {
+      "policy": "sieve",
+      "binary_sha256": "032f9d5c2a196399a78b79bd24deb4f5a9d2325b359d31d1d4c029fa3e611835",
+      "phases": {
+        "prime": {
+          "answers": 32,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 735
+        },
+        "pressure": {
+          "answers": 4096,
+          "hot_peer_calls": 0,
+          "unique_peer_calls": 1024,
+          "p99_us": 3528
+        },
+        "recovery": {
+          "answers": 128,
+          "hot_peer_calls": 0,
+          "unique_peer_calls": 0,
+          "p99_us": 3431
+        }
+      },
+      "peak_rss_kib": 9320
+    },
+    {
+      "policy": "fifo",
+      "binary_sha256": "032f9d5c2a196399a78b79bd24deb4f5a9d2325b359d31d1d4c029fa3e611835",
+      "phases": {
+        "prime": {
+          "answers": 32,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 1282
+        },
+        "pressure": {
+          "answers": 4096,
+          "hot_peer_calls": 736,
+          "unique_peer_calls": 1024,
+          "p99_us": 1493
+        },
+        "recovery": {
+          "answers": 128,
+          "hot_peer_calls": 32,
+          "unique_peer_calls": 0,
+          "p99_us": 358
+        }
+      },
+      "peak_rss_kib": 9420
+    }
+  ],
+  "backoff": [
+    {
+      "enabled": false,
+      "rows": [
+        {
+          "step": "record SERVFAIL",
+          "key": 1,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "b",
+          "ttl": 0,
+          "elapsed_us": 11320
+        },
+        {
+          "step": "same question",
+          "key": 1,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "b",
+          "ttl": 0,
+          "elapsed_us": 27278
+        },
+        {
+          "step": "different question",
+          "key": 2,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "a",
+          "ttl": 0,
+          "elapsed_us": 5635
+        },
+        {
+          "step": "different view",
+          "key": 1,
+          "view": "127.0.0.2",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "a",
+          "ttl": 0,
+          "elapsed_us": 9382
+        },
+        {
+          "step": "sibling silent",
+          "key": 1,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "a",
+          "ttl": 0,
+          "elapsed_us": 5241
+        },
+        {
+          "step": "success clears delay",
+          "key": 1,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "b",
+          "ttl": 0,
+          "elapsed_us": 12348
+        },
+        {
+          "step": "retry interval expired",
+          "key": 1,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "a",
+          "ttl": 0,
+          "elapsed_us": 652
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "rows": [
+        {
+          "step": "record SERVFAIL",
+          "key": 1,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "b",
+          "ttl": 0,
+          "elapsed_us": 11219
+        },
+        {
+          "step": "same question",
+          "key": 1,
+          "view": "127.0.0.1",
+          "peer_a": 0,
+          "peer_b": 1,
+          "winner": "b",
+          "ttl": 0,
+          "elapsed_us": 798
+        },
+        {
+          "step": "different question",
+          "key": 2,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "a",
+          "ttl": 0,
+          "elapsed_us": 5352
+        },
+        {
+          "step": "different view",
+          "key": 1,
+          "view": "127.0.0.2",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "a",
+          "ttl": 0,
+          "elapsed_us": 1069
+        },
+        {
+          "step": "sibling silent",
+          "key": 1,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "a",
+          "ttl": 0,
+          "elapsed_us": 54140
+        },
+        {
+          "step": "success clears delay",
+          "key": 1,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "b",
+          "ttl": 0,
+          "elapsed_us": 16692
+        },
+        {
+          "step": "retry interval expired",
+          "key": 1,
+          "view": "127.0.0.1",
+          "peer_a": 1,
+          "peer_b": 1,
+          "winner": "a",
+          "ttl": 0,
+          "elapsed_us": 5136
+        }
+      ]
+    }
+  ]
+}

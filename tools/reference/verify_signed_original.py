@@ -19,8 +19,10 @@ PRE_RELOAD = ROOT / 'evidence/s05/signed-original-36937aa4/report.json.gz'
 PRE_RELOAD_SHA = '9d9808ff589e16659781c0db7e5abd969b949dfee4fd143a36979980ff1fa602'
 PRE_DESCRIPTORS = ROOT / 'evidence/s05/signed-original-444c2cfe/report.json.gz'
 PRE_DESCRIPTORS_SHA = '0170153449dc4493a1d0611ae83cefcf8d64b105096bd2efc1fa1fa38a91239d'
-REPORT = ROOT / 'evidence/s05/signed-original-ad6263d4/report.json.gz'
-REPORT_SHA = 'b0d8268cc0ec33aab4cd335bd402d432a3ab2c9bf522482b79ce6fd1dabea68a'
+ADMISSION_DOCS = ROOT / 'evidence/s05/signed-original-ad6263d4/report.json.gz'
+ADMISSION_DOCS_SHA = 'b0d8268cc0ec33aab4cd335bd402d432a3ab2c9bf522482b79ce6fd1dabea68a'
+REPORT = ROOT / 'evidence/s05/signed-original-1618ca97/report.json.gz'
+REPORT_SHA = '60383c9d67853f7afb273d1b1e9e20b3aa1fc9130908b7c537f48693c87d7b7c'
 DRIVER_SHA = '05fb9b81a7aa4648205f1098c7f896d96ad5b1d6ae67e41d8baefcdc065f91bd'
 
 # Observations on the pinned original. The independent RFC verdicts for
@@ -247,6 +249,7 @@ def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
     pinned(PRE_RELOAD, PRE_RELOAD_SHA)
     pinned(PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA)
+    pinned(ADMISSION_DOCS, ADMISSION_DOCS_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

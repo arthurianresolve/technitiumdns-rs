@@ -22,8 +22,10 @@ PRE_RELOAD = ROOT / 'evidence/s05/signed-original-36937aa4/shapes.json.gz'
 PRE_RELOAD_SHA = '403719d004077e357678adb01063ec09711fbd0d358ee9452ce2b9062b7de20a'
 PRE_DESCRIPTORS = ROOT / 'evidence/s05/signed-original-444c2cfe/shapes.json.gz'
 PRE_DESCRIPTORS_SHA = 'ffcec4f86120ebdf6664dd4708259ff178a07ef991982b590dcb1ecd64db1314'
-REPORT = ROOT / 'evidence/s05/signed-original-ad6263d4/shapes.json.gz'
-REPORT_SHA = '131fbeb03af47bbf883aa9e1627484657acef05a40414b007e232448c07394e4'
+ADMISSION_DOCS = ROOT / 'evidence/s05/signed-original-ad6263d4/shapes.json.gz'
+ADMISSION_DOCS_SHA = '131fbeb03af47bbf883aa9e1627484657acef05a40414b007e232448c07394e4'
+REPORT = ROOT / 'evidence/s05/signed-original-1618ca97/shapes.json.gz'
+REPORT_SHA = '4ba8532ab96deddbb1ce82034233af36a892ac4262df62b109dbab138ce5f41f'
 SOURCE = 'tools/reference/capture_signed_shapes.py'
 
 
@@ -128,6 +130,7 @@ def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
     pinned(PRE_RELOAD, PRE_RELOAD_SHA)
     pinned(PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA)
+    pinned(ADMISSION_DOCS, ADMISSION_DOCS_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

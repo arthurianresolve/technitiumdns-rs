@@ -3,7 +3,7 @@
 import json
 
 from compare_policy_lists import require
-from denial_replay import PRE_DESCRIPTORS, PRE_Q046_CORPUS, PRE_RELOAD, PREVIOUS, PRIOR_CORPUS, check_capture, pinned
+from denial_replay import ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_Q046_CORPUS, PRE_RELOAD, PREVIOUS, PRIOR_CORPUS, check_capture, pinned
 from compare_resolver_validation import same_record
 from denial_corpus_cases import CANDIDATE, PLAN, PLAN_SHA, sha
 from validation_lifetime_cases import (ABSENT, APEX, BEFORE, CUT, FAMILY, FULL,
@@ -13,8 +13,9 @@ from verify_zero_coexistence import validate_build
 
 
 ARCHIVE_SHA = '6d118d403b9108e14d7b1783955c6401c451176bc82e9323a051c0286fb1ce56'
-REPORT_SHA = '356a943a94c3f3840d37934524ca51d84ff2cb357824ede142929554892bfbfa'
+REPORT_SHA = '7634060312aa1b2a78d36b08d52ed73ece5e4682414cead946def3b7ee19cfa8'
 PRE_DESCRIPTORS_SHA = '83335c14a5cba0391dbfb803c553149e9a08a41966bf0ee5b7d32c1ebe19d1b8'
+ADMISSION_DOCS_SHA = '356a943a94c3f3840d37934524ca51d84ff2cb357824ede142929554892bfbfa'
 PRE_RELOAD_SHA = '9a9085d135588f1b32d73bb7f90b88c7b1e99b5e2399f74f8d671c10ef81f1fa'
 PRIOR_SHA = '3df5ec970140748845597cf03908461d17e2be9362f06182a1638573b90cf147'
 REFERENCE_BEFORE_SHA = '5cf3885e2b9538e2848f320e1c8a86071f0f5ede7171039178937e6a6de5c523'
@@ -209,6 +210,7 @@ def verify(*, require_current=True):
     validate(pinned(REPORT, PRIOR_SHA), require_current=False)
     validate(pinned(PRE_RELOAD / 'lifetimes.json.gz', PRE_RELOAD_SHA), require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'lifetimes.json.gz', PRE_DESCRIPTORS_SHA), require_current=False)
+    validate(pinned(ADMISSION_DOCS / 'lifetimes.json.gz', ADMISSION_DOCS_SHA), require_current=False)
     return validate(pinned(CANDIDATE / 'lifetimes.json.gz', REPORT_SHA), require_current=require_current)
 
 

@@ -1,0 +1,555 @@
+{
+  "schema": 2,
+  "source_commit": "1618ca97119c959e620a15f0b0f9c437fa0e0a25",
+  "capture_commit": "1618ca97119c959e620a15f0b0f9c437fa0e0a25",
+  "peer_commit": "1618ca97119c959e620a15f0b0f9c437fa0e0a25",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "2c53ad0fc7b976f991487cd48ef5691499679e99",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "inputs_sha256": {
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "crates/tdnsd/tests/forwarding_config.rs": "ad0c2db2611b5d8c47cbc5ca9c4ae12cb1778a675a4ba32b076e9014570083ee",
+    "crates/tdnsd/tests/forwarding_config/edns.rs": "7cc2f892e41bb9399bf1bf24ac65045c6e91805fa32d5805e6fd2c3a1365c867",
+    "evidence/s05/cache-state/integrated-a.json": "e2e9731b1245b8a2c376841ecc60043429f3fc148220104074bde935a5243ff0",
+    "evidence/s05/cache-state/integrated-b.json": "96d6d144df0d9710d2141ac7a0fefa15c2bd9c5ca290cd67a215afea04945355",
+    "evidence/s05/forwarder-trials-f81a7e3-same-binary.json": "734fe6ec77e8c4c3037667625ad4477d0a1def435509f04a7c47f473cc6d32ea",
+    "evidence/s05/forwarder-trials-reference-a.json": "1180d8a85b603f13d89b03ad7c9ceebdf9d9d0b77955977c02987cc3b2cab71e",
+    "evidence/s05/forwarder-trials-reference-b.json": "4cd6f3e525c429907d8d525f9d79cfa8d643ecbfaeab15aca9dae54b3f65e04f",
+    "evidence/s05/resolver-mixed-case-inputs.json": "024653aa1ceaa91fdc6bc44d15cb2520022cde17b86730427d4bb66a629192b2",
+    "evidence/s05/resolver-mixed-case-reference.json": "2431b40cdd92fb0a0f7b1ca30849b64e054270a5ac3b30d0d41bccd9b2e4cc44",
+    "evidence/s05/resolver-multi-target-edns-sharing-inputs.json": "c944968e441595ee29948a0ac13dc49665e14adb367c874934ce712a14b1df9f",
+    "evidence/s05/resolver-multi-target-edns-sharing-reference.json": "68d6aefa413abecf0f025976475d9daf3e45c96289fc4e3bcf1038b3b28f8c8f",
+    "evidence/s05/resolver-multi-target-sharing-inputs.json": "e76d87e49ea40d25fd795227f0beb83586a96421aa2e44003ed38434563bb619",
+    "evidence/s05/resolver-multi-target-sharing-reference.json": "73faa54d203f94ffad3b2f136f6f39271bcb59a326512404e9ef1636b1065f59",
+    "tools/perf/check_route_limits.py": "b3304cc53acb91b3e2ed1bb81c5b24e2a52a8cdcdd9a3c8e8ee21a7a26ad73c7",
+    "tools/perf/forwarder_trials.py": "350a773a2e0e458dcf52fa0daee51ee8feeabdefb3fb5bfcbf9cfb2a5d1340b7",
+    "tools/perf/profile_forwarding_tls.py": "98c42122578e5ab9e08b17b5cb073823766f0dd05361841596686050860d19a6",
+    "tools/perf/sieve_pressure.rs": "893d16c88f7a16a2d21fe51ead81692124d8bab2613ed21d21fbc5347d9690d4",
+    "tools/reference/bind_ecs_cache_observer.rs": "bc7f74c8842cbfe4cbd357dc31b51d8a6fe02023619e415a4cc3bb5399da28ce",
+    "tools/reference/cache_observer.rs": "14659ce23dd94edf4e1d949049e7e1fe2a32eed6be957b2595124ed6f594b638",
+    "tools/reference/capture_forwarder_trials.py": "0e9139044694a0fa99400bdbe5450224b4c66ab709c26bfa44ca26af1aa5e789",
+    "tools/reference/capture_signed_ecs_builds.py": "30c41dfe79f9a500435c09ec99d289f9880acaa9a83a31c0b8cad8ff00e0c73b",
+    "tools/reference/check_bind_ipv6_forwarding.py": "18c5adafef7d42ff1a845294d9566a11b239943aefb7408d7a34fe8f7c6249e1",
+    "tools/reference/check_signed_ecs_overlap.py": "1454d34aee3df54f062cab73df44644f1f07e7481763614eca0a8260755a33df",
+    "tools/reference/compare_resolver_clients.py": "043e80904b289e056668ea2738240cea019888d50c7ec19d7b7bc83e96c6e3fa",
+    "tools/reference/compare_resolver_ecs_wire.py": "bc1c2c033ea0b7494d24c09eee0bfeac9cb67905329429c6e0ba12adcd85ce10",
+    "tools/reference/compare_resolver_signed_stale.py": "5b400f80c80b7e98fbe9cd0e6467449f07c61b2dac18b7f7837ec85f5513a507",
+    "tools/reference/compare_resolver_signed_stale_expiry.py": "8d75bd4717e1defd15653ee645fac2b39fd1127449829eb21ec1c08cd47bfa85",
+    "tools/reference/independent_dnssec.py": "6a6d6812e148675d885db04eaf43e57f0444ae6e88cc26b662d00a4edf990922",
+    "tools/reference/native_stock_build.py": "d816d6a975f8a2617d846e683d5eb155386d9caa89af6faf80fe4afdc71d7da3",
+    "tools/reference/observe_bind_ecs_views.py": "c92a0ab4c438b94aa87d5743acfe087f2ac4beeefab746a089442ab78317ac0b",
+    "tools/reference/observe_cache.py": "93dcae8fd801d007680cc84e5ca8d6feaad50bd9259dbc527270f1bc7879cd4b",
+    "tools/reference/observe_s05_cache.py": "5a5af5ffff232e7e43909244f7490674737a560317fa1fbdee15dd6a9628c39b",
+    "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/replay_native_ecs_zero_denial.py": "d4c1e3dd07ea50a6ea81629ba7d90f770893431e93f4e988a7a1dad8640a48ec",
+    "tools/reference/replay_resolver_service.py": "aa9761d31df0e72d16c13432456f21f4034a921af0695415275349328e9a0195",
+    "tools/reference/replay_s05_integrated.py": "ed5d2772bdc5b58d35fcaa19a78f400628f4789adecf51cdb71bf7e2ab32db98",
+    "tools/reference/replay_signed_ecs_overlap.py": "eaadafa348f970e70891bae3ad6f438e2dcefdfad2f53f9c6ffb0b05ec82c585",
+    "tools/reference/replay_signed_routes.py": "0307deb2bd19b2167c61e96b1e1870f88727477217c571eadca21f84e4dd8856",
+    "tools/reference/runtime_source.py": "76e0b5cc74159e53c2f87659882b93b1d71a6fccc99680760702ddffe9aa5be8",
+    "tools/resolver-spike/Cargo.lock": "7eec8f27cd9eadb66c60e4b4c6e689e33a45fedca6c3311fb40e2dadc38c4da5",
+    "tools/resolver-spike/Cargo.toml": "5078291aecfcc1b884b584fa5d255578ef068d361cd2f9192f32295699ad49e9"
+  },
+  "review_status": "Independent review pending",
+  "stock": {
+    "binary_sha256": "032f9d5c2a196399a78b79bd24deb4f5a9d2325b359d31d1d4c029fa3e611835",
+    "compiler_messages_sha256": "656f9069786d6d9d2b8888c49a9744e2df16c3fda94ec2f48cf0eeaae4f847a0",
+    "profile": "release",
+    "features": [],
+    "project_artifacts": [
+      {
+        "manifest": "crates/tdns-authority/Cargo.toml",
+        "target": "tdns_authority",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-cache/Cargo.toml",
+        "target": "tdns_cache",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-config/Cargo.toml",
+        "target": "tdns_config",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-engine/Cargo.toml",
+        "target": "tdns_engine",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-policy/Cargo.toml",
+        "target": "tdns_policy",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-resolver/Cargo.toml",
+        "target": "tdns_resolver",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-transport/Cargo.toml",
+        "target": "tdns_transport",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-wire/Cargo.toml",
+        "target": "tdns_wire",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdnsd/Cargo.toml",
+        "target": "tdnsd",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-net/Cargo.toml",
+        "target": "hickory_net",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-proto/Cargo.toml",
+        "target": "hickory_proto",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-resolver/Cargo.toml",
+        "target": "hickory_resolver",
+        "fresh": false
+      }
+    ]
+  },
+  "peer": {
+    "binary_sha256": "b17809abc2cc92718d5468a9f7b432b4d32771dec85888b410c7edd437c54f1f",
+    "compiler_messages_sha256": "83d7b44f4633f13db1125ebd685f064fb098d2848f28b114b80a74f1d0233709",
+    "profile": "dev",
+    "features": [
+      "validation"
+    ],
+    "project_artifacts": [
+      {
+        "manifest": "crates/tdns-authority/Cargo.toml",
+        "target": "tdns_authority",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-cache/Cargo.toml",
+        "target": "tdns_cache",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-config/Cargo.toml",
+        "target": "tdns_config",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-engine/Cargo.toml",
+        "target": "tdns_engine",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-policy/Cargo.toml",
+        "target": "tdns_policy",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-resolver/Cargo.toml",
+        "target": "tdns_resolver",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-transport/Cargo.toml",
+        "target": "tdns_transport",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-wire/Cargo.toml",
+        "target": "tdns_wire",
+        "fresh": false
+      },
+      {
+        "manifest": "tools/resolver-spike/Cargo.toml",
+        "target": "tdns-resolver-spike",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-net/Cargo.toml",
+        "target": "hickory_net",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-proto/Cargo.toml",
+        "target": "hickory_proto",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-resolver/Cargo.toml",
+        "target": "hickory_resolver",
+        "fresh": false
+      }
+    ],
+    "tree": "2bdcc238c8fe5add93ed1da1d715d5e016b26978"
+  },
+  "observer": {
+    "binary_sha256": "1a6e815fc9fc27b19f51ea52a93c8455d36381b30aa2e74d5f4fb64e1f31c3c6",
+    "compiler_messages_sha256": "29608e42e52b30d7f2b8461e243233cd5fac885ce65d6cffc32b3bcf24adaa28",
+    "profile": "dev",
+    "features": [],
+    "project_artifacts": [
+      {
+        "manifest": "crates/tdns-authority/Cargo.toml",
+        "target": "tdns_authority",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-cache/Cargo.toml",
+        "target": "tdns_cache",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-config/Cargo.toml",
+        "target": "tdns_config",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-engine/Cargo.toml",
+        "target": "tdns_engine",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-policy/Cargo.toml",
+        "target": "tdns_policy",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-resolver/Cargo.toml",
+        "target": "tdns_resolver",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-transport/Cargo.toml",
+        "target": "tdns_transport",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-wire/Cargo.toml",
+        "target": "tdns_wire",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdnsd/Cargo.toml",
+        "target": "tdnsd",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-net/Cargo.toml",
+        "target": "hickory_net",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-proto/Cargo.toml",
+        "target": "hickory_proto",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-resolver/Cargo.toml",
+        "target": "hickory_resolver",
+        "fresh": false
+      }
+    ]
+  },
+  "signed": {
+    "binary_sha256": "a3ecfb055577623f9718a1518b8cdba7c4a04f41ef3f3dd79c8616dd03dbaa63",
+    "compiler_messages_sha256": "7cd885ab5f400e9787271a177d5ff099d7f74a4575f97ca8502f61fac57f3473",
+    "build_log_sha256": "0193ba5bb48df6ef4d5daaf1f7004c6be55798cb64c7a571875231f63fe6d928",
+    "clean_log_sha256": "c67a78e28335079a44a7f56d8a09e1b51f47262b49c9b67fd58f5153738868fc",
+    "pool_sha256": "b713f78a7a41b46cc84a9e2b7ff5d200c42005b077d6021f37730c4efefa0b39",
+    "project_artifacts": [
+      {
+        "manifest": "crates/tdns-authority/Cargo.toml",
+        "target": "tdns_authority",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-cache/Cargo.toml",
+        "target": "tdns_cache",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-config/Cargo.toml",
+        "target": "tdns_config",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-engine/Cargo.toml",
+        "target": "tdns_engine",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-policy/Cargo.toml",
+        "target": "tdns_policy",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-resolver/Cargo.toml",
+        "target": "tdns_resolver",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-transport/Cargo.toml",
+        "target": "tdns_transport",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-wire/Cargo.toml",
+        "target": "tdns_wire",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdnsd/Cargo.toml",
+        "target": "tdnsd",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-net/Cargo.toml",
+        "target": "hickory_net",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-proto/Cargo.toml",
+        "target": "hickory_proto",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-resolver/Cargo.toml",
+        "target": "hickory_resolver",
+        "fresh": false
+      }
+    ],
+    "profile": "dev",
+    "features": [
+      "tdns-resolver/fixture-roots"
+    ]
+  },
+  "matrix_observer_build": {
+    "binary_sha256": "b5785b976ff0bae9091f935a270e553aee8e4831663aa4545eee26af7524aa43",
+    "compiler_messages_sha256": "42805ce69cd5499631949076692317109f9f617161fb34660df986fcf5138ed8",
+    "build_log_sha256": "85b47f5efe5a347a1ea5e2371e6058ad97770fe43de7cd303c64ebd4623b07d6",
+    "clean_log_sha256": "604038fe7f4f2c80872e6cefcbdb4619912d76a097f5fa3fd9f578a42be5dd51",
+    "pool_sha256": "98c8e31341d99650f7a9f0f44bad0da01ae278f132c66ba16dad4c7b605881c3",
+    "project_artifacts": [
+      {
+        "manifest": "crates/tdns-authority/Cargo.toml",
+        "target": "tdns_authority",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-cache/Cargo.toml",
+        "target": "tdns_cache",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-config/Cargo.toml",
+        "target": "tdns_config",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-engine/Cargo.toml",
+        "target": "tdns_engine",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-policy/Cargo.toml",
+        "target": "tdns_policy",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-resolver/Cargo.toml",
+        "target": "tdns_resolver",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-transport/Cargo.toml",
+        "target": "tdns_transport",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-wire/Cargo.toml",
+        "target": "tdns_wire",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdnsd/Cargo.toml",
+        "target": "tdnsd",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-net/Cargo.toml",
+        "target": "hickory_net",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-proto/Cargo.toml",
+        "target": "hickory_proto",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-resolver/Cargo.toml",
+        "target": "hickory_resolver",
+        "fresh": false
+      }
+    ],
+    "profile": "dev",
+    "features": [
+      "tdns-resolver/fixture-roots"
+    ]
+  },
+  "matrix": {
+    "stock": "a3ecfb055577623f9718a1518b8cdba7c4a04f41ef3f3dd79c8616dd03dbaa63",
+    "observer": "b5785b976ff0bae9091f935a270e553aee8e4831663aa4545eee26af7524aa43"
+  },
+  "forwarding_tests": {
+    "daemon_sha256": "de16b6659dce83c266df3513a64d19dee06cd0f13e522d493c66f9890414ec5e",
+    "test_binary_sha256": "6a59752441d30a3f60c54637d1a550ef8d0f5cb2e23f1824497f42dfb02b9494",
+    "log_sha256": "37b1448f39389cbc391fe16df82f3158edeff0db0ebd08c9f1a99924c2912380",
+    "compiled": [
+      "edns::s03_ede_options_compact_valid_preserves_surviving_bytes_and_order",
+      "edns::s05_forward_004_native_encrypted_reply_padding_is_hop_local",
+      "edns::s05_pos_ede_admission_native_dot_and_doh2",
+      "forwarding_config_rejects_unavailable_route_capabilities_before_readiness",
+      "multi_target_stale_mode_starts_with_route_cache",
+      "s05_cache_admission_001_daemon_evicts_oldest_live_peer_answer",
+      "s05_cache_maintenance_001_daemon_matches_post_maintenance_peer_work",
+      "s05_ecs_001_daemon_broad_first_prevents_narrow_peer_fill",
+      "s05_ecs_001_daemon_caps_upstream_source_and_preserves_reported_scope",
+      "s05_ecs_001_daemon_chooses_live_ipv6_narrow_scope_over_broad_scope",
+      "s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope",
+      "s05_ecs_001_daemon_chronological_zero_and_global_default_peer",
+      "s05_ecs_001_daemon_covering_scope_precedes_exact_source_entry",
+      "s05_ecs_001_daemon_ipv6_cap_preserves_reported_scope",
+      "s05_ecs_001_daemon_keeps_concurrently_primed_ipv6_narrow_scope",
+      "s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope",
+      "s05_ecs_001_daemon_keeps_zero_source_and_global_entries_distinct",
+      "s05_ecs_001_daemon_max_source_entry_is_covering",
+      "s05_ecs_001_daemon_replays_pinned_refused_fallback",
+      "s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_longer_source_hits",
+      "s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_shorter_source_hits",
+      "s05_ecs_001_daemon_uses_covered_socket_client_for_cache_selection",
+      "s05_ecs_001_daemon_uses_live_broad_scope_after_narrow_expiry",
+      "s05_ecs_001_daemon_uses_live_narrow_scope_after_broad_expiry",
+      "s05_ecs_001_daemon_zero_source_entry_only_answers_zero_source_clients",
+      "s05_ecs_001_daemon_zero_source_replays_pinned_client_query",
+      "s05_ecs_001_doh2_rejects_unsolicited_peer_ecs_before_global_cache",
+      "s05_ecs_001_doq_rejects_unsolicited_peer_ecs_before_global_cache",
+      "s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache",
+      "s05_ecs_001_matched_private_views_preserve_public_scope_zero",
+      "s05_ecs_001_multi_peer_invalid_responses_are_bounded_and_recover",
+      "s05_ecs_001_private_route_views_keep_distinct_peer_scopes",
+      "s05_ecs_001_private_route_views_keep_public_scope_zero_without_upstream_ecs",
+      "s05_forward_002_adaptive_health_configuration_runs_and_rejects_bad_limits",
+      "s05_forward_002_allows_65_rules_with_one_target_each",
+      "s05_forward_002_configured_tcp_route_overrides_default_udp_peer",
+      "s05_forward_002_daemon_queries_every_peer_at_the_64_target_boundary",
+      "s05_forward_002_doh_age_daemon_replays_pinned_reference",
+      "s05_forward_002_dot_replays_pinned_reference",
+      "s05_forward_002_hostname_only_doh_deviation_rejects_before_readiness",
+      "s05_forward_002_http1_fallback_replays_pinned_reference",
+      "s05_forward_002_http2_and_wrong_name_replay_pinned_reference",
+      "s05_forward_002_multi_target_first_success_and_held_failure_match_reference",
+      "s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private",
+      "s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view",
+      "s05_forward_004_padding_stays_on_the_encrypted_upstream_hop",
+      "s05_forward_004_reply_padding_is_independent_of_query_padding",
+      "s05_forward_005_doq_reuse_daemon_reuses_only_within_the_same_view",
+      "s05_multi_stale_daemon_keeps_refresh_after_sole_tcp_caller_disconnects",
+      "s05_multi_stale_daemon_keeps_two_private_views_isolated",
+      "s05_multi_stale_daemon_publishes_the_selected_refresh",
+      "s05_multi_stale_daemon_replaces_with_negative_from_either_peer",
+      "s05_multi_stale_daemon_reuses_early_failure",
+      "s05_multi_stale_joined_udp_caller_survives_tcp_disconnect",
+      "s05_sharing_001_multi_target_daemon_coalesces_normalized_edns_payloads",
+      "s05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate",
+      "s05_sharing_001_multi_target_daemon_mixed_case",
+      "s05_sharing_001_multi_target_daemon_reuses_worker_after_first_client_timeout",
+      "s05_sharing_001_multi_target_daemon_separates_private_client_addresses",
+      "s05_stale_001_routed_negative_answer_keeps_soa_and_ede_on_warm_read",
+      "s05_view_001_forwarding_config_sends_overlapping_views_to_distinct_peers",
+      "s05_view_002_forwarding_config_keeps_different_answers_in_both_arrival_orders"
+    ],
+    "passed": [
+      "edns::s03_ede_options_compact_valid_preserves_surviving_bytes_and_order",
+      "edns::s05_forward_004_native_encrypted_reply_padding_is_hop_local",
+      "edns::s05_pos_ede_admission_native_dot_and_doh2",
+      "forwarding_config_rejects_unavailable_route_capabilities_before_readiness",
+      "multi_target_stale_mode_starts_with_route_cache",
+      "s05_cache_admission_001_daemon_evicts_oldest_live_peer_answer",
+      "s05_cache_maintenance_001_daemon_matches_post_maintenance_peer_work",
+      "s05_ecs_001_daemon_broad_first_prevents_narrow_peer_fill",
+      "s05_ecs_001_daemon_caps_upstream_source_and_preserves_reported_scope",
+      "s05_ecs_001_daemon_chooses_live_ipv6_narrow_scope_over_broad_scope",
+      "s05_ecs_001_daemon_chooses_live_narrow_scope_over_broad_scope",
+      "s05_ecs_001_daemon_chronological_zero_and_global_default_peer",
+      "s05_ecs_001_daemon_covering_scope_precedes_exact_source_entry",
+      "s05_ecs_001_daemon_ipv6_cap_preserves_reported_scope",
+      "s05_ecs_001_daemon_keeps_concurrently_primed_ipv6_narrow_scope",
+      "s05_ecs_001_daemon_keeps_concurrently_primed_narrow_scope",
+      "s05_ecs_001_daemon_keeps_zero_source_and_global_entries_distinct",
+      "s05_ecs_001_daemon_max_source_entry_is_covering",
+      "s05_ecs_001_daemon_replays_pinned_refused_fallback",
+      "s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_longer_source_hits",
+      "s05_ecs_001_daemon_route_keeps_exact_source_entries_out_of_shorter_source_hits",
+      "s05_ecs_001_daemon_uses_covered_socket_client_for_cache_selection",
+      "s05_ecs_001_daemon_uses_live_broad_scope_after_narrow_expiry",
+      "s05_ecs_001_daemon_uses_live_narrow_scope_after_broad_expiry",
+      "s05_ecs_001_daemon_zero_source_entry_only_answers_zero_source_clients",
+      "s05_ecs_001_daemon_zero_source_replays_pinned_client_query",
+      "s05_ecs_001_doh2_rejects_unsolicited_peer_ecs_before_global_cache",
+      "s05_ecs_001_doq_rejects_unsolicited_peer_ecs_before_global_cache",
+      "s05_ecs_001_dot_rejects_unsolicited_peer_ecs_before_global_cache",
+      "s05_ecs_001_matched_private_views_preserve_public_scope_zero",
+      "s05_ecs_001_multi_peer_invalid_responses_are_bounded_and_recover",
+      "s05_ecs_001_private_route_views_keep_distinct_peer_scopes",
+      "s05_ecs_001_private_route_views_keep_public_scope_zero_without_upstream_ecs",
+      "s05_forward_002_adaptive_health_configuration_runs_and_rejects_bad_limits",
+      "s05_forward_002_allows_65_rules_with_one_target_each",
+      "s05_forward_002_configured_tcp_route_overrides_default_udp_peer",
+      "s05_forward_002_daemon_queries_every_peer_at_the_64_target_boundary",
+      "s05_forward_002_doh_age_daemon_replays_pinned_reference",
+      "s05_forward_002_dot_replays_pinned_reference",
+      "s05_forward_002_hostname_only_doh_deviation_rejects_before_readiness",
+      "s05_forward_002_http1_fallback_replays_pinned_reference",
+      "s05_forward_002_http2_and_wrong_name_replay_pinned_reference",
+      "s05_forward_002_multi_target_first_success_and_held_failure_match_reference",
+      "s05_forward_002_named_tls_route_authenticates_and_keeps_warm_answer_private",
+      "s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view",
+      "s05_forward_004_padding_stays_on_the_encrypted_upstream_hop",
+      "s05_forward_004_reply_padding_is_independent_of_query_padding",
+      "s05_forward_005_doq_reuse_daemon_reuses_only_within_the_same_view",
+      "s05_multi_stale_daemon_keeps_refresh_after_sole_tcp_caller_disconnects",
+      "s05_multi_stale_daemon_keeps_two_private_views_isolated",
+      "s05_multi_stale_daemon_publishes_the_selected_refresh",
+      "s05_multi_stale_daemon_replaces_with_negative_from_either_peer",
+      "s05_multi_stale_daemon_reuses_early_failure",
+      "s05_multi_stale_joined_udp_caller_survives_tcp_disconnect",
+      "s05_sharing_001_multi_target_daemon_coalesces_normalized_edns_payloads",
+      "s05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate",
+      "s05_sharing_001_multi_target_daemon_mixed_case",
+      "s05_sharing_001_multi_target_daemon_reuses_worker_after_first_client_timeout",
+      "s05_sharing_001_multi_target_daemon_separates_private_client_addresses",
+      "s05_stale_001_routed_negative_answer_keeps_soa_and_ede_on_warm_read",
+      "s05_view_001_forwarding_config_sends_overlapping_views_to_distinct_peers",
+      "s05_view_002_forwarding_config_keeps_different_answers_in_both_arrival_orders"
+    ]
+  }
+}

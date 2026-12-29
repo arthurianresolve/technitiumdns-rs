@@ -4,7 +4,7 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import APEX, INPUTS, QUESTION, SALTS, schedule
 from denial_corpus_cases import CANDIDATE, FOLDER
-from denial_replay import PRE_DESCRIPTORS, PRE_RELOAD, check_capture, pinned
+from denial_replay import ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, check_capture, pinned
 from verify_denial_corpus import digest, request_digest
 from verify_validation_lifetimes import CHAIN, budget, check_pair
 from verify_zero_coexistence import validate_build
@@ -13,8 +13,9 @@ BASELINE = 'c50d44da0662f2d3afd613d0452a7a737bd0d8bc'
 BEFORE_SHA = 'ca1739ef6028ede6683bac53c54afee0993800e5b47bf38cd1e012dd6e24b3fa'
 PRE_Q046 = FOLDER.parent / 'denial-corpus-8564f04e/bounds.json.gz'
 PRE_Q046_SHA = '8bddb8fcfc6edf835b0d8af7f81a7b90edf5f1166bab88e6ef188ec138f3a666'
-AFTER_SHA = '19f2c8ebf31e63e4449733746cc291522408acc017e4b8ad02455d9145bf516e'
+AFTER_SHA = 'da84e72f90091bc9e98bde40e481ec5a848c626c82cd6c55971a11574454a2b2'
 PRE_DESCRIPTORS_SHA = '136631d2fa3135da99f0e55a09df8645b872f11f254328e8a1e030ec803a91d5'
+ADMISSION_DOCS_SHA = '19f2c8ebf31e63e4449733746cc291522408acc017e4b8ad02455d9145bf516e'
 PRE_RELOAD_SHA = 'e7a9a53b26e56a316e97b9c73a4f39f162c84ed42a77c44ceebb3a7c131c2a3f'
 PRIOR_SHA = '905d0f03c37a75d1d7d98429da52d60fb36df80604cc57ac2f6791de4f3a248c'
 OWNERS = {'plain': '231C1TDSBLK10AAHDT2S2IIQ2RME3U1B', 'salted': 'C10I5OVJ0MKASIA69VJO1JIET99O5BUT'}
@@ -181,6 +182,7 @@ def verify(*, require_current=True):
     validate(pinned(FOLDER / 'bounds.json.gz', PRIOR_SHA), before=False, require_current=False)
     validate(pinned(PRE_RELOAD / 'bounds.json.gz', PRE_RELOAD_SHA), before=False, require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'bounds.json.gz', PRE_DESCRIPTORS_SHA), before=False, require_current=False)
+    validate(pinned(ADMISSION_DOCS / 'bounds.json.gz', ADMISSION_DOCS_SHA), before=False, require_current=False)
     after = validate(pinned(CANDIDATE / 'bounds.json.gz', AFTER_SHA), before=False, require_current=require_current)
     before = validate(pinned(FOLDER / 'bounds-before.json.gz', BEFORE_SHA), before=True, require_current=False)
     return dict(before=before, after=after)

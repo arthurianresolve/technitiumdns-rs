@@ -19,8 +19,10 @@ PRE_RELOAD = ROOT / 'evidence/s05/signed-original-36937aa4/integrated.json.gz'
 PRE_RELOAD_SHA = 'bd85aac80918e30a9cf5cbc25853029a73c65d7f1256e11c4500bbeee2150757'
 PRE_DESCRIPTORS = ROOT / 'evidence/s05/signed-original-444c2cfe/integrated.json.gz'
 PRE_DESCRIPTORS_SHA = 'c3d3b502fcce3a46020a5dab8876b8441476abeac58e34bbda02ff4fa8f8884b'
-REPORT = ROOT / 'evidence/s05/signed-original-ad6263d4/integrated.json.gz'
-REPORT_SHA = 'bc7c1f2bad49215c5fb45ed1917f6d61f2d760d005437f18b74d16c1aebfc9e3'
+ADMISSION_DOCS = ROOT / 'evidence/s05/signed-original-ad6263d4/integrated.json.gz'
+ADMISSION_DOCS_SHA = 'bc7c1f2bad49215c5fb45ed1917f6d61f2d760d005437f18b74d16c1aebfc9e3'
+REPORT = ROOT / 'evidence/s05/signed-original-1618ca97/integrated.json.gz'
+REPORT_SHA = '706088c638e0c679ea6fa95b3385723a0fd4710dbc20bb23cd6a4867e9f79faa'
 PATHS = (*INPUTS, 'tools/reference/capture_integrated_bounds.py', 'tools/reference/background_cases.py',
          'tools/reference/signed_reference_window.py', 'tools/reference/committed_sources.py',
          'tools/reference/stale_ttl_cases.py', 'tools/reference/compare_resolver_sharing.py',
@@ -97,6 +99,7 @@ def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
     pinned(PRE_RELOAD, PRE_RELOAD_SHA)
     pinned(PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA)
+    pinned(ADMISSION_DOCS, ADMISSION_DOCS_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
