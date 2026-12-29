@@ -1,0 +1,720 @@
+{
+  "schema": 1,
+  "source_commit": "17123d49e4541f07111befb06b5db06e06de054b",
+  "inputs": {
+    "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
+    "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "crates/tdns-cache/Cargo.toml": "e60ad509ba771fa452a95ec126f78e6e596ade26f25a037a3341e4cd4ff2e50a",
+    "tools/perf/ecs_prefix_table.rs": "39a25ce4d717b893ddd8b8c0c580fb9fa6a19f1ee7c2180f1c14a89e9b74fc3f",
+    "tools/perf/ecs_prefix_trial.rs": "cf97bc58e800908dd1c770f56fd7844ff4b469b4aeece0a15b8cf14643c2ed50",
+    "tools/perf/ecs_prefix_profile.py": "c8e67191425d7ee449faab36fe9880ec14e7666e2b0a77672dced34fcb906c7b",
+    "tools/perf/ecs_overlap_distribution.py": "7886fa96cb009ace5da812a7879a0fc51d4481177d1a7e2ba43743cd132028f7",
+    "tools/perf/record_ecs_lookup_profile.py": "6ac9ac7d0adffec15cd785dbe0f3cfc120d22ff12d0847d97ad736347b0372b9"
+  },
+  "host": {
+    "os": "Linux-6.12.122+deb13-cloud-amd64-x86_64-with-glibc2.41",
+    "kernel": "6.12.122+deb13-cloud-amd64",
+    "architecture": "x86_64",
+    "cpu": "AMD Ryzen 7 5800U with Radeon Graphics",
+    "visible_cpus": 8,
+    "virtualization": "kvm",
+    "frequency_governor": "unavailable in guest",
+    "energy_policy": "unavailable in guest",
+    "background_load": "not independently controlled or recorded"
+  },
+  "observed_overlap": {
+    "case": "S05-ECS-001",
+    "source_commit": "0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee",
+    "archive": "evidence/s05/overlap-views/rust-0ffdc971.json.gz",
+    "sha256": "bb0795a27f27707ac7656551e6653e5861b593f348cacd708db7aa1ca0f3b1c2",
+    "counts": {
+      "ipv4": {
+        "processes": 384,
+        "published_with_1_scopes": 768,
+        "published_with_2_scopes": 768,
+        "warm_two_scopes_publication_1": 1536,
+        "warm_two_scopes_publication_2": 768
+      },
+      "ipv6": {
+        "processes": 384,
+        "published_with_1_scopes": 768,
+        "published_with_2_scopes": 768,
+        "warm_two_scopes_publication_1": 1536,
+        "warm_two_scopes_publication_2": 768
+      }
+    }
+  },
+  "start_utc": "2026-12-29T10:51:24.768329+00:00",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "order": [
+    "scan",
+    "index",
+    "index",
+    "scan"
+  ],
+  "builds": {
+    "scan": {
+      "overlay_sha256": "e6f790ea65a23f96f1532f6526338291c403f1553de37e79c9de7983b039622a",
+      "binary_sha256": "26900fbd84ccb795b9f82d604e61e8f99fd5262de780e4c1881300e983a00bd2",
+      "commands": [
+        [
+          "rustc",
+          "+1.99.1",
+          "--edition=2024",
+          "-O",
+          "-Dwarnings",
+          "-Funsafe-code",
+          "-L",
+          "dependency=deps/release/deps",
+          "--crate-name=tdns_cache",
+          "--crate-type=rlib",
+          "scan/lib.rs",
+          "--extern",
+          "ipnet=deps/release/deps/libipnet-6986560ca08f4764.rlib",
+          "-o",
+          "scan/libtdns_cache.rlib"
+        ],
+        [
+          "rustc",
+          "+1.99.1",
+          "--edition=2024",
+          "-O",
+          "-Dwarnings",
+          "-Funsafe-code",
+          "-L",
+          "dependency=deps/release/deps",
+          "ecs_prefix_trial.rs",
+          "--extern",
+          "tdns_cache=scan/libtdns_cache.rlib",
+          "-o",
+          "scan/trial"
+        ]
+      ]
+    },
+    "index": {
+      "overlay_sha256": "6801363ba705cf9534d78ec19e6890e22697f21d8f975dafa110c31d52344e84",
+      "binary_sha256": "18e8376802676102b3cae19fda483feabc7a95fbdca3a4138d17eddac2fed329",
+      "commands": [
+        [
+          "rustc",
+          "+1.99.1",
+          "--edition=2024",
+          "-O",
+          "-Dwarnings",
+          "-Funsafe-code",
+          "-L",
+          "dependency=deps/release/deps",
+          "--crate-name=tdns_cache",
+          "--crate-type=rlib",
+          "index/lib.rs",
+          "--extern",
+          "ipnet=deps/release/deps/libipnet-6986560ca08f4764.rlib",
+          "-o",
+          "index/libtdns_cache.rlib"
+        ],
+        [
+          "rustc",
+          "+1.99.1",
+          "--edition=2024",
+          "-O",
+          "-Dwarnings",
+          "-Funsafe-code",
+          "-L",
+          "dependency=deps/release/deps",
+          "ecs_prefix_trial.rs",
+          "--extern",
+          "tdns_cache=index/libtdns_cache.rlib",
+          "-o",
+          "index/trial"
+        ]
+      ]
+    }
+  },
+  "runs": [
+    {
+      "role": "scan",
+      "load_average": [
+        10.1083984375,
+        11.77880859375,
+        9.60888671875
+      ],
+      "binary_sha256": "26900fbd84ccb795b9f82d604e61e8f99fd5262de780e4c1881300e983a00bd2",
+      "exit_code": 0,
+      "measurements": {
+        "ipv4/1": {
+          "lookup_ns": 92.761,
+          "admit_ns": 689.998,
+          "replace_ns": 1067.463,
+          "expire_ns": 714.012,
+          "vector_bytes": 768
+        },
+        "ipv4/2": {
+          "lookup_ns": 100.962,
+          "admit_ns": 464.426,
+          "replace_ns": 714.236,
+          "expire_ns": 442.136,
+          "vector_bytes": 768
+        },
+        "ipv4/4": {
+          "lookup_ns": 118.009,
+          "admit_ns": 411.187,
+          "replace_ns": 660.493,
+          "expire_ns": 341.069,
+          "vector_bytes": 768
+        },
+        "ipv4/16": {
+          "lookup_ns": 206.445,
+          "admit_ns": 409.045,
+          "replace_ns": 671.817,
+          "expire_ns": 285.823,
+          "vector_bytes": 3072
+        },
+        "ipv4/64": {
+          "lookup_ns": 567.728,
+          "admit_ns": 451.239,
+          "replace_ns": 748.658,
+          "expire_ns": 287.442,
+          "vector_bytes": 12288
+        },
+        "ipv6/1": {
+          "lookup_ns": 95.561,
+          "admit_ns": 643.809,
+          "replace_ns": 1031.226,
+          "expire_ns": 663.552,
+          "vector_bytes": 768
+        },
+        "ipv6/2": {
+          "lookup_ns": 117.221,
+          "admit_ns": 502.815,
+          "replace_ns": 734.873,
+          "expire_ns": 450.871,
+          "vector_bytes": 768
+        },
+        "ipv6/4": {
+          "lookup_ns": 146.729,
+          "admit_ns": 449.911,
+          "replace_ns": 713.359,
+          "expire_ns": 349.636,
+          "vector_bytes": 768
+        },
+        "ipv6/16": {
+          "lookup_ns": 330.399,
+          "admit_ns": 448.417,
+          "replace_ns": 738.131,
+          "expire_ns": 293.935,
+          "vector_bytes": 3072
+        },
+        "ipv6/64": {
+          "lookup_ns": 1027.194,
+          "admit_ns": 495.854,
+          "replace_ns": 866.25,
+          "expire_ns": 305.069,
+          "vector_bytes": 12288
+        }
+      }
+    },
+    {
+      "role": "index",
+      "load_average": [
+        10.1083984375,
+        11.77880859375,
+        9.60888671875
+      ],
+      "binary_sha256": "18e8376802676102b3cae19fda483feabc7a95fbdca3a4138d17eddac2fed329",
+      "exit_code": 0,
+      "measurements": {
+        "ipv4/1": {
+          "lookup_ns": 110.412,
+          "admit_ns": 739.416,
+          "replace_ns": 1087.796,
+          "expire_ns": 754.548,
+          "vector_bytes": 768
+        },
+        "ipv4/2": {
+          "lookup_ns": 133.691,
+          "admit_ns": 518.65,
+          "replace_ns": 770.684,
+          "expire_ns": 463.614,
+          "vector_bytes": 768
+        },
+        "ipv4/4": {
+          "lookup_ns": 120.131,
+          "admit_ns": 431.662,
+          "replace_ns": 727.256,
+          "expire_ns": 349.645,
+          "vector_bytes": 768
+        },
+        "ipv4/16": {
+          "lookup_ns": 129.835,
+          "admit_ns": 450.655,
+          "replace_ns": 767.439,
+          "expire_ns": 296.738,
+          "vector_bytes": 3072
+        },
+        "ipv4/64": {
+          "lookup_ns": 148.84,
+          "admit_ns": 543.658,
+          "replace_ns": 962.167,
+          "expire_ns": 308.995,
+          "vector_bytes": 12288
+        },
+        "ipv6/1": {
+          "lookup_ns": 110.695,
+          "admit_ns": 656.941,
+          "replace_ns": 1001.89,
+          "expire_ns": 680.314,
+          "vector_bytes": 768
+        },
+        "ipv6/2": {
+          "lookup_ns": 141.367,
+          "admit_ns": 484.574,
+          "replace_ns": 701.06,
+          "expire_ns": 436.022,
+          "vector_bytes": 768
+        },
+        "ipv6/4": {
+          "lookup_ns": 123.326,
+          "admit_ns": 423.02,
+          "replace_ns": 666.002,
+          "expire_ns": 333.091,
+          "vector_bytes": 768
+        },
+        "ipv6/16": {
+          "lookup_ns": 135.214,
+          "admit_ns": 435.484,
+          "replace_ns": 739.677,
+          "expire_ns": 273.964,
+          "vector_bytes": 3072
+        },
+        "ipv6/64": {
+          "lookup_ns": 159.602,
+          "admit_ns": 555.311,
+          "replace_ns": 998.844,
+          "expire_ns": 318.096,
+          "vector_bytes": 12288
+        }
+      }
+    },
+    {
+      "role": "index",
+      "load_average": [
+        10.1083984375,
+        11.77880859375,
+        9.60888671875
+      ],
+      "binary_sha256": "18e8376802676102b3cae19fda483feabc7a95fbdca3a4138d17eddac2fed329",
+      "exit_code": 0,
+      "measurements": {
+        "ipv4/1": {
+          "lookup_ns": 149.577,
+          "admit_ns": 1018.884,
+          "replace_ns": 1580.384,
+          "expire_ns": 972.974,
+          "vector_bytes": 768
+        },
+        "ipv4/2": {
+          "lookup_ns": 138.779,
+          "admit_ns": 551.689,
+          "replace_ns": 792.579,
+          "expire_ns": 482.505,
+          "vector_bytes": 768
+        },
+        "ipv4/4": {
+          "lookup_ns": 193.736,
+          "admit_ns": 689.716,
+          "replace_ns": 1132.297,
+          "expire_ns": 497.112,
+          "vector_bytes": 768
+        },
+        "ipv4/16": {
+          "lookup_ns": 141.344,
+          "admit_ns": 475.378,
+          "replace_ns": 844.099,
+          "expire_ns": 313.541,
+          "vector_bytes": 3072
+        },
+        "ipv4/64": {
+          "lookup_ns": 171.965,
+          "admit_ns": 595.41,
+          "replace_ns": 1129.945,
+          "expire_ns": 349.397,
+          "vector_bytes": 12288
+        },
+        "ipv6/1": {
+          "lookup_ns": 120.975,
+          "admit_ns": 712.379,
+          "replace_ns": 1084.596,
+          "expire_ns": 734.908,
+          "vector_bytes": 768
+        },
+        "ipv6/2": {
+          "lookup_ns": 161.548,
+          "admit_ns": 538.109,
+          "replace_ns": 774.102,
+          "expire_ns": 472.872,
+          "vector_bytes": 768
+        },
+        "ipv6/4": {
+          "lookup_ns": 146.454,
+          "admit_ns": 476.542,
+          "replace_ns": 768.935,
+          "expire_ns": 377.966,
+          "vector_bytes": 768
+        },
+        "ipv6/16": {
+          "lookup_ns": 141.67,
+          "admit_ns": 447.061,
+          "replace_ns": 784.584,
+          "expire_ns": 286.882,
+          "vector_bytes": 3072
+        },
+        "ipv6/64": {
+          "lookup_ns": 157.231,
+          "admit_ns": 556.85,
+          "replace_ns": 991.769,
+          "expire_ns": 320.476,
+          "vector_bytes": 12288
+        }
+      }
+    },
+    {
+      "role": "scan",
+      "load_average": [
+        10.1083984375,
+        11.77880859375,
+        9.60888671875
+      ],
+      "binary_sha256": "26900fbd84ccb795b9f82d604e61e8f99fd5262de780e4c1881300e983a00bd2",
+      "exit_code": 0,
+      "measurements": {
+        "ipv4/1": {
+          "lookup_ns": 94.04,
+          "admit_ns": 674.03,
+          "replace_ns": 1006.35,
+          "expire_ns": 706.249,
+          "vector_bytes": 768
+        },
+        "ipv4/2": {
+          "lookup_ns": 111.635,
+          "admit_ns": 498.716,
+          "replace_ns": 711.271,
+          "expire_ns": 479.18,
+          "vector_bytes": 768
+        },
+        "ipv4/4": {
+          "lookup_ns": 124.752,
+          "admit_ns": 451.144,
+          "replace_ns": 688.266,
+          "expire_ns": 362.181,
+          "vector_bytes": 768
+        },
+        "ipv4/16": {
+          "lookup_ns": 196.689,
+          "admit_ns": 419.156,
+          "replace_ns": 701.248,
+          "expire_ns": 292.593,
+          "vector_bytes": 3072
+        },
+        "ipv4/64": {
+          "lookup_ns": 563.824,
+          "admit_ns": 491.888,
+          "replace_ns": 832.896,
+          "expire_ns": 328.807,
+          "vector_bytes": 12288
+        },
+        "ipv6/1": {
+          "lookup_ns": 102.182,
+          "admit_ns": 686.71,
+          "replace_ns": 1040.321,
+          "expire_ns": 729.429,
+          "vector_bytes": 768
+        },
+        "ipv6/2": {
+          "lookup_ns": 125.433,
+          "admit_ns": 515.597,
+          "replace_ns": 741.676,
+          "expire_ns": 470.389,
+          "vector_bytes": 768
+        },
+        "ipv6/4": {
+          "lookup_ns": 151.234,
+          "admit_ns": 433.468,
+          "replace_ns": 690.42,
+          "expire_ns": 351.395,
+          "vector_bytes": 768
+        },
+        "ipv6/16": {
+          "lookup_ns": 336.091,
+          "admit_ns": 442.688,
+          "replace_ns": 733.627,
+          "expire_ns": 300.104,
+          "vector_bytes": 3072
+        },
+        "ipv6/64": {
+          "lookup_ns": 1039.878,
+          "admit_ns": 504.564,
+          "replace_ns": 852.986,
+          "expire_ns": 327.746,
+          "vector_bytes": 12288
+        }
+      }
+    }
+  ],
+  "ipnet": "deps/release/deps/libipnet-6986560ca08f4764.rlib",
+  "artifacts": {
+    "cargo.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cargo.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scan-build-0.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scan-build-0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scan-build-1.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scan-build-1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "index-build-0.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "index-build-0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "index-build-1.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "index-build-1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "0-scan.stdout": "eef75ff5d1114e41ced5946b62f71e27d2ca076c837c735abcdd09abf146dd14",
+    "0-scan.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-index.stdout": "b4fd28420c1e3ed077c34541263f878fb414eb47fa44dcb9f1931eaa45ead177",
+    "1-index.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-index.stdout": "a13a6f414a24be76be932538edb08c9772e13dad2b764833e717a2735b47b6c8",
+    "2-index.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-scan.stdout": "4f28af597ed93b55a6e1566d7c342b463f93e758bdcf644d297631c4fe61dcba",
+    "3-scan.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "cargo": [
+    "cargo",
+    "+1.99.1",
+    "build",
+    "-p",
+    "tdns-cache",
+    "--release",
+    "--locked",
+    "--offline",
+    "--quiet"
+  ],
+  "ratios": {
+    "ipv4/1": {
+      "lookup_ns": [
+        1.1903,
+        1.5906
+      ],
+      "admit_ns": [
+        1.0716,
+        1.5116
+      ],
+      "replace_ns": [
+        1.019,
+        1.5704
+      ],
+      "expire_ns": [
+        1.0568,
+        1.3777
+      ],
+      "vector_bytes": [
+        1.0,
+        1.0
+      ]
+    },
+    "ipv4/2": {
+      "lookup_ns": [
+        1.3242,
+        1.2431
+      ],
+      "admit_ns": [
+        1.1168,
+        1.1062
+      ],
+      "replace_ns": [
+        1.079,
+        1.1143
+      ],
+      "expire_ns": [
+        1.0486,
+        1.0069
+      ],
+      "vector_bytes": [
+        1.0,
+        1.0
+      ]
+    },
+    "ipv4/4": {
+      "lookup_ns": [
+        1.018,
+        1.553
+      ],
+      "admit_ns": [
+        1.0498,
+        1.5288
+      ],
+      "replace_ns": [
+        1.1011,
+        1.6451
+      ],
+      "expire_ns": [
+        1.0251,
+        1.3726
+      ],
+      "vector_bytes": [
+        1.0,
+        1.0
+      ]
+    },
+    "ipv4/16": {
+      "lookup_ns": [
+        0.6289,
+        0.7186
+      ],
+      "admit_ns": [
+        1.1017,
+        1.1341
+      ],
+      "replace_ns": [
+        1.1423,
+        1.2037
+      ],
+      "expire_ns": [
+        1.0382,
+        1.0716
+      ],
+      "vector_bytes": [
+        1.0,
+        1.0
+      ]
+    },
+    "ipv4/64": {
+      "lookup_ns": [
+        0.2622,
+        0.305
+      ],
+      "admit_ns": [
+        1.2048,
+        1.2105
+      ],
+      "replace_ns": [
+        1.2852,
+        1.3566
+      ],
+      "expire_ns": [
+        1.075,
+        1.0626
+      ],
+      "vector_bytes": [
+        1.0,
+        1.0
+      ]
+    },
+    "ipv6/1": {
+      "lookup_ns": [
+        1.1584,
+        1.1839
+      ],
+      "admit_ns": [
+        1.0204,
+        1.0374
+      ],
+      "replace_ns": [
+        0.9716,
+        1.0426
+      ],
+      "expire_ns": [
+        1.0253,
+        1.0075
+      ],
+      "vector_bytes": [
+        1.0,
+        1.0
+      ]
+    },
+    "ipv6/2": {
+      "lookup_ns": [
+        1.206,
+        1.2879
+      ],
+      "admit_ns": [
+        0.9637,
+        1.0437
+      ],
+      "replace_ns": [
+        0.954,
+        1.0437
+      ],
+      "expire_ns": [
+        0.9671,
+        1.0053
+      ],
+      "vector_bytes": [
+        1.0,
+        1.0
+      ]
+    },
+    "ipv6/4": {
+      "lookup_ns": [
+        0.8405,
+        0.9684
+      ],
+      "admit_ns": [
+        0.9402,
+        1.0994
+      ],
+      "replace_ns": [
+        0.9336,
+        1.1137
+      ],
+      "expire_ns": [
+        0.9527,
+        1.0756
+      ],
+      "vector_bytes": [
+        1.0,
+        1.0
+      ]
+    },
+    "ipv6/16": {
+      "lookup_ns": [
+        0.4092,
+        0.4215
+      ],
+      "admit_ns": [
+        0.9712,
+        1.0099
+      ],
+      "replace_ns": [
+        1.0021,
+        1.0695
+      ],
+      "expire_ns": [
+        0.9321,
+        0.9559
+      ],
+      "vector_bytes": [
+        1.0,
+        1.0
+      ]
+    },
+    "ipv6/64": {
+      "lookup_ns": [
+        0.1554,
+        0.1512
+      ],
+      "admit_ns": [
+        1.1199,
+        1.1036
+      ],
+      "replace_ns": [
+        1.1531,
+        1.1627
+      ],
+      "expire_ns": [
+        1.0427,
+        0.9778
+      ],
+      "vector_bytes": [
+        1.0,
+        1.0
+      ]
+    }
+  }
+}

@@ -67,6 +67,47 @@ negative answers or proofs. Production restore needs durable policy identities,
 validated data and a clock model across restarts. The daemon reads no snapshot.
 Proof reuse remains deferred to Q040.
 
+### MI-039 mixed expiry and policy changes
+
+The [second-process replay](../../tools/perf/cache_restart.rs) at
+`d4a21b9dcd467e4a9547ccae33fb5d5eb838d92c` ran with Rust 1.99.1 on Linux
+x86-64. The locked offline release build and the
+[operational collector](../../tools/perf/run_operational_trials.py)
+completed with exit code zero. The collector also checked all 20 ECS
+selection rows and 24 recency rows. These runs used the isolated cache
+library with synthetic time and two fixed unsigned A questions.
+
+The writer saved two records at wall time 100, with 60 and 20 seconds of
+life left. The reader used a new monotonic clock starting at 7.
+
+| Reader wall time | Budget | Observed state |
+| ---: | ---: | --- |
+| 119 | 256 bytes | Two entries charged 256 bytes. The short answer had one second left. |
+| 120 | 128 bytes | Only `192.0.2.1` remained. It had 40 seconds left at monotonic time 7, one at 46 and missed at 47. The short entry consumed no capacity. |
+| 120 | 127 bytes | Empty cache. |
+| 160 | 128 bytes | Empty cache. |
+
+With all six namespace fields unchanged, changing the upstream address
+or blocking the fixture rejected the saved state. Changing each namespace
+field separately also rejected it. The reader rejected disabled restore,
+a backwards wall clock, a monotonic deadline overflow, truncation, trailing
+bytes, a different version and three damaged second records (duplicate ID,
+answer or TTL). A failed second record discarded the unpublished cache.
+
+The 83-byte fixture had SHA-256
+`85c69a02a5293136148ce4d20f79912bd9e84c97c37d4a04bc5ec201eba722ac`.
+The trial executable had SHA-256
+`50198436f362f836ed2c684d2a8ee7cf4f7abff7a90d99f0c4453be41bc00f72`.
+To repeat with a fresh output directory, use the
+[cache trial workflow](../../.github/workflows/cache-trial.yml) or the
+[local instructions](../../tools/perf/README.md#synthetic-restart).
+
+The fixture's full policy consists of its namespace, upstream and block
+decision. A daemon restore still needs durable identity for every effective
+policy input, data integrity, crash recovery and clock handling across real
+restarts. The daemon stays memory-only. This trial supplies no evidence for
+negative, signed, ECS-specific or stale answers.
+
 ## Evidence refresh
 
 The [native replay](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/50453847032/job/155677868333)

@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/perf/cache_trial.rs'
       - 'tools/perf/cache_recency.rs'
+      - 'tools/perf/cache_restart.rs'
       - '.github/workflows/cache-trial.yml'
       - 'crates/tdns-cache/**'
 

@@ -19,7 +19,7 @@ artifact paths. Its scope is always `shared-host-loopback-diagnostic`.
 | S03-EGRESS-001, S05-FAILURE-001 | Two DoT views, idle expiry, warm repeat | Verified replies, cross-view connection separation and reconnect |
 | S05-ADMISSION-001, S05-FAILURE-001 | PROXY client fairness and route health off/on | Answer and peer counts, unanswered requests, recovery time |
 | Q025 | 2,048 sequential cold lookups, 256 excess requests over eight windows | Existing recursive peer observer, p99, child RSS, recovered lookup |
-| S05-ECS-001, S05-CACHE-ADMISSION-001 | 20 family/size/insertion-order combinations and a synthetic positive-record restore | Nanoseconds per cache lookup and independent restart checks |
+| S05-ECS-001, S05-CACHE-ADMISSION-001 | 20 family/size/insertion-order combinations and two synthetic positive records across restart | Nanoseconds per cache lookup, policy identity, remaining TTL and admission checks |
 | S15-IO-001 diagnostic | Separate authority, policy, positive and negative warm, and cold batches, then an equal mix | 16 batches of eight per scenario, correlated DNS replies, question, flags, EDNS, TTL, source, upstream work, raw latency, CPU ticks and RSS |
 | S15-IO-001 warm-cache gate | Positive A and NXDOMAIN with SOA primed through controlled peers in two source-selected UDP views, then 100 timed reads per view and answer type | 400 verified client answers, zero timed peer queries per view and answer type, binary/source/harness identity and negative-control rejection |
 | S15-IO-001 diagnostic | Held cold requests at 15/16/17 from one IP and 127/128/129 from ten IPs, followed by a fresh lookup | Default ingress limits, 160 resolver workers, upstream admissions before release, unanswered IDs and recovery |
@@ -75,6 +75,31 @@ rows. The combined report checks the warm-cache harness and daemon digests
 against the current candidate before publishing the diagnostic.
 [Historical baseline](../../evidence/s05/DOT-CONNECTION-PROFILE.md)
 
+### Synthetic restart
+
+The [MI-039 development trial](../../evidence/s05/ROUTE-AND-CACHE-TRIALS.md#mi-039-mixed-expiry-and-policy-changes)
+uses a fresh snapshot path. The first process writes two fixed A records.
+The second requires the explicit `restore` argument and compares settings,
+expiry and charged bytes. From the repository root, with an unused
+`.reference/cache-restore-build` directory:
+
+```sh
+cargo +1.99.1 build --release --locked --offline -p tdns-cache --target-dir .reference/cache-restore-build
+rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/cache_trial.rs \
+  -L dependency=.reference/cache-restore-build/release/deps \
+  --extern tdns_cache=.reference/cache-restore-build/release/libtdns_cache.rlib \
+  -o .reference/cache-restore-build/trial
+PYTHONPATH=tools/perf:tools/reference python3 -B - <<'PY'
+from pathlib import Path
+from run_operational_trials import cache_trial
+root = Path('.reference/cache-restore-build')
+result = cache_trial(root / 'trial', root)
+print(result['restart'])
+print(len(result['selection']), 'ECS rows')
+print(len(result['recency']), 'recency rows')
+PY
+```
+
 ## Interpretation
 
 Latency percentiles pool individual samples within one workload. p50 uses
@@ -84,8 +109,8 @@ overload latency and throughput. An unanswered request is observed at the
 client within a bounded quiet window. The peer independently checks admission
 before releasing the held work. Child CPU has kernel clock-tick resolution.
 Process high-water RSS is cumulative across the socket trial. The cache
-microbenchmark measures an in-process lookup. Its restart case uses a synthetic
-record and a second process.
+microbenchmark measures an in-process lookup. Its restart case uses two synthetic
+records and a second process.
 
 Shared-host loopback data cannot establish production capacity or a speedup.
 Q042 still requires a target load and budgets, repeated matched baseline and

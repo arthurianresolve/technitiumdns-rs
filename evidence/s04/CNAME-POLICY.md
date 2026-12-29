@@ -41,6 +41,53 @@ on the recursive paths and zero calls on the direct-block path. The original
 forwarder socket counts measure work within the resolver. Candidate network
 counts, cache origins, response tags, and statistics remain open.
 
+## Cold and warm CNAME policy changes
+
+The [MI-058 replay](cname-policy-refresh.json) at `bf85af1a` used the
+[stock daemon](../../tools/reference/native_stock_build.py) built from
+`fc9ce270` with Rust 1.99.1 and fixture roots. Six fresh daemons ran in a
+loopback-only namespace. Each used a native UDP resolver, one client view,
+one synthetic HTTP feed and a complete unsigned chain. The candidate
+[collector](../../tools/reference/replay_cname_policy_refresh.py) changed only
+the feed body and waited for each published digest. It rotated the starting
+state through all three positions twice. Each daemon returned to its original
+policy on the fourth publication.
+
+| Published rule | Client result | Cold | Warm |
+| --- | --- | ---: | ---: |
+| Unrelated name | Both CNAMEs and terminal A, NOERROR | 2 | 14 |
+| Block final target | Both CNAMEs, NXDOMAIN, SOA and EDE 15 naming the final target | 2 | 14 |
+| Block middle alias | First CNAME, NXDOMAIN, SOA and EDE 15 naming the middle alias | 2 | 14 |
+
+All 48 replies matched the corresponding decoded [original packet](cname-reference.json)
+after correlating the request ID and checking answer TTLs against elapsed time.
+The comparator retains the authority TTL, flags, EDNS options, record order,
+original question and EDE text in the response identity. Each last read had
+57 seconds left after just over three seconds. Each daemon reported eight
+requests, one miss, seven cache hits, one foreground lookup, one upstream
+exchange attempt and zero stale responses. The controlled peer independently
+received one alias question per daemon. The pinned original asked all three
+names on a cold lookup. Its captures did not exercise the live refresh sequence.
+
+For MI-057, each publication also ran two saved-policy checks with the known
+chain. All 24 default reports omitted names, group, feed ID and endpoints.
+All 24 detailed reports identified the expected rule and feed or the absence
+of a match. Neither mode disclosed URLs. The checks exercised
+`S04-IMPACT-002` and the CNAME part of `S04-EXPLAIN-002`. The CLI evaluated
+saved files independently of the daemon. An operator-facing live explanation,
+response tags, per-client statistics and Q028 review remain open for S08.
+
+With the [verification dependencies](../../tools/reference/requirements-verify.txt)
+installed, run the first command for offline verification. Use unused build
+and report paths for a new capture.
+
+```sh
+python3 -B tools/reference/replay_cname_policy_refresh.py
+python3 -B tools/reference/native_stock_build.py .reference/cname-stock --target .reference/cname-target
+unshare -Urn python3 -B tools/reference/replay_cname_policy_refresh.py \
+  --stock .reference/cname-stock --report .reference/cname-refresh.json
+```
+
 ## Advanced Blocking and mixed policy
 
 The original server loaded the pinned Advanced Blocking DLL for each case.
