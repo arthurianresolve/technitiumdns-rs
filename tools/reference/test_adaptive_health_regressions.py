@@ -25,6 +25,18 @@ class AdaptiveHealthEvidenceTests(unittest.TestCase):
         self.assertEqual(result["regressions"], 13)
         self.assertEqual(result["independent_review"], "pending")
 
+    def test_archive_cannot_qualify_another_runtime(self):
+        old = json.loads((DEFAULT_REPORT.parent / "adaptive-health-regressions-2cb17e64.json").read_bytes())
+        self.assertEqual(verify(old)["regressions"], 14)
+        with self.assertRaisesRegex(ValueError, "runtime source differs from current"):
+            verify(old, require_current=True)
+
+    def test_profile_override_must_be_retained(self):
+        report = deepcopy(self.report)
+        del report["executions"][1]["environment"]["CARGO_PROFILE_DEV_DEBUG"]
+        with self.assertRaisesRegex(ValueError, "build environment differs"):
+            verify(report)
+
     def test_rejects_mismatched_runtime_tree(self):
         report = deepcopy(self.report)
         report["runtime_source"]["crates"] = "0" * 40

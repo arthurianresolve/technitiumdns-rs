@@ -237,8 +237,10 @@ def verify_s04_refresh(root, paths):
     verify_group(root, [pre_reload], 'bd3b5f2f27eadb1cbe3a710cd230a24d536a013f83fa2c6df34bad7db55006e4', 'S04 feed at 0ffdc971')
     pre_admission = folder / 'decisions-1029825c.json'
     verify_group(root, [pre_admission], 'a3708262be39efbef03a6aa3079e9d432d38d75f2866a352abe3fabac4dd7751', 'S04 feed at 1029825c')
-    current = folder / 'decisions-7212323b.json'
-    verify_group(root, [current], 'ba04a21f1ee7ab4951e336d78574694fb190a8e478165b1269175660639489b1', 'S04 feed at 7212323b')
+    pre_descriptors = folder / 'decisions-7212323b.json'
+    verify_group(root, [pre_descriptors], 'ba04a21f1ee7ab4951e336d78574694fb190a8e478165b1269175660639489b1', 'S04 feed at 7212323b')
+    current = folder / 'decisions-2cb17e64.json'
+    verify_group(root, [current], '4449b3f481dbb8c1cb5cb65d3434c07dd25686ee6031426a4d6843f4df9e1feb', 'S04 feed at 2cb17e64')
     validate_current_feed(root, json.loads(current.read_bytes()))
 
 

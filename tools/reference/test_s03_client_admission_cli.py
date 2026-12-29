@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import REQUALIFIED, recorded_runtime
+from runtime_test_fixture import DESCRIPTOR_REPORTING, recorded_runtime
 import runtime_source
 import verify_s03_client_admission_cli as verifier
 
@@ -13,7 +13,7 @@ import verify_s03_client_admission_cli as verifier
 class AdmissionOptionEvidence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(REQUALIFIED, 'verify_s03_client_admission_cli'))
+        cls.enterClassContext(recorded_runtime(DESCRIPTOR_REPORTING, 'verify_s03_client_admission_cli'))
         cls.report = json.loads(verifier.REPORT.read_bytes())
 
     def test_submitted_record_and_rejection_controls(self):

@@ -9,8 +9,10 @@ import re
 import subprocess
 import sys
 
+from runtime_source import objects, validate_runtime_source
+
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-2cb17e64.json"
+DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-a286832d.json"
 INPUTS = (
     "crates/tdns-resolver/src/health/adaptive.rs",
     "crates/tdns-resolver/tests/adaptive_forwarding.rs",
@@ -71,6 +73,10 @@ COMMANDS = {
         ),
     ),
 }
+# The two debug settings affect the built daemon even when the test names agree.
+COMMANDS["technitiumdns-rs.s05-adaptive-health-regressions.v4"] = COMMANDS[
+    "technitiumdns-rs.s05-adaptive-health-regressions.v3"
+]
 SCOPE = (
     "Candidate regressions only. The caller-owned cancellation control uses AAAA so it does not cancel "
     "the detached shared unsigned-A worker. No pinned-original comparison or matched-load measurement was performed."
@@ -95,7 +101,8 @@ def git_bytes(root, commit, path):
         raise ValueError(f"source input missing at pinned revision: {path}") from error
 
 
-def verify(report, *, root=ROOT):
+def verify(report, *, root=ROOT, require_current=False):
+    """Check archived measurements at their origin, with a stricter candidate gate for the default CLI."""
     require(type(report) is dict and
             report.get("schema") in COMMANDS and
             report.get("case_ids") == ["S05-FAILURE-001", "S05-FORWARD-002"],
@@ -111,6 +118,8 @@ def verify(report, *, root=ROOT):
         for name in ("crates", "vendor")
     }
     require(report.get("runtime_source") == expected_runtime, "runtime source tree differs")
+    if require_current:
+        validate_runtime_source({"schema": 1, "objects": objects(root, commit)}, root, commit)
     expected_inputs = {
         path: hashlib.sha256(git_bytes(root, commit, path)).hexdigest() for path in INPUTS
     }
@@ -119,13 +128,16 @@ def verify(report, *, root=ROOT):
     executions = report.get("executions")
     require(isinstance(executions, list) and len(executions) == len(commands),
             "adaptive-health execution count differs")
+    environment = {"CARGO_INCREMENTAL": "0"}
+    if report["schema"].endswith(".v4"):
+        environment["CARGO_PROFILE_DEV_DEBUG"] = "0"
     total = 0
     for row, (label, command, tests, passed) in zip(executions, commands, strict=True):
         require(type(row) is dict and row.get("label") == label and
                 row.get("command") == list(command) and row.get("tests") == list(tests),
                 f"{label}: command or case IDs differ")
-        if report["schema"].endswith(".v3"):
-            require(row.get("environment") == {"CARGO_INCREMENTAL": "0"},
+        if report["schema"].endswith((".v3", ".v4")):
+            require(row.get("environment") == environment,
                     f"{label}: build environment differs")
         summary = row.get("summary")
         require(type(summary) is dict and summary.get("passed") == passed and
@@ -169,10 +181,10 @@ def verify(report, *, root=ROOT):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
+    parser.add_argument("--report", type=Path, help="verify an explicit archive at its own commit")
     args = parser.parse_args()
     try:
-        result = verify(json.loads(args.report.read_text()))
+        result = verify(json.loads((args.report or DEFAULT_REPORT).read_bytes()), require_current=args.report is None)
     except (OSError, UnicodeError, ValueError, TypeError, KeyError,
             subprocess.CalledProcessError) as error:
         parser.exit(2, f"Adaptive-health evidence rejected: {error}\n")
