@@ -55,11 +55,13 @@ PRE_DNSCRYPT_REPORT = case.ROOT / 'evidence/s05/admission-cache-bc8be5d9'
 PRE_DNSCRYPT_REPORT_SHA = '8997b597904d7cbca4883ceab57edb3a02ad0e643de5254fd7343a5121ad080a'
 PRE_HYBRID_INDEX = case.ROOT / 'evidence/s05/admission-cache-21955374'
 PRE_HYBRID_INDEX_SHA = 'd00a5d434b3179b2a67e4d61db3160bd5b94a6914a02a69dbc1f28f3c0900481'
-FOLDER = case.ROOT / 'evidence/s05/admission-cache-95a8583c'
+PRE_NSEC3_DOCS = case.ROOT / 'evidence/s05/admission-cache-95a8583c'
+PRE_NSEC3_DOCS_SHA = '2297a901d21a68477a03bfbb11837fc8cfc903875afc968ddf8eda0af54008c0'
+FOLDER = case.ROOT / 'evidence/s05/admission-cache-f7ae5a15'
 PREVIOUS_SHA = '4d7e7a7c7cf6913171b2cc02579717e2387ece488040b0579a0ecc0b0f5cbc88'
 ACCOUNTING_SHA = '6d971bb08a3c2780068df33cde9099f26cc3206d7c7eeb43fec8b258d7fc39f2'
 MATERIAL_SHA = 'd88fb4dce15f74de8827b8ad1c4a7bfe2ee6e7ae4917450753ccd51c544dedf0'
-GROUP_SHA = '2297a901d21a68477a03bfbb11837fc8cfc903875afc968ddf8eda0af54008c0'
+GROUP_SHA = '212331a694928c5fecffaabed6ade81968cc07d0dac0a765c7c65841d0fb222b'
 
 
 def validate(report, *, current=True):
@@ -87,7 +89,8 @@ def verify():
             (PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA),
             (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA),
             (PRE_DNSCRYPT_REPORT, PRE_DNSCRYPT_REPORT_SHA),
-            (PRE_HYBRID_INDEX, PRE_HYBRID_INDEX_SHA)):
+            (PRE_HYBRID_INDEX, PRE_HYBRID_INDEX_SHA),
+            (PRE_NSEC3_DOCS, PRE_NSEC3_DOCS_SHA)):
         report = folder / 'report.json'
         verify_group(case.ROOT, [report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), current=False) == 8,
