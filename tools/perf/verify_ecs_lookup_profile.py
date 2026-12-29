@@ -15,23 +15,24 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REPORT = ROOT / 'evidence/s05/ecs-lookup-profile/report.json'
+EXPECTED_FAMILIES = ('ipv4', 'ipv6')
 EXPECTED_VIEWS = (1, 4, 16, 64)
 EXPECTED_SCOPES = (1, 2, 4, 16, 64)
 EXPECTED_SOURCE = (
     'crates/tdns-cache/src/lib.rs',
     'crates/tdns-cache/src/ecs_cache.rs',
 )
-EXPECTED_BENCHMARK = 'tools/perf/ecs_lookup.rs'
-EXPECTED_ARTIFACT = 'target/release/ecs-lookup-profile'
 EXPECTED_BUILD_COMMAND = (
-    'cargo +1.99.1 build --release --locked --offline -p tdns-cache && '
+    'cargo +1.99.1 build --release -p tdns-cache --locked --offline && '
     'rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/ecs_lookup.rs '
     '-L dependency=target/release/deps '
     '--extern tdns_cache=target/release/libtdns_cache.rlib '
     '-o target/release/ecs-lookup-profile'
 )
+EXPECTED_BENCHMARK = 'tools/perf/ecs_lookup.rs'
+EXPECTED_ARTIFACT = 'target/release/ecs-lookup-profile'
 EXPECTED_HEADER = (
-    'schema=1,tool=std::time::Instant,views,scopes_per_view,entries,iterations,'
+    'schema=2,tool=std::time::Instant,family,views,scopes_per_view,entries,iterations,'
     'samples,sample_ns_per_lookup,median_ns_per_lookup'
 )
 
@@ -61,7 +62,7 @@ def git_blob(root, revision, path):
     ).stdout
 
 
-def validate_run(root, name, run, expected):
+def validate_run(root, name, run, expected, family_order):
     csv_path = run['raw_csv']
     stderr_path = run['stderr']
     raw = file_bytes(root, csv_path)
@@ -77,16 +78,25 @@ def validate_run(root, name, run, expected):
     require(lines and lines[0] == EXPECTED_HEADER, f'{name} CSV header differs')
     rows = list(csv.reader(lines[1:], skipinitialspace=True))
     require(len(rows) == len(expected), f'{name} workload count differs')
+    observed_family_order = list(dict.fromkeys(row[0] for row in rows))
+    require(observed_family_order == family_order,
+            f'{name} family order differs')
+    expected_command = [EXPECTED_ARTIFACT]
+    if name == 'run-b':
+        expected_command.append('--reverse-families')
+    require(run.get('command') == expected_command and run.get('family_order') == family_order,
+            f'{name} command or family-order record differs')
     workloads = run['workloads']
     require(len(workloads) == len(expected), f'{name} recorded workload count differs')
 
     observed = {}
     for row in rows:
-        require(len(row) == 7, f'{name} CSV row width differs')
-        views, scopes, entries, iterations, samples_count = map(int, row[:5])
-        samples = [float(value) for value in row[5].split(';')]
-        median = float(row[6])
-        key = (views, scopes)
+        require(len(row) == 8, f'{name} CSV row width differs')
+        family = row[0]
+        views, scopes, entries, iterations, samples_count = map(int, row[1:6])
+        samples = [float(value) for value in row[6].split(';')]
+        median = float(row[7])
+        key = (family, views, scopes)
         require(key in expected and key not in observed, f'{name} has an unexpected workload')
         require(entries == views * scopes and iterations == 500_000 and samples_count == 7,
                 f'{name} workload dimensions differ')
@@ -97,7 +107,10 @@ def validate_run(root, name, run, expected):
         observed[key] = (entries, iterations, samples, median)
 
     require(set(observed) == expected, f'{name} does not cover every workload')
-    by_key = {(row['views'], row['scopes_per_view']): row for row in workloads}
+    by_key = {
+        (row['family'], row['views'], row['scopes_per_view']): row
+        for row in workloads
+    }
     require(set(by_key) == expected, f'{name} JSON workload keys differ')
     for key, (entries, iterations, samples, median) in observed.items():
         row = by_key[key]
@@ -117,7 +130,7 @@ def validate(root, report_path):
     except ValueError as error:
         raise ValueError('report path escapes repository') from error
     report = json.loads(report_path.read_bytes())
-    require(report.get('schema') == 1 and report.get('case_id') == 'S05-ECS-001'
+    require(report.get('schema') == 2 and report.get('case_id') == 'S05-ECS-001'
             and report.get('material_improvement') == 'MI-028', 'profile identity differs')
     base = report['base_commit']
     require(re.fullmatch(r'[0-9a-f]{40}', base) is not None, 'base commit is malformed')
@@ -137,32 +150,54 @@ def validate(root, report_path):
     require(benchmark['path'] == EXPECTED_BENCHMARK
             and sha256(file_bytes(root, benchmark['path'])) == benchmark['sha256'],
             'benchmark source digest differs')
-    require(sha256(file_bytes(root, manifest['path'])) == manifest['sha256'],
+    require(manifest['path'] == 'crates/tdns-cache/Cargo.toml'
+            and sha256(file_bytes(root, manifest['path'])) == manifest['sha256'],
             'Cargo manifest digest differs')
     require(sha256(file_bytes(root, 'Cargo.lock')) == build['lockfile_sha256'],
             'Cargo.lock digest differs')
     require(build['runtime_source_sha256'] == source_digests,
             'build and report source bindings differ')
     require(build['command'] == EXPECTED_BUILD_COMMAND
-            and build['profile'] == 'optimized release: Cargo --release and standalone rustc -O',
-            'profile build settings differ')
+            and build['execution_command'] == EXPECTED_ARTIFACT
+            and build['profile'] == 'optimized release profile'
+            and build['exit_code'] == 0, 'profile build settings or exit status differ')
+    for label in ('stdout', 'stderr'):
+        path = build[label]
+        digest = build[f'{label}_sha256']
+        require(sha256(file_bytes(root, path)) == digest,
+                f'benchmark build {label} digest differs')
 
     method = report['method']
+    require(method['address_families'] == list(EXPECTED_FAMILIES),
+            'profile address-family coverage differs')
     require(method['view_counts'] == list(EXPECTED_VIEWS)
             and method['scopes_per_view'] == list(EXPECTED_SCOPES)
             and method['iterations_per_sample'] == 500_000
             and method['warmup_samples_per_workload'] == 2
             and method['timed_samples_per_workload_per_process'] == 7
             and method['independent_process_runs'] == 2
-            and method['run_order'] == ['run-a', 'run-b'],
-            'recorded measurement plan differs')
-    require(method['execution'] == 'serialized fresh processes; no candidate implementation was compared',
-            'recorded execution scope differs')
+            and method['run_order'] == ['run-a', 'run-b']
+            and method['execution'] == 'serialized fresh processes; no candidate implementation was compared',
+            'profile workload or sampling plan differs')
 
-    expected = {(views, scopes) for views in EXPECTED_VIEWS for scopes in EXPECTED_SCOPES}
+    expected = {
+        (family, views, scopes)
+        for family in EXPECTED_FAMILIES
+        for views in EXPECTED_VIEWS
+        for scopes in EXPECTED_SCOPES
+    }
     runs = report['runs']
     require(set(runs) == {'run-a', 'run-b'}, 'profile must contain two independent runs')
-    results = {name: validate_run(root, name, runs[name], expected) for name in ('run-a', 'run-b')}
+    family_orders = {
+        'run-a': ['ipv4', 'ipv6'],
+        'run-b': ['ipv6', 'ipv4'],
+    }
+    require(report['method']['family_order_by_run'] == family_orders,
+            'profile family-order plan differs')
+    results = {
+        name: validate_run(root, name, runs[name], expected, family_orders[name])
+        for name in ('run-a', 'run-b')
+    }
     require(runs['run-a']['binary_sha256'] == runs['run-b']['binary_sha256']
             == build['artifact']['sha256'], 'runs do not use the same release binary')
     require(build['artifact']['path'] == EXPECTED_ARTIFACT
@@ -172,17 +207,19 @@ def validate(root, report_path):
     summary = report['summary']
     require(len(summary) == len(expected), 'summary workload count differs')
     for row in summary:
-        key = (row['views'], row['scopes_per_view'])
+        require(row['family'] in EXPECTED_FAMILIES, 'summary has an unexpected address family')
+        key = (row['family'], row['views'], row['scopes_per_view'])
         require(key in expected, 'summary has an unexpected workload')
         medians = [results[name][key]['median_ns_per_lookup'] for name in ('run-a', 'run-b')]
-        require(row['total_entries'] == key[0] * key[1]
+        require(row['total_entries'] == key[1] * key[2]
                 and row['process_medians_ns_per_lookup'] == medians
                 and row['process_median_range_ns_per_lookup'] == [min(medians), max(medians)],
                 f'process summary differs for {key}')
-    require({(row['views'], row['scopes_per_view']) for row in summary} == expected,
+    require({(row['family'], row['views'], row['scopes_per_view']) for row in summary} == expected,
             'summary does not cover every workload')
     return {
         'base_commit': base,
+        'address_families': list(EXPECTED_FAMILIES),
         'workloads_per_run': len(expected),
         'independent_process_runs': len(runs),
         'timed_samples_per_workload_per_process': 7,

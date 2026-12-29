@@ -1,5 +1,22 @@
 # Requalification checkpoint
 
+## MI-028 dual-stack profile at `6a1f06a3`
+
+The [source-bound profile](../s05/ecs-lookup-profile/README.md) now measures
+IPv4 and IPv6 `/24` and `/64` ECS scopes across four view counts and five
+per-key scope counts. Two fresh processes reverse family order; each of the 40
+workloads has two warmups and seven timed samples. The standalone benchmark is
+under `tools/perf`, outside the runtime crate tree. Its recorder writes unique
+capture directories and atomically publishes a report only after both runs
+validate. The profile verifier and six integrity tests pass; four recorder
+tests cover complete dual-stack input, family ordering, non-finite samples and
+atomic report replacement.
+
+The [registered Q042 shared-host history replay](replay-6a1f06a3.json) passes
+at this candidate. This profile remains a synthetic lookup baseline; no index
+candidate, representative daemon workload, production performance claim or
+target-host qualification follows. Q042 target inputs remain missing.
+
 ## Reconciled DoH publication at `a390bd40`
 
 The [current DoH comparison](../s05/doh-reuse-original-comparison/current-80925c08/README.md)
