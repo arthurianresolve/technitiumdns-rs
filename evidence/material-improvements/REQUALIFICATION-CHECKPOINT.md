@@ -1,5 +1,40 @@
 # Requalification checkpoint
 
+## Retry and route checks at `6416ab61`
+
+All seven [selected checks](replay-6416ab61.json) passed after the Q046 update
+and the move of the ECS benchmark out of the Rust source tree. They cover
+caller deadlines, late retries, native routes, authority routing, DoQ views,
+adaptive health and Q042 shared-host history. Only passing checks with
+changed inputs advance their baselines. This run covers seven of 29 campaigns.
+
+The [32-process parent](../s05/waiter-deadlines-df0cf46b/report.json)
+and [56-process retry run](../s05/waiter-retry-deadlines-228c44ed/report.json)
+passed their private audits. All 32 and 56 paired client replies matched
+byte-for-byte. The retry comparison recorded 18 upstream DO-bit differences.
+The [version 2 schedule](../s05/waiter-retry-deadlines/README.md#twelve-second-worker-replay)
+uses the observed 12,000 ms worker default and both late-EDNS response orders.
+The [DoQ run](../s05/doq-views-228c44ed/report.json) covers eight processes.
+The [route and referral run](../s06/native-integration-228c44ed/report.json)
+covers 38. Independent review remains open.
+
+The earlier [full replay at 4c8b6705](replay-4c8b6705.json) passed seven
+campaigns. Twenty checks rejected stale runtime fingerprints. One of 43 S05
+follow-ups passed and 42 passed only their archive checks. Q042 target-host
+qualification remains open. The deployment host, independent traffic generator
+and absolute throughput, loss, p99 latency, CPU, memory and recovery limits
+have yet to be determined. Historical shared-host results supply no deployment
+credit.
+
+The [full replay at ec267967](replay-ec267967.json) passed 26 campaigns on
+its earlier source tree. The integrated forwarder rejected stale provenance.
+Four S05 follow-ups passed and 39 passed only their archive checks. Q042 was
+unqualified. Subsequent commits changed the tracked Rust tree. The earlier
+transport inventory, physical profiles and 110,000 bounded UDP fuzz executions
+remain evidence for their recorded build. In that image the explicit and
+native resolver modes both exercised connection-budget record 17975 in
+separate processes. No additional MC/DC pairs or slice acceptance are claimed.
+
 ## Doc-comment source refresh at `827fec39`
 
 Rust doc comments changed in seven files, without runtime code changes. The

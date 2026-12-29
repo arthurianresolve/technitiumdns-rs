@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "candidate": "6416ab618945e6796724acafa60f8808be8c51e6",
+  "campaigns": [
+    {
+      "id": "authority-routing",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "caller-deadlines",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "waiter-retry",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "doq-views",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "q042-shared-host-performance-history",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "s05-adaptive-health-regressions",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "s05-native-route-pairs",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ]
+}
