@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "tested_candidate": "827fec39d026a7be7ed336c30ed696280ba1818c",
+  "upstream_before_doc_comments": "265e4aeaddeb303b90ac6f292f5ad0a60ad40c4a",
+  "previous_candidate_source_commit": "2254d3c60c6ce16c9a50c41b43dafe9b88799bd3",
+  "previous_pair_archive": "q046-2254d3c6",
+  "prior_verification": {
+    "upstream_exit_code": 0,
+    "doc_comment_candidate_exit_code": 1,
+    "diagnostic": "Q046 current comparison: Q046 runtime or observer input changed after capture: crates/tdns-authority/src/lib.rs"
+  },
+  "capture": {
+    "command": "bash tools/reference/capture_q046_candidate_resource.sh",
+    "environment": {
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_NET_OFFLINE": "true"
+    },
+    "exit_code": 0,
+    "isolated_captures": 2,
+    "lifecycle_tests_passed": 2
+  },
+  "command": "python3 -B tools/reference/verify_q046_current.py",
+  "exit_code": 0,
+  "result": {
+    "candidate_source_commit": "827fec39d026a7be7ed336c30ed696280ba1818c",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  },
+  "regressions": {
+    "command": "python3 -B -m unittest discover -s tools/reference -p 'test_*q046*.py'",
+    "exit_code": 0,
+    "tests_passed": 24
+  },
+  "campaign_baselines_advanced": false
+}
