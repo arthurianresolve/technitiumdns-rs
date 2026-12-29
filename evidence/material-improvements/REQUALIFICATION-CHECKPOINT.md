@@ -1,5 +1,26 @@
 # Requalification checkpoint
 
+## Native FIN integration at `ece6d6f5`
+
+The [verification record](verification-ece6d6f5-native-fin.json) records
+**1,300 passing Rust workspace tests**, zero failures and 16 ignores across
+100 result groups. Rust 1.99.1 formatting, locked offline build and all-target
+Clippy pass. DNSCrypt feature checks pass eight filtered and 14 package tests.
+The publication and post-merge Python batches pass 75 and 88 tests respectively.
+
+This merge includes remote `10f2e50c`, including DNSCrypt ownership reporting
+and the separate MI-028 daemon profile. Q046/Q045 pass; aggregate replay next
+rejects the integrated-forwarder runtime binding. All **32 campaigns require
+requalification**, with no missing inputs. No baseline advances here. The
+native and explicit FIN captures below retain their actual `ca372bd6` producer.
+The native DO, replay and HTTP authority findings remain open.
+
+The next priority is **S04 closure**, as requested: complete the held-response
+parser and enable-state cases under Q047, qualify the affected comparisons and
+assemble the independent review and acceptance evidence. The full remaining
+material-improvement and owning-case goal remains active; no slice is accepted
+by this publication.
+
 ## Native default FIN capture at `ca372bd6`
 
 The [new comparison](../s05/native-doh-fin-ca372bd6/README.md) freezes four
