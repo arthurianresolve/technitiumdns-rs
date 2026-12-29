@@ -18,9 +18,9 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import same_runtime_source
 
 
-REPORT = ROOT / 'evidence/s05/denial-handoff/6e772bdb-report.json.gz'
-REPORT_SHA = '899ebc7d34dc9862f64a75c7d4fc89e8a11a195ee5b9fc56b1814e75e2f0a9f7'
-CAPTURE = '6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64'
+REPORT = ROOT / 'evidence/s05/denial-handoff/a270ccb1-report.json.gz'
+REPORT_SHA = '51feb458cd35fcee74d0b689fb18770f5b8351a2e59fb1ebcaf0c776df13fbc0'
+CAPTURE = 'a270ccb18d41ae61cf79cd26b25d8a5736e419cb'
 BEFORE = ROOT / 'evidence/s05/dname-resolution/before-handoff.json.gz'
 BEFORE_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
 BEFORE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
@@ -101,6 +101,10 @@ class Cohort:
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, True, DIFFERENCES, iteration_boundaries=True,
                       budget_version=6, dnscrypt_reported=True),
+    'before-build-refresh': Cohort('6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64',
+        ROOT / 'evidence/s05/denial-handoff/6e772bdb-report.json.gz',
+        '899ebc7d34dc9862f64a75c7d4fc89e8a11a195ee5b9fc56b1814e75e2f0a9f7',
+        True, DIFFERENCES, iteration_boundaries=True, budget_version=6, dnscrypt_reported=True),
     'pre-doh-body': Cohort('37f77426a84d1164724bd4173804d2fe23765401',
         ROOT / 'evidence/s05/denial-handoff/37f77426-report.json.gz',
         'cd6693dbbde3bc62561a6dbe9814b21bd68e7f7910d50fc317a800c097274bb7',

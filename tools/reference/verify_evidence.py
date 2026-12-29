@@ -2318,9 +2318,13 @@ for revision, publication_digest, recovery_digest, current in (
         ('3809839', '3b8f574934229cf22e04308e8659c71f741a28f1be8f0b073c5d92dec680eb41',
          'e7bb7944fcc96d3ffeaa410a89fd944d53feec93cc27946b6e4da07568d41b1c', False),
         ('a821a03', '7c9f0e318de65cc1332ed197854fe7cc86bf3519cb139d0cd47be15ca5bcb8e6',
-         'b40721cdcfa6642c209aae7a481fb605f8932fa929f0f3fa1235811df2f5d8dc', True),
+         'b40721cdcfa6642c209aae7a481fb605f8932fa929f0f3fa1235811df2f5d8dc', False),
         ('970b421', 'c56c3b12f606b974d9d9cb74081cdc1c2337a772461336bec5bd1ff0560e0e86',
-         '9ce4f90c3ab997fa7e4fa3af491842bc415e6846525b45415e8cd09a42b46b2b', True)):
+         '9ce4f90c3ab997fa7e4fa3af491842bc415e6846525b45415e8cd09a42b46b2b', False),
+        ('5c64fee', '6c9a71d9a77fc72f56fc361eef1e6edae891f2d04534a4a11fe5e0fd5c64444a',
+         '35a32ff8c48ff28f81d0e70462262649c6d6d8a701bc805021e31adf36afb750', True),
+        ('561c75f', 'f3011f4a75365cd039f6ae68ec39b687f09790c878368c084cab4d8b08d78c02',
+         '74375375e23a7cf9455104add6eb0562fe923afdedcb5753fa8138de474dd685', True)):
     stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                    for run in ('a', 'b')]
     compare_native_stale_referral(*stock_paths, require_current=current)

@@ -9,10 +9,15 @@ from compare_doh_fin import verify as verify_cohort
 from compare_policy_lists import require
 
 ROOT = Path(__file__).resolve().parents[2]
-COHORT = ROOT / 'evidence/s05/doh-fin-comparison-ca372bd6'
+PRE_DOH_BODY = ROOT / 'evidence/s05/doh-fin-comparison-ca372bd6'
 PREVIOUS = ROOT / 'evidence/s05/doh-fin-comparison-4d5426ec'
-PINS = {
+PRE_DOH_BODY_PINS = {
     'execution.json': '5e74ed63c32b2450012898f7d726b91fac0d5c4015bddd8bb18ca923a2ffc134',
+    'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
+}
+COHORT = ROOT / 'evidence/s05/doh-fin-comparison-6e772bdb'
+PINS = {
+    'execution.json': 'aefd05ba792dcbae5b98259c42fb230fbbd7ab6a6cdcd157754ec1e08e4c08a6',
     'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
 }
 
@@ -33,6 +38,7 @@ def check_publication(cohort, pins, *, current):
 
 def verify():
     result = check_publication(COHORT, PINS, current=True)
+    check_publication(PRE_DOH_BODY, PRE_DOH_BODY_PINS, current=False)
     check_publication(PREVIOUS, {
         'execution.json': '3f6fbd5d08d0f18f49826bed4cf324fe80cc9c88350ffd7b10887f5a62b82039',
         'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
