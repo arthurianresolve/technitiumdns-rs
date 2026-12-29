@@ -11,6 +11,22 @@ The [adaptive health run](../s05/adaptive-health-regressions-a286832d.json)
 passed six physical peer cases and eight unit tests. Process-wide descriptor
 samples remain outside the paired fields. Independent review remains open.
 
+The [full replay at `5e39b54a`](replay-5e39b54a.json) ran all 29
+registered campaigns against one detached commit. At `de21d6d6`, the
+same two passing checks repeated with unchanged registered inputs.
+Q045 and Q046 run separately from these 29 checks.
+
+| Result | Campaigns | Meaning |
+|---|---:|---|
+| Passed | 2 | The adaptive health tests and Q042 historical diagnostics verified. |
+| Source mismatch | 26 | Earlier inputs could not establish behavior on this build. The cache and admission producers still name an older `tdnsd/src/main.rs`. The remaining checks rejected earlier runtime snapshots. |
+| Unqualified | 1 | Q042 still lacks six deployment input groups. No independent traffic measurements or approved service limits are available. |
+
+Within the combined S05 follow-ups, the original waiter lifecycle passed.
+The other 42 checks rejected previous runtime snapshots. Rebuild the
+candidate and repeat the affected schedules before advancing those
+baselines. Preserve the original observations and their review status.
+
 The full verifier checks Q046 and Q045, then rejects the earlier forwarding
 image before comparing DNS behavior. The registered checks use exact build
 inputs. Rustdoc changes can shift source positions and executable identities.
