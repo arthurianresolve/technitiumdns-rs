@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "build_source_commit": "9a409df0dbd5478ff9f3925d8a3e4a63745bf5d0",
+  "status": "historical build, inventory, ordinary baseline and mapping primitives verified; current S03 pointer and campaign baselines unchanged",
+  "ordinary_binary_sha256": "158950141540a1363010436f0570f32a4ca389b95c7d748ad2002d08f1c5de53",
+  "instrumented_binary_sha256": "708e4528f7d450af890b1feebe7b56a8dcda741d894a3aa6d33e2adbe4741636",
+  "ordinary_controls": 7,
+  "inventory_controls": 15,
+  "mapping_controls": 13,
+  "layout_proposals": {
+    "http": [
+      5079,
+      11451
+    ],
+    "ecs_maximum": [
+      5019,
+      5725
+    ],
+    "connection_budget_quiescence": [
+      14854
+    ]
+  },
+  "qualification_limits": [
+    "Physical layout identities are compiled metadata only; behavioral attribution still requires the pending profiles.",
+    "No accepted MC/DC pairs, denominator, deviation approval or slice acceptance."
+  ],
+  "failures_and_fixes": [
+    {
+      "failure": "Disk full while freezing the already executed ordinary image.",
+      "fix": "Freed only task-owned Cargo cache; replaced partial copy from the unchanged compiler-reported executable and verified its captured digest. All immutable role binaries, profiles and logs are retained."
+    },
+    {
+      "failure": "Admission refresh used nonexistent build.source_commit after the provenance merge.",
+      "fix": "Compare the stock source with the existing producer_commit; six focused tests pass."
+    },
+    {
+      "failure": "Historical lifetime/denial adapters omitted the source_commit needed by the shared build checker.",
+      "fix": "Pass the actual historical build source explicitly; archived lifetime guard and denial-before corpus replay pass."
+    },
+    {
+      "failure": "Current-source rejection tests still patched the legacy full-tree reader.",
+      "fix": "Updated 17 modules to mutate runtime_objects; the 210-test corrected batch passes."
+    },
+    {
+      "failure": "HTTP archive tests read current collector paths after a layout registry change.",
+      "fix": "Scope all participating collector roots to the pinned fixture; corrected HTTP/ECS archive batch passes."
+    }
+  ],
+  "test_batches": [
+    {
+      "name": "runtime-hook-unit-tests.log",
+      "tests": 210,
+      "result": "15 errors before adapter corrections"
+    },
+    {
+      "name": "runtime-hook-unit-tests-corrected.log",
+      "tests": 210,
+      "result": "passed"
+    },
+    {
+      "name": "ecs-layout-tests-final.log",
+      "tests": 8,
+      "result": "passed"
+    },
+    {
+      "name": "ecs-layout-tests-final.log",
+      "tests": 8,
+      "result": "passed; unknown image and Boolean counter-zero rejection included"
+    }
+  ],
+  "private_log_sha256": {
+    "build.log": "a291831b6842a48002d07dc6f05aeaf7a6d19ffb2935a732834d22c46929329b",
+    "parser-build.log": "5ab8cec53e935ef1683cf8f753e6213783a42ec3737b402b523534b3e354d0b1",
+    "inventory-collector.log": "0772ef494cdd737ea4963cd6a85b7d7e9134007f31ada500a945490cdc908c6b",
+    "inventory-verifier.log": "d6e424661fbf492a7113b180f71bca49c7bf40a76c2616928ea66a103fb2752a",
+    "runtime-hook-unit-tests.log": "2af5ddd507fffae9f7b37a695a42191ad11f5a4ff87925c0ff1fc6ce710e42d6",
+    "runtime-hook-unit-tests-corrected.log": "605df9ef3b9283cb2800df018f0519ff5aff20b8e77d2b1bbeab7d7722d871ed",
+    "layout-archive-tests.log": "4072d13ef80143d2cffc293f0a0fa58c8042ddfc653b0ef3e6fa472452a68686",
+    "layout-archive-tests-corrected.log": "6d79a91457f8f686feeef024e14f49ef9b5ca8e0005af54489c5f959bebf7e80",
+    "admission-schema-corrected.log": "8fc79d8232e22041749b2d406d83d8d5f0299df698b977e4c971892f18a654f2",
+    "lifetimes-schema-corrected.log": "4b06c9d538e5c6ba9fc700db4d1245cf013808e4a98bfa358710b1c87d1a450c",
+    "denial-before-schema-corrected.log": "6e79abed9cca309373d21f56b899a6610ae727c520277fdf14e4a5354b7a50ff",
+    "ecs-layout-tests-final.log": "12f75f69d2a1554bb5323318c44be5072530a704df38ebef5ce567b4fb6add4f"
+  },
+  "archived_d6f56980_group_sha256": "d00e2cce604e69537becc05fd77402818d96d23f83abddd822a96841b5db42df",
+  "remote_advance": "7d5b9c39 adds production ownership reporting and source documentation. Preserved these 9a409df0 observations without relabelling them or conducting stale-source process attribution."
+}

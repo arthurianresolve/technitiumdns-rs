@@ -8,6 +8,24 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+At `61ac5547`, the merged ownership-reporting runtime passes all **1,292
+workspace tests**, with zero failures and 16 ignores, plus formatting, locked
+offline Rust 1.99.1 build and all-target Clippy with warnings denied. The
+[verification record](material-improvements/verification-61ac5547-ownership-merge.json)
+records the 210 provenance/archive regressions, eight ECS controls, 57 current
+Q046 scope tests and repaired historical adapters. The current Q046 pair
+passes 13 mappings, 46 candidate controls and 14 original controls.
+
+All **31 campaign input sets require requalification** after the production
+ownership and source changes. The aggregate gate passes Q046/Q045 and next
+rejects stale integrated-forwarder runtime source. The earlier forwarding and
+FIN qualifications retain their tested-source scope. The
+[S03 primitives at `9a409df0`](s03/source-inventory-9a409df0/README.md) remain historical; its current pointer
+and campaign baselines have not advanced. Independent review, MC/DC, broader
+lifecycle counterparts and slice acceptance remain open.
+
+### Earlier tested revisions
+
 [Snapshot replay at `2d2d10a7`](material-improvements/replay-2d2d10a7-fin.json)
 passes the corrected FIN comparison after merging remote `db51cdda`.
 The [integration record](material-improvements/replay-2d2d10a7-fin-execution.json) records
@@ -51,8 +69,6 @@ remain archived. All 75 DoH schedules and 1,292 workspace tests pass, with
 Two fresh Q046 captures requalify 13 mapped fields and reject 43 controls.
 Q033/Q046, original native/H1/reset/trust counterparts, remaining lifecycle
 work, load, MC/DC, independent review and slice acceptance remain open.
-
-### Earlier qualified revisions
 
 After merging remote `9b5702f0`, [FIN snapshot replay at `2a8b6f64`](material-improvements/replay-2a8b6f64-fin.json)
 passes with the stricter runtime-freshness policy. All 98 affected Python tests

@@ -71,6 +71,7 @@ class FollowupTests(unittest.TestCase):
             return recorded if commit == 'capture' else {'crates': 'b' * 40}
 
         with patch.object(followups, 'CHECKS', checks), patch.object(runtime_source, 'objects', objects), \
+                patch.object(runtime_source, 'runtime_objects', objects), \
                 redirect_stdout(StringIO()) as output:
             with self.assertRaisesRegex(ValueError, 'S05 checks requiring requalification: 1'):
                 followups.verify()

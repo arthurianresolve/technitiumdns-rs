@@ -71,13 +71,13 @@ class AdmissionCacheRefreshTests(unittest.TestCase):
         with self.assertRaises(ValueError): gate.validate(changed)
 
     def test_current_freshness_remains_mandatory(self):
-        actual = runtime_source.objects
+        actual = runtime_source.runtime_objects
 
         def altered(root, ref):
             result = actual(root, ref)
             return dict(result, crates='0' * 40) if ref == 'HEAD' else result
 
-        with patch.object(runtime_source, 'objects', side_effect=altered):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=altered):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
                 gate.validate(self.report)
             self.assertEqual(gate.validate(self.report, current=False), 8)

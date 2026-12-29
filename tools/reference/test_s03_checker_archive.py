@@ -13,13 +13,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class CheckerArchiveTests(unittest.TestCase):
     def test_pinned_run_remains_valid_when_current_runtime_changes(self):
-        original = runtime_source.objects
+        original = runtime_source.runtime_objects
 
         def changed(root, commit):
             value = original(root, commit)
             return dict(value, crates='0'*40) if commit == 'HEAD' else value
 
-        with patch.object(runtime_source, 'objects', side_effect=changed):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=changed):
             self.assertEqual(reviewed_evidence.verify_s03_checker_archive(ROOT), 1117)
 
     def test_changed_approval_credit_or_record_bytes_are_rejected(self):

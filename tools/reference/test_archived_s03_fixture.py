@@ -33,13 +33,13 @@ class ArchivedS03FixtureTests(unittest.TestCase):
     def test_archive_root_does_not_authorize_current_coverage(self):
         root = archived_root()
         base = json.loads((root / 'evidence/s03/current/map.json').read_bytes())
-        actual = runtime_source.objects
+        actual = runtime_source.runtime_objects
 
         def changed(repository, commit):
             snapshot = actual(repository, commit)
             return {**snapshot, 'crates': '0'*40} if commit == 'HEAD' else snapshot
 
-        with patch.object(runtime_source, 'objects', side_effect=changed):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=changed):
             with self.assertRaisesRegex(ValueError, 'S03 release sources or lockfile changed|runtime source differs from current committed source'):
                 validate_map(LIVE_ROOT, base)
 

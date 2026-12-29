@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "candidate": "61ac55477c1f462d31fbb7a6828e2a6eabbbb962",
+  "merged_remote": "0e7fd1c4ec16f21cd8a0e3bf20fa0dc9d6c3cda6",
+  "rust_test_launch_commit": "faa544851211ca7252ce6438e0bed490354d4f5b",
+  "rust_inputs_unchanged_after_python_and_documentation_merge": true,
+  "changes": [
+    "Current-source rejection controls in 17 modules mutate runtime_objects instead of the legacy full-tree reader.",
+    "Admission cache validation compares stock source to producer_commit; historical denial/lifetime adapters provide their actual source identities.",
+    "Archived HTTP fixtures scope all collector paths to the same pinned tree.",
+    "Image-specific S03 counter layouts and strict typed counter-zero rejection are prepared; no new process-attribution credit is claimed.",
+    "Q046 schema-v5 fixtures require the Hickory record, and both v3 and v4 submissions are rejected."
+  ],
+  "verification": {
+    "workspace": {
+      "toolchain": "1.99.1",
+      "locked": true,
+      "offline": true,
+      "test_groups": 100,
+      "passed": 1292,
+      "failed": 0,
+      "ignored": 16
+    },
+    "focused_rust_resource_tests": 8,
+    "workspace_build": "passed",
+    "all_target_clippy_warnings_denied": "passed",
+    "formatting": "passed",
+    "provenance_archive_python_tests": 210,
+    "ecs_python_tests": 8,
+    "latest_q046_scope_python_tests": 57,
+    "q046": {
+      "candidate_source_commit": "6786ae5ad125ba26c345c11fa82d0903523b4567",
+      "field_mappings": 13,
+      "candidate_captures": 2,
+      "candidate_controls_rejected": 46,
+      "original_controls_rejected": 14,
+      "independent_review": "pending"
+    }
+  },
+  "failed_attempts": [
+    {
+      "attempt": "initial broad provenance tests",
+      "result": "15 errors exposed missing schema fields in adapters; corrected 210-test rerun passed."
+    },
+    {
+      "attempt": "initial merged Q046 tests",
+      "result": "Stale fixture flags and schema-v4 error wording caused seven failures and four errors. Corrected v5 fixture contracts pass."
+    },
+    {
+      "attempt": "test launch during the latest merge",
+      "result": "Import stopped at unresolved conflict markers before test execution. Resolution kept incoming scope tests and both local legacy-schema rejections; 57-test rerun passed."
+    }
+  ],
+  "historical_s03_primitives": "../s03/source-inventory-9a409df0/README.md",
+  "freshness": {
+    "campaigns": 31,
+    "unchanged_inputs": 0,
+    "requalification_required": 31
+  },
+  "aggregate": "Q046 and Q045 pass. The first rejection is integrated-forwarder runtime source after merging ownership/reporting changes. Later aggregate checks remain unrun.",
+  "qualification_limits": [
+    "No new accepted MC/DC pairs, denominator, deviation approvals or slice acceptance.",
+    "No performance claim.",
+    "Historical 9a409df0 builds/captures remain immutable; their producer IDs were not advanced."
+  ],
+  "remaining": "Requalify integrated forwarding on the merged runtime, continue S03 and remaining campaigns, complete missing lifecycle/original counterparts and obtain independent review.",
+  "private_log_sha256": {
+    "runtime-hook-unit-tests.log": "2af5ddd507fffae9f7b37a695a42191ad11f5a4ff87925c0ff1fc6ce710e42d6",
+    "runtime-hook-unit-tests-corrected.log": "605df9ef3b9283cb2800df018f0519ff5aff20b8e77d2b1bbeab7d7722d871ed",
+    "ecs-layout-tests-final.log": "12f75f69d2a1554bb5323318c44be5072530a704df38ebef5ce567b4fb6add4f",
+    "admission-schema-corrected.log": "8fc79d8232e22041749b2d406d83d8d5f0299df698b977e4c971892f18a654f2",
+    "lifetimes-schema-corrected.log": "4b06c9d538e5c6ba9fc700db4d1245cf013808e4a98bfa358710b1c87d1a450c",
+    "denial-before-schema-corrected.log": "6e79abed9cca309373d21f56b899a6610ae727c520277fdf14e4a5354b7a50ff",
+    "merged-rust-focused.log": "3b7148575e8b4dc1048748e62206452f1e69d049c5d602a58cc2c3b918ca3055",
+    "merged-workspace-tests.log": "eda52f0dd54acc7ba430633700ed55d434881552d981409efa938919db755173",
+    "merged-workspace-build.log": "6b7ff64c0af1e13c659759bdc35d9b7ab21173beeea5612535e7875fe4570031",
+    "merged-workspace-clippy.log": "d6529d9c2c7b0e92c56a5b8e5a5bb4f4a40ac874064f194281910cd0529a78f3",
+    "merged-q046-units.log": "101cf8c4f375a3cd0a08a49e9d85ddb4e66c65f13694014e9c57cf671e665326",
+    "merged-q046-units-corrected.log": "e9a90863c166293fb72b9f506c6fbac5ec7acbdb91de6ec136003f672892161c",
+    "merged-latest-q046-units.log": "616ff6e93660f7994510312a22cd338af4bdd7cb7d3532d9148582383fd65121",
+    "merged-latest-q046-units-corrected.log": "1acfa97cf5170d68f1f534c52d88b41de7a39a139b00de75bd4bbb27d430ab8b",
+    "merged-latest-q046-current.log": "aefd3c70fca105c2535c5ca19884ffb862742667a84b79837c3aa7b273b40b66",
+    "merged-aggregate.log": "6a6d5f1c89854abcac6a117919b5857e5b9423c2835ff72559d70025286c6778"
+  }
+}

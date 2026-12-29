@@ -20,6 +20,10 @@ REPORT_SHA = '8360be8714c32b9d4ba6dca11dbd6d6b349166cab6538cce8a5f89113945703f'
 IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
 RECORDS = dict(explicit=14269, native=19241)
 SHARED_IMAGE = '4e1300a7763cd3c56c54f9e07573f3652d7d2f3e6cd7fe11d3f1848a755cd18b'
+SHARED_RECORDS = {
+    SHARED_IMAGE: 17975,
+    '708e4528f7d450af890b1feebe7b56a8dcda741d894a3aa6d33e2adbe4741636': 14854,
+}
 
 
 def expected_schedule():
@@ -59,8 +63,8 @@ def validate(report, *, cohort=CURRENT, require_current=True):
             report['ordinary_record_sha256'] == sha(cohort / 'multi-interface-udp.json'),
             'quiescence executable, source or mapping differs')
     physical_order = [block['physical_record'] for block in mapping['functions'][symbol]['physical_counter_records']]
-    if build['binary_sha256'] == SHARED_IMAGE:
-        require(physical_order == [17975], 'shared quiescence record differs')
+    if build['binary_sha256'] in SHARED_RECORDS:
+        require(physical_order == [SHARED_RECORDS[build['binary_sha256']]], 'shared quiescence record differs')
     else:
         require(len(physical_order) == 2 and len(set(physical_order)) == 2,
                 'quiescence compiled copies are not two distinct records')

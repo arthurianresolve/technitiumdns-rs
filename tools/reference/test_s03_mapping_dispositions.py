@@ -178,13 +178,13 @@ class MappingDispositionControls(unittest.TestCase):
                     self.assertIn('remains open', row['physical_attribution'])
 
     def test_changed_current_source_is_rejected(self):
-        actual = runtime_source.objects
+        actual = runtime_source.runtime_objects
 
         def changed(root, commit):
             value = actual(root, commit)
             return {**value, 'crates': '0'*40} if commit == 'HEAD' else value
 
-        with patch.object(runtime_source, 'objects', side_effect=changed):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=changed):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
                 evidence.validate(self.report)
 

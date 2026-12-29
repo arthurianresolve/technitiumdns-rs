@@ -61,7 +61,7 @@ class ArchiveQualificationTests(unittest.TestCase):
                             runtime_source.objects(checkout(CACHE), 'HEAD'))
 
     def test_default_verification_rejects_a_changed_current_runtime(self):
-        actual = runtime_source.objects
+        actual = runtime_source.runtime_objects
 
         def changed(root, commit):
             snapshot = actual(root, commit)
@@ -71,7 +71,7 @@ class ArchiveQualificationTests(unittest.TestCase):
             checker = importlib.import_module(name)
             with self.subTest(checker=name):
                 self.assertIs(inspect.signature(checker.verify).parameters['require_current'].default, True)
-                with patch.object(runtime_source, 'objects', side_effect=changed), \
+                with patch.object(runtime_source, 'runtime_objects', side_effect=changed), \
                         patch.object(reply_expiry_requalification, 'objects', side_effect=changed):
                     with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
                         checker.verify()
