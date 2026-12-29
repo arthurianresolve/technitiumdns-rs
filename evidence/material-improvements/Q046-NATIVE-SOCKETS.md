@@ -299,6 +299,30 @@ a macro, after an outer attribute, or behind a gate that can select production
 code stays in the fingerprint. The Q046 integration test and its peer are
 capture inputs even when their code uses `#[cfg(test)]`.
 
+Two S05 edits independently caused false recapture requests on `19930949`.
+Adding a standalone counter saturation test to `counters.rs` and changing
+the native expiry scan from 16 to 32 candidates in `pool.rs` each made
+`verify_q046_current.py` reject the corresponding worktree input.
+The [source regressions](../../tools/reference/test_verify_q046_current.py)
+exercise both edits before and after a Git commit.
+
+The checker now omits additional top-level `#[test] fn name() { ... }`
+items in runtime owners, optionally preceded by `#[cfg(test)]`. The same
+syntax in observers, macros or nested modules remains visible. Existing
+reviewed items still require their original gates and contexts.
+
+For `S01-RESOURCE-001`, the native observer configures four cache entries
+and the comparator checks that limit on each sample. In
+[`State::make_room`](../../crates/tdns-resolver/src/pool.rs), the expiry
+scan clamps its upper bound to the current queue length before inspecting
+entries. A decimal bound of at least four therefore covers the same entries
+in this schedule. Only that literal is normalized, with the reviewed
+observer profile, method, loop and clamp present. A smaller bound, an
+unrecognized profile or a change to the eviction logic, counters or resource
+report still invalidates reuse. Q046 does not qualify S05 eviction behavior
+under larger-cache pressure. The retained pair keeps its original source
+commit and review status.
+
 The recorded Q046 schedule uses one configured target and does not enable
 adaptive target health. Accordingly, unrelated health and multi-target tests
 are outside this resource-counter comparison. The Rust projection removes

@@ -21,6 +21,20 @@ from q046_source_scope import (
 from rust_source_projection import normalize_rust
 
 
+POOL = "crates/tdns-resolver/src/pool.rs"
+COUNTERS = "crates/tdns-resolver/src/counters.rs"
+OBSERVER = "crates/tdnsd/tests/q046_resource_comparison.rs"
+COUNTER_TEST = b"""
+#[test]
+fn s05_resource_counter_cap() {
+    let counters = ResolverCounters::default();
+    counters.0[ResolverEvent::Requests as usize].store(u64::MAX, Ordering::Relaxed);
+    counters.record(ResolverEvent::Requests);
+    assert_eq!(counters.snapshot().get(ResolverEvent::Requests), u64::MAX);
+}
+"""
+
+
 def git(root: Path, *args: str) -> str:
     result = subprocess.run(
         ["git", *args], cwd=root, text=True, capture_output=True, check=True
@@ -86,6 +100,15 @@ def source_fixture(root: Path) -> str:
 
 
 class CurrentQ046VerificationTests(unittest.TestCase):
+    def pool_with_scan_bound(self, value):
+        source, count = re.subn(
+            rb"let mut candidates = 0\.\.[0-9]+;",
+            f"let mut candidates = 0..{value};".encode(),
+            (ROOT / POOL).read_bytes(),
+        )
+        self.assertEqual(count, 1)
+        return source
+
     def test_scope_is_literal_and_keeps_resource_owners(self):
         self.assertNotIn("crates", SOURCE_PATHS)
         self.assertNotIn("vendor", SOURCE_PATHS)
@@ -323,6 +346,82 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 project_source(path, original), project_source(path, original.replace(token, b"z"))
             )
         self.assertNotEqual(project_source(path, b"a/**/b"), project_source(path, b"ab"))
+
+    def test_standalone_counter_test_requires_direct_top_level_builtin_test(self):
+        source = (ROOT / COUNTERS).read_bytes()
+        baseline = project_source(COUNTERS, source)
+        for gate in (b"", b"#[cfg(test)]"):
+            self.assertEqual(baseline, project_source(COUNTERS, source + gate + COUNTER_TEST))
+        for item in (
+            COUNTER_TEST.replace(b"#[test]", b""),
+            COUNTER_TEST.replace(b"#[test]", b"#[cfg(not(test))]"),
+            b"#[other_attribute]" + COUNTER_TEST,
+            b"emit!(" + COUNTER_TEST + b");",
+            b"mod nested {" + COUNTER_TEST + b"}",
+            b'const DATA: &str = r#"' + COUNTER_TEST + b'"#;',
+        ):
+            with self.subTest(item=item):
+                self.assertNotEqual(baseline, project_source(COUNTERS, source + item))
+        for malformed in (COUNTER_TEST + COUNTER_TEST, COUNTER_TEST.rstrip()[:-1], COUNTER_TEST + b"]"):
+            with self.subTest(malformed=malformed), self.assertRaises(SourceScopeError):
+                project_source(COUNTERS, source + malformed)
+        for observer in (OBSERVER, "crates/tdnsd/tests/support/q046_peer.rs"):
+            self.assertNotEqual(project_source(observer, b""), project_source(observer, COUNTER_TEST))
+
+    def test_scan_bound_equivalence_requires_the_four_entry_schedule_and_clamp(self):
+        source = self.pool_with_scan_bound(16)
+        observer = project_source(OBSERVER, (ROOT / OBSERVER).read_bytes())
+        changed = self.pool_with_scan_bound(32)
+        baseline = project_source(POOL, source, observer=observer)
+        for value in (0, 3, 4, 32):
+            candidate = self.pool_with_scan_bound(value)
+            with self.subTest(value=value):
+                self.assertEqual(baseline == project_source(POOL, candidate, observer=observer), value >= 4)
+        for profile in (b"", observer.replace(b'"entries": 4', b'"entries": 32'), observer + observer):
+            self.assertNotEqual(project_source(POOL, source, observer=profile),
+                                project_source(POOL, changed, observer=profile))
+        for before, after in (
+            (b".min(self.order.len())", b".max(self.order.len())"),
+            (b"impl State {", b"impl OtherState {"),
+            (b"fn make_room(", b"fn another_scan("),
+        ):
+            with self.subTest(before=before):
+                self.assertNotEqual(
+                    project_source(POOL, source.replace(before, after), observer=observer),
+                    project_source(POOL, changed.replace(before, after), observer=observer),
+                )
+
+    def test_s05_counter_test_and_scan_cap_do_not_reopen_the_pair(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_fixture(root)
+            pool = root / POOL
+            pool.write_bytes(self.pool_with_scan_bound(16))
+            for path in (COUNTERS, OBSERVER):
+                (root / path).write_bytes((ROOT / path).read_bytes())
+            git(root, "commit", "-qam", "Use real Q046 native cache and counter inputs")
+            capture = git(root, "rev-parse", "HEAD")
+            counters = root / COUNTERS
+            pool.write_bytes(self.pool_with_scan_bound(32))
+            counters.write_bytes(counters.read_bytes() + COUNTER_TEST)
+            check_source_freshness(root, capture)
+            git(root, "commit", "-qam", "Add S05 counter test and widen the expiry scan")
+            check_source_freshness(root, capture)
+            for path, before, after in (
+                (POOL, b"candidates = 0..32;", b"candidates = 0..3;"),
+                (POOL, b"native_resource_budget version=", b"changed_budget version="),
+                (COUNTERS, b"n.saturating_add(1)", b"n.saturating_add(2)"),
+                (OBSERVER, b'"entries": 4', b'"entries": 32'),
+                ("tools/reference/capture_q046_candidate_resource.sh", b"v1", b"v2"),
+                ("tools/reference/verify_q046_current.py", b"v1", b"v2"),
+            ):
+                file = root / path
+                original = file.read_bytes()
+                self.assertIn(before, original)
+                file.write_bytes(original.replace(before, after))
+                with self.subTest(path=path, before=before), self.assertRaisesRegex(SourceScopeError, path):
+                    check_source_freshness(root, capture)
+                file.write_bytes(original)
 
     def test_unrelated_health_and_cap_edits_do_not_stale_after_commit(self):
         with tempfile.TemporaryDirectory() as temporary:
