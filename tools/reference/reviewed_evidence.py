@@ -14,7 +14,6 @@ from verify_s03_followup import CHECKSUMS as S03_CHECKSUMS, TOP_LEVEL as S03_FOL
 
 
 ARCHIVED_S05_RUNTIME = '23bea8491506a89e0a2f135f2fae78118318fb2b'
-LATEST_PQ_REPLAY = 'bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408'
 ARCHIVED_STALE_REFERRAL_REPLAY = '48bbec43efb606c7927a1295417c72f0898d4ff9'
 ARCHIVED_SIGNED_DOH = '32ebddce9b707354c0ad2e0b26066ac4e6278a1e'
 
@@ -86,7 +85,8 @@ def check_transport(name, record):
 S03_SUPPLEMENTS = {
     'udp-destination-daemon-current-3bec03e0.json': '243f7916e7165d589be84c922594ced0426ff7180fedfa0d5682b47c612a1ecd',
     'udp-destination-daemon-current-053a2893.json': '871c9334d6d4f6009029c87cdb0781a3dcfe27c0895eee5636d31d8d3e2ae7a7',
-    'udp-destination-daemon-current.json': 'd87f1a388be329d7ac70ab9e4d53b562bfe2d9485795246e4d11bcb442668577',
+    'udp-destination-daemon-current-a821a036.json': 'd87f1a388be329d7ac70ab9e4d53b562bfe2d9485795246e4d11bcb442668577',
+    'udp-destination-daemon-current.json': 'c9b9823bd6c75418ae0db5636b169a3b30947377046792fbaf2962e7b8a3e657',
     'canonical-peer-condition-pairs.json': '0e24c203e29b8fe242f52ca8a18770dd111be07c2fd891afc4e10f1096920088',
     'evidence-qualification-validation.json': '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
 }

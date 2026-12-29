@@ -2376,3 +2376,22 @@ input classifications, not 31 reproduced regressions; private artifact and
 runtime checks retain their own requirements. The incoming campaign reruns
 and their failures/limits remain separately recorded. This work supplies no
 new performance, MC/DC, independent-review or slice-acceptance credit.
+
+## Current transport, resolver and signed replays at `02db693f`
+
+The [clean replay](replay-02db693f.json) passed 30 of 32 campaigns.
+The registry compares inputs to older baselines. Its input labels remain
+separate from the results of running the checkers on this revision.
+All nine signed Q027 and Q040 checks passed, including the
+[separate original driver builds](../s05/signed-original-a270ccb1/README.md).
+The S05 group reported 11 current passes, 32 stale captures with passing
+archive checks, and zero hard failures. The target-host Q042 check remains
+unqualified with six missing input groups. VM108 identifies the machine for
+the descriptive S15 cache experiment only.
+
+The full offline gate separately misclassified the archived `a821a036`
+UDP destination report as a glue decision. It has six release pairs.
+The destination campaign passed with its retained binary and profiles.
+The supplement inventory now pins that archive and the new `561c75f8`
+report separately. Neither run supplies independent review or new accepted
+coverage credit.
