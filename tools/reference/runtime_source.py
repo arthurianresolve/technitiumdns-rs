@@ -11,13 +11,36 @@ SOURCE_PATHS = (
     '.cargo', 'tools/reference/runtime_source.py',
 )
 LEGACY_SCHEMA = 1
-SCHEMA = 2
+PREVIOUS_SCHEMA = 2
+SCHEMA = 3
+SUPPORTED_SCHEMAS = (LEGACY_SCHEMA, PREVIOUS_SCHEMA, SCHEMA)
 # Keep the qualification policy committed and clean, but do not require new
 # daemon observations when this offline checker changes.
 VERIFICATION_PATHS = ('tools/reference/runtime_source.py',)
-# Cargo compiles these standalone targets only when selected; inline test
-# modules under `src/` remain in scope because they share production files.
+# Cargo compiles these standalone targets only when selected. Inline test
+# blocks remain in scope because they share production files. These separately
+# gated modules are used only by test builds and cannot affect tdnsd.
 NON_RUNTIME_TARGET_DIRS = frozenset({'tests', 'benches', 'examples'})
+NON_RUNTIME_TEST_MODULES = frozenset({
+    'crates/tdns-cache/src/tests/sieve.rs',
+    'crates/tdns-dnscrypt/src/tests.rs',
+    'crates/tdns-resolver/src/native/do_tests.rs',
+    'crates/tdns-resolver/src/native/ecs_tests.rs',
+    'crates/tdns-resolver/src/pool/tests.rs',
+    'crates/tdns-resolver/src/pool/tests/background.rs',
+    'crates/tdns-transport/src/admission/tests.rs',
+    'crates/tdns-transport/src/connection_pool/tests.rs',
+    'crates/tdns-transport/src/feed/tests.rs',
+    'vendor/hickory-net/src/client/tests.rs',
+    'vendor/hickory-net/src/dnssec/handle_tests.rs',
+    'vendor/hickory-net/src/quic/tests.rs',
+    'vendor/hickory-net/src/tcp/tests.rs',
+    'vendor/hickory-net/src/udp/tests.rs',
+    'vendor/hickory-proto/src/serialize/binary/bin_tests.rs',
+    'vendor/hickory-resolver/src/recursor/tests.rs',
+    'vendor/hickory-resolver/src/recursor/tests/ghost_domain.rs',
+    'vendor/hickory-resolver/src/tests.rs',
+})
 
 
 def _objects(root, commit):
@@ -39,6 +62,10 @@ def objects(root, commit):
 
 def is_runtime_input(path):
     """Return whether a tracked source path can affect the daemon build."""
+    return _is_runtime_input(path, exclude_test_modules=True)
+
+
+def _is_runtime_input(path, *, exclude_test_modules):
     if path in VERIFICATION_PATHS:
         return False
     parts = path.split('/')
@@ -50,12 +77,13 @@ def is_runtime_input(path):
         return False
     if len(parts) >= 3 and parts[0] in ('crates', 'vendor') and parts[2] == 'target':
         return False
+    if exclude_test_modules and path in NON_RUNTIME_TEST_MODULES:
+        return False
     return not (len(parts) >= 4 and parts[0] in ('crates', 'vendor')
                 and parts[2] in NON_RUNTIME_TARGET_DIRS)
 
 
-def runtime_objects(root, commit):
-    """Hash build inputs while excluding standalone Cargo targets and this checker."""
+def _runtime_objects(root, commit, *, exclude_test_modules):
     entries = subprocess.check_output(
         ['git', 'ls-tree', '-r', '-z', commit, '--', *SOURCE_PATHS], cwd=root)
     raw = _objects(root, commit)
@@ -63,11 +91,21 @@ def runtime_objects(root, commit):
     for entry in filter(None, entries.split(b'\0')):
         metadata, raw_path = entry.split(b'\t', 1)
         path = raw_path.decode()
-        if not is_runtime_input(path):
+        if not _is_runtime_input(path, exclude_test_modules=exclude_test_modules):
             continue
         mode, _, object_id = metadata.split()
         result[path] = f'{mode.decode()} {object_id.decode()}'
     return result
+
+
+def runtime_objects_v2(root, commit):
+    """Return schema-2 inputs, preserving its original source projection."""
+    return _runtime_objects(root, commit, exclude_test_modules=False)
+
+
+def runtime_objects(root, commit):
+    """Hash daemon inputs, excluding standalone Cargo targets and test modules."""
+    return _runtime_objects(root, commit, exclude_test_modules=True)
 
 
 def same_runtime_source(root, left, right):
@@ -123,10 +161,12 @@ def validate_runtime_source(snapshot, root, commit, *, require_current=True):
     if snapshot is None and not require_current:
         return
     require(type(snapshot) is dict and type(snapshot.get('schema')) is int
-            and snapshot['schema'] in (LEGACY_SCHEMA, SCHEMA),
+            and snapshot['schema'] in SUPPORTED_SCHEMAS,
             'runtime source snapshot missing or unsupported')
     if snapshot['schema'] == LEGACY_SCHEMA:
         expected = {'schema': LEGACY_SCHEMA, 'objects': objects(root, commit)}
+    elif snapshot['schema'] == PREVIOUS_SCHEMA:
+        expected = {'schema': PREVIOUS_SCHEMA, 'objects': runtime_objects_v2(root, commit)}
     else:
         expected = {'schema': SCHEMA, 'objects': runtime_objects(root, commit)}
     require(snapshot == expected,
@@ -147,9 +187,9 @@ def validate_runtime_source(snapshot, root, commit, *, require_current=True):
 
 def capture_runtime_source(root: Path, commit: str):
     """Capture the path-level manifest of daemon build inputs at ``commit``."""
-    # Bind only files selected by Cargo for the daemon. A full vendor or crate
-    # tree hash changes when standalone benches, examples, or tests are added,
-    # even though those files cannot affect this build.
+    # Bind production inputs while leaving standalone Cargo and unit-test
+    # modules outside the manifest. Historical schema 1 and 2 snapshots keep
+    # their original meaning in validate_runtime_source.
     snapshot = {'schema': SCHEMA, 'objects': runtime_objects(root, commit)}
     validate_runtime_source(snapshot, root, commit)
     return snapshot

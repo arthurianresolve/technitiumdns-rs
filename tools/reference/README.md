@@ -193,16 +193,19 @@ ignored capture and bundle for an independent reproduction. A successful export
 does not approve a deviation or supply integrated S05 acceptance.
 
 New zero-denial, timeout-fallback and plain-cache observer reports also carry
-a versioned runtime source snapshot. Schema 2 records the committed files that
+a versioned runtime source snapshot. Schema 3 records the committed files that
 feed daemon builds, together with Cargo files, toolchain and `.cargo` settings.
-Standalone `tests`, `benches` and `examples` do not affect that manifest, so a
-benchmark-only change does not invalidate unrelated runtime comparisons.
-Schema 1 reports remain verifiable against their original full-tree hashes;
-current-source checks compare their projected daemon inputs with the current
-commit. Current-source verification still rejects changed or untracked runtime
-source, including vendor patches, and requires the snapshot checker itself to
-be committed. Earlier reports without any runtime snapshot can be checked only
-as historical evidence; they cannot satisfy the current-source gate.
+Standalone `tests`, `benches` and `examples`, plus the reviewed separately
+`#[cfg(test)]` source modules, do not affect that manifest. A benchmark or
+test-only module change therefore does not invalidate an unrelated runtime
+comparison. Schema 2 keeps its original projection, and schema 1 reports remain
+verifiable against their original full-tree hashes. Current-source checks
+compare each snapshot with the projection defined by its schema, then compare
+daemon inputs with the current commit. They still reject changed or untracked
+runtime source, including vendor patches, and require the snapshot checker
+itself to be committed. Earlier reports without any runtime snapshot can be
+checked only as historical evidence; they cannot satisfy the current-source
+gate.
 
 ## Q027 NS-only stale-referral cache observation
 
