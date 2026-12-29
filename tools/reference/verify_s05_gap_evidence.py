@@ -11,6 +11,7 @@ import subprocess
 
 from cache_state_refresh import checker_report
 from capture_s05_cache_evidence import ROOT, SUITES, validate_record, validate_suite, validate_wire
+from committed_sources import source_digests
 from reviewed_evidence import verify_group
 import verify_forwarder_trials as forwarder
 from compare_policy_lists import require
@@ -51,6 +52,18 @@ def validate_integrated(record, *, require_current=True):
     validate_integrated_build(record, *identities.pop(), require_current=require_current)
 
 
+INTEGRATED_SOURCES = {
+    'tools/reference/replay_s05_integrated.py', 'tools/reference/replay_signed_routes.py',
+    'tools/reference/replay_daemon_dnssec.py', 'tools/resolver-spike/Cargo.lock',
+}
+INTEGRATED_FIXTURES = {
+    f'evidence/s05/resolver-{name}-{kind}.json'
+    for name in ('iterative', 'validation', 'signed-stale', 'signed-stale-expiry',
+                 'signed-stale-retry', 'signed-stale-aaaa')
+    for kind in ('inputs', 'reference')
+}
+
+
 def validate_integrated_build(record, daemon_sha256, peer_sha256, *, require_current=True):
     """Check a replay against separately authenticated executable identities."""
     commit = record['source_commit']
@@ -61,11 +74,18 @@ def validate_integrated_build(record, daemon_sha256, peer_sha256, *, require_cur
             'integrated replay binary lacks the recorded build binding')
     require(record['feature'] == 'tdns-resolver/fixture-roots' and
             record['target'] == 'x86_64-unknown-linux-gnu', 'integrated replay build differs')
-    for path, digest in {**record['source_sha256'], **record['fixtures_sha256']}.items():
-        blob = subprocess.check_output(['git', 'show', commit + ':' + path], cwd=ROOT)
+    # Freeze the inventory independently of the submitted digests. A missing
+    # source or a fixture moved into the source map must fail before batching.
+    sources, fixtures = record.get('source_sha256'), record.get('fixtures_sha256')
+    require(isinstance(sources, dict) and sources.keys() == INTEGRATED_SOURCES and
+            isinstance(fixtures, dict) and fixtures.keys() == INTEGRATED_FIXTURES,
+            'integrated replay source or fixture inventory differs')
+    manifest = sources | fixtures
+    committed = source_digests(ROOT, commit, manifest)
+    for path, digest in manifest.items():
         # Historical peers retain the lockfile from their measured commit.
         archived_lock = not require_current and path == 'tools/resolver-spike/Cargo.lock'
-        require(hashlib.sha256(blob).hexdigest() == digest and (archived_lock or digest == sha(ROOT / path)),
+        require(committed[path] == digest and (archived_lock or digest == sha(ROOT / path)),
                 'integrated replay source or fixture differs ' + path)
     require(len(record['process_ids']) == len(set(record['process_ids'])) ==
             record['local_authority_controls'] == 47 and

@@ -284,8 +284,8 @@ Deployment hardware, independent traffic measurements and service limits
 remain open. Recheck [campaign freshness](Technitium-Material-Improvements.md#campaign-freshness)
 when inputs change.
 
-**Forwarding and authority.** The [integrated forwarding replay at `444c2cfe`](../evidence/s05/integrated-forwarder-444c2cfe/README.md)
-passed 62 release tests on the same runtime as the [signed comparisons](../evidence/s05/signed-original-444c2cfe/README.md).
+**Forwarding and authority.** The [integrated forwarding replay at `ad6263d4`](../evidence/s05/integrated-forwarder-ad6263d4/README.md)
+passed 62 release tests on the same runtime as the [signed comparisons](../evidence/s05/signed-original-ad6263d4/README.md).
 The integrated schedules checked 94 authority controls and 512 signed ECS replies.
 The separate [live authority replay at `1029825c`](../evidence/s06/authority-handoff/README.md)
 verified 212 processes, 192 routes, 960 referral replies and four lifecycle trials.
