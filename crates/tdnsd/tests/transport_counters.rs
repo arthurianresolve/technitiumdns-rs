@@ -110,6 +110,12 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
             "resource_unmeasured version=2 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable hickory_validation_cache=unavailable non_quic_connection_retirement=unavailable"
         );
+        assert!(
+            lines
+                .recv_timeout(Duration::from_secs(3))
+                .unwrap()
+                .starts_with("process_descriptors version=1 sampling=best_effort ")
+        );
     };
     signal(&daemon, "-USR1");
     read_report("running");
@@ -506,6 +512,12 @@ fn native_resource_daemon(peer: &UdpSocket) -> (Daemon, SocketAddr, impl Fn(&str
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
             "resource_unmeasured version=2 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable hickory_validation_cache=unavailable non_quic_connection_retirement=unavailable"
+        );
+        assert!(
+            lines
+                .recv_timeout(Duration::from_secs(3))
+                .unwrap()
+                .starts_with("process_descriptors version=1 sampling=best_effort ")
         );
         native
     };
