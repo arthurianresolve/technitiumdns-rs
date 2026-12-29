@@ -111,6 +111,96 @@ impl PublishedFeed {
 }
 
 #[tokio::test]
+async fn s04_lists_001_queued_refresh_uses_the_configuration_after_the_held_response() {
+    timeout(Duration::from_secs(8), async {
+        for mode in ["parser", "parser-aba", "disabled", "enabled-aba", "unchanged"] {
+            let fixture = PublishedFeed::new().await;
+            let pending = fixture.feed.refresh(&fixture.downloader);
+            tokio::pin!(pending);
+            let held = tokio::select! {
+                held = request(&fixture.listener, "/rules", Some(OLD)) => held,
+                _ = &mut pending => panic!("refresh completed before {mode} edit"),
+            };
+            let allow = FeedFormat::Core(Action::Allow);
+            match mode {
+                "parser" | "parser-aba" => {
+                    fixture.reconfigure(allow, true).await;
+                    if mode == "parser-aba" {
+                        fixture.reconfigure(FORMAT, true).await;
+                    }
+                }
+                "disabled" | "enabled-aba" => {
+                    fixture.reconfigure(FORMAT, false).await;
+                    if mode == "enabled-aba" {
+                        fixture.reconfigure(FORMAT, true).await;
+                    }
+                }
+                _ => {
+                    assert_eq!(fixture.reconfigure(FORMAT, true).await, 1);
+                }
+            }
+            let queued = fixture.feed.refresh(&fixture.downloader);
+            tokio::pin!(queued);
+            // Same-feed refreshes serialize even after a configuration edit.
+            tokio::select! {
+                _ = &mut queued => panic!("queued {mode} refresh bypassed the held request"),
+                _ = fixture.listener.accept() => panic!("queued {mode} refresh opened an early connection"),
+                _ = tokio::time::sleep(Duration::from_millis(50)) => {}
+            }
+            reply(held, "200 OK", Some(NEW), "obsolete.lab.example.com\n").await;
+            assert_eq!(
+                pending.await.unwrap().outcome,
+                if mode == "unchanged" {
+                    RefreshOutcome::Published
+                } else {
+                    RefreshOutcome::Superseded
+                }
+            );
+            if mode == "disabled" {
+                assert_eq!(queued.await.unwrap().outcome, RefreshOutcome::Disabled);
+                assert!(fixture.rules.current().is_none());
+                assert!(
+                    timeout(Duration::from_millis(50), fixture.listener.accept())
+                        .await
+                        .is_err()
+                );
+                fixture.reconfigure(FORMAT, true).await;
+                fixture.publish_current().await;
+                continue;
+            }
+            let format = if mode == "parser" { allow } else { FORMAT };
+            let action = if mode == "parser" { Action::Allow } else { Action::Block };
+            let validator = match mode {
+                "parser" => None,
+                "unchanged" => Some(NEW),
+                _ => Some(OLD),
+            };
+            let serve = async {
+                reply(
+                    request(&fixture.listener, "/rules", validator).await,
+                    "200 OK",
+                    Some(NEW),
+                    "current.lab.example.com\n",
+                )
+                .await;
+            };
+            assert_eq!(
+                tokio::join!(&mut queued, serve).0.unwrap().outcome,
+                RefreshOutcome::Published
+            );
+            for rules in [fixture.rules.current(), fixture.reopen(format).subscribe().current()] {
+                let rules = rules.expect("current queued publication");
+                assert!(rules.find("current.lab.example.com", action).is_some());
+                assert!(rules.find("obsolete.lab.example.com", Action::Allow).is_none());
+                assert!(rules.find("obsolete.lab.example.com", Action::Block).is_none());
+            }
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
 async fn s04_lists_001_parser_replacement_supersedes_a_held_download() {
     timeout(Duration::from_secs(8), async {
         let fixture = PublishedFeed::new().await;

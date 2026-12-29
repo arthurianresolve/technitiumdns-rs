@@ -17,12 +17,12 @@ Its SDK is 10.0.405, runtime 10.0.16 and culture en-US. All peers and inputs
 are synthetic, isolated and development-only. Credentials and raw state remain
 outside Git.
 
-The Rust feed suite was rerun on merged source
+The manual-transition Rust feed suite was rerun on merged source
 `3e9f93c2f13bc6a1779fb0f1145f1a47684b4842` with default engine features,
 Rust 1.99.1 and target `x86_64-unknown-linux-gnu`: 11 passed, zero failed,
 one ignored restart helper. The Q022 parent test invokes the helper separately.
 The [qualification record](feed-status/transitions-qualification-3e9f93c2.json)
-records lockfile/source/log identities, commands and scope limits.
+records lockfile/source/log identities, commands and scope limits. The subsequent [automatic-update qualification](feed-status/automatic-qualification-915023c8.json) records the source at `915023c8`, 12 passing Rust tests and the independent timer-enabled original repetitions. Both new observation sets await independent review. The same record includes a merged-source recheck at `80336a72`: 12 Rust tests and 15 Python tests passed, with engine all-target Clippy, formatting and plan/API checks. The aggregate passed Q046/Q045 and stopped at stale integrated-forwarder source qualification; all 32 campaign input baselines still require requalification, with no missing inputs.
 
 ## Exit criteria
 
@@ -34,15 +34,14 @@ records lockfile/source/log identities, commands and scope limits.
 | Q022 r7 per-feed recovery and last-valid policy | Existing [retention review](LIST-REFRESH.md#q022-review), [publication](FEED-PUBLICATION.md), [clock scope](CHECK-TIME.md) and [review addendum](REVIEW-02.md). Internal original per-feed check clocks remain unobserved, distinct from measured fetch work. Q022-CHECK-TIME disposition remains pending. |
 | Q023 independent source attribution | Existing [Core report review](CORE-REPORT.md#q023-review); S08 disclosure/redaction rerun remains a later owning obligation. |
 | Q024 before/after policy decisions | Existing [configuration impact](CONFIGURATION-IMPACT.md); retain unknown rows whose client/listener inputs were absent. Optional CLI preview does not confer live API parity. |
-| Q047 r6 obsolete configuration publication | Two manual URL schedules independently approved. Five new parser/enable/ABA/no-op schedules have original observations and Rust regressions; independent disposition is pending. Automatic timer behavior remains unmeasured. S09 owns group membership, removal, concurrent configuration writers and durable transaction/restart reconciliation. |
+| Q047 r7 obsolete configuration publication | Two manual URL schedules independently approved. Five new parser/enable/ABA/no-op schedules have original observations and Rust regressions; independent disposition is pending. Ten automatic-update observations from another 20 processes measure the unchanged startup timer and edit-triggered overlap. Rust queued-refresh regressions cover all five configurations. Elapsed periodic expiry and daemon scheduler parity remain unmeasured. S09 owns group membership, removal, concurrent configuration writers and durable transaction/restart reconciliation. |
 | Review differences from last-valid retention | Preserve the deviation register's separate pending statuses, including S04-LAST-VALID, S04-FEED-STATUS and S04-FEED-CONFIG-GENERATION. An offline verifier grants no approval. |
 | Critical decisions | Retained profiles and proposed pairs have their recorded build scopes. No current whole-slice release denominator, compiler attribution or independently accepted coverage total is supplied here. |
 
 ## Review and handoff
 
 Before a new acceptance decision, obtain independent disposition of the new
-Q047 observations and relevant retention/status deviations, measure automatic
-refresh, and requalify every affected current runtime/fixture/checker campaign.
+Q047 observations and relevant retention/status deviations, dispose of the elapsed periodic-expiry and daemon scheduling gaps, and requalify every affected current runtime/fixture/checker campaign.
 The S04 owner must reconcile the current critical-decision inventory; unsupported
 sites and missing measurements remain visible. S09 transaction obligations stay
 with that slice and require an explicit reviewed disposition of what S04 can
@@ -56,6 +55,7 @@ unchanged by the new observations. No fresh acceptance decision is recorded.
 
 ```sh
 python3 -B tools/reference/verify_feed_transitions.py
+python3 -B tools/reference/verify_feed_automatic.py
 python3 -B -m unittest discover -s tools/reference -p test_compare_feed_transitions.py
 python3 -B tools/run_workspace_tests.py -- -p tdns-engine --test feed_refresh
 python3 -B tools/check_migration_plan.py --base 3e9f93c2f13bc6a1779fb0f1145f1a47684b4842

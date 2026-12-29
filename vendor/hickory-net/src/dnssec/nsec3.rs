@@ -207,12 +207,13 @@ pub(super) fn verify_nsec3_conclusion(
     Nsec3Conclusion { proof, opt_out_dependency: cx.opt_out_dependency.get() }
 }
 
-/// Verifies whether these NSEC3 records prove that there is an insecure delegation at this name, or
-/// that there could be.
+/// Checks authenticated NSEC3 records for an exact or opt-out insecure-delegation proof.
 ///
-/// This returns true if either there is an NSEC3 record matching the zone name with the NS bit set,
-/// the SOA bit unset, and the DS bit unset, or if there is an opt-out NSEC3 record that covers the
-/// zone name or the next closer name of a closest encloser proof for the zone name.
+/// An exact owner proves an insecure delegation only when its bitmap contains NS and omits DS and
+/// SOA. Otherwise, an opt-out conclusion requires both a matching closest-encloser record and an
+/// opt-out interval covering the next-closer name. One record may satisfy both roles when its
+/// interval geometry permits it. The production caller must supply records authenticated in the
+/// same response; this helper does not authenticate RRsets or authorize reuse for another question.
 pub(super) fn verify_nsec3_insecure_delegation(zone: &Name, nsec3s: &[(&Name, &NSEC3)]) -> bool {
     let query = Query::query(zone.clone(), RecordType::DS);
     let Ok(records) = convert_nsec3_records(&query, None, nsec3s) else {
