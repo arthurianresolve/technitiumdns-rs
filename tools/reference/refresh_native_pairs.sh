@@ -62,7 +62,7 @@ if [[ $1 == native ]]; then
 negative_malformed negative-malformed-daemon-current NATIVE_NEG none
 positive_ede positive-ede-native POS_EDE none
 stale_broad_fallback stale-broad-fallback-native-current BROAD stale-broad-fallback-native-current-pair
-ecs_zero_boundaries ecs-zero-boundaries-native-candidate ECS none
+ecs_cap_zero ecs-cap-zero-native-candidate ECS ecs-cap-zero-native-candidate-pair
 ecs_private ecs-private-daemon-candidate ECS none
 ecs_benchmark_source ecs-benchmark-source-native-candidate ECS none
 ecs_benchmark_distinct ecs-benchmark-distinct-native ECS ecs-benchmark-distinct-native-pair
@@ -98,6 +98,7 @@ import sys
 
 sys.path.insert(0, 'tools/reference')
 from compare_resolver_negative_candidate import SOURCES
+from runtime_source import capture_runtime_source
 
 record, daemon_binary, peer_binary = map(Path, sys.argv[1:])
 def sha(path):
@@ -115,11 +116,13 @@ build = {
     'semantic_input_sha256': sha('evidence/s05/resolver-negative-semantic-inputs.json'),
     'semantic_reference_sha256': sha('evidence/s05/resolver-negative-semantic-reference.json'),
 }
+build['runtime_source'] = capture_runtime_source(Path.cwd(), build['source_commit'])
 (record / 'provenance.json').write_text(json.dumps(build, indent=2) + '\n')
 PY
     python3 -B tools/reference/compare_resolver_negative_candidate.py "$out" "$binary" "$peer"
-    cp "$out/comparison.json" evidence/s05/resolver-negative-daemon-candidate-dot.json
-    publish_report evidence/s05/resolver-negative-daemon-candidate-dot.json
+    candidate="evidence/s05/resolver-negative-daemon-candidate-$(git rev-parse --short=8 HEAD).json"
+    cp "$out/comparison.json" "$candidate"
+    publish_report "$candidate"
 else
     exit 2
 fi

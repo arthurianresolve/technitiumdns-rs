@@ -43,6 +43,7 @@ import sys
 
 sys.path.insert(0, 'tools/reference')
 from compare_resolver_negative_candidate import SOURCES
+from runtime_source import capture_runtime_source
 
 record, daemon_binary, peer_binary = map(Path, sys.argv[1:])
 def sha(path):
@@ -60,6 +61,7 @@ build = {
     'semantic_input_sha256': sha('evidence/s05/resolver-negative-semantic-inputs.json'),
     'semantic_reference_sha256': sha('evidence/s05/resolver-negative-semantic-reference.json'),
 }
+build['runtime_source'] = capture_runtime_source(Path.cwd(), build['source_commit'])
 (record / 'provenance.json').write_text(json.dumps(build, indent=2) + '\n')
 PY
 

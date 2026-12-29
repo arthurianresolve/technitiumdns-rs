@@ -2,6 +2,7 @@
 """Normalize two independent Rust signed-negative daemon observations."""
 
 import copy
+from collections import Counter
 from contextlib import redirect_stdout
 import hashlib
 from io import StringIO
@@ -14,11 +15,12 @@ from compare_policy_lists import require
 from check_resolver_negative_proof_reference import main as check_ordinary_reference
 from compare_resolver_negative_semantic import validate_reference as validate_semantic_reference
 from compare_resolver_validation import same_record
+from runtime_source import validate_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / 'evidence/s05'
-SOURCES = (
+LEGACY_SOURCES = (
     'Cargo.toml',
     'Cargo.lock',
     'tools/resolver-spike/Cargo.toml',
@@ -47,7 +49,12 @@ SOURCES = (
     'crates/tdnsd/src/dns.rs',
     'crates/tdnsd/src/main.rs',
 )
-CONTROLS = (
+SOURCES = LEGACY_SOURCES + (
+    'tools/reference/runtime_source.py',
+    'vendor/hickory-net/src/dnssec/mod.rs',
+    'vendor/hickory-net/src/dnssec/handle_tests.rs',
+)
+LEGACY_CONTROLS = (
     'ordinary reply changed',
     'semantic checked verdict changed',
     'semantic CD diagnostic changed',
@@ -57,7 +64,10 @@ CONTROLS = (
     'source commit changed',
     'process identity reused',
 )
-PEER_COUNTS = (9, 11, 9, 12, 9, 9)
+CONTROLS = LEGACY_CONTROLS + ('duplicate response DNSKEY fetch', 'missing trust-chain DNSKEY fetch')
+LEGACY_PROFILE = 'pre-response-dnskey-reuse'
+REUSE_PROFILE = 'response-local-authenticated-dnskey-reuse-v1'
+DNSKEY_REUSE_COMMIT = '881e73b1e73a1f95d4bf2942db832c7f832ccaf2'
 SEMANTIC_DIAGNOSTIC = 'Attack detected! lab.example.com NSEC IN'
 REPLY_FIELDS = frozenset({
     'id', 'rcode', 'ad', 'cd', 'answers', 'authority', 'signatures', 'nsec', 'ede',
@@ -89,9 +99,9 @@ def inputs_and_references():
 
 def validate_provenance(build, *, binaries=None, require_current=True):
     source_names = set(build['source_sha256'])
-    prior_sources = set(SOURCES) - {'crates/tdns-resolver/src/backend/udp.rs'}
+    prior_sources = set(LEGACY_SOURCES) - {'crates/tdns-resolver/src/backend/udp.rs'}
     require((source_names == set(SOURCES) if require_current
-             else source_names in (prior_sources, set(SOURCES)))
+             else source_names in (prior_sources, set(LEGACY_SOURCES), set(SOURCES)))
             and (not require_current
                  or all(build['source_sha256'][name] == sha(ROOT / name) for name in SOURCES)),
             'signed-negative candidate source digest differs')
@@ -107,6 +117,10 @@ def validate_provenance(build, *, binaries=None, require_current=True):
     require(subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                            cwd=ROOT, check=False, capture_output=True).returncode == 0,
             'signed-negative candidate source commit is not an ancestor')
+    if peer_work_profile(commit) == REUSE_PROFILE:
+        require(build.get('runtime_source') is not None,
+                'signed-negative current profile requires a full runtime source snapshot')
+    validate_runtime_source(build.get('runtime_source'), ROOT, commit, require_current=require_current)
     locked = subprocess.run(['git', 'show', f'{commit}:Cargo.lock'], cwd=ROOT,
                             check=False, capture_output=True)
     require(locked.returncode == 0
@@ -129,9 +143,37 @@ def validate_provenance(build, *, binaries=None, require_current=True):
                 'signed-negative candidate executable digest differs')
 
 
-def validate_peer(peer, name, count):
-    # This is a bounded synthetic peer-work observation, not an exact
-    # compatibility oracle for Hickory's internal DNSSEC query order.
+def peer_work_profile(commit):
+    """Select the source-era contract; captured counts cannot select their own oracle."""
+    result = subprocess.run(['git', 'merge-base', '--is-ancestor', DNSKEY_REUSE_COMMIT, commit],
+                            cwd=ROOT, check=False, capture_output=True)
+    require(result.returncode in (0, 1), 'signed-negative DNSKEY reuse source era is unavailable')
+    return REUSE_PROFILE if result.returncode == 0 else LEGACY_PROFILE
+
+
+def expected_peer_queries(name, scenario, profile):
+    """The fixture has four authenticated key owners and three delegation edges.
+
+    SOA and NSEC share one live child DNSKEY response after 881e73b1. The
+    historical profile fetched it twice. Failed denial authentication also
+    performs the fixture's parent-DS and minimized-NS fallback work.
+    """
+    require(profile in (LEGACY_PROFILE, REUSE_PROFILE), 'signed-negative peer-work profile differs')
+    expected = Counter({(name + '.', 1): 1})
+    for zone in ('.', 'com.', 'example.com.', 'lab.example.com.'):
+        expected[zone, 48] = 2 if zone == 'lab.example.com.' and profile == LEGACY_PROFILE else 1
+    for zone in ('com.', 'example.com.', 'lab.example.com.'):
+        expected[zone, 43] = 1
+    if scenario in ('bad_denial', 'bad_nxdomain'):
+        expected['lab.example.com.', 43] += 1
+        expected[name + '.', 2] += 1
+    if scenario == 'bad_nxdomain':
+        expected['lab.example.com.', 2] += 1
+    return expected
+
+
+def validate_peer(peer, name, scenario, profile):
+    # Work remains a candidate contract. Original work is reported separately.
     names = {
         '.': {48},
         'com.': {43, 48},
@@ -139,8 +181,10 @@ def validate_peer(peer, name, count):
         'lab.example.com.': {2, 43, 48},
     }
     names[name + '.'] = names.get(name + '.', set()) | {1, 2}
-    require(type(peer) is list and len(peer) == count
-            and all(type(row) is dict and set(row) == PEER_FIELDS for row in peer),
+    expected = expected_peer_queries(name, scenario, profile)
+    require(type(peer) is list and len(peer) == expected.total()
+            and all(type(row) is dict and set(row) == PEER_FIELDS
+                    and type(row['name']) is str and type(row['type']) is int for row in peer),
             'signed-negative candidate peer row shape differs')
     require(all(row['listener'] == '127.0.0.12:8854'
                     and row['source'] == '127.0.0.22'
@@ -151,15 +195,17 @@ def validate_peer(peer, name, count):
             and all(row['type'] in names.get(row['name'], set()) for row in peer)
             and sum(row['name'] == name + '.' and row['type'] == 1 for row in peer) == 1,
             'signed-negative candidate peer sequence shape differs')
+    require(Counter((row['name'], row['type']) for row in peer) == expected,
+            'signed-negative candidate peer trust-chain work differs')
 
 
-def validate(raw, ordinary, original, semantic, semantic_original):
+def validate(raw, ordinary, original, semantic, semantic_original, *, profile):
     require(raw['case'] == 'S05-VALIDATION-002'
             and len(raw['ordinary']) == len(ordinary['trials']) == 4
             and len(raw['semantic']) == len(semantic['trials']) == 2,
             'signed-negative candidate trial identity differs')
-    for index, (trial, spec, baseline) in enumerate(zip(
-            raw['ordinary'], ordinary['trials'], original['trials'], strict=True)):
+    for trial, spec, baseline in zip(
+            raw['ordinary'], ordinary['trials'], original['trials'], strict=True):
         name = spec.get('name', ordinary['name'])
         require(trial['scenario'] == spec['scenario'] == baseline['scenario']
                 and trial['name'] == name == baseline['name']
@@ -173,9 +219,9 @@ def validate(raw, ordinary, original, semantic, semantic_original):
                     and reply['phase'] == query['phase']
                     and same_record(actual, baseline_fields),
                     'signed-negative candidate ordinary reply differs')
-        validate_peer(trial['peer'], name, PEER_COUNTS[index])
-    for offset, (trial, spec, baseline) in enumerate(zip(
-            raw['semantic'], semantic['trials'], semantic_original['trials'], strict=True)):
+        validate_peer(trial['peer'], name, trial['scenario'], profile)
+    for trial, spec, baseline in zip(
+            raw['semantic'], semantic['trials'], semantic_original['trials'], strict=True):
         name = spec.get('name', semantic['name'])
         require(trial['scenario'] == spec['scenario'] == baseline['scenario']
                 and trial['name'] == name == baseline['name']
@@ -203,19 +249,20 @@ def validate(raw, ordinary, original, semantic, semantic_original):
                         and reply['nsec'] == []
                         and reply['ede'] == [{'code': 12, 'text': SEMANTIC_DIAGNOSTIC}],
                         'signed-negative candidate semantic checked verdict differs')
-        validate_peer(trial['peer'], name, PEER_COUNTS[4 + offset])
+        validate_peer(trial['peer'], name, trial['scenario'], profile)
     return {'ordinary': raw['ordinary'], 'semantic': raw['semantic']}
 
 
 def compare(left, right, build, binaries=None):
     ordinary, original, semantic, semantic_original = inputs_and_references()
     validate_provenance(build, binaries=binaries)
+    profile = peer_work_profile(build['source_commit'])
     require(type(left['process']) is int and type(right['process']) is int
             and left['process'] > 0 and right['process'] > 0
             and left['process'] != right['process'],
             'signed-negative candidate process identity reused')
-    first = validate(left, ordinary, original, semantic, semantic_original)
-    second = validate(right, ordinary, original, semantic, semantic_original)
+    first = validate(left, ordinary, original, semantic, semantic_original, profile=profile)
+    second = validate(right, ordinary, original, semantic, semantic_original, profile=profile)
     require(same_record(first, second),
             'signed-negative candidate independent peer sequence or reply differs')
     peer_work = [
@@ -227,9 +274,10 @@ def compare(left, right, build, binaries=None):
         for candidate, baseline in zip(candidates, baselines, strict=True)
     ]
     return {'case': 'S05-VALIDATION-002', 'provenance': build,
+            'peer_work_profile': profile,
             'process_ids': [left['process'], right['process']],
             'trials': first, 'peer_work': peer_work,
-            'controls_rejected': list(CONTROLS)}
+            'controls_rejected': list(CONTROLS if profile == REUSE_PROFILE else LEGACY_CONTROLS)}
 
 
 def negative_controls(left, right, build, binaries):
@@ -266,19 +314,32 @@ def negative_controls(left, right, build, binaries):
     changed = copy.deepcopy(right)
     changed['process'] = left['process']
     rejected(CONTROLS[7], 'process identity reused', left, changed, build)
+    if peer_work_profile(build['source_commit']) == REUSE_PROFILE:
+        changed = copy.deepcopy(right)
+        changed['ordinary'][0]['peer'].append(copy.deepcopy(changed['ordinary'][0]['peer'][1]))
+        rejected(CONTROLS[8], 'peer row shape differs', left, changed, build)
+        changed = copy.deepcopy(right)
+        rows = changed['ordinary'][0]['peer']
+        root_key = next(row for row in rows if row['name'] == '.' and row['type'] == 48)
+        root_key['name'], root_key['type'] = 'com.', 43
+        rejected(CONTROLS[9], 'peer trust-chain work differs', left, changed, build)
 
 
 def validate_report(report, *, require_current=True):
     ordinary, original, semantic, semantic_original = inputs_and_references()
     validate_provenance(report['provenance'], require_current=require_current)
+    profile = peer_work_profile(report['provenance']['source_commit'])
+    require(report.get('peer_work_profile', LEGACY_PROFILE) == profile,
+            'signed-negative report peer-work profile differs from its source era')
     require(report['case'] == 'S05-VALIDATION-002'
             and len(report['process_ids']) == 2
             and all(type(pid) is int and pid > 0 for pid in report['process_ids'])
             and report['process_ids'][0] != report['process_ids'][1]
-            and report['controls_rejected'] == list(CONTROLS),
+            and report['controls_rejected'] == list(
+                CONTROLS if profile == REUSE_PROFILE else LEGACY_CONTROLS),
             'signed-negative candidate report identity differs')
     normalized = validate({'case': report['case'], **report['trials']},
-                          ordinary, original, semantic, semantic_original)
+                          ordinary, original, semantic, semantic_original, profile=profile)
     expected_work = [
         {'scenario': candidate['scenario'],
          'original': len(baseline['peer']),
