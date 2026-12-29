@@ -84,6 +84,8 @@ def check_transport(name, record):
 
 
 S03_SUPPLEMENTS = {
+    'udp-destination-daemon-current-3bec03e0.json': '243f7916e7165d589be84c922594ced0426ff7180fedfa0d5682b47c612a1ecd',
+    'udp-destination-daemon-current.json': '871c9334d6d4f6009029c87cdb0781a3dcfe27c0895eee5636d31d8d3e2ae7a7',
     'canonical-peer-condition-pairs.json': '0e24c203e29b8fe242f52ca8a18770dd111be07c2fd891afc4e10f1096920088',
     'evidence-qualification-validation.json': '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
 }
@@ -96,7 +98,14 @@ def verify_s03_supplements(root):
         data = (root / 'evidence/s03' / name).read_bytes()
         require(hashlib.sha256(data).hexdigest() == digest, f'S03 supplement changed: {name}')
         record = json.loads(data)
-        if name == 'canonical-peer-condition-pairs.json':
+        if name.startswith('udp-destination-daemon-current'):
+            # The release campaign separately replays the retained binary and profiles.
+            version = 2 if name == 'udp-destination-daemon-current.json' else 1
+            require(record['schema'] == f'technitiumdns-rs.s03-udp-destination-current-release.v{version}'
+                    and len(record['observations']) == 4 and len(record['pairs']) == 6
+                    and record['review_status'] == 'pending independent review',
+                    'S03 destination release scope or review changed')
+        elif name == 'canonical-peer-condition-pairs.json':
             require(record['scope'] == 'S03-UDP-DEST' and len(record['daemon_observations']) == 3
                     and len(record['daemon_pairs']) == 2 and record['daemon_release_credit'] is False,
                     'S03 canonical peer observations or credit differ')

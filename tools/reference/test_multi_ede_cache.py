@@ -121,8 +121,9 @@ class MultiEdeCacheTests(unittest.TestCase):
         self.assertIn('"before-notify"', observed)
         self.assertIn('"after-release"', observed)
         self.assertTrue(observed.endswith(probe))
-        for anchor in ('this_flight.result.send_replace(Some(answer));',
-                       'pub async fn cache_entries', 'active.remove(&worker_key);'):
+        for anchor in ('this_flight.result.send_replace(Some(answer.map(Arc::new)));',
+                       'pub async fn cache_entries', 'active.remove(&key);',
+                       'let original = &this_flight.original_request;'):
             with self.subTest(anchor=anchor), self.assertRaises(ValueError):
                 overlay(source.replace(anchor, 'changed_anchor'), probe)
 
