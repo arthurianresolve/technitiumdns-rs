@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "candidate": "7f301dd320feb67e9dcd4db910b027f370cdb0e2",
+  "forwarder_build_and_capture_source": "e3355cf207087c6e3f070ff54825e56e391a475f",
+  "doh_qualified_source": "d6285f096deed03bd5d58d86c864927bc9e4a7a4",
+  "merged_remote": "4af5b16f",
+  "runtime_objects_unchanged": true,
+  "runtime_input_entries": 321,
+  "snapshot_replay": {
+    "report": "replay-7f301dd3-forwarder-fin.json",
+    "report_sha256": "8c5360dffc6e4a8d64f268f7549d262fff01d53d409158ff002950ccc5b7eaa7",
+    "exit_code": 0,
+    "campaigns": [
+      {
+        "id": "integrated-forwarder",
+        "result": "passed"
+      },
+      {
+        "id": "s05-doh-fin-explicit-comparison",
+        "result": "passed"
+      }
+    ],
+    "prior_input_status": "Both required requalification before this replay; only their tested baselines advance."
+  },
+  "unit_batches": [
+    {
+      "log_sha256": "52a0f9c60b3a2f29e2e1849b69de9acf7bffc22b8b5912517aec98d0b9b7ce56",
+      "passed": 48,
+      "scope": "include inventory, runtime, FIN, campaign and quiescence checkers"
+    },
+    {
+      "log_sha256": "950cf4c1e02a2b3c19bdfbbdf77f30a3c17fa9f8a8f7d27f754b2396cc81a39c",
+      "passed": 50,
+      "scope": "current integrated forwarding, transitive-input rejection and Q046 source scope"
+    }
+  ],
+  "freshness": {
+    "campaigns": 31,
+    "unchanged_inputs": 2,
+    "requalification_required": 29
+  },
+  "q046": {
+    "candidate_source_commit": "d6285f096deed03bd5d58d86c864927bc9e4a7a4",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  },
+  "s03_inventory": "../s03/source-inventory-e3355cf2/README.md",
+  "aggregate": "Integrated forwarding and Q046 passed; stopped at stale registered S03 inventory source. The new isolated inventory does not yet replace the complete S03 cohort.",
+  "remaining": "Reconcile the seven S03 mapping ambiguities and capture its remaining process controls, then continue aggregate verification and the other 29 stale campaign input sets. Remaining lifecycle/original counterparts, load, MC/DC, independent review, deviations and slice acceptance stay open."
+}

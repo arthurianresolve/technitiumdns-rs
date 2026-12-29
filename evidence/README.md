@@ -24,6 +24,14 @@ controls, 512 signed ECS replies, 256 snapshots and 16 denial publications in
 retains excluded attempts and private log digests. Source binding now covers
 82 forwarding test and fixture inputs independently read from Git.
 
+[Clean-snapshot replay at `7f301dd3`](material-improvements/replay-7f301dd3-forwarder-fin.json)
+passes integrated forwarding and the corrected FIN comparison. The
+[execution record](material-improvements/replay-7f301dd3-forwarder-fin-execution.json)
+records unchanged production inputs after the Q046 checker merge, 98 checker
+test executions across two batches and the passing current Q046 comparison.
+Only these two campaign baselines advance: **two unchanged input sets and 29
+requiring requalification out of 31**. Q046 revision 24 remains open.
+
 Aggregate `verify_evidence.py` passes forwarding and next rejects stale S03
 refresh-inventory source bindings. Other campaigns, independent review, MC/DC
 and slice acceptance remain open; the aggregate gate has not passed.
