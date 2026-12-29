@@ -152,7 +152,18 @@ def verify(directory, *, current=True):
     frozen = json.loads(frozen_path.read_bytes())
     require(type(frozen['schema']) is int and frozen['schema'] == 1
             and frozen['case'] == metadata['case'], 'native FIN reference identity differs')
-    require(metadata['source_commit'] == frozen['source_commit'], 'native FIN capture revisions differ')
+    reference_commit = metadata.get('reference_source_commit', metadata['source_commit'])
+    require(reference_commit == frozen['source_commit'], 'native FIN capture revisions differ')
+    if reference_commit != metadata['source_commit']:
+        prior = metadata['reference_capture_record']
+        prior_path = ROOT / prior['path']
+        require(sha(prior_path) == prior['sha256'], 'native FIN reused reference record differs')
+        original_capture = json.loads(prior_path.read_bytes())
+        require(original_capture['source_commit'] == reference_commit
+                and original_capture['reference_sha256'] == metadata['reference_sha256']
+                and original_capture['runner_sha256'] == metadata['runner_sha256']
+                and original_capture['source_sha256'] == metadata['source_sha256'],
+                'native FIN reused reference producer or input inventory differs')
     qualification = metadata['rust_qualification']
     require(sha(ROOT / qualification['record']) == qualification['record_sha256'],
             'native FIN Rust qualification differs')
@@ -164,6 +175,10 @@ def verify(directory, *, current=True):
         committed = subprocess.check_output(['git', 'show', metadata['source_commit'] + ':' + name], cwd=ROOT)
         require(hashlib.sha256(committed).hexdigest() == digest, 'native FIN committed capture source differs')
         require(not current or sha(ROOT / name) == digest, 'native FIN capture source differs from current')
+        if reference_commit != metadata['source_commit']:
+            reference = subprocess.check_output(['git', 'show', reference_commit + ':' + name], cwd=ROOT)
+            require(hashlib.sha256(reference).hexdigest() == digest,
+                    'native FIN reused reference capture source differs')
     runs = {protocol: {mode: [] for mode in MODES} for protocol in ('TLSv1_2', 'TLSv1_3')}
     seen = set()
     for protocol, tag in [('TLSv1_2', 'tls12'), ('TLSv1_3', 'tls13')]:

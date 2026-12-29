@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003/body-repair",
+  "runtime_source_commit": "1e94fd097d0bac4236dbdc8c83ff48eab01712ee",
+  "integration_source_commit": "7547fce7fa8dc68dfe1f9c77dcc859c51cc8cc01",
+  "test_edit": "Incoming denial_review.rs formatting only after integration; no runtime source change",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo_lock_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+  "environment": {
+    "TMPDIR": "/var/tmp",
+    "CARGO_TARGET_DIR": "/var/tmp/tdns-mi003-doh-target",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "workspace": {
+    "command": "python3 -B tools/run_workspace_tests.py",
+    "passed": 1312,
+    "failed": 0,
+    "ignored": 16,
+    "groups": 101
+  },
+  "forwarding": {
+    "passed": 134,
+    "failed": 0,
+    "previous_fixture_failures": 11,
+    "scenarios_removed": 0
+  },
+  "quality": {
+    "clippy": "cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings: passed",
+    "formatting": "cargo +1.99.1 fmt --all -- --check: passed after incoming test formatting correction",
+    "plan": "passed; 49 questions, 121 deviations, 61 decision areas",
+    "api": "local consistency passed; no upstream API review claimed"
+  },
+  "python": {
+    "native_tests": 14,
+    "origin_and_body_publication_tests": 17,
+    "failed": 0
+  },
+  "native": {
+    "reused_reference_cohort": "evidence/s05/native-doh-fin-1e94fd09/execution.json",
+    "fresh_current_cohort": "evidence/s05/native-doh-fin-7547fce7/execution.json",
+    "reply_differences": 0,
+    "current_original_processes": 4,
+    "current_rust_processes": 8,
+    "posts_per_run": 4,
+    "fin_commands_per_run": 1
+  },
+  "private_log_sha256": {
+    "old_guard_failure": "e2f5a282d13c171440ac42f334cbb222aa170e35606aed814d5b1ff5346e2235",
+    "obsolete_forwarding_fixture_failure": "02498bc9e1dcc93ca7c44264fc91fc8d6059df14426bc0b9f9b322100cb6563d",
+    "corrected_forwarding": "03535fc138d37c84f6a8fef502ef5b183a4e90e035341423b3184ebb004f7703",
+    "corrected_workspace": "3e73f5b849bf4cd7273081dd8e8e7ad7ac1e2cdcf7a65620c9cca99fc56db363",
+    "clippy": "01a81df87c52ab450718af123a9e8f2adb70e75fffae7eb6b67164294794bb33",
+    "incoming_formatting_failure": "866a3585afb29802f05103db9221509fa73acc7a49e8a82d46f990ea5593b02c",
+    "corrected_formatting": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "plan": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43",
+    "api": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8",
+    "publication_tests": "54ecfcd59a29d64c6c6209262d70d29765f9ffa9d1fa097a23b3cd37aa4624b3",
+    "current_native_verifier": "ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e",
+    "standalone_reconnect": "4922e1bd33c5edef89043226c119bd3905a7d2c4a26772fc80a49c8bcb4fe798",
+    "standalone_pool": "a8dac9445da4033cf94f49e32aa4c3cf1d65678372859a8a23b3c1d2c82a0ccd"
+  },
+  "limits": [
+    "DO-bit difference remains open",
+    "Default native HTTPS FIN only; conditional/named routes have Rust regressions but lack paired original captures",
+    "HTTP/3 network parity, other close/write boundaries, matched load, measured structural coverage and independent review remain open",
+    "No slice acceptance or full material-improvement completion"
+  ]
+}

@@ -124,3 +124,15 @@ same constructor. The live TLS 1.2/1.3 regression is in
 `crates/tdns-resolver/tests/doh_authority.rs`; shared default/non-default and
 IPv6 URI controls are in `src/http.rs`. Compiler-attributed decision coverage
 and independent disposition remain separate from functional results.
+
+
+## Response-phase retry eligibility
+
+`NetError::H2Body` continues to classify connection health and transport metrics
+as before. The separate `can_retry_on_reused_connection` predicate excludes
+HTTP/2 body failures from transparent stale-session repair: response headers
+already arrived, so the caller's lookup retry/fallback policy owns any resend.
+The resolver still invalidates the failed connection. Reused pre-body failures
+retain their bounded one-shot repair. `S05-FORWARD-003` tracks live FIN replay
+and the distinct-header/body policy controls; no additional MC/DC credit is
+claimed without compiler attribution and independent review.

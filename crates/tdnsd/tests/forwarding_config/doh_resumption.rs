@@ -301,19 +301,6 @@ fn native_interruption_trial(
     ]);
     no_reply(&client);
     interruption.release(&peer, reset);
-    // Hickory replays once when a reused connection closes. A second FIN on
-    // that fresh connection must terminate the lookup without another replay.
-    let replayed =
-        matches!(pooling, Pooling::Hickory) && matches!(interruption, Interruption::TcpFin);
-    if replayed {
-        let replay = peer.receive("reset.lifecycle.example.");
-        assert_eq!(replay.connection, 2);
-        let (observed, reset) = replay.hold_end(NEW);
-        observed.blocking_recv().unwrap();
-        no_reply(&client);
-        peer.fin(2);
-        drop(reset);
-    }
     body_failure(&client, &daemon, &interrupted);
     interruption.before_deadline(started, Duration::from_millis(1500));
     daemon.sample(&[
@@ -324,17 +311,16 @@ fn native_interruption_trial(
         ("failure_entries", 1),
         ("cache_entries", 1),
     ]);
-    let failed_connections = if replayed { 2 } else { 1 };
-    if matches!(pooling, Pooling::Managed) || replayed {
+    let failed_connections = 1;
+    let retains_failed_owner =
+        matches!(pooling, Pooling::Hickory) && matches!(interruption, Interruption::Reset);
+    if !retains_failed_owner {
         peer.idle(failed_connections, failed_connections, 0);
     } else {
         peer.counts(1, 1, 0);
     }
     daemon.sample_sockets(&[
-        (
-            "tcp_streams",
-            usize::from(matches!(pooling, Pooling::Hickory) && !replayed),
-        ),
+        ("tcp_streams", usize::from(retains_failed_owner)),
         ("tcp_connecting", 0),
         ("udp_sockets", 0),
     ]);
@@ -352,9 +338,6 @@ fn native_interruption_trial(
     request.answer(NEW);
     receive(&client, daemon.listener, &recovery, NEW);
     let mut expected = vec![(1, Full)];
-    if replayed {
-        expected.push((2, sessions.reconnect()));
-    }
     expected.push((recovery_connection, sessions.reconnect()));
     sessions.handshakes(&peer, &expected);
     peer.owners(recovery_connection, recovery_connection, 0, 1);

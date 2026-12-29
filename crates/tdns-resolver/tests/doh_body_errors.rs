@@ -1,4 +1,4 @@
-//! S05-FORWARD-003: body error attribution preserves native retry classification.
+//! S05-FORWARD-003: body errors preserve connection health and bound repair retries.
 
 use std::sync::Arc;
 
@@ -13,7 +13,7 @@ fn assert_same_policy(original: h2::Error, body: h2::Error) {
 }
 
 #[test]
-fn s05_forward_003_body_errors_preserve_connection_retry_policy() {
+fn s05_forward_003_body_errors_preserve_connection_health_and_metrics() {
     for reason in [
         h2::Reason::REFUSED_STREAM,
         h2::Reason::INTERNAL_ERROR,
@@ -21,4 +21,20 @@ fn s05_forward_003_body_errors_preserve_connection_retry_policy() {
     ] {
         assert_same_policy(reason.into(), reason.into());
     }
+}
+
+#[test]
+fn s05_forward_003_h2_body_failure_cannot_use_implicit_connection_repair() {
+    for reason in [
+        h2::Reason::REFUSED_STREAM,
+        h2::Reason::INTERNAL_ERROR,
+        h2::Reason::CANCEL,
+    ] {
+        let body = NetError::H2Body(Arc::new(reason.into()));
+        assert!(!body.can_retry_on_reused_connection());
+    }
+    let before_headers = NetError::H2(Arc::new(h2::Reason::REFUSED_STREAM.into()));
+    assert!(before_headers.can_retry_on_reused_connection());
+    assert!(NetError::ConnectionClosed.can_retry_on_reused_connection());
+    assert!(!NetError::Timeout.can_retry_on_reused_connection());
 }

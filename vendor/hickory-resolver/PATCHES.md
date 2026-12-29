@@ -34,3 +34,19 @@ The [Q046 observer](../../evidence/material-improvements/Q046-NATIVE-SOCKETS.md)
 samples response-cache capacity and approximate occupancy from both
 `Resolver` and `Recursor`. Validating clients also expose the RRset and MTL
 cache snapshots. Sampling does not flush pending cache maintenance.
+
+
+## Reused connections and HTTP/2 body failure
+
+The connection repair branch uses `NetError::can_retry_on_reused_connection`.
+A body failure still marks the connection failed, but does not silently replay
+a lookup whose HTTP response already began. A later independent lookup can
+establish a new connection. Existing stale-session and fresh-failure controls
+remain, alongside a regression that fails with the prior repair guard.
+
+Standalone tests bind the adjacent `hickory-net` and `hickory-proto` forks and
+the pinned development-only test helper. The TCP pool reuse fixture now uses
+typed synthetic A/AAAA answers and observes one connection across both sends;
+it no longer requires a public DNS server. The helper is absent from the daemon
+normal dependency graph. Its supplier source, local adaptation, rights and
+update/retirement route are recorded in `../hickory-net/test-support/README.md`.
