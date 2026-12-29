@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from ecs_route_reports import POSITIONS, network, paired_comparison, paired_witnesses, retained_network, validated_routes
 from export_ecs_route_replay import audit_records, export, validate_export_fields
@@ -136,7 +137,8 @@ class RouteReplayTests(unittest.TestCase):
             self.assertFalse(self.rust_path.exists())
 
     def test_export_fails_closed_before_writing(self):
-        with self.assertRaisesRegex(ValueError, 'stock and observer'):
+        with patch.object(Path, 'home', return_value=self.folder), self.assertRaisesRegex(
+                ValueError, 'stock and observer'):
             audit_records('short_source_views', self.folder, {})
         with self.assertRaisesRegex(ValueError, 'unexpected ECS capture fields'):
             validate_export_fields({'unreviewed': True}, 'short_source_views', 'stock')

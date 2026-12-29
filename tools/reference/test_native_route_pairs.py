@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import DESCRIPTOR_REPORTING, recorded_runtime
+from runtime_test_fixture import NATIVE_ROUTE_PAIRS, recorded_runtime
 import verify_native_route_pairs as routes
 
 
@@ -47,9 +47,9 @@ class RouteReplayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         root = cls.enterClassContext(recorded_runtime(
-            DESCRIPTOR_REPORTING, 'verify_native_route_pairs', 'replay_native_ecs_cap_zero',
+            NATIVE_ROUTE_PAIRS, 'verify_native_route_pairs', 'replay_native_ecs_cap_zero',
             'check_iterative_ecs_candidate', 'check_iterative_nxdomain'))
-        cls.current = root / 'evidence/s05/native-route-pairs-87a08498'
+        cls.current = root / f"evidence/s05/native-route-pairs-{routes.COHORTS[-1][0][:8]}"
         cls.archive = root / 'evidence/s05/native-route-pairs-c1ee97d7'
 
     def test_pinned_observations(self):

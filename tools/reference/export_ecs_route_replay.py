@@ -53,7 +53,8 @@ def audit_records(campaign, raw_root, executables):
     reports, witnesses, ids, sources = {}, [], set(), set()
     for role in ('stock', 'observer'):
         binary = executables[role]
-        binary_digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+        with binary.open('rb') as stream:
+            binary_digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         build = None
         for position in POSITIONS:
             key = f'{role}-{position}'

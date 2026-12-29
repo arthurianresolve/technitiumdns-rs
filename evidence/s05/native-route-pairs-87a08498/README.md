@@ -13,7 +13,7 @@ identifier. The checker rejected the pair. The [successful repeat](../native-rou
 overlapped the denial runs. This cohort overlaps both complete passes.
 The [checker](../../../tools/reference/verify_native_route_pairs.py) verified
 six reports, two distinct denial namespaces and 160 distinct process IDs.
-Only the newest cohort supplies current evidence.
+The [later replay](../native-route-pairs-873d46f8/README.md) retains the same comparisons.
 
 For S05-ECS-001, the original returned source zero cold and /24 warm.
 Rust echoed /24 on both reads. Both validation modes returned SERVFAIL
@@ -40,5 +40,5 @@ comparison. Subsequent comparisons read the inputs again. The counts
 measure work in archive mode. They do not measure elapsed time.
 
 Run `python3 -B tools/reference/verify_native_route_pairs.py` from the
-repository root to check all four cohorts, including the current source
+repository root to check all pinned cohorts, including the current source
 and the [shared Git reader](../../../tools/reference/committed_sources.py).
