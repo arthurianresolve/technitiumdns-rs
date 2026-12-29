@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 
 from compare_policy_lists import require
-from runtime_source import objects
+from runtime_source import same_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,7 +52,7 @@ def provenance(role, binary):
     from native_stock_build import audit
     build = audit(binary.parent)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    require(build['runtime_source']['objects'] == objects(ROOT, commit) and
+    require(same_runtime_source(ROOT, build['source_commit'], commit) and
             build['binary_sha256'] == sha(binary.read_bytes()), 'handoff build or binary differs')
     return dict(schema=1, role=role, source_commit=commit, build=build,
                 sources=sources(role, commit, current=True))

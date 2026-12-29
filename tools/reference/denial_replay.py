@@ -8,7 +8,7 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_corpus_cases import BUILD_SHA, CANDIDATE, FOLDER, ROOT, sha
 from native_stock_build import validate as validate_stock
-from runtime_source import objects
+from runtime_source import same_runtime_source
 
 PRIOR_BUILD_SHA = '3a9f52718c44c56f0a71c4aada98833dd7f184feb434c6bd4b40808f293e6d8a'
 CAPTURE = 'e2446ad6a15ee5d70c4a9eddf4fafefde901a3fc'
@@ -76,7 +76,7 @@ def check_capture(record, inputs, require_current, *, baseline=None):
     else:
         build = pinned(CANDIDATE / 'build.json', BUILD_SHA)
         validate_stock(build, require_current=require_current)
-    require(build['runtime_source']['objects'] == objects(ROOT, commit),
+    require(same_runtime_source(ROOT, build['source_commit'], commit),
             'denial capture and daemon runtime differ')
     bound = source_digests(ROOT, commit, inputs)
     require(record['sources'] == bound, 'denial capture sources differ')

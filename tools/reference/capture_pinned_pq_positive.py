@@ -24,7 +24,7 @@ from observe_s05_cache import POOL, PROBE, overlay
 from pinned_pq_positive_case import ROOT, INPUT, load_spec, profiles, runner_source, source_paths
 from reference_runner_files import copy_reference_file
 from replay_resolver_service import require
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source, validate_runtime_source
 from zero_coexist_original import materialize_runner
 
 
@@ -319,7 +319,9 @@ def capture(args):
     else:
         record.update(daemon_sha256=sha(args.daemon), runtime_source=capture_runtime_source(ROOT, commit),
                       build=json.loads(args.build_info.read_bytes()))
-        require(record['build']['binary_sha256'] == record['daemon_sha256'] and record['build']['runtime_source'] == record['runtime_source'] and
+        validate_runtime_source(record['build']['runtime_source'], ROOT, record['build']['source_commit'])
+        require(record['build']['binary_sha256'] == record['daemon_sha256'] and
+                same_runtime_source(ROOT, record['build']['source_commit'], commit) and
                 record['build']['role'] == args.role,
                 'positive native build identity differs')
         if args.role == 'observer':

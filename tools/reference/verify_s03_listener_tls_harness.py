@@ -10,6 +10,7 @@ import subprocess
 
 from compare_policy_lists import require
 from runtime_qualification import qualify_runtime_source
+from runtime_source import objects, same_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
 COLLECTOR = 'tools/decision-coverage/s03_listener_tls_current.py'
@@ -70,7 +71,7 @@ def validate(report, *, current=True):
     require(type(commit) is str and re.fullmatch('[a-f0-9]{40}', commit) is not None,
             'current listener TLS runtime revision is invalid')
     qualify_runtime_source(report['runtime_source'], ROOT, commit, require_current=current)
-    require(report['crate_tree'] == report['runtime_source']['objects']['crates'],
+    require(report['crate_tree'] == objects(ROOT, commit)['crates'],
             'current listener TLS crate tree differs')
     selected_paths = {str(tool.SOURCE.relative_to(ROOT)), str(tool.RUST.relative_to(ROOT)),
                       str(Path(COLLECTOR)),
@@ -187,7 +188,7 @@ def validate_repetition(reports, *, current=True):
         validate(report, current=current)
     first, second = reports
     profiles = {row['profile_sha256'] for report in reports for rows in report['repetitions'] for row in rows}
-    require(first['runtime_source'] == second['runtime_source']
+    require(same_runtime_source(ROOT, first['runtime_commit'], second['runtime_commit'])
             and first['runtime_commit'] == second['runtime_commit']
             and first['inputs_sha256'] == second['inputs_sha256']
             and first['condition_sites'] == second['condition_sites']

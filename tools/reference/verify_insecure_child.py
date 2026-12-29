@@ -12,7 +12,7 @@ from denial_replay import pinned
 from insecure_child_cases import ROOT, FOLDER, INPUTS_SHA, inputs, orders, sha, sources
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
-from runtime_source import objects
+from runtime_source import same_runtime_source
 
 
 CAPTURE = 'bf58869fa2c46b5e9db5c4754aa408e362c40453'
@@ -295,7 +295,8 @@ def validate(record, *, require_current=True, cohort='current'):
     qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
     equal(build, pinned(selected.build, selected.build_digest), 'insecure-child stock build differs')
     validate_build(build, require_current=require_current)
-    equal(build['runtime_source']['objects'], objects(ROOT, producer), 'insecure-child producer and daemon differ')
+    require(same_runtime_source(ROOT, build['source_commit'], producer),
+            'insecure-child producer and daemon differ')
     equal(record['sources'], sources(producer, current=require_current), 'insecure-child source binding differs')
     equal(record['versions'], dict(dnspython='2.9.2', cryptography='51.0.1'), 'insecure-child versions differ')
     namespace = record['namespace']

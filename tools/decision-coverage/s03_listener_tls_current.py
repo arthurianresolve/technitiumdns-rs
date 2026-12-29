@@ -18,7 +18,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/reference'))
 
-from runtime_source import capture_runtime_source, validate_runtime_source
+from runtime_source import capture_runtime_source, objects, validate_runtime_source
 
 RUST = ROOT / 'tools/decision-coverage/s03_listener_tls_cases.rs'
 SOURCE = ROOT / 'crates/tdns-transport/src/tls.rs'
@@ -317,7 +317,7 @@ tokio = {{ version = "=1.54.1", features = ["net", "rt", "time"] }}
             'listener handshake branch observations differ across repetitions')
     record = dict(schema='technitiumdns-rs.s03-listener-tls-current.v1',
                   runtime_commit=commit, runtime_source=runtime, inputs_sha256=source_inputs,
-                  crate_tree=runtime['objects']['crates'], source_sha256=sha(SOURCE),
+                  crate_tree=objects(ROOT, commit)['crates'], source_sha256=sha(SOURCE),
                   harness_sha256=sha(RUST), collector_sha256=sha(COLLECTOR),
                   profile='nightly optimized release harness',
                   build=dict(compiler=toolchain, cargo=cargo_version, flags=FLAGS,

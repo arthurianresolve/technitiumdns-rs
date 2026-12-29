@@ -20,7 +20,7 @@ from denial_corpus_cases import ROOT, CASE, PLAN, PLAN_SHA, BUILD_SHA, cases, id
 from denial_corpus_fixture import fixture_plan, generate, projection
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel, daemon, quiet, target
-from runtime_source import capture_runtime_source
+from runtime_source import same_runtime_source, validate_runtime_source
 
 
 def query_for(query, ident):
@@ -142,8 +142,9 @@ def capture(args):
     require(sha(raw) == BUILD_SHA and sha(PLAN.read_bytes()) == PLAN_SHA, 'build or workload changed')
     build = json.loads(raw)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'])
     require(build['binary_sha256'] == sha(binary.read_bytes()) and
-            build['runtime_source'] == capture_runtime_source(ROOT, commit), 'daemon build differs')
+            same_runtime_source(ROOT, build['source_commit'], commit), 'daemon build differs')
     order = list(cases())
     plan = {identity(c, v): fixture_plan(c, v) for c, v in order}
     require(json.loads(PLAN.read_bytes()) == json.loads(json.dumps(plan)), 'frozen fixture plan differs')

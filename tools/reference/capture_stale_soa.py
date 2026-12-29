@@ -15,7 +15,7 @@ from compare_resolver_stale import compare, negative_controls, stale_state, vali
 from compare_resolver_validation import same_record
 from native_stock_build import audit, validate as validate_build
 from replay_native_stale_referral import require_isolated_namespace
-from runtime_source import objects
+from runtime_source import same_runtime_source
 from stale_ttl_cases import EVENTS, REFERENCE, ROOT, SOURCES, original, sha
 from verify_stale_ttl import AUTHORITY_SHA, check_timing
 
@@ -118,7 +118,7 @@ def validate(report, *, require_current=True):
             and report['case'] == 'S05-STALE-001' and report['sources'] == source_digests(commit, require_current),
             'stale SOA source binding differs')
     validate_build(report['build'], require_current=require_current)
-    require(report['build']['runtime_source']['objects'] == objects(ROOT, commit),
+    require(same_runtime_source(ROOT, report['build']['source_commit'], commit),
             'daemon and collector runtime differ')
     provenance = json.loads((ROOT / REFERENCE).read_bytes())['provenance']
     processes = set()

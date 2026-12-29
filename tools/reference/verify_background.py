@@ -11,6 +11,7 @@ from compare_resolver_stale import state
 from compare_resolver_validation import same_record
 from denial_replay import pinned
 from runtime_qualification import qualify_runtime_source
+from runtime_source import same_runtime_source
 from stale_ttl_cases import EVENTS, REFERENCE, original
 from verify_stale_ttl import BUILDS, BUILDS_SHA
 
@@ -238,8 +239,11 @@ def validate(record, *, require_current=True):
     qualify_runtime_source(runtime, ROOT, CAPTURE, require_current=require_current)
     require(record['sources'] == sources(CAPTURE, require_current), 'background source binding differs')
     builds = pinned(BUILDS, BUILDS_SHA)
+    for build in builds:
+        qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'],
+                               require_current=require_current)
     stock = {run['binary_sha256'] for build in builds for run in build['runs'] if run['variant'] == 'stock'}
-    require(len(stock) == 1 and all(build['runtime_source'] == runtime for build in builds)
+    require(len(stock) == 1 and all(same_runtime_source(ROOT, build['source_commit'], CAPTURE) for build in builds)
             and record['binaries'] == dict(stock=stock.pop(), driver=DRIVER_SHA), 'background build differs')
     original()
     provenance = json.loads((ROOT / REFERENCE).read_bytes())['provenance']

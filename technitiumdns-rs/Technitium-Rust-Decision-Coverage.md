@@ -47,6 +47,38 @@ The first two areas below require classification. The remaining three are critic
 | `S06-AUTHORITY-VIEWS` · Q048 | Vary [destination and client prefix lengths](../crates/tdns-authority/src/zone.rs#L64-L86) independently. Compare omitted, unknown and explicit destinations. Hold the client fixed while changing the [selected namespace](../crates/tdns-authority/src/zone.rs#L588-L599), including an empty matched view. Map equal-selector, budget, serial and successor guards separately. |
 | `S06-ONLINE-PUBLISH` · Q049 | For [live approval](../crates/tdnsd/src/authority_control.rs), isolate frame bounds, socket ownership, digest, base generation and both removal sets. Check cancellation and [snapshot identity under the publication lock](../crates/tdns-authority/src/preview.rs#L132-L145) separately. |
 
+### Q046 native quiescence compiled map
+
+The [release capture](../evidence/material-improvements/q046-native-quiescence-release.json)
+at `1e97e134` maps the ordered conditions in
+`NativeSocketSnapshot::quiescent` at
+`crates/tdns-resolver/src/native_sockets.rs:40` to compiled occurrence
+`_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent`.
+It uses one default-feature Linux x86_64 release binary and separately profiles
+the all-zero owner state and each single-owner state:
+
+| Case | UDP sockets | TCP streams | TCP connecting | Candidate target condition |
+|---|---:|---:|---:|---|
+| `S01-RESOURCE-001-Q046-QUIESCENCE-ZERO` | 0 | 0 | 0 | all true |
+| `S01-RESOURCE-001-Q046-QUIESCENCE-UDP_OWNER` | 1 | 0 | 0 | condition 1 false |
+| `S01-RESOURCE-001-Q046-QUIESCENCE-TCP_STREAM` | 0 | 1 | 0 | condition 2 false |
+| `S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING` | 0 | 0 | 1 | condition 3 false |
+
+The three zero-to-single-owner comparisons are candidate
+unique-cause-compatible pairs because the other two owner fields stay zero.
+LLVM emitted no native MC/DC records. Independent review has not accepted
+these pairs, so they receive no coverage credit. The report also maps shutdown
+branches in `tdnsd::run`; the observed branch counts are false-only where
+evaluated, with one unevaluated condition. Other compiled occurrences,
+feature configurations and targets remain open. The stable case IDs and
+remaining S01/Q046 work stay under the owning behaviour question.
+
+To replay this release map, retain the hashed raw profiles outside Git and run
+the command documented in
+[`Q046-NATIVE-SOCKETS.md`](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#release-quiescence-conditions-at-1e97e134).
+The replay checks binary, runtime source, collector, profile and compiled
+occurrence digests; it does not grant independent review or acceptance.
+
 ### Project-owned vendored changes
 
 For `S05-VALIDATION`, include project-owned patches in vendored dependencies

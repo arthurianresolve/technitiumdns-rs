@@ -11,6 +11,7 @@ from denial_replay import pinned
 from observe_s05_cache import validate_snapshots
 from original_stale_ttl import PROFILES, REJECTION, settings, zero_expected
 from runtime_qualification import qualify_runtime_source
+from runtime_source import same_runtime_source
 from stale_ttl_cases import EVENTS, REFERENCE, ROOT, ROLES, original, schedule, sha, sources
 
 
@@ -94,7 +95,10 @@ def check_builds(report, require_current):
     require(report['sources'] == sources(CAPTURE, require_current), 'stale capture source binding differs')
     expected = {}
     for build in pinned(BUILDS, BUILDS_SHA):
-        require(build['runtime_source'] == runtime, 'stale TTL runtime differs from cache builds')
+        qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'],
+                               require_current=require_current)
+        require(same_runtime_source(ROOT, build['source_commit'], CAPTURE),
+                'stale TTL runtime differs from cache builds')
         for run in build['runs']:
             digest = run['binary_sha256']
             require(expected.setdefault(run['variant'], digest) == digest, 'inconsistent cache builds')

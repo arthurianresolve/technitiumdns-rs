@@ -17,7 +17,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/reference'))
 
-from runtime_source import capture_runtime_source, validate_runtime_source
+from runtime_source import capture_runtime_source, objects, validate_runtime_source
 
 RUST = Path(__file__).with_suffix('.rs')
 SOURCE = ROOT / 'crates/tdns-transport/src/udp_destination.rs'
@@ -380,7 +380,7 @@ tokio = {{ version = "=1.54.1", features = ["net", "rt", "time"] }}
     if inputs != {str(path.relative_to(ROOT)): sha(path) for path in sources}:
         raise ValueError('receive source changed during collection')
     record = {'schema': SCHEMA, 'source_commit': commit, 'runtime_source': snapshot, 'inputs': inputs,
-              'crate_tree': snapshot['objects']['crates'], 'source_sha256': sha(SOURCE), 'source_sites': selected,
+              'crate_tree': objects(ROOT, commit)['crates'], 'source_sha256': sha(SOURCE), 'source_sites': selected,
               'harness_sha256': sha(RUST), 'collector_sha256': sha(Path(__file__)),
               'binary_sha256': binary_digest, 'profile': 'nightly optimized release harness',
               'observations': observations, 'repeated_observations': repeated,

@@ -10,6 +10,7 @@ import subprocess
 
 from compare_policy_lists import require
 from runtime_qualification import qualify_runtime_source
+from runtime_source import objects, same_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -68,7 +69,7 @@ def validate(report, *, current=True):
     require(type(commit) is str and re.fullmatch('[a-f0-9]{40}', commit) is not None,
             'receive source commit differs')
     qualify_runtime_source(report['runtime_source'], ROOT, commit, require_current=current)
-    require(report['crate_tree'] == report['runtime_source']['objects']['crates'], 'receive crate tree differs')
+    require(report['crate_tree'] == objects(ROOT, commit)['crates'], 'receive crate tree differs')
     paths = [str(path.relative_to(ROOT)) for path in (tool.SOURCE, tool.RUST, ROOT / COLLECTOR, ROOT / 'Cargo.lock')]
     require(set(report['inputs']) == set(paths), 'receive input set differs')
     sources = {}
@@ -140,7 +141,7 @@ def validate_repetition(reports, *, current=True):
     for report in reports:
         validate(report, current=current)
     first, second = reports
-    require(first['runtime_source'] == second['runtime_source'] and first['inputs'] == second['inputs']
+    require(same_runtime_source(ROOT, first['source_commit'], second['source_commit']) and first['inputs'] == second['inputs']
             and first['build']['binary_sha256'] != second['build']['binary_sha256']
             and len({row['profile_sha256'] for report in reports
                      for rows in (report['observations'], report['repeated_observations']) for row in rows}) == 12

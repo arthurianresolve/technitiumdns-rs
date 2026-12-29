@@ -7,7 +7,7 @@ from denial_replay import pinned
 from handoff_cases import ROUTES, orders, sources
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
-from runtime_source import objects
+from runtime_source import same_runtime_source
 
 
 ARCHIVE = ROOT / 'evidence/s06/authority-handoff/report.json.gz'
@@ -197,8 +197,8 @@ def validate(record, *, require_current=True, archive_commit=None):
     qualify_runtime_source(record['build']['runtime_source'], ROOT, record['build']['source_commit'],
                            require_current=require_current)
     validate_build(record['build'], require_current=require_current)
-    equal(record['build']['runtime_source']['objects'], objects(ROOT, record['source_commit']),
-          'capture and executable runtime differ')
+    require(same_runtime_source(ROOT, record['build']['source_commit'], record['source_commit']),
+            'capture and executable runtime differ')
     equal(record['sources'], sources('authority', record['source_commit'], current=require_current),
           'handoff harness or input digest differs')
     equal(record['versions'], dict(dnspython='2.9.2', h2='4.3.0'), 'capture dependencies differ')

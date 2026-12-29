@@ -26,7 +26,7 @@ from denial_corpus_fixture import Fixture, rr
 from native_stock_build import audit
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel, daemon, target
-from runtime_source import capture_runtime_source
+from runtime_source import same_runtime_source
 from signed_original_cases import PHASES, sources
 from signed_reference_window import timed_trial
 
@@ -100,7 +100,7 @@ def capture(private, binary, output):
     inputs = sources(commit, True, extra=('tools/reference/capture_signed_shapes.py',))
     stock = audit(binary.parent)
     require(stock['binary_sha256'] == sha(binary.read_bytes()) and
-            stock['runtime_source'] == capture_runtime_source(ROOT, commit), 'candidate differs')
+            same_runtime_source(ROOT, stock['source_commit'], commit), 'candidate differs')
     output.mkdir(parents=True, exist_ok=False)
     runner = build(private, output)
     driver = sha(runner[1].read_bytes())

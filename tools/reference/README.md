@@ -193,12 +193,16 @@ ignored capture and bundle for an independent reproduction. A successful export
 does not approve a deviation or supply integrated S05 acceptance.
 
 New zero-denial, timeout-fallback and plain-cache observer reports also carry
-a versioned runtime source snapshot. It binds the complete `crates` and
-`vendor` trees, Cargo files, toolchain, `.cargo` settings and snapshot checker
-to the captured commit. Current-source verification rejects changed or
-untracked runtime source, including vendor patches. Earlier reports without
-this snapshot can be checked only as historical evidence; they cannot satisfy
-the current-source gate.
+a versioned runtime source snapshot. Schema 2 records the committed files that
+feed daemon builds, together with Cargo files, toolchain and `.cargo` settings.
+Standalone `tests`, `benches` and `examples` do not affect that manifest, so a
+benchmark-only change does not invalidate unrelated runtime comparisons.
+Schema 1 reports remain verifiable against their original full-tree hashes;
+current-source checks compare their projected daemon inputs with the current
+commit. Current-source verification still rejects changed or untracked runtime
+source, including vendor patches, and requires the snapshot checker itself to
+be committed. Earlier reports without any runtime snapshot can be checked only
+as historical evidence; they cannot satisfy the current-source gate.
 
 ## Q027 NS-only stale-referral cache observation
 

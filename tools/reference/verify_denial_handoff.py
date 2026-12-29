@@ -14,7 +14,7 @@ from denial_replay import pinned
 from handoff_cases import orders, sources
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
-from runtime_source import objects
+from runtime_source import same_runtime_source
 
 
 REPORT = ROOT / 'evidence/s05/denial-handoff/bf58869f-report.json.gz'
@@ -457,7 +457,8 @@ def validate(record=_PINNED_REPORT, *, require_current=True, cohort='current'):
     qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
     equal(build, reference['build'], 'Q040 stock build differs')
     validate_build(build, require_current=require_current)
-    equal(build['runtime_source']['objects'], objects(ROOT, producer), 'Q040 capture and executable differ')
+    require(same_runtime_source(ROOT, build['source_commit'], producer),
+            'Q040 capture and executable differ')
     equal(record['sources'], sources('denial', producer, current=require_current), 'Q040 harness or corpus differs')
     equal(record['versions'], dict(dnspython='2.9.2', cryptography='51.0.1'), 'Q040 fixture dependencies differ')
     cases = schedule()

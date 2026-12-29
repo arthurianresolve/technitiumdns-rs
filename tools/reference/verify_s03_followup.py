@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from compare_policy_lists import require
+from runtime_source import objects
 from verify_s03_matrix import ledger, validate_reconciliation
 from compare_wildcard_udp import compare, frozen_reference
 from verify_s03_daemon_egress import validate as validate_daemon_egress_sources
@@ -75,7 +76,7 @@ def validate_counter_records(reference, candidate, handler, measured_crates):
             'Q045 counter capture changed the pinned original outcomes')
     require(reference['assemblies'] == frozen['assemblies']
             and candidate['commit'] == handler['commit'] == COMMIT
-            and candidate['runtime_source']['objects']['crates'] == handler['crate_tree'] == measured_crates,
+            and objects(ROOT, candidate['commit'])['crates'] == handler['crate_tree'] == measured_crates,
             'Q045 handler or runtime source identity differs')
     require(handler['case'] == 'S03-UDP-DEST-001'
             and handler['observer'] == 'tdns-transport::serve_udp handler'

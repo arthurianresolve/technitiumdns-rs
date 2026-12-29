@@ -12,7 +12,7 @@ from capture_s05_cache_evidence import run, same_outcomes
 from compare_policy_lists import require
 from replay_native_multi_ede_bound import SOURCES as REPLAY_SOURCES, validate_report
 from runtime_qualification import qualify_runtime_source
-from runtime_source import capture_runtime_source, objects
+from runtime_source import capture_runtime_source, objects, runtime_objects, same_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -98,8 +98,9 @@ def validate(record, *, require_current=True):
     require(record['overlay_sha256'] == hashlib.sha256(expected).hexdigest(),
             'multi-EDE observer overlay differs')
     build = record['build']
-    require(build['runtime_objects'] == objects(ROOT, build['source_commit']) ==
-            record['runtime_source']['objects'] and
+    require(build['runtime_objects'] in (objects(ROOT, build['source_commit']),
+                                         runtime_objects(ROOT, build['source_commit'])) and
+            same_runtime_source(ROOT, build['source_commit'], commit) and
             build['rustc'].startswith('rustc 1.99.1 ') and build['cargo'].startswith('cargo 1.99.1 ') and
             build['profile'] == 'dev' and build['features'] == [] and
             build['environment'] == dict(CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0') and
@@ -147,7 +148,8 @@ def capture(args):
                                     'crates', 'vendor', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo'],
                                    cwd=args.observer_source, text=True)
     require(dirty == ' M ' + str(RUNTIME) + '\n' and
-            objects(args.observer_source, 'HEAD') == runtime['objects'] == objects(ROOT, args.build_source),
+            same_runtime_source(args.observer_source, 'HEAD', commit) and
+            same_runtime_source(ROOT, args.build_source, commit),
             'multi-EDE observer has other runtime changes')
     args.output.mkdir(parents=True, exist_ok=False)
     temporary = args.output / 'tmp'
@@ -174,7 +176,7 @@ def capture(args):
     record = dict(schema=1, case='S05-MULTI-EDE-BOUND', source_commit=commit, runtime_source=runtime,
                   source_sha256={path: sha(ROOT / path) for path in SOURCES},
                   overlay_sha256=hashlib.sha256(expected).hexdigest(), runs=runs,
-                  build=dict(source_commit=args.build_source, runtime_objects=objects(ROOT, args.build_source),
+                  build=dict(source_commit=args.build_source, runtime_objects=runtime_objects(ROOT, args.build_source),
                              rustc=subprocess.check_output(['rustc', '+1.99.1', '--version'], text=True).strip(),
                              cargo=subprocess.check_output(['cargo', '+1.99.1', '--version'], text=True).strip(),
                              cargo_lock_sha256=sha(ROOT / 'Cargo.lock'), profile='dev', features=[],

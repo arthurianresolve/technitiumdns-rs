@@ -16,7 +16,7 @@ from s03_cohort import CURRENT
 REPORT = CURRENT/'client-admission-cli.json'
 sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
 import s03_client_admission_cli as capture
-from runtime_source import validate_runtime_source
+from runtime_source import same_runtime_source, validate_runtime_source
 
 
 def require(value, message):
@@ -50,7 +50,7 @@ def validate(report):
             report['helper_sha256'] == capture.cases.inputs(ROOT) and
             report['source_sha256'] == capture.sha(ROOT/capture.SOURCE), 'collector, source or input binding differs')
     require(report['build_source_commit'] == ordinary['source_commit'] == inventory['build']['source_commit'] and
-            report['runtime_source'] == inventory['build']['runtime_source'] and
+            same_runtime_source(ROOT, report['build_source_commit'], inventory['build']['source_commit']) and
             report['binary_sha256'] == dict(instrumented=inventory['build']['binary_sha256'], ordinary=ordinary['binary_sha256']),
             'actual executable or source snapshot differs')
     validate_runtime_source(report['runtime_source'], ROOT, report['build_source_commit'])

@@ -9,7 +9,7 @@ from compare_resolver_negative_proof import expected_reply
 from compare_resolver_validation import same_record
 from denial_replay import pinned
 from native_stock_build import validate as validate_build
-from runtime_source import objects
+from runtime_source import same_runtime_source
 from verify_iterative_recovery import DIGEST, ROOT, S05
 
 
@@ -110,7 +110,8 @@ def validate(record, *, require_current=True):
     validate_build(build, require_current=require_current)
     tools = subprocess.check_output(['git', 'rev-parse', commit + ':tools/reference'], cwd=ROOT, text=True).strip()
     require(same_record(record['schema'], 1) and record['case'] == CASE and record['tools_tree'] == tools and
-            record['original_sha256'] == original() and build['runtime_source']['objects'] == objects(ROOT, commit)
+            record['original_sha256'] == original() and
+            same_runtime_source(ROOT, build['source_commit'], commit)
             and record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'), 'source or inputs differ')
     paths = record['sources']
     required = {'tools/reference/' + name + '.py' for name in (

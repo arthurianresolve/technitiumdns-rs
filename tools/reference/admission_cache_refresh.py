@@ -14,7 +14,7 @@ from capture_process import run_trial
 from compare_policy_lists import require
 import observe_admission_cache as admission
 import native_stock_build as stock
-from runtime_source import capture_runtime_source, validate_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source, validate_runtime_source
 
 ROOT = admission.ROOT
 SELF = 'tools/reference/admission_cache_refresh.py'
@@ -67,7 +67,8 @@ def prepare(work):
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     manifest = sources(commit, current=True)
     runtime = capture_runtime_source(ROOT, commit)
-    require(runtime == ordinary['runtime_source'], 'admission refresh stock runtime differs')
+    require(same_runtime_source(ROOT, ordinary['source_commit'], commit),
+            'admission refresh stock runtime differs')
     folder = work / 'observer'; folder.mkdir()
     checkout = folder / 'checkout'
     stock.build_checkout(ROOT, checkout, ordinary['source_commit'])
@@ -168,7 +169,7 @@ def validate(report, *, current=True):
     validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=current)
     stock.validate(build['stock'], require_current=current)
     validate_runtime_source(build['runtime_source'], ROOT, build['observer']['source_commit'], require_current=current)
-    require(build['stock']['runtime_source'] == build['runtime_source'] and
+    require(same_runtime_source(ROOT, build['stock']['source_commit'], build['source_commit']) and
             build['stock']['binary_sha256'] != build['observer']['binary_sha256'], 'admission refresh build variants differ')
     original = committed(build['observer']['source_commit'], admission.POOL).decode()
     probe = committed(build['observer']['source_commit'], admission.PROBE).decode()

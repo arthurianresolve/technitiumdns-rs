@@ -18,6 +18,7 @@ import native_stock_build
 from replay_resolver_service import require
 from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
+from runtime_source import same_runtime_source
 from zero_coexist_case import INPUT, ROOT, SOURCES, load_spec, profiles
 
 
@@ -62,7 +63,7 @@ def expected_reads(row, spec):
 def validate_build(record, role, *, require_current=True):
     build = record['build']
     validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
-    require(build['runtime_source'] == record['runtime_source'],
+    require(same_runtime_source(ROOT, build['source_commit'], record['source_commit']),
             'build and replay runtime bindings differ')
     if build.get('recipe_source_sha256'):
         require(role == 'stock' and build['role'] == role and
@@ -76,7 +77,7 @@ def validate_build(record, role, *, require_current=True):
                     if key not in ('ordinary_build', 'role')}
         rendered = overlay((ROOT / POOL).read_text(), (ROOT / PROBE).read_text()).encode()
         require(build['role'] == role and build['binary_sha256'] == record['daemon_sha256'] and
-                ordinary['runtime_source'] == record['runtime_source'] and
+                same_runtime_source(ROOT, ordinary['source_commit'], record['source_commit']) and
                 observer['path'] == str(POOL) and observer['overlay_sha256'] == record['overlay_sha256'],
                 'zero-cap current observer build binding differs')
         native_stock_build.validate(ordinary, require_current=require_current)
