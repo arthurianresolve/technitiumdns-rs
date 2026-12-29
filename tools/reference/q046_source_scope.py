@@ -317,6 +317,12 @@ _EXTERNAL_TEST_MODULE = re.compile(
 _STANDALONE_TEST = re.compile(
     r'(?:#\[cfg\(test\)\]\s*)?#\[test\]\s*fn\s+([a-zA-Z_][a-zA-Z_0-9]*)\(\)\s*\{'
 )
+# A procedural test attribute alone does not establish a test-only item.
+# Require cfg(test) first and only recognize private, zero-argument helpers.
+_GATED_TEST_FN = re.compile(
+    r'#\[cfg\(test\)\]\s*(?:(?:#\[tokio::test\]\s*)?async\s+)?'
+    r'fn\s+([a-zA-Z_]\w*)\(\)\s*(?:->\s*[a-zA-Z_]\w*\s*)?\{'
+)
 _IMPORT_NAMES = re.compile(r"\s*[a-zA-Z_]\w*(?:\s*,\s*[a-zA-Z_]\w*)*\s*,?\s*\}\s*;")
 
 
@@ -418,10 +424,11 @@ def _project_runtime_items(path: str, source: str, four_entry_cache: bool, unsig
                 item := _INLINE_TEST_MODULE.match(source, pos)
                 or _EXTERNAL_TEST_MODULE.match(source, pos)
                 or _STANDALONE_TEST.match(source, pos)
+                or _GATED_TEST_FN.match(source, pos)
             ):
                 name = item[1]
                 external = item[0].endswith(";")
-                required = item.re is not _STANDALONE_TEST and name in expected
+                required = item.re in (_INLINE_TEST_MODULE, _EXTERNAL_TEST_MODULE) and name in expected
                 if required:
                     if external != (path in EXTERNAL_TEST_MODULES):
                         raise SourceScopeError(f"Q046 test module changed form in {path}: {name}")
