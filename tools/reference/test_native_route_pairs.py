@@ -2,8 +2,10 @@
 
 import copy
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -105,3 +107,54 @@ class RouteReplayTests(unittest.TestCase):
             second['namespace'] = first['namespace']
             with self.assertRaisesRegex(ValueError, 'namespace reused'):
                 routes.negative.verify_independence(first, second)
+
+
+@unittest.skipUnless(sys.platform == 'linux', 'the route collector requires Linux namespaces')
+class RouteCollectorTests(unittest.TestCase):
+    def test_failed_pass_waits_for_peer_and_skips_comparison(self):
+        """Use a barrier so a serial collector or an early return cannot pass."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            script = root / 'tools/reference/capture_native_route_pairs.sh'
+            script.parent.mkdir(parents=True)
+            script.write_bytes((routes.ROOT / script.relative_to(root)).read_bytes())
+
+            def stub(name, body):
+                path = root / name
+                path.write_text('#!/bin/bash\nset -eu\n' + body)
+                path.chmod(0o700)
+
+            stub('git', 'if [[ $1 == rev-parse ]]; then echo 12345678; fi')
+            stub('cargo', '''
+mkdir -p "$CARGO_TARGET_DIR"/{debug,release}
+touch "$CARGO_TARGET_DIR/release/tdnsd" "$CARGO_TARGET_DIR/debug/tdns-resolver-spike"
+''')
+            stub('unshare', '''
+wait_for_peer() {
+    for attempt in {1..100}; do
+        if test -f "$1"; then return; fi
+        sleep 0.02
+    done
+    exit 3
+}
+case "${!#}" in
+    *nxdomain-a.json)
+        touch started-a
+        wait_for_peer started-b
+        echo 'A failed'
+        exit 1 ;;
+    *nxdomain-b.json)
+        touch started-b
+        wait_for_peer started-a ;;
+    */stock) echo "$PWD/started-b" ;;
+    *ecs-b.json) echo 'B finished' ;;
+    *) exit 2 ;;
+esac
+''')
+            stub('python3', 'touch compared')
+            result = subprocess.run(['bash', str(script)], capture_output=True, text=True, timeout=10,
+                                    env=os.environ | {'PATH': f'{root}:{os.environ["PATH"]}'})
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('A failed', result.stderr)
+            self.assertIn('B finished', result.stderr)
+            self.assertFalse((root / 'compared').exists())
