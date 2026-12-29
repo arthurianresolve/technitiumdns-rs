@@ -17,6 +17,18 @@ class AdaptiveHealthEvidenceTests(unittest.TestCase):
         self.assertEqual(result["qualification_credit"], 0)
         self.assertEqual(result["original_comparison"], "not performed")
 
+    def test_q046_tree_repeats_cover_the_same_cases_in_distinct_runs(self):
+        first, repeat = [
+            json.loads((DEFAULT_REPORT.parent / f"adaptive-health-regressions-{commit}.json").read_bytes())
+            for commit in ("881ed37d", "a6c4c725")
+        ]
+        for report in (first, repeat):
+            self.assertEqual(verify(report)["regressions"], 14)
+        self.assertEqual(first["runtime_source"], repeat["runtime_source"])
+        for left, right in zip(first["executions"], repeat["executions"], strict=True):
+            self.assertEqual(left["tests"], right["tests"])
+            self.assertNotEqual(left["complete_run_log_sha256"], right["complete_run_log_sha256"])
+
     def test_historical_v2_report_remains_verifiable(self):
         report = json.loads(
             (DEFAULT_REPORT.parent / "adaptive-health-regressions-0b2a9628.json").read_text()
