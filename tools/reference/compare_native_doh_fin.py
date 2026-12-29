@@ -154,6 +154,16 @@ def verify(directory, *, current=True):
             and frozen['case'] == metadata['case'], 'native FIN reference identity differs')
     reference_commit = metadata.get('reference_source_commit', metadata['source_commit'])
     require(reference_commit == frozen['source_commit'], 'native FIN capture revisions differ')
+    if reference_commit != metadata['source_commit']:
+        prior = metadata['reference_capture_record']
+        prior_path = ROOT / prior['path']
+        require(sha(prior_path) == prior['sha256'], 'native FIN reused reference record differs')
+        original_capture = json.loads(prior_path.read_bytes())
+        require(original_capture['source_commit'] == reference_commit
+                and original_capture['reference_sha256'] == metadata['reference_sha256']
+                and original_capture['runner_sha256'] == metadata['runner_sha256']
+                and original_capture['source_sha256'] == metadata['source_sha256'],
+                'native FIN reused reference producer or input inventory differs')
     qualification = metadata['rust_qualification']
     require(sha(ROOT / qualification['record']) == qualification['record_sha256'],
             'native FIN Rust qualification differs')
