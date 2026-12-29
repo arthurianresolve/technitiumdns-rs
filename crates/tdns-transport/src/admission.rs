@@ -6,12 +6,22 @@ use std::net::{IpAddr, SocketAddr};
 use std::num::NonZeroUsize;
 use std::sync::{Arc, Mutex};
 
+/// Global and per-client capacity for one admitted resource.
+///
+/// Both limits must be nonzero, and the per-client limit cannot exceed the
+/// global limit. Values above 16,384 are rejected to keep admission state
+/// bounded.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ResourceLimits {
     total: NonZeroUsize,
     per_client: NonZeroUsize,
 }
 impl ResourceLimits {
+    /// Create limits with `total` global slots and `per_client` slots per peer.
+    ///
+    /// Returns [`io::ErrorKind::InvalidInput`] if either value is zero, the
+    /// per-client limit exceeds the global limit, or the global limit exceeds
+    /// 16,384.
     pub fn new(total: usize, per_client: usize) -> io::Result<Self> {
         if !(1..=16384).contains(&total) || per_client == 0 || per_client > total {
             return Err(io::Error::new(
@@ -24,18 +34,28 @@ impl ResourceLimits {
             per_client: NonZeroUsize::new(per_client).unwrap(),
         })
     }
+    /// Return the maximum number of resources held globally.
     pub fn total(self) -> usize {
         self.total.get()
     }
+    /// Return the maximum number of resources held by one client peer.
     pub fn per_client(self) -> usize {
         self.per_client.get()
     }
 }
 
+/// Capacity limits for encrypted connections, streams, and resolver waiters.
+///
+/// Each resource has independent global and per-client accounting. The default
+/// limits are 128 total connections, streams, and waiters, with per-client
+/// limits of 16 connections, 16 streams, and 8 waiters.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ClientAdmissionLimits {
+    /// Concurrent encrypted connections.
     pub connections: ResourceLimits,
+    /// Concurrent encrypted request streams.
     pub streams: ResourceLimits,
+    /// Resolver callers associated with an admitted encrypted client.
     pub resolver_waiters: ResourceLimits,
 }
 impl Default for ClientAdmissionLimits {
@@ -48,10 +68,14 @@ impl Default for ClientAdmissionLimits {
     }
 }
 
+/// Kind of resource whose capacity was requested or exceeded.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AdmissionResource {
+    /// An encrypted client connection.
     Connection,
+    /// A request stream or datagram operation.
     Stream,
+    /// A resolver caller waiting on shared work.
     ResolverWaiter,
 }
 impl AdmissionResource {
@@ -63,14 +87,20 @@ impl AdmissionResource {
         }
     }
 }
+/// Scope at which an admission request exceeded its configured limit.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AdmissionLimit {
+    /// The resource's global active count reached its total limit.
     Global,
+    /// The peer's active count reached its per-client limit.
     Client,
 }
+/// Reason an admission request was rejected.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AdmissionRejection {
+    /// Resource that could not be admitted.
     pub resource: AdmissionResource,
+    /// Global or per-client limit that was reached.
     pub limit: AdmissionLimit,
 }
 
@@ -86,22 +116,46 @@ impl AdmissionRejection {
     }
 }
 
+/// Active ownership and cumulative admission outcomes for one resource.
+///
+/// `active` is the current number of held permits. The other fields are
+/// saturating totals since this [`ClientAdmission`] was created. Rejections
+/// are counted here by resource and scope; they are separate from transport
+/// event counters, which record observations at a particular listener.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct AdmissionTotals {
+    /// Number of permits currently held.
     pub active: usize,
+    /// Number of successful admissions.
     pub admitted: u64,
+    /// Number of requests rejected by the global limit.
     pub rejected_global: u64,
+    /// Number of requests rejected by the per-client limit.
     pub rejected_client: u64,
 }
+/// Point-in-time client admission ownership and rejection totals.
+///
+/// The snapshot contains no client addresses. `registered_clients` counts
+/// peers that currently hold at least one connection, stream, or resolver
+/// waiter. This is a separate accounting domain from the transport event
+/// counters and resolver pool snapshots.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ClientAdmissionSnapshot {
+    /// Connection ownership and admission totals.
     pub connections: AdmissionTotals,
+    /// Stream ownership and admission totals.
     pub streams: AdmissionTotals,
+    /// Resolver-waiter ownership and admission totals.
     pub resolver_waiters: AdmissionTotals,
+    /// Peers with at least one active admission.
     pub registered_clients: usize,
 }
 
 impl ClientAdmissionSnapshot {
+    /// Write the versioned text representation for local diagnostics.
+    ///
+    /// The output contains aggregate counts only; peer addresses are never
+    /// written. Returns an error if writing to `out` fails.
     pub fn write(&self, out: &mut impl io::Write) -> io::Result<()> {
         writeln!(
             out,
@@ -153,6 +207,9 @@ struct Inner {
 
 /// One owner is shared by all encrypted listeners in a daemon. Addresses are
 /// used only for bounded live ownership and are absent from its public snapshot.
+///
+/// Clones share the same capacity and counters. A peer is identified by its
+/// canonical IP address, with the IPv6 scope retained for link-local peers.
 #[derive(Clone)]
 pub struct ClientAdmission {
     inner: Arc<Inner>,
@@ -163,6 +220,7 @@ impl Default for ClientAdmission {
     }
 }
 impl ClientAdmission {
+    /// Create an admission owner with the supplied per-resource limits.
     pub fn new(limits: ClientAdmissionLimits) -> Self {
         Self {
             inner: Arc::new(Inner {
@@ -171,6 +229,10 @@ impl ClientAdmission {
             }),
         }
     }
+    /// Derive encrypted-resource limits from listener ingress limits.
+    ///
+    /// Connections and streams use the ingress total and per-peer slot limits.
+    /// Resolver waiters use the same total and at most eight slots per peer.
     pub fn for_ingress(limits: crate::IngressLimits) -> io::Result<Self> {
         let total = limits.slots.get();
         let per_client = limits.slots_per_peer.get().min(total);
@@ -181,9 +243,14 @@ impl ClientAdmission {
         }))
     }
 
+    /// Return the immutable limits shared by this owner and all its clones.
     pub fn limits(&self) -> ClientAdmissionLimits {
         self.inner.limits
     }
+    /// Reserve one connection slot for `peer`.
+    ///
+    /// The returned permit releases the slot when dropped. A rejection includes
+    /// the resource and the global or per-client limit that was reached.
     pub fn connection(&self, peer: SocketAddr) -> Result<ClientPermit, AdmissionRejection> {
         ClientScope {
             inner: self.inner.clone(),
@@ -199,6 +266,7 @@ impl ClientAdmission {
         .reserve(AdmissionResource::Stream)
     }
 
+    /// Take a snapshot while holding the admission state lock.
     pub fn snapshot(&self) -> ClientAdmissionSnapshot {
         let state = self.inner.state.lock().unwrap_or_else(|e| e.into_inner());
         Self::snapshot_state(&state)
@@ -206,6 +274,8 @@ impl ClientAdmission {
 
     /// Return `None` when ownership is changing under the state lock. Signal
     /// reporting uses this nonblocking path so diagnostics cannot stall DNS.
+    /// A poisoned registry is also unavailable because its totals may be
+    /// inconsistent.
     pub fn try_snapshot(&self) -> Option<ClientAdmissionSnapshot> {
         match self.inner.state.try_lock() {
             Ok(state) => Some(Self::snapshot_state(&state)),
@@ -228,12 +298,17 @@ impl ClientAdmission {
 
 /// Derived from a kernel peer by connection admission, never from SNI, HTTP
 /// authority, query names or ECS. A scope carries no resource reservation itself.
+/// It can reserve additional streams for the same peer while the connection's
+/// permit is held.
 #[derive(Clone)]
 pub struct ClientScope {
     inner: Arc<Inner>,
     key: ClientKey,
 }
 impl ClientScope {
+    /// Reserve one stream for this peer.
+    ///
+    /// The returned permit releases the stream slot when dropped.
     pub fn request(&self) -> Result<ClientPermit, AdmissionRejection> {
         self.reserve(AdmissionResource::Stream)
     }
@@ -273,20 +348,31 @@ impl ClientScope {
     }
 }
 
-/// Ownership ends on completion, rejection, cancellation, deadline or shutdown.
-/// Resolver workers do not inherit client scope when Tokio spawns their task.
+/// Dropping the permit releases its resource slot. Listener code owns it across
+/// the admitted operation, so cancellation and shutdown release the slot when
+/// that owner drops the permit. Resolver workers do not inherit client scope
+/// when Tokio spawns their task.
 pub struct ClientPermit {
     scope: ClientScope,
     resource: AdmissionResource,
 }
 impl ClientPermit {
+    /// Return a clone of the peer scope associated with this permit.
     pub fn scope(&self) -> ClientScope {
         self.scope.clone()
     }
+    /// Run an operation with this permit's client scope installed for its future.
+    ///
+    /// The permit is consumed and released when the operation completes or is
+    /// cancelled.
     pub async fn run<F: Future>(self, operation: F) -> F::Output {
         let permit = self;
         permit.with_scope(operation).await
     }
+    /// Run an operation with this permit's client scope installed for its future.
+    ///
+    /// The permit remains owned by the caller and is released when that permit
+    /// is dropped.
     pub async fn with_scope<F: Future>(&self, operation: F) -> F::Output {
         CLIENT.scope(self.scope.clone(), operation).await
     }
@@ -327,6 +413,10 @@ tokio::task_local! { static CLIENT: ClientScope; }
 /// Acquire only after the resolver's warm-cache probe, alongside its own waiter
 /// admission. Shared workers have no client scope; each live caller owns its own
 /// ticket. Plain listeners and existing library callers return `Ok(None)`.
+///
+/// Inside a scoped request, `Ok(Some(_))` owns one resolver-waiter slot and
+/// `Err(_)` reports a configured admission limit. Outside a client scope, no
+/// client waiter is charged and the function returns `Ok(None)`.
 pub fn acquire_client_waiter() -> Result<Option<ClientPermit>, AdmissionRejection> {
     match CLIENT.try_with(|scope| scope.reserve(AdmissionResource::ResolverWaiter)) {
         Ok(result) => result.map(Some),
