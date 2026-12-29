@@ -1,0 +1,3922 @@
+{
+  "schema": 1,
+  "case": "S04-LISTS-001/original-automatic",
+  "runs": [
+    {
+      "schema": 1,
+      "case": "S04-LISTS-001",
+      "mode": "parser",
+      "processes": [
+        {
+          "pid": 2564149,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2565158,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [],
+          "allowed": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "allow",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "checkpoint",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "obsolete"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "obsolete"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "settled",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        }
+      ],
+      "peer_requests": [
+        {
+          "source": "subject",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        }
+      ],
+      "namespace": "net:[4026532712]",
+      "outer_namespace": "net:[4026531840]",
+      "initial_trigger": "unmodified startup timer",
+      "initial_timer_wait_ms": 5009,
+      "scope": "Automatic-update-enabled original API/Core/cache/HTTP observation. Startup timer and edit-triggered overlap only; no hourly expiry or DNS wire claim.",
+      "repeat": 1
+    },
+    {
+      "schema": 1,
+      "case": "S04-LISTS-001",
+      "mode": "parser",
+      "processes": [
+        {
+          "pid": 2564138,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2565165,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [],
+          "allowed": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "allow",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "checkpoint",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "obsolete"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "obsolete"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "settled",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        }
+      ],
+      "peer_requests": [
+        {
+          "source": "subject",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": []
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        }
+      ],
+      "namespace": "net:[4026532755]",
+      "outer_namespace": "net:[4026531840]",
+      "initial_trigger": "unmodified startup timer",
+      "initial_timer_wait_ms": 5031,
+      "scope": "Automatic-update-enabled original API/Core/cache/HTTP observation. Startup timer and edit-triggered overlap only; no hourly expiry or DNS wire claim.",
+      "repeat": 2
+    },
+    {
+      "schema": 1,
+      "case": "S04-LISTS-001",
+      "mode": "parser-aba",
+      "processes": [
+        {
+          "pid": 2565256,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2565968,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [],
+          "allowed": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "allow",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "checkpoint",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "settled",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        }
+      ],
+      "peer_requests": [
+        {
+          "source": "canary",
+          "validators": []
+        },
+        {
+          "source": "subject",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        }
+      ],
+      "namespace": "net:[4026532658]",
+      "outer_namespace": "net:[4026531840]",
+      "initial_trigger": "unmodified startup timer",
+      "initial_timer_wait_ms": 5021,
+      "scope": "Automatic-update-enabled original API/Core/cache/HTTP observation. Startup timer and edit-triggered overlap only; no hourly expiry or DNS wire claim.",
+      "repeat": 1
+    },
+    {
+      "schema": 1,
+      "case": "S04-LISTS-001",
+      "mode": "parser-aba",
+      "processes": [
+        {
+          "pid": 2565258,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2565973,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [],
+          "allowed": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "allow",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "allow",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [
+            "current"
+          ],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "checkpoint",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "settled",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        }
+      ],
+      "peer_requests": [
+        {
+          "source": "subject",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        }
+      ],
+      "namespace": "net:[4026532821]",
+      "outer_namespace": "net:[4026531840]",
+      "initial_trigger": "unmodified startup timer",
+      "initial_timer_wait_ms": 5027,
+      "scope": "Automatic-update-enabled original API/Core/cache/HTTP observation. Startup timer and edit-triggered overlap only; no hourly expiry or DNS wire claim.",
+      "repeat": 2
+    },
+    {
+      "schema": 1,
+      "case": "S04-LISTS-001",
+      "mode": "disabled",
+      "processes": [
+        {
+          "pid": 2566157,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2566468,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [],
+          "allowed": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "disabled",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "checkpoint",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "settled",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        }
+      ],
+      "peer_requests": [
+        {
+          "source": "subject",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": []
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        }
+      ],
+      "namespace": "net:[4026532767]",
+      "outer_namespace": "net:[4026531840]",
+      "initial_trigger": "unmodified startup timer",
+      "initial_timer_wait_ms": 5016,
+      "scope": "Automatic-update-enabled original API/Core/cache/HTTP observation. Startup timer and edit-triggered overlap only; no hourly expiry or DNS wire claim.",
+      "repeat": 1
+    },
+    {
+      "schema": 1,
+      "case": "S04-LISTS-001",
+      "mode": "disabled",
+      "processes": [
+        {
+          "pid": 2566174,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2566500,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [],
+          "allowed": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "disabled",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "checkpoint",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "settled",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        }
+      ],
+      "peer_requests": [
+        {
+          "source": "canary",
+          "validators": []
+        },
+        {
+          "source": "subject",
+          "validators": []
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        }
+      ],
+      "namespace": "net:[4026532659]",
+      "outer_namespace": "net:[4026531840]",
+      "initial_trigger": "unmodified startup timer",
+      "initial_timer_wait_ms": 5028,
+      "scope": "Automatic-update-enabled original API/Core/cache/HTTP observation. Startup timer and edit-triggered overlap only; no hourly expiry or DNS wire claim.",
+      "repeat": 2
+    },
+    {
+      "schema": 1,
+      "case": "S04-LISTS-001",
+      "mode": "enabled-aba",
+      "processes": [
+        {
+          "pid": 2566593,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2566933,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [],
+          "allowed": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "disabled",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "checkpoint",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "settled",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        }
+      ],
+      "peer_requests": [
+        {
+          "source": "canary",
+          "validators": []
+        },
+        {
+          "source": "subject",
+          "validators": []
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        }
+      ],
+      "namespace": "net:[4026532767]",
+      "outer_namespace": "net:[4026531840]",
+      "initial_trigger": "unmodified startup timer",
+      "initial_timer_wait_ms": 5018,
+      "scope": "Automatic-update-enabled original API/Core/cache/HTTP observation. Startup timer and edit-triggered overlap only; no hourly expiry or DNS wire claim.",
+      "repeat": 1
+    },
+    {
+      "schema": 1,
+      "case": "S04-LISTS-001",
+      "mode": "enabled-aba",
+      "processes": [
+        {
+          "pid": 2566602,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2566947,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [],
+          "allowed": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "disabled",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "disabled",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "checkpoint",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "settled",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        }
+      ],
+      "peer_requests": [
+        {
+          "source": "canary",
+          "validators": []
+        },
+        {
+          "source": "subject",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        }
+      ],
+      "namespace": "net:[4026532660]",
+      "outer_namespace": "net:[4026531840]",
+      "initial_trigger": "unmodified startup timer",
+      "initial_timer_wait_ms": 5027,
+      "scope": "Automatic-update-enabled original API/Core/cache/HTTP observation. Startup timer and edit-triggered overlap only; no hourly expiry or DNS wire claim.",
+      "repeat": 2
+    },
+    {
+      "schema": 1,
+      "case": "S04-LISTS-001",
+      "mode": "unchanged",
+      "processes": [
+        {
+          "pid": 2567145,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2567620,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [],
+          "allowed": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "checkpoint",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "settled",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            }
+          }
+        }
+      ],
+      "peer_requests": [
+        {
+          "source": "subject",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": []
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        }
+      ],
+      "namespace": "net:[4026532822]",
+      "outer_namespace": "net:[4026531840]",
+      "initial_trigger": "unmodified startup timer",
+      "initial_timer_wait_ms": 5043,
+      "scope": "Automatic-update-enabled original API/Core/cache/HTTP observation. Startup timer and edit-triggered overlap only; no hourly expiry or DNS wire claim.",
+      "repeat": 1
+    },
+    {
+      "schema": 1,
+      "case": "S04-LISTS-001",
+      "mode": "unchanged",
+      "processes": [
+        {
+          "pid": 2567153,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        },
+        {
+          "pid": 2567634,
+          "runtime": "10.0.16",
+          "culture": "en-US",
+          "assemblies": [
+            {
+              "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+            },
+            {
+              "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+            },
+            {
+              "identity": "DnsServerCore.ApplicationCommon, Version=10.2.0.0, Culture=neutral, PublicKeyToken=null",
+              "sha256": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [],
+          "allowed": [],
+          "cache": {}
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "block",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "checkpoint",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "old",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "d7f0d59d7ae90332c7a76d806ad3c9077f45f29bf731a03254b8f0fabd14b083",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "obsolete",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "e909be70079dca215921b955557092ceba794bdd1528a5b669153409d344aadc",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "settled",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "refresh",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        },
+        {
+          "command": "finish",
+          "role": "block",
+          "automatic_refresh_enabled": true,
+          "global_blocking_enabled": true,
+          "canary_configured": true,
+          "blocked": [
+            "current",
+            "canary"
+          ],
+          "allowed": [],
+          "cache": {
+            "subject": {
+              "sha256": "67e0b3d1b07b85baa42bd3456fcc779c2d9a0caa7a06483b96581d047bf01e5c",
+              "modified": "Mon, 14 Dec 2026 11:00:00 GMT"
+            },
+            "canary": {
+              "sha256": "3bf36705cf5a737b7bed7fa4a02f1de94c4c7f0d0901c9ac415dc49a9a6f6b55",
+              "modified": "Mon, 14 Dec 2026 10:00:00 GMT"
+            }
+          }
+        }
+      ],
+      "peer_requests": [
+        {
+          "source": "subject",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": []
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "subject",
+          "validators": [
+            "Mon, 14 Dec 2026 11:00:00 GMT"
+          ]
+        },
+        {
+          "source": "canary",
+          "validators": [
+            "Mon, 14 Dec 2026 10:00:00 GMT"
+          ]
+        }
+      ],
+      "namespace": "net:[4026532768]",
+      "outer_namespace": "net:[4026531840]",
+      "initial_trigger": "unmodified startup timer",
+      "initial_timer_wait_ms": 5033,
+      "scope": "Automatic-update-enabled original API/Core/cache/HTTP observation. Startup timer and edit-triggered overlap only; no hourly expiry or DNS wire claim.",
+      "repeat": 2
+    }
+  ],
+  "provenance": {
+    "source_commit": "915023c8b3f03a7225579d25c4b577a1c44fb685",
+    "sdk": "10.0.405",
+    "source_sha256": {
+      "tools/reference/capture_feed_automatic.py": "57394e40f1c98b2319565a4db850508c1852a8100c63fa5ebf3ed2ed18c9f99b",
+      "tools/reference/compare_feed_automatic.py": "b280e88a9c4c2f8da377661da76b89433653cff916ae8f1a3077a2d22977c6d5",
+      "tools/reference/FeedAutomatic/Program.cs": "13386d7500e49eba147f630dcc67a6e50da776af6d5181a73bc64d3adfc94df8",
+      "tools/reference/FeedAutomatic/FeedAutomatic.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+      "tools/reference/capture_feed_transitions.py": "c043115e60d7354b126c28d936f319250abe1d5fa22cebf98292eb3c84273788",
+      "tools/reference/compare_feed_transitions.py": "a0d0d4e6d908e7b041bc56edcfbddc73c18f832bb2280808acc7f935be115b7b",
+      "tools/reference/compare_feed_edits.py": "b6cdcd1b84387ce8b06e914950435d29806a6d9e5cf05ce94c57b5db1531c4c4",
+      "tools/reference/replay_interrupted_feed.py": "1830d7eec81455489ab4607e04dedc56ee202d62b8355fcdd3a0a06ef3a95d04",
+      "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+      "tools/reference/compare_resolver_validation.py": "36b0132fac100a956d5b4843d46fbe3f5de0f1a4d6be196743e40a3e79866e16",
+      "tools/reference/replay_resolver_service.py": "aa9761d31df0e72d16c13432456f21f4034a921af0695415275349328e9a0195",
+      "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+      "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48"
+    },
+    "reference_sources": {
+      "TechnitiumLibrary": {
+        "commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+        "tree": "6a8a612d77cba2dc5230f01f054525b0b7269c8b"
+      },
+      "DnsServer": {
+        "commit": "9c16176002f17d88a255180d2668169411dc39e7",
+        "tree": "d79e3a8ea5e5f3a8d5956876e1cd45c6c4ce92bc"
+      },
+      "ledger_blobs_verified": 576
+    },
+    "runner_sha256": "448e581e98b6e9b63a501337740475b4b3d4ff54d6ca8d34058219aa09567dbf",
+    "build_log_sha256": "9c102bd7f91cf1f77447894095fae06cbe392a48003c359a05434a356c89aa92",
+    "controller_sha256": "06d25370cc65cdcbd8bd2aa15edd5baf04abec6a8979d2b77e722073095eb565",
+    "runtime": "10.0.16",
+    "build": {
+      "target": "net10.0",
+      "configuration": "Release",
+      "warnings": 0,
+      "errors": 0
+    },
+    "executions": [
+      {
+        "mode": "parser",
+        "repeat": 1,
+        "output": "parser-1.json",
+        "sha256": "8844eebf197724f97ee7975c80925cd652e17e994fd3c2b6dec669d508f3a200",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit_code": 0
+      },
+      {
+        "mode": "parser",
+        "repeat": 2,
+        "output": "parser-2.json",
+        "sha256": "727d701d27f01941e015863ff610a91b61e06848790bf0ddf684eaecc0dc07d2",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit_code": 0
+      },
+      {
+        "mode": "parser-aba",
+        "repeat": 1,
+        "output": "parser-aba-1.json",
+        "sha256": "39270ca3f27acb78220350343083cd3946bd1cf74eb36ca39c01dad45fd5bbf9",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit_code": 0
+      },
+      {
+        "mode": "parser-aba",
+        "repeat": 2,
+        "output": "parser-aba-2.json",
+        "sha256": "06d274f39b2d9173abb0268ae7ba7b9bce17b3344e90984625b461d9193fe649",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit_code": 0
+      },
+      {
+        "mode": "disabled",
+        "repeat": 1,
+        "output": "disabled-1.json",
+        "sha256": "a3cb112d900bb067d65f82aa568ae65bcf17b9fb49efdac8ce23db7484bcbcf2",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit_code": 0
+      },
+      {
+        "mode": "disabled",
+        "repeat": 2,
+        "output": "disabled-2.json",
+        "sha256": "955fa3f69d27762806807c65de3c06e664c1ead00ddbf49ce157105f576eb84a",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit_code": 0
+      },
+      {
+        "mode": "enabled-aba",
+        "repeat": 1,
+        "output": "enabled-aba-1.json",
+        "sha256": "7f80f98c6015c79d6b5b181c662056b16d3d491379c0394a445ed35d0e56e7ec",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit_code": 0
+      },
+      {
+        "mode": "enabled-aba",
+        "repeat": 2,
+        "output": "enabled-aba-2.json",
+        "sha256": "e5955ab623b2c237c16bfa5baecc7d8b2f9a41b51dcdc34ec642f9bf9f682daa",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit_code": 0
+      },
+      {
+        "mode": "unchanged",
+        "repeat": 1,
+        "output": "unchanged-1.json",
+        "sha256": "63cc9267276d1b7df4073773b443c8b408a1bd85bce8a93b7b26c7429bcaced4",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit_code": 0
+      },
+      {
+        "mode": "unchanged",
+        "repeat": 2,
+        "output": "unchanged-2.json",
+        "sha256": "c694f725d2d5503068faaa2a5b7f70f1f266a514ca66d9b9089dc045c76975c6",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit_code": 0
+      }
+    ],
+    "frozen": {
+      "source_commit": "915023c8b3f03a7225579d25c4b577a1c44fb685",
+      "observation_sha256": {
+        "parser-1.json": "8844eebf197724f97ee7975c80925cd652e17e994fd3c2b6dec669d508f3a200",
+        "parser-2.json": "727d701d27f01941e015863ff610a91b61e06848790bf0ddf684eaecc0dc07d2",
+        "parser-aba-1.json": "39270ca3f27acb78220350343083cd3946bd1cf74eb36ca39c01dad45fd5bbf9",
+        "parser-aba-2.json": "06d274f39b2d9173abb0268ae7ba7b9bce17b3344e90984625b461d9193fe649",
+        "disabled-1.json": "a3cb112d900bb067d65f82aa568ae65bcf17b9fb49efdac8ce23db7484bcbcf2",
+        "disabled-2.json": "955fa3f69d27762806807c65de3c06e664c1ead00ddbf49ce157105f576eb84a",
+        "enabled-aba-1.json": "7f80f98c6015c79d6b5b181c662056b16d3d491379c0394a445ed35d0e56e7ec",
+        "enabled-aba-2.json": "e5955ab623b2c237c16bfa5baecc7d8b2f9a41b51dcdc34ec642f9bf9f682daa",
+        "unchanged-1.json": "63cc9267276d1b7df4073773b443c8b408a1bd85bce8a93b7b26c7429bcaced4",
+        "unchanged-2.json": "c694f725d2d5503068faaa2a5b7f70f1f266a514ca66d9b9089dc045c76975c6"
+      },
+      "reference_processes": 20
+    },
+    "assembly_control": {
+      "exit_code": -6,
+      "assembly_control_rejected": true,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "a641a445975fe17ad1319fff13ecb63a7fe77da704585e16a13384491909ff29",
+      "expected_message": "Reference assembly digest mismatch: DnsServerCore"
+    }
+  },
+  "scope": {
+    "observations": "Real unchanged startup timer primes old rules. Automatic updates remain enabled at one hour. Manual second response stays held while edit-triggered newer refreshes finish; release the old body last. Settings/Core/cache/HTTP and restart only.",
+    "normalization": "URLs and filenames mapped to subject/canary. Credentials and private configuration omitted. Per-source HTTP order checked, cross-source order retained. Disabled settings/get may precede or follow its canary-only reload; subsequent finish must show the completed state.",
+    "limits": "The 15-minute polling interval and elapsed one-hour expiration are not measured. Rust coverage is library refresh serialization and generation checking, not daemon timer/API parity. New differences await independent review."
+  }
+}

@@ -8,8 +8,7 @@ including A-to-B-to-A and an identical-configuration control. The
 now cover equivalent `!URL` and `#URL` controls with an independent active feed.
 The earlier [URL comparison](#url-edits-during-a-held-download) and its
 [scoped independent approval](Q047-DEVIATION-DISPOSITION-REVIEW.md) retain their
-manual-URL-only scope. The new comparison awaits independent review. Automatic
-refresh and S09 transactions remain open.
+manual-URL-only scope. The new comparisons await independent review. The [automatic-update probe](#automatic-startup-and-edit-triggered-refreshes) measures startup and edit-triggered overlap; elapsed periodic expiry and S09 transactions remain open.
 [HTTP transport checks](FEED-TRANSPORT.md) and Q022 observations below
 cover the downloader and publication path.
 
@@ -191,7 +190,7 @@ passed on locked offline Rust 1.99.1, including both URL schedules and
 the parser change. The seventh entry is the ignored restart helper that
 the Q022 loopback test launches in a separate process. The separate probe below subsequently identified equivalent role and
 enable controls through URL prefixes. Those new comparisons await independent
-review; automatic refresh remains unmeasured. S09 must still check group
+review. The automatic-update observation below has its own scope. S09 must still check group
 membership, removal, concurrent writers and durable configuration changes.
 
 ## Held parser and enabled-state transitions
@@ -277,5 +276,77 @@ the frozen publication with a fresh capture.
 
 The observations await independent disposition. The previous manual URL
 approval is unchanged. Q047 and `S04-FEED-CONFIG-GENERATION` remain open for
-that review, automatic timer behavior and the S09 group/removal/concurrent
+that review, elapsed periodic expiry and the S09 group/removal/concurrent
 writer/durable-configuration transaction. See the [S04 acceptance checklist](ACCEPTANCE-CHECKLIST.md).
+
+## Automatic startup and edit-triggered refreshes
+
+A separate [automatic-update reference probe](../../tools/reference/FeedAutomatic/Program.cs)
+and [collector](../../tools/reference/capture_feed_automatic.py) at
+`915023c8b3f03a7225579d25c4b577a1c44fb685` keep the update interval enabled
+at one hour. The first accepted response comes from the **unmodified real
+startup timer**, with no preceding manual refresh or clock manipulation.
+The [frozen report](feed-status/original-automatic-915023c8.json) has five
+schedules repeated in fresh directories and processes: **10 observations,
+20 unique processes, 126 settings readbacks, 1,008 blocked/allowed marker
+checks and 100 peer requests**. These processes are distinct from the 20
+in the manual-transition report. The initial timer wait is recorded in each
+observation and checked against a bounded 4–12 second observation window;
+this is an observer control, not a latency or performance qualification.
+
+After the timer publishes OLD, a manual second refresh stays held while the
+same parser/enable/ABA/no-op settings are applied. A changed setting starts
+an additional forced refresh on the original. The peer completes each newer
+edit-triggered body before releasing the older held body. The result is a
+measured difference from Rust's per-feed serialization:
+
+| Schedule | Pinned original with automatic updates enabled | Rust library queued refresh |
+| --- | --- | --- |
+| Block → Allow | The newer current body becomes an Allow rule; the older held body subsequently overwrites the file and becomes the obsolete Allow rule. | The queued refresh opens no early connection. The obsolete response is `Superseded`; the queued request then uses the new parser identity with no validator and publishes current. |
+| Block → Allow → Block | Each edit-triggered refresh finishes first, but the older held body later overwrites the newest Block file and rules. | The ABA does not revive the old generation. The queued current request uses the accepted OLD Block validator. |
+| Disable until the older response completes | The canary-only forced reload removes subject rules. The held body still writes the obsolete subject file. Re-enable starts a new refresh using NEW from that file. | The old response is `Superseded`; a queued refresh returns `Disabled` without HTTP. Re-enable recovers accepted rules and OLD, then accepts current. |
+| Disable → Enable before release | Re-enable's current body becomes active; the held older body subsequently replaces it with obsolete rules. | The held response is `Superseded`; the queued request uses OLD and publishes current. |
+| Identical Block settings | Starts no edit-triggered subject refresh. The held body publishes and supplies NEW to the next request. | The generation remains unchanged. The held body legitimately publishes; the queued current refresh uses NEW. |
+
+Every schedule then publishes current and restarts in a fresh original process;
+HTTP 304 retains the current file, role and membership. A disabled settings
+readback can precede or follow its canary-only background reload. The comparator
+permits precisely those two immediate membership states and requires only
+canary membership at the following completed `finish`. It never treats that
+readback as an atomic configuration transaction. HTTP order is compared within
+each source, and completed cache snapshots are compared exactly.
+
+The Rust regression
+`s04_lists_001_queued_refresh_uses_the_configuration_after_the_held_response`
+executes all five configurations through `ManagedFeed::refresh`. It verifies
+serialization while held, generation rejection or valid no-op publication,
+current parser-specific validators, disabled peer silence, final current rules
+and reopened files. The full feed suite at `915023c8` passed **12 tests, zero
+failures, one ignored helper** on locked offline Rust 1.99.1; all-target engine
+Clippy and workspace formatting passed. The
+[qualification record](feed-status/automatic-qualification-915023c8.json)
+binds sources, commands and retained log hashes.
+
+The [offline automatic verifier](../../tools/reference/verify_feed_automatic.py)
+pins publication bytes, producer/model sources and pre-existing frozen run
+hashes. Twelve corruption controls challenge timer identity/window, isolation,
+process reuse, newer and late rule publication, cache, enablement, missing or
+extra HTTP work, no-op behavior and restart. Eight additional Python tests
+exercise those controls, the forty-process combined denominator, precise
+disabled-readback bounds, timer priming, validator order and producer/publication
+drift. A substituted Core manifest is rejected before startup with empty
+stdout; its control/log hashes are retained. The new original expectation model
+was committed before the selected repetitions and is independent of Rust.
+
+```sh
+python3 -B tools/reference/verify_feed_automatic.py
+python3 -B -m unittest discover -s tools/reference -p 'test_compare_feed*.py'
+python3 -B tools/run_workspace_tests.py -- -p tdns-engine --test feed_refresh
+```
+
+This covers startup and edit-triggered automatic work, not the elapsed one-hour
+expiration or fifteen-minute recurring polling interval. The Rust execution
+covers the feed library's queued refreshes; daemon timer scheduling and S09 API
+transaction parity are not claimed. DNS wire parity, current whole-slice
+structural coverage and independent disposition remain open. The previous
+manual-URL-only approval is unchanged.

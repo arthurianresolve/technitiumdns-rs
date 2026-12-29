@@ -66,3 +66,13 @@ fresh processes and retain exact original expectations. Their disposition is
 **pending independent review**. Automatic refresh, S09 transactions, measured
 current structural coverage and slice acceptance remain open. The
 [acceptance checklist](ACCEPTANCE-CHECKLIST.md) records those obligations.
+
+
+At `915023c8`, the separate [automatic-update probe](FEED-PUBLICATION.md#automatic-startup-and-edit-triggered-refreshes)
+adds ten observations from another 20 fresh processes. The real startup timer
+primes OLD; edit-triggered newer downloads can complete before the held older
+body overwrites the original's current file/rules. Rust's queued-refresh
+regression exercises all five configurations and verifies serialization plus
+generation rejection. This evidence also awaits independent review. Elapsed
+periodic expiry and daemon scheduler/API parity remain open. No reviewer has
+expanded the historical manual-URL approval.
