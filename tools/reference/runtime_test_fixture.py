@@ -31,7 +31,7 @@ NATIVE_CACHE = NATIVE_ROUTE_PAIRS = 'f5bc706abbd864ca46218b0adc5ef5ae46c3d2d8'
 TRANSPORT_INVENTORY = '398bdab2aaa67b65019465ad140234ccdb42ce6a'
 INTEGRATED_FORWARDER = '3fc47e266b3cc19cd61186d400adba88aadef071'
 VM108 = 'caed5246c0ce835d47c02a673a539cef02c91df0'
-DOH_FIN = '38ac46e44b0f94b45876178b29de67f4ed3d037b'
+DOH_FIN = '0c5799784213884976d64f0d94b0dd44dc920277'
 
 
 @cache
@@ -55,7 +55,8 @@ def checkout(commit):
     elif commit == DOH_FIN:
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'evidence/s00/review-2026-12-15', 'evidence/s04/feed-status',
-                        'evidence/s05/doh-fin-comparison-4d5426ec', 'evidence/s05/doh-fin-comparison-ca372bd6'],
+                        'evidence/s05/doh-fin-comparison-4d5426ec', 'evidence/s05/doh-fin-comparison-ca372bd6',
+                        'evidence/s05/doh-fin-comparison-6e772bdb'],
                        cwd=root, check=True, capture_output=True)
     elif commit != ROUTES:
         # Only the broad ECS tests need the large route and view matrices.
