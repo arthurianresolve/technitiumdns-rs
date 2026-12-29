@@ -44,6 +44,17 @@ class RuntimeSourceTests(unittest.TestCase):
         validate_runtime_source(self.snapshot, self.root, self.revision,
                                 require_current=False)
 
+    def test_performance_benchmark_does_not_change_runtime_binding(self):
+        benchmark = self.root / 'tools/perf/ecs_lookup.rs'
+        benchmark.parent.mkdir(parents=True, exist_ok=True)
+        benchmark.write_text('fn main() {}\n')
+        self.commit()
+        revision = self.git('rev-parse', 'HEAD').strip()
+
+        updated = capture_runtime_source(self.root, revision)
+        self.assertEqual(updated, self.snapshot)
+        validate_runtime_source(self.snapshot, self.root, revision)
+
     def test_untracked_vendor_and_build_configuration_are_rejected(self):
         extra = self.root / 'vendor/proto/untracked.rs'
         extra.write_text('synthetic untracked source\n')
