@@ -5,7 +5,7 @@ The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitium
 | Case | Implementation | Regression and observation |
 |---|---|---|
 | S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | Nine Python tests cover unrelated commits, changed/staged/deleted/new inputs, ignored Cargo configuration, missing revisions/paths, literal path handling and malformed registry entries. The campaign inventory remains partial. |
-| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-e3326582) covers configured UDP/DoT, waiter deadlines, retained flights, exact warm replies and same-stream reuse. Its poisoned-registry regression verifies pool drop aborts recorded workers after a panic. Busy collections and Hickory/default-pool owners remain explicitly unavailable. Independent review and broader resource accounting remain open. |
+| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-0d270f58) covers configured UDP/DoT, waiter deadlines, retained flights, exact warm replies and same-stream reuse. Linux reports add best-effort process FD/socket totals, distinct from project-owned pool counters and budgets. The poisoned-registry regression verifies pool drop aborts recorded workers after panic. Hickory/default-pool ownership remains unavailable. Independent review and complete owner accounting remain open. |
 | S02-DECODE-001 | Existing private record codecs | Seeded property test generates 10,000 ANAME/FWD/APP examples and checks fields and encoded bytes after decode/re-encode. This adds property evidence, without an additional original capture. |
 | S04-LISTS-001 | ManagedFeed configuration generations | Held HTTP tests cover URL replacement, A-to-B-to-A edits, disabled refresh with zero accepted peer connections in a 50 ms window, re-enable, source-specific validators and independent cache recovery. S09 group/edit transactions remain open. |
 | S06-LOCAL-001/002 | Snapshot authoritative views and daemon lookup | Longest-prefix selection is invariant to input order for IPv4/IPv6. Mapped clients share IPv4 selection. An empty view does not fall back to default authority. Real daemon UDP clients receive distinct default and scoped answers. |
@@ -386,15 +386,13 @@ candidate.
 
 The [checkpoint](REQUALIFICATION-CHECKPOINT.md) distinguishes historical
 qualification from the [current Q046 pair](candidate-resource-comparison.json)
-at `e3326582`. Two current-source candidate captures match the retained pinned
-original on all 13 mapped fields. The original observer revision remains
-`68857437` and is separately recorded from the Rust candidate. The
-[ownership follow-up](q046-ownership-follow-up.md) records both identities,
-the 25/14 rejected controls, paired routes, TTL correction and scope limits.
-The [checkpoint](REQUALIFICATION-CHECKPOINT.md) records the S05 follow-ups
-and shared-host diagnostics since [`4633f709`](campaign-freshness-4633f709.json).
-Q042 target-host qualification remains open. The
-offline [Q046 verifier](../../tools/reference/verify_q046_current.py) replays
-the committed reports and checks for source drift.
-Independent review, unmeasured owners, decision coverage and S01 acceptance
-remain open.
+at `0d270f58`. Two current-source candidate captures match the retained pinned
+original on all 13 mapped fields and reject 27 candidate plus 14 original
+controls. The original observer revision remains `68857437`, separately
+recorded from the Rust candidate. Process FD/socket totals are best-effort
+candidate-only samples. The checkpoint also records S05 follow-ups and
+shared-host diagnostics since [`4633f709`](campaign-freshness-4633f709.json).
+Q042 target-host qualification remains open. The offline
+[Q046 verifier](../../tools/reference/verify_q046_current.py) replays the
+committed reports and checks for source drift. Independent review, unmeasured
+owners, decision coverage and S01 acceptance remain open.

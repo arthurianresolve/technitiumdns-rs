@@ -2,8 +2,8 @@
   "schema": "q046-resource-comparison-v2",
   "case_id": "S01-RESOURCE-001",
   "verdict": "Configured UDP and DoT rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
-  "candidate_source_commit": "e33265826e5b08bd3291e92888f517bb3dde659f",
-  "candidate_daemon_sha256": "9cf1307e34018658025b395f2d2bda3fef442d7ec951c78b36fe574d9df778e5",
+  "candidate_source_commit": "0d270f580b3018455ae187adf1b17adbcb03e486",
+  "candidate_daemon_sha256": "75c4aa9e4e6d4292d2a0afd18df6726563231e9f63d7b8c7fa7ff9601c2ba342",
   "lockfile_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
   "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
   "rustc": "1.99.1",
@@ -11,12 +11,12 @@
   "features": "default",
   "candidate_captures": {
     "a": {
-      "process_id": 508029,
-      "sha256": "796453f981db4fab9e60c7dc0d792b50cd2a311aa1d4699e6f198d909b061863"
+      "process_id": 793175,
+      "sha256": "3beb577a054345f610eaa1c6bea2d7a19a6456bda7e0c1c9c5c57ded2165604c"
     },
     "b": {
-      "process_id": 511770,
-      "sha256": "ef62a85322a01c7dc555a1096d3b56ed7c8a357adce2b626c04206f7fcf74b8e"
+      "process_id": 794477,
+      "sha256": "10f8dfa612448256969469fd18ea7e12ed162e62531539fa1e768f5beacca388"
     }
   },
   "original_source_commit": "6885743720174d169420d662dce85334cba6ae47",
@@ -91,11 +91,11 @@
       "result": "Different units. Check publication and warm hits separately."
     },
     {
-      "original": "process.rss_bytes and socket_file_descriptors",
+      "original": "process.rss_bytes, open_file_descriptors and socket_file_descriptors",
       "original_value": "sampled process totals",
-      "candidate": "resource_budget.rss_bytes",
-      "candidate_value": "sampled RSS without a budget",
-      "result": "Rust does not report process socket totals."
+      "candidate": "resource_budget.rss_bytes / process_descriptors.open_fds / process_descriptors.socket_fds",
+      "candidate_value": "sampled RSS and process descriptor totals",
+      "result": "Both sides sample process totals, but this comparison does not pair raw counts or infer per-owner parity."
     },
     {
       "original": "encrypted_connections",
@@ -250,7 +250,7 @@
     "Both Rust implementations use the original explicit peer of the same transport as the counterpart.",
     "The deadline schedule compares timeout status, EDE, shared work and both successful UDP wires. Only Rust repeats it warm.",
     "Original forced idle retirement and Rust shutdown release are distinct checks.",
-    "No equivalence inferred for iterative traffic, waiter visibility, RSS, socket totals or performance."
+    "No equivalence inferred for iterative traffic, waiter visibility, RSS, FD/socket totals or performance."
   ],
   "compatibility_decision": {
     "deviation_id": "S01-RESOURCE-NATIVE-REPEAT",
@@ -308,7 +308,9 @@
     "upstream reservation at shutdown",
     "duplicate report",
     "duplicate counter",
-    "unavailable represented as zero"
+    "unavailable represented as zero",
+    "missing process descriptor sample",
+    "inconsistent process descriptor counts"
   ],
   "independent_review": "pending"
 }

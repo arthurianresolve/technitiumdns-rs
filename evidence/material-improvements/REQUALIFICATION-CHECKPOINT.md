@@ -2,17 +2,18 @@
 
 ## Current replay
 
-The [UDP admission correction](../s15/UDP-ADMISSION-RECHECK.md) at
-`e3326582` changes the inputs of 25 campaigns that were current at
-`22f5589d`. **27 of 28 campaigns require requalification.** Only
-`s05-adaptive-health-regressions` retains unchanged inputs. S05 follow-ups
-and Q042 deployment qualification were already open. The registry preserves
-the previous baselines. A stale input does not establish a behavioral failure.
-
+The UDP admission correction at `e3326582` changed the inputs of 25 campaigns
+that were current at `22f5589d`; S05 follow-ups and Q042 deployment were already
+open. At current candidate `0d270f58`, the committed-input freshness check
+reports **28 of 28 campaigns require requalification** because the Q046 runtime
+and observer inputs changed. A stale input does not establish a behavioral
+failure. The earlier capture outcomes remain scoped to their recorded builds.
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
-for the affected files and checker for each campaign. The separate
-[Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-e3326582)
-matched all 13 fields on the corrected runtime.
+for the affected files and checker for each campaign. The current [Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-0d270f58)
+matched all 13 mapped fields at candidate `0d270f58` and rejected 27 candidate
+plus 14 pinned-original controls. Process FD/socket totals are best-effort
+candidate-only samples; they are not paired or owner-attributed. Independent
+review, remaining owners, decision coverage and S01 acceptance remain open.
 
 ## Before the UDP admission correction
 
