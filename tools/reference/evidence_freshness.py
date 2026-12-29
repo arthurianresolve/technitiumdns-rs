@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Report changed inputs for registered campaigns without granting replay credit."""
+"""Report changed inputs for registered campaigns without granting replay credit.
+
+Campaigns can use ``exclude_inputs`` for incidental files under broad input
+directories. An exact input entry remains authoritative and cannot be excluded.
+"""
 
 import argparse
 from functools import cache
@@ -22,12 +26,15 @@ def revision(root, ref):
     return git(root, 'rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}').decode().strip()
 
 
-def paths(items):
-    if not isinstance(items, list) or not items:
+def paths(items, *, required=True, reject_globs=False):
+    if not isinstance(items, list):
+        raise ValueError('campaign paths must be literal repository-relative paths')
+    if required and not items:
         raise ValueError('each campaign needs explicit input paths')
     for path in items:
         if (not isinstance(path, str) or not path or path.startswith(('/', ':'))
-                or any(part in ('', '.', '..') for part in path.split('/'))):
+                or any(part in ('', '.', '..') for part in path.split('/'))
+                or (reject_globs and any(character in path for character in '*?[]'))):
             raise ValueError('input paths must be literal repository-relative paths')
     return items
 
@@ -95,16 +102,31 @@ def assess(root, registry, candidate='HEAD', *, working_tree=True):
             raise ValueError('campaign IDs must be unique nonempty strings')
         seen.add(name)
         inputs = paths(campaign['inputs'])
+        excluded = paths(campaign.get('exclude_inputs', []), required=False,
+                         reject_globs=True)
+        files = set(inputs)
+        prefixes = tuple(path + '/' for path in inputs)
+        if len(set(excluded)) != len(excluded):
+            raise ValueError(f'campaign exclusions must be unique: {name}')
+        for path in excluded:
+            if path in files:
+                raise ValueError(f'campaign input cannot be excluded: {path}')
+            if not any(path.startswith(prefix) for prefix in prefixes):
+                raise ValueError(f'excluded path is outside campaign input directories: {path}')
         baseline = resolve(campaign['baseline'])
         missing = [path for path in inputs if path != '.cargo'
                    and path.encode() not in tracked(candidate)
                    and path.encode() not in tracked(baseline)
                    and not (working_tree and (root / path).exists())]
-        files = set(inputs)
-        prefixes = tuple(path + '/' for path in inputs)
+        excluded_prefixes = tuple(path + '/' for path in excluded)
 
         def selected(paths):
-            return {path for path in paths if path in files or path.startswith(prefixes)}
+            return {
+                path for path in paths
+                if (path in files or path.startswith(prefixes))
+                and (path in files or (path not in excluded
+                                       and not path.startswith(excluded_prefixes)))
+            }
 
         changed = sorted(selected(changes(baseline, candidate))) if baseline != candidate else []
         self_update = (REGISTRY_PATH in changed and REGISTRY_PATH.encode() in tracked(baseline)

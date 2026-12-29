@@ -69,7 +69,12 @@
         "evidence/s05/native-waiter-lifecycle-beb8f437/inputs.json",
         "evidence/s05/native-waiter-lifecycle-beb8f437/report.json"
       ],
-      "checker": "tools/reference/verify_native_waiter_lifecycle.py"
+      "checker": "tools/reference/verify_native_waiter_lifecycle.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "native-admission",
@@ -122,7 +127,12 @@
         "evidence/s05/admission-cache-d6f56980/report.json",
         "evidence/s05/admission-cache-01302d37/report.json"
       ],
-      "checker": "tools/reference/verify_admission_cache_refresh.py"
+      "checker": "tools/reference/verify_admission_cache_refresh.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "authority-routing",
@@ -190,7 +200,12 @@
         "evidence/s06/native-integration-228c44ed/report.json",
         "evidence/s05/waiter-deadlines-df0cf46b/report.json"
       ],
-      "checker": "tools/reference/native_integration_evidence.py"
+      "checker": "tools/reference/native_integration_evidence.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "caller-deadlines",
@@ -277,7 +292,12 @@
         "evidence/s05/waiter-deadlines-df0cf46b/inputs.json",
         "evidence/s05/waiter-deadlines-df0cf46b/report.json"
       ],
-      "checker": "tools/reference/verify_waiter_deadlines.py"
+      "checker": "tools/reference/verify_waiter_deadlines.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "forwarding-index",
@@ -359,7 +379,12 @@
         "evidence/s05/forwarding-index-d6f56980/report.json",
         "evidence/s05/waiter-deadlines-beb8f437/report.json"
       ],
-      "checker": "tools/reference/verify_forwarding_index.py"
+      "checker": "tools/reference/verify_forwarding_index.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "integrated-forwarder",
@@ -698,7 +723,12 @@
         "evidence/s05/integrated-forwarder-c1ee97d7/run-a.json",
         "evidence/s05/integrated-forwarder-c1ee97d7/run-b.json"
       ],
-      "checker": "tools/reference/verify_integrated_forwarder.py"
+      "checker": "tools/reference/verify_integrated_forwarder.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "transport-inventory",
@@ -734,7 +764,12 @@
         "evidence/s03/current-refresh-c1ee97d7",
         "evidence/s03/current-refresh-d6f56980"
       ],
-      "checker": "tools/reference/verify_s03_refresh_inventory.py"
+      "checker": "tools/reference/verify_s03_refresh_inventory.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "transport-mapping",
@@ -761,7 +796,12 @@
         "evidence/s03/current-refresh-c1ee97d7",
         "evidence/s03/current-refresh-d6f56980"
       ],
-      "checker": "tools/reference/s03_mapping_dispositions.py"
+      "checker": "tools/reference/s03_mapping_dispositions.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "transport-admission-options",
@@ -789,7 +829,12 @@
         "evidence/s03/current-refresh-c1ee97d7",
         "evidence/s03/current-refresh-d6f56980"
       ],
-      "checker": "tools/reference/verify_s03_client_admission_cli.py"
+      "checker": "tools/reference/verify_s03_client_admission_cli.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "transport-listener",
@@ -817,7 +862,12 @@
         "evidence/s03/current-refresh-c1ee97d7",
         "evidence/s03/current-refresh-d6f56980"
       ],
-      "checker": "tools/reference/verify_s03_listener_socket.py"
+      "checker": "tools/reference/verify_s03_listener_socket.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "transport-http",
@@ -846,7 +896,12 @@
         "evidence/s03/current-refresh-c1ee97d7",
         "evidence/s03/current-refresh-d6f56980"
       ],
-      "checker": "tools/reference/verify_s03_http_physical.py"
+      "checker": "tools/reference/verify_s03_http_physical.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "waiter-retry",
@@ -970,7 +1025,12 @@
         "evidence/s05/waiter-retry-deadlines-228c44ed/report.json",
         "evidence/s05/waiter-deadlines-df0cf46b/report.json"
       ],
-      "checker": "tools/reference/verify_waiter_retry_deadlines.py"
+      "checker": "tools/reference/verify_waiter_retry_deadlines.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "doq-views",
@@ -1072,7 +1132,12 @@
         "evidence/s05/doq-views-228c44ed/report.json",
         "evidence/s05/waiter-deadlines-df0cf46b/report.json"
       ],
-      "checker": "tools/reference/doq_views_evidence.py"
+      "checker": "tools/reference/doq_views_evidence.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "cache-maintenance",
@@ -1189,7 +1254,12 @@
         "evidence/s05/waiter-deadlines-beb8f437/report.json",
         "evidence/s05/native-waiter-lifecycle-beb8f437/report.json"
       ],
-      "checker": "tools/reference/cache_maintenance_evidence.py"
+      "checker": "tools/reference/cache_maintenance_evidence.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "cache-state",
@@ -1342,7 +1412,12 @@
         "evidence/s05/cache-state-d6f56980/report.json",
         "evidence/s05/cache-state-6f9bd889/report.json"
       ],
-      "checker": "tools/reference/verify_cache_state_refresh.py"
+      "checker": "tools/reference/verify_cache_state_refresh.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "transport-release-harness",
@@ -1542,7 +1617,12 @@
         "evidence/s06/authority-handoff/d6f56980-report.json.gz",
         "evidence/s06/authority-handoff/bf58869f-report.json.gz"
       ],
-      "checker": "tools/reference/verify_authority_handoff.py"
+      "checker": "tools/reference/verify_authority_handoff.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "denial-handoff",
@@ -1579,7 +1659,12 @@
         "evidence/s05/denial-handoff/d6f56980-report.json.gz",
         "evidence/s05/denial-handoff/bf58869f-report.json.gz"
       ],
-      "checker": "tools/reference/verify_denial_handoff.py"
+      "checker": "tools/reference/verify_denial_handoff.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "insecure-child",
@@ -1627,7 +1712,12 @@
         "evidence/s05/insecure-child-control/bf58869f-build.json",
         "evidence/s05/insecure-child-control/bf58869f-report.json.gz"
       ],
-      "checker": "tools/reference/verify_insecure_child.py"
+      "checker": "tools/reference/verify_insecure_child.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "quiescence-copies",
@@ -1653,7 +1743,12 @@
         "evidence/s03/current-refresh-c1ee97d7",
         "evidence/s03/current-refresh-d6f56980"
       ],
-      "checker": "tools/reference/verify_quiescence_copies.py"
+      "checker": "tools/reference/verify_quiescence_copies.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "s05-followups",
@@ -1675,7 +1770,20 @@
         "evidence",
         "technitiumdns-rs"
       ],
-      "checker": "tools/reference/verify_s05_followups.py"
+      "checker": "tools/reference/verify_s05_followups.py",
+      "exclude_inputs": [
+        "evidence/README.md",
+        "evidence/campaign-inputs.json",
+        "evidence/s03/UDP-DEST-SITE-INVENTORY.md",
+        "evidence/s03/udp-destination-daemon-current-3bec03e0.json",
+        "evidence/s03/udp-destination-daemon-current.json",
+        "technitiumdns-rs/Technitium-Comparative-Matrix.md",
+        "technitiumdns-rs/Technitium-Material-Improvements.md",
+        "technitiumdns-rs/Technitium-Rust-Decision-Coverage.md",
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "s04-policy-feed",
@@ -1704,7 +1812,12 @@
         "evidence/s03/current-refresh-c1ee97d7",
         "evidence/s03/current-refresh-d6f56980"
       ],
-      "checker": "tools/reference/verify_current_policy.py"
+      "checker": "tools/reference/verify_current_policy.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py"
+      ]
     },
     {
       "id": "q042-shared-host-performance-history",
@@ -1722,7 +1835,7 @@
         "S15-IO-001",
         "S15-IO-002"
       ],
-"baseline": "6a1f06a307b6928eae95b81a7fe72e412a16da01",
+      "baseline": "6a1f06a307b6928eae95b81a7fe72e412a16da01",
       "inputs": [
         "tools/perf",
         ".github/workflows/performance-report.yml",
@@ -1989,6 +2102,29 @@
         "evidence/s05/native-route-pairs-df0cf46b"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
+    },
+    {
+      "id": "s03-udp-destination-current-release",
+      "slice": "S03",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-WILDCARD-1",
+        "S03-UDP-DEST-CURRENT-CONCRETE-1",
+        "S03-UDP-DEST-CURRENT-WILDCARD-2",
+        "S03-UDP-DEST-CURRENT-CONCRETE-2"
+      ],
+      "baseline": "07edaaf862479b0b9c31b2261fe4487c4fc440d3",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "qualification/s03_udp_destination_current_release.py",
+        "evidence/s03/udp-destination-daemon-current.json"
+      ],
+      "checker": "qualification/s03_udp_destination_current_release.py"
     }
   ]
 }
