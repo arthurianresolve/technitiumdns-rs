@@ -22,10 +22,9 @@ ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 # The default-cache, padding and plain-retry fixtures predate the integrated replay.
 FORWARDER = '52284a60c1bd4c27cfd12381459fc1c01e9eb54f'
-INTEGRATED_FORWARDER = '28f04c7aef9c8771129e620c504365de33d1017a'
-REQUALIFIED = 'd49d0bc5681f48ca3f26da84e7433f426545aedb'
-DESCRIPTOR_REPORTING = '6adf35355c8158f04c1d70f06bab39ff7b3d8130'
-COMPANIONS = '84009b9d0fa0c8fddb46b1acf04b426e101ec765'
+# One replay checkout supplies the refreshed transport, cache and forwarding fixtures.
+DESCRIPTOR_REPORTING = '60381e31412873a89eeb9d10a179bea823d64ec4'
+INTEGRATED_FORWARDER = REQUALIFIED = COMPANIONS = DESCRIPTOR_REPORTING
 
 
 @cache
