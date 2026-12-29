@@ -2332,7 +2332,22 @@
         "evidence/s05/doh-fin-original-72762412",
         "evidence/s05/doh-fin-comparison-74dd6c9e",
         "evidence/s05/doh-body-diagnostics-d6285f09.json",
-        "evidence/s05/doh-fin-comparison-d6285f09"
+        "evidence/s05/doh-fin-comparison-d6285f09",
+        "evidence/s05/doh-fin-comparison-d063d3e0/comparison.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/execution.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/original-tls12-1.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/original-tls12-2.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/original-tls13-1.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/original-tls13-2.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/rust-default-tls12-1.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/rust-default-tls12-2.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/rust-default-tls13-1.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/rust-default-tls13-2.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/rust-reuse-tls12-1.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/rust-reuse-tls12-2.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/rust-reuse-tls13-1.json",
+        "evidence/s05/doh-fin-comparison-d063d3e0/rust-reuse-tls13-2.json",
+        "evidence/material-improvements/doh-fin-d063d3e0-qualification.json"
       ],
       "checker": "tools/reference/verify_doh_fin_comparison.py"
     }
