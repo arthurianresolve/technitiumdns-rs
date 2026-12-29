@@ -7,9 +7,9 @@ The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
 separates stale comparisons from observed differences. All 43 checks
 previously passed together at `0ffdc971`.
 
-**S05 is open. All 92 deviations await independent review. None are approved.**
+**S05 is open. All 93 deviations await independent review. None are approved.**
 
-The [decision table](#decisions-for-independent-review) lists **45 deviations**
+The [decision table](#decisions-for-independent-review) lists **46 deviations**
 that need additional evidence and **47** with no further case-specific
 measurement listed (—). Both groups still need the
 [common checks](#common-requirements-before-a-decision).
@@ -460,6 +460,7 @@ differences separately from compatibility matches.
 | S05-MTL-LADDER-RENDER | Rust caches full proofs and emits each identical authenticated ladder once per response in wire order. The [denial reply](PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication) shrank by 2,524 bytes. The [fork replay](pq-dnssec-mtl-forks-a7330b6.json) verified 60 direct and 24 downstream replies. | Downstream validation across key rollover, pinned Technitium comparison and MC/DC. | Should Rust deduplicate identical ladders on the wire while retaining full cached proofs? |
 | S05-PQ-REQUIRE-ADVERTISED | Strict advertised-PQ validation is opt-in. The [named-anchor controls](PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors), [55-scenario policy suite](pq-dnssec-policy-a7330b6.json) and [DS reuse replay](PQ-DNSSEC-DS-SIGNAL-999407E.md) cover the policy split. [Mixed-view rollover](PQ-DNSSEC-BIND-KSK-VIEWS-921E83B.md) exercised both priming orders. | Rollover with divergent verdicts, mixed-zone denial and alias policy transitions, pinned Technitium evidence and MC/DC. | Should strict views require an advertised PQ path while ordinary views accept any valid signature? |
 | S05-DNSKEY-REUSE | Across [322 denial replies](signed-original-90402015/README.md#denial-proofs-and-peer-work), Technitium sent 444 DNSKEY requests and Rust 434. Different verdicts and fallback work prevent attributing the difference to reuse. [BIND trials](S05-DNSKEY-REUSE-48BBEC4.md) matched 360 typed replies against earlier Rust. | Verify structural coverage for response-local reuse and fallback. | Should response-local DNSKEY reuse be accepted within the tested TTL, signature and size limits? |
+| S05-SHARING-WAITER-MARGIN | Rust reserves a bounded response window for eligible unsigned-A waiters; process, multi-target, one-second admission and encrypted-sharing regressions pass. | The pinned input schedules a 1,000 ms timeout but does not measure EDE completion or the listener deadline. Compare response timing, cancellation, worker lifetime, cleanup, and the 250 ms cap against fresh original observations. | Should Rust reserve time to return the waiter-timeout EDE before transport expiry? |
 
 <details>
 <summary>Earlier comparisons and supporting captures</summary>
