@@ -140,7 +140,8 @@
         "evidence/s05/admission-cache-21955374/report.json",
         "evidence/s05/admission-cache-95a8583c/report.json",
         "evidence/s05/admission-cache-f7ae5a15/report.json",
-        "evidence/s05/admission-cache-2f95645a/report.json"
+        "evidence/s05/admission-cache-2f95645a/report.json",
+        "evidence/s05/admission-cache-5957fe79/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py",
       "exclude_inputs": [
@@ -1790,7 +1791,8 @@
         "evidence/s05/cache-state-21955374/report.json",
         "evidence/s05/cache-state-95a8583c/report.json",
         "evidence/s05/cache-state-f7ae5a15/report.json",
-        "evidence/s05/cache-state-2f95645a/report.json"
+        "evidence/s05/cache-state-2f95645a/report.json",
+        "evidence/s05/cache-state-5957fe79/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py",
       "exclude_inputs": [
@@ -2546,7 +2548,8 @@
         "evidence/s05/native-route-pairs-21955374",
         "evidence/s05/native-route-pairs-95a8583c",
         "evidence/s05/native-route-pairs-f7ae5a15",
-        "evidence/s05/native-route-pairs-2f95645a"
+        "evidence/s05/native-route-pairs-2f95645a",
+        "evidence/s05/native-route-pairs-5957fe79"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     },
