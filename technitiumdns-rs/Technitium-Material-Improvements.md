@@ -173,7 +173,7 @@ Select a task for its evidence in the [comparative matrix](Technitium-Comparativ
 | `MI-036` | <a name="check-036"></a>[Exact expiration](Technitium-Comparative-Matrix.md#mi-036) | `Q040`<br>`S05-VALIDATION-002` | Separate fresh equality from cached and stale expiry. |
 | `MI-037` | <a name="check-037"></a>[Denial synthesis](Technitium-Comparative-Matrix.md#mi-037) | `Q040`<br>`S05-VALIDATION-002` | Resolve Q040 gaps before testing bounded RFC 8198 reuse. |
 | `MI-038` | <a name="check-038"></a>[Validation lifetime](Technitium-Comparative-Matrix.md#mi-038) | `S05-VALIDATION-TTL-CAP`<br>`Q040` | Match entry and byte limits and force eviction on both resolvers. Compare remaining data, signature and proof lifetimes. |
-| `MI-039` | <a name="check-039"></a>[Persistent cache](Technitium-Comparative-Matrix.md#mi-039) | `S05-CACHE-ADMISSION-001` | Test opt-in restore with changed policy and expired entries. |
+| `MI-039` | <a name="check-039"></a>[Persistent cache](Technitium-Comparative-Matrix.md#mi-039) | [`S05-CACHE-ADMISSION-001`](../evidence/s05/ROUTE-AND-CACHE-TRIALS.md#mi-039-mixed-expiry-and-policy-changes) | The two-record restart trial rejected changed policy with reused counters and dropped an expired sibling. Keep restore isolated until effective policy identity, integrity, crash recovery and clock behavior are established for the daemon. |
 
 ### DNSSEC and encrypted transport
 
