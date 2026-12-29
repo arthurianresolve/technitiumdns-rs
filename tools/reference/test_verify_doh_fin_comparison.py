@@ -7,13 +7,30 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
+import runtime_source
+from runtime_test_fixture import DOH_FIN, recorded_runtime
 import verify_doh_fin_comparison as publication
 
 
 class FinPublicationTests(unittest.TestCase):
-    def test_current_cohort_matches_the_frozen_original_diagnostics(self):
-        result = publication.verify()
+    def test_recorded_cohort_matches_the_frozen_original_diagnostics(self):
+        with recorded_runtime(DOH_FIN, 'verify_doh_fin_comparison', 'compare_doh_fin'):
+            result = publication.verify()
         self.assertEqual(result['diagnostic_differences'], [])
+
+    def test_current_replay_rejects_runtime_drift(self):
+        runtime_objects = runtime_source.runtime_objects
+
+        def changed(root, revision):
+            objects = runtime_objects(root, revision)
+            if revision == 'HEAD':
+                objects['crates/tdns-resolver/src/lib.rs'] = 'changed'
+            return objects
+
+        with recorded_runtime(DOH_FIN, 'verify_doh_fin_comparison', 'compare_doh_fin'), \
+                patch.object(runtime_source, 'runtime_objects', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
+                publication.verify()
 
     def test_earlier_cohort_retains_every_diagnostic_difference(self):
         result = publication.verify_cohort(
