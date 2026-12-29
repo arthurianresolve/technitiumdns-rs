@@ -7,6 +7,7 @@
 
 //! HTTP protocol related components for DNS over HTTP/2 (DoH) and HTTP/3 (DoH3)
 
+use core::net::Ipv6Addr;
 use core::str::FromStr;
 use std::sync::Arc;
 
@@ -20,12 +21,40 @@ use crate::error::NetError;
 
 pub(crate) struct RequestContext {
     pub(crate) version: Version,
-    pub(crate) server_name: Arc<str>,
+    pub(crate) authority: uri::Authority,
     pub(crate) query_path: Arc<str>,
     pub(crate) set_headers: Option<Arc<dyn SetHeaders>>,
 }
 
 impl RequestContext {
+    /// Keep the HTTPS origin port in HTTP requests without adding it to TLS identity.
+    pub(crate) fn new(
+        version: Version,
+        server_name: &str,
+        port: u16,
+        query_path: Arc<str>,
+        set_headers: Option<Arc<dyn SetHeaders>>,
+    ) -> Result<Self, NetError> {
+        let host = if server_name.parse::<Ipv6Addr>().is_ok() {
+            format!("[{server_name}]")
+        } else {
+            server_name.to_owned()
+        };
+        let authority = if port == 443 {
+            host
+        } else {
+            format!("{host}:{port}")
+        };
+        let authority = uri::Authority::from_str(&authority)
+            .map_err(|e| NetError::from(format!("invalid authority: {e}")))?;
+        Ok(Self {
+            version,
+            authority,
+            query_path,
+            set_headers,
+        })
+    }
+
     /// Create a new Request for an http dns-message request
     ///
     /// ```text
@@ -44,10 +73,7 @@ impl RequestContext {
                 .map_err(|e| NetError::from(format!("invalid DoH path: {e}")))?,
         );
         parts.scheme = Some(uri::Scheme::HTTPS);
-        parts.authority = Some(
-            uri::Authority::from_str(&self.server_name)
-                .map_err(|e| NetError::from(format!("invalid authority: {e}")))?,
-        );
+        parts.authority = Some(self.authority.clone());
 
         let url =
             Uri::from_parts(parts).map_err(|e| NetError::from(format!("uri parse error: {e}")))?;
@@ -306,10 +332,49 @@ mod tests {
 
     #[test]
     #[cfg(feature = "__https")]
+    fn origin_authority_preserves_non_default_ports_and_ipv6_brackets() {
+        for (host, port, authority) in [
+            ("peer.example", 443, "peer.example"),
+            ("peer.example", 8854, "peer.example:8854"),
+            ("127.0.0.12", 443, "127.0.0.12"),
+            ("127.0.0.12", 8854, "127.0.0.12:8854"),
+            ("::1", 443, "[::1]"),
+            ("::1", 8854, "[::1]:8854"),
+        ] {
+            let context = RequestContext::new(
+                Version::Http2,
+                host,
+                port,
+                Arc::from("/dns-query?source=test"),
+                None,
+            )
+            .unwrap();
+            let request = context.build(12).unwrap();
+            assert_eq!(request.uri().authority().unwrap().as_str(), authority);
+            assert_eq!(request.uri().scheme_str(), Some("https"));
+            assert_eq!(
+                request.uri().path_and_query().unwrap(),
+                "/dns-query?source=test"
+            );
+        }
+        assert!(
+            RequestContext::new(
+                Version::Http2,
+                "bad host",
+                8854,
+                Arc::from("/dns-query"),
+                None,
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    #[cfg(feature = "__https")]
     fn test_new_verify_h2() {
         let cx = RequestContext {
             version: Version::Http2,
-            server_name: Arc::from("ns.example.com"),
+            authority: "ns.example.com".parse().unwrap(),
             query_path: Arc::from("/dns-query"),
             set_headers: None,
         };
@@ -327,11 +392,29 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "__h3")]
+    fn origin_http3_uses_the_same_authority() {
+        for (host, port, authority) in [
+            ("peer.example", 443, "peer.example"),
+            ("peer.example", 8854, "peer.example:8854"),
+            ("::1", 443, "[::1]"),
+            ("::1", 8854, "[::1]:8854"),
+        ] {
+            let context =
+                RequestContext::new(Version::Http3, host, port, Arc::from("/dns-query"), None)
+                    .unwrap();
+            let request = context.build(12).unwrap();
+            assert_eq!(request.version(), http::Version::HTTP_3);
+            assert_eq!(request.uri().authority().unwrap().as_str(), authority);
+        }
+    }
+
+    #[test]
     #[cfg(feature = "__https")]
     fn test_additional_headers() {
         let cx = RequestContext {
             version: Version::Http2,
-            server_name: Arc::from("ns.example.com"),
+            authority: "ns.example.com".parse().unwrap(),
             query_path: Arc::from("/dns-query"),
             set_headers: Some(Arc::new(vec![(
                 HeaderName::from_static("test-header"),
@@ -364,7 +447,7 @@ mod tests {
     fn test_new_verify_h3() {
         let cx = RequestContext {
             version: Version::Http3,
-            server_name: Arc::from("ns.example.com"),
+            authority: "ns.example.com".parse().unwrap(),
             query_path: Arc::from("/dns-query"),
             set_headers: None,
         };

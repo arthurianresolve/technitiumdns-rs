@@ -258,23 +258,23 @@ pub fn connect(
         client_config = Arc::new(client_cfg);
     }
 
-    let context = Arc::new(RequestContext {
-        version: Version::Http2,
-        server_name,
-        query_path,
-        set_headers,
-    });
-
     async move {
-        let tls_server_name = match ServerName::try_from(&*context.server_name) {
+        let tls_server_name = match ServerName::try_from(&*server_name) {
             Ok(dns_name) => dns_name.to_owned(),
             Err(err) => {
                 return Err(NetError::from(format!(
                     "bad server name {:?}: {err}",
-                    context.server_name
+                    server_name
                 )));
             }
         };
+        let context = Arc::new(RequestContext::new(
+            Version::Http2,
+            &server_name,
+            name_server.port(),
+            query_path,
+            set_headers,
+        )?);
 
         let tcp = tcp.await?;
         let future = timeout(
@@ -667,7 +667,7 @@ mod tests {
         let stream = TestBytesStream(vec![Ok(Bytes::from(msg_bytes))]);
         let cx = RequestContext {
             version: Version::Http2,
-            server_name: Arc::from("ns.example.com"),
+            authority: "ns.example.com".parse().unwrap(),
             query_path: Arc::from("/dns-query"),
             set_headers: None,
         };
@@ -766,7 +766,7 @@ mod tests {
 
         let context = Arc::new(RequestContext {
             version: Version::Http2,
-            server_name: Arc::from("test.example"),
+            authority: "test.example".parse().unwrap(),
             query_path: Arc::from("/dns-query"),
             set_headers: None,
         });
