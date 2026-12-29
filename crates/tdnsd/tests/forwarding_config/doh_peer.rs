@@ -195,6 +195,7 @@ impl Running {
         Self::spawn(command, "forwarder_resource_budget version=3 ")
     }
 
+    #[cfg(target_os = "linux")]
     pub(super) fn start_native(config: &Path, ca: &Path, authority: Option<&Path>) -> Self {
         let mut command = Command::new(DAEMON);
         command

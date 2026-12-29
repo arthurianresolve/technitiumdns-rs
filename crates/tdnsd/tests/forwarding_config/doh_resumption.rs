@@ -1,4 +1,6 @@
 //! S05-FORWARD-003: resumed authentication cannot revive an incomplete HTTP answer.
+//! Native trust fixtures use the Linux platform verifier's SSL_CERT_FILE input.
+#![cfg(target_os = "linux")]
 use super::doh_peer::{NEW, OLD, Running, config, failure, no_reply, query, receive, send, udp};
 use super::doh_raw_peer::{Identity, RawPeer};
 use super::*;

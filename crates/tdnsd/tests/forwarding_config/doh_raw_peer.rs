@@ -25,6 +25,7 @@ impl Identity {
         Self::configured(rustls::DEFAULT_VERSIONS, 2)
     }
 
+    #[cfg(target_os = "linux")]
     pub(super) fn tls13(tickets: usize) -> Self {
         Self::configured(&[&rustls::version::TLS13], tickets)
     }
@@ -347,6 +348,7 @@ impl RawPeer {
         self.partial.recv_timeout(WAIT).unwrap()
     }
 
+    #[cfg(target_os = "linux")]
     pub(super) fn handshakes(&self, kinds: &[(usize, rustls::HandshakeKind)]) {
         let expected = kinds
             .iter()
