@@ -20,7 +20,9 @@ def selections(messages):
         if row['reason'] != 'compiler-artifact' or not row.get('executable') or not row['profile']['test']:
             continue
         target = row['target']
-        kind, = target['kind']
+        if len(target['kind']) != 1:
+            return None
+        kind = target['kind'][0]
         if kind == 'test':
             names.add(target['name'])
         else:

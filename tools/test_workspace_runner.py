@@ -93,6 +93,9 @@ class ParallelWorkspaceTests(unittest.TestCase):
             ['--workspace', '--test', 'blocking'],
             ['--workspace', '--lib', '--bins', '--test', 'new_suite']))
         self.assertIsNone(parallel.selections(rows + [self.artifact('example', 'new_harness')]))
+        multi = self.artifact('lib', 'other_library')
+        multi['target']['kind'].append('cdylib')
+        self.assertIsNone(parallel.selections(rows + [multi]))
         self.assertIsNone(parallel.selections([]))
 
     def test_build_failure_prevents_test_execution(self):
