@@ -288,3 +288,16 @@ and unused route detect fallback. These are native
 candidate regressions, with Linux platform trust enabled. Unpooled native
 paths, TLS 1.2, ECS/cross-view variants, native trust lifecycle, original
 counterparts and independent qualification retain their separate gaps.
+
+## Native DoH without a managed pool
+
+The [unpooled native schedules](../s05/DOH-CONNECTION-PROFILE.md#unpooled-native-reset-and-idle-close)
+exercise default, conditional and named HTTPS routes with `connection_pool`
+omitted. They distinguish retained native TCP owners from managed reservations,
+which remain zero. A reset does not admit the incomplete DNS response; the next
+cold lookup replaces the failed session. A later idle peer close releases the
+native owner and the next caller reauthenticates. TLS 1.3 handshake kinds and a
+ticket-disabled control distinguish resumed authentication from full handshakes.
+Both native socket and managed resource reports must be quiescent after the
+shutdown phase, alongside independent peer ownership. Active-request close and
+other transport-boundary permutations remain open.

@@ -1,5 +1,36 @@
 # Requalification checkpoint
 
+## MI-003 unpooled native recovery at `95232e6b`
+
+Four [additional native HTTPS schedules](../s05/DOH-CONNECTION-PROFILE.md#unpooled-native-reset-and-idle-close)
+cover default, conditional and named authority-forwarder routes with
+`connection_pool` omitted, plus a ticket-disabled default-route control.
+They observe failure suppression, lazy retirement of the failed Hickory
+session, authenticated replacement, a subsequent idle peer close and
+post-expiry cache recovery. Native TCP owners are sampled separately from
+managed reservations; shutdown requires both reports to be quiescent.
+Signal samples now consume their report trailer before another sample begins.
+
+All eleven recovery schedules passed twenty fixed-artifact processes (220
+schedule executions). All 1,235 workspace tests passed, zero failed and sixteen
+were ignored. Locked/offline build, all-target Clippy and formatting passed on
+Rust 1.99.1. Q046 and six scope tests pass. The
+[execution record](../s05/doh-native-unpooled-95232e6b.json) retains source,
+artifact and log identities and the initial failed fixture assumptions.
+The [fresh count comparison](../s05/doh-reuse-original-comparison/current-95232e6b/README.md)
+retains frozen originals and four new Rust captures: 48 matching client replies,
+24 cold POSTs, zero warm POSTs and unchanged 1/4/2 connection counts. The
+comparator and 24 rejection controls pass.
+
+One earlier explicit-route no-reply assertion failed at `60218123` without
+retaining its receive outcome. Diagnostic runs and the final committed
+qualification passed, but the cause remains unclassified. Keep this reproduction
+gap open. The record distinguishes it from later filesystem ENOSPC/setup
+failures and capacity-preflight stops. Original reset/idle-close counterparts,
+active-request closes, broader transport/trust variants, matched load, MC/DC,
+independent review and acceptance remain open. No campaign baseline advances;
+all 29 registered input sets require requalification at this candidate.
+
 ## MI-003 native and explicit TLS 1.3 recovery at `d30a3e5b`
 
 Seven [real-peer schedules](../s05/DOH-CONNECTION-PROFILE.md#tls-13-resumption-and-native-pooled-route-recovery)

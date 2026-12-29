@@ -1,0 +1,350 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "support_cases": [
+    "S03-POOL-LIFECYCLE-001",
+    "S05-FAILURE-001",
+    "S01-RESOURCE-001"
+  ],
+  "source_commit": "95232e6b2ada5a41eb3998d787387234c2e2e2cb",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "028e696018df40ef69032f44a5281a0ca8b2026f",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "tools/run_workspace_tests.py": "7fda46d563cc2c73634e1e8b52bc7824227c1a278a4487187c0acd7f7a3a9db8",
+    "crates/tdnsd/tests/forwarding_config.rs": "9d0e3ed298b1b091848db9961d9c96fd7ce0725809f876811c328d729c5e4a2e",
+    "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "8d9ecf87c87821baa8aa5b44ef3fccdc8f07622c57360c6185b6b3d86f0057e0",
+    "crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs": "f959af2205bfe226856fa201a210fdf629ebb2ad07e5010c3d5f8ae87891a9e4",
+    "crates/tdnsd/tests/forwarding_config/doh_resumption.rs": "a3acb60a5ce57ab47393b306430549df17d1148624a21770b9d16f9ce558645a",
+    "crates/tdnsd/tests/forwarding_config/doh_raw_peer/stream.rs": "1835cdc1ee5cee2c59d8ed9ceec328231aac8235a6748e3676da97bff3497c9b",
+    "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+    "crates/tdns-resolver/src/backend/encrypted.rs": "26c641ce23e8fb202104f0c4e1676bfba1373fe6c21f92ac1784d8c2da0876a4",
+    "crates/tdns-resolver/src/native_sockets.rs": "bc2080915a10eadd635e0621c71a9eedaa483500d4371dd0e864778989be9556",
+    "vendor/hickory-resolver/src/name_server.rs": "abf636cba077a7d1735e058633bc23cf399c097e2725ca3a8ae92ef9143f689b",
+    "vendor/hickory-net/src/h2.rs": "0f50db75a731f143edfb6251c1cc532d9f6ec5b9c7de01557b75f3c1411f44aa",
+    "vendor/hickory-net/src/http.rs": "21657015b832aa39c9ffc326ae77d0ad41ce4ce23cce0827b0f419e04b56d939"
+  },
+  "scope": "Four additional Linux native unpooled HTTPS schedules; eight native schedules now distinguish managed reservations from native TCP owners. No production Rust behavior changed.",
+  "tests": [
+    "s05_forward_003_explicit_doh_resumes_after_incomplete_response_reset",
+    "s05_forward_003_explicit_doh_without_tickets_uses_full_reauthentication",
+    "s05_forward_003_native_default_doh_resumes_and_preserves_failure_suppression",
+    "s05_forward_003_native_conditional_doh_resumes_and_preserves_failure_suppression",
+    "s05_forward_003_native_named_doh_resumes_and_preserves_failure_suppression",
+    "s05_forward_003_native_doh_without_tickets_uses_full_reauthentication",
+    "s05_forward_003_native_unpooled_default_doh_recovers_reset_and_idle_peer_close",
+    "s05_forward_003_native_unpooled_conditional_doh_recovers_reset_and_idle_peer_close",
+    "s05_forward_003_native_unpooled_named_doh_recovers_reset_and_idle_peer_close",
+    "s05_forward_003_native_unpooled_doh_without_tickets_uses_full_reauthentication",
+    "s05_forward_003_explicit_doh_trust_reload_rejects_a_previously_resumed_identity"
+  ],
+  "unpooled_assertions": {
+    "routes": [
+      "default",
+      "conditional",
+      "named authority forwarder"
+    ],
+    "pool_configuration": "connection_pool omitted; Hickory owns its HTTP/2 session",
+    "complete_post_connections": [
+      1,
+      1,
+      2,
+      3
+    ],
+    "ticket_enabled_handshakes": [
+      "Full",
+      "Resumed",
+      "Resumed"
+    ],
+    "ticket_disabled_default_control_handshakes": [
+      "Full",
+      "Full",
+      "Full"
+    ],
+    "incomplete_response": "Complete NEW DNS DATA without HTTP END_STREAM, followed by DATA/PING witness and a 50 ms no-reply window; one worker, flight and waiter; native TCP streams 1, connecting 0, UDP sockets 0; managed reservations 0",
+    "reset": "SERVFAIL with no answers and empty EDE; one positive and one failure entry; failed TCP owner remains 1 until a subsequent cold lookup, consistent with vendored NameServer Failed-state pruning",
+    "immediate_failure_repeat": "Same question suppressed without another POST or connection",
+    "replacement": "Different cold name authenticates on connection 2, returns NEW and caches it; peer owners return to 1 after the failed session retires; warm repeat adds no POST",
+    "idle_peer_close": "Drop peer TCP owner 2 after completed response and warm read; observe zero peer/native TCP owners and no eager replay; after the one-second failure interval a caller opens connection 3 and caches OLD for the formerly failed name",
+    "final_state": "Three positive entries, zero failure entries, zero flights/workers; four complete POSTs; warm reads silent",
+    "fallback_observers": "Two UDP guards, on the HTTPS port and unused route; each consumes a positive probe before daemon startup and remains empty through shutdown",
+    "shutdown": "phase=shutdown, native managed resources quiescent, native non-pool sockets quiescent, zero live peer TCP owners"
+  },
+  "observer_corrections": "Consume every signal report through process_descriptors before sending another signal, so cross-prefix samples cannot consume earlier fields. Skip running reports before binding shutdown snapshots. Unexpected no-reply receives now print the socket result and parsed DNS outcome.",
+  "fixed_artifact_verification": {
+    "source_commit": "95232e6b2ada5a41eb3998d787387234c2e2e2cb",
+    "build_command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "executable_sha256": {
+      "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+      "forwarding_config": "7e9f64ab989d00981d7a21f4aa5d23ad96c33243b8565dbb9ea4abe87efdef21"
+    },
+    "executions": [
+      {
+        "execution": 1,
+        "exit_code": 0
+      },
+      {
+        "execution": 2,
+        "exit_code": 0
+      },
+      {
+        "execution": 3,
+        "exit_code": 0
+      },
+      {
+        "execution": 4,
+        "exit_code": 0
+      },
+      {
+        "execution": 5,
+        "exit_code": 0
+      },
+      {
+        "execution": 6,
+        "exit_code": 0
+      },
+      {
+        "execution": 7,
+        "exit_code": 0
+      },
+      {
+        "execution": 8,
+        "exit_code": 0
+      },
+      {
+        "execution": 9,
+        "exit_code": 0
+      },
+      {
+        "execution": 10,
+        "exit_code": 0
+      },
+      {
+        "execution": 11,
+        "exit_code": 0
+      },
+      {
+        "execution": 12,
+        "exit_code": 0
+      },
+      {
+        "execution": 13,
+        "exit_code": 0
+      },
+      {
+        "execution": 14,
+        "exit_code": 0
+      },
+      {
+        "execution": 15,
+        "exit_code": 0
+      },
+      {
+        "execution": 16,
+        "exit_code": 0
+      },
+      {
+        "execution": 17,
+        "exit_code": 0
+      },
+      {
+        "execution": 18,
+        "exit_code": 0
+      },
+      {
+        "execution": 19,
+        "exit_code": 0
+      },
+      {
+        "execution": 20,
+        "exit_code": 0
+      }
+    ],
+    "schedule_executions": 220,
+    "passed": 220,
+    "failed": 0,
+    "log_sha256": "24fd8800e918a1375462aa28e81c8b8bd98ddf3f36f18ad9b119424e78300fd1",
+    "cargo_artifacts_sha256": "90b55a6ac13af5d83a131a3eb4de5955d2b188c7682bb4588e77ca9b937144ca",
+    "build_log_sha256": "a6e2e8a48eccad309cb4ffd7c18fb670827b49f79d8bb07e1a470fe4d9d9c52c",
+    "hashes_checked_after_each_execution": true
+  },
+  "workspace_validation": {
+    "passed": 1235,
+    "failed": 0,
+    "ignored": 16,
+    "checks": [
+      {
+        "check": "fmt",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "build",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ],
+        "exit_code": 0,
+        "log_sha256": "904ee5d5fcf921a237d7b311dd4e84f5e960372f0d47b09eaec405b87d26fb95"
+      },
+      {
+        "check": "clippy",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "clippy",
+          "--workspace",
+          "--all-targets",
+          "--locked",
+          "--offline",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log_sha256": "c2ad59443d116f1bd3e58023f1b79eba8fe4d2e884ced96d90514ffe9e0700d7"
+      },
+      {
+        "check": "workspace",
+        "command": [
+          "python3",
+          "-B",
+          "tools/run_workspace_tests.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "512ec7e7d865a74a04121bbf5004e916eca686ef05e534797da7250b9f474310"
+      }
+    ]
+  },
+  "build": {
+    "rustc_verbose": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "target": "x86_64-unknown-linux-gnu",
+    "features": "default workspace features",
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0"
+    }
+  },
+  "initial_fixture_runs": [
+    {
+      "baseline_commit": "dea8fbe39b02d14b385e4aa86347b3cd18bb76bb",
+      "patch_sha256": "7784b2895d04c1625862dbd1cfe071bf4defe5b6d2e7fa3c9fcf2a8afab1d760",
+      "source_sha256": {
+        "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "4cce28146f2e6b8b992a636d8a66345580359f8df6f791b74549810a0688846e",
+        "crates/tdnsd/tests/forwarding_config/doh_resumption.rs": "6343d602a03cf82bed060fc71fdfde493fc4f812d11732bed121559f50ecc434"
+      },
+      "log_sha256": "7d8aa5c021d26ae893b386837893c75e29560c757aee11dec8eb6a436363b36e",
+      "scope": "Initial fixture assumed managed reset retirement for Hickory and did not skip queued running reports at shutdown; 3 passed, 8 failed."
+    },
+    {
+      "baseline_commit": "dea8fbe39b02d14b385e4aa86347b3cd18bb76bb",
+      "patch_sha256": "b140c1e25d2f57fa0d49061803803bc9dc17e04d98d0b66fbf166e0e8565373d",
+      "source_sha256": {
+        "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "42f1e28ef393b25330380243393c0816684109704a3b14fa0d0bd2c6f319e4b0",
+        "crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs": "489a0f7cb580c9fd6820c875c1a797132684790879873ca75d616e625f475048",
+        "crates/tdnsd/tests/forwarding_config/doh_resumption.rs": "a643a20298ea42309b92f343cd7602fe04c18bd9e45dd4041d8ab04bc2f9c8a6"
+      },
+      "log_sha256": "6eed6bdecd17926cd2ce0a428f9fbe9426e2729f886bb881f3ba7dcca8d1ae43",
+      "scope": "7 passed, 4 failed. Native socket ownership after reset was observed but the next cold lookup used connection 2, not retained connection 1. Vendored NameServer marks stream errors Failed and prunes them at next acquire."
+    },
+    {
+      "baseline_commit": "dea8fbe39b02d14b385e4aa86347b3cd18bb76bb",
+      "patch_sha256": "945fbd436c75fea0722418a1c02a56f838ec21799d3bbb18ad19e90ff119515f",
+      "source_sha256": {
+        "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "42f1e28ef393b25330380243393c0816684109704a3b14fa0d0bd2c6f319e4b0",
+        "crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs": "f959af2205bfe226856fa201a210fdf629ebb2ad07e5010c3d5f8ae87891a9e4",
+        "crates/tdnsd/tests/forwarding_config/doh_resumption.rs": "a3acb60a5ce57ab47393b306430549df17d1148624a21770b9d16f9ce558645a"
+      },
+      "log_sha256": "52e007b309e1035bfa183710d715162b30ad505502aeef07f84b9c44c7db633a",
+      "scope": "11 passed. Review then found sample helpers did not consume the full report trailer, allowing a later signal sample to use queued fields. Stronger final qualification will consume each report through process_descriptors."
+    }
+  ],
+  "unresolved_intermittent_assertion": {
+    "source_commit": "60218123f4f02fd39cc0aa0364d619e23346dae8",
+    "fixed_artifacts_sha256": {
+      "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+      "forwarding_config": "d45c7742c25ce0486532790cbc869a5d6f3831304fc9242202c87ad0dc7ed659"
+    },
+    "execution": 20,
+    "schedule_executions_passed": 219,
+    "schedule_executions_failed": 1,
+    "test": "s05_forward_003_explicit_doh_resumes_after_incomplete_response_reset",
+    "observed": "The old no_reply helper failed; it did not retain the receive outcome, so early DNS response and socket error cannot be distinguished retrospectively.",
+    "log_sha256": "575e802a2e37d7800b9f3fd97978631f0a9e21745a463f8d3f614907f71d975f",
+    "execution_record_sha256": "6771dcbee31e795735377d15121f4ba9fef70d98a33fb59d6e7191a80a2c246f",
+    "status": "Open reproduction gap; diagnostic-only change is not a product fix or a root-cause finding."
+  },
+  "diagnostic_runs": {
+    "focused_executions_passed": 60,
+    "eleven_schedule_processes_passed": 55,
+    "focused_record_sha256": "880ba269d1b8181587a4ac90d0282b82841dc0773c0b56877baf266e1ebf2704",
+    "eleven_schedule_record_sha256": "8ffb5d728ca5c00fa994245479fe9e8093102f303d5c74d931b547cd23583153",
+    "scope": "Same diagnostic source contents as 95232e6b; compilation preceded its commit. These batches stopped at filesystem-capacity preflight checks, not at test failures. They are separate from the final clean committed qualification.",
+    "environment_failure": "A preceding diagnostic batch passed eight eleven-schedule processes, then execution 9 had one pass and ten setup failures with ENOSPC. Logs retained privately; no passing qualification credit for that process.",
+    "environment_failure_log_sha256": "1127e384799f7f7eed7ac43d061da4175142b2bb18e9e2438e321cf42fe34583"
+  },
+  "q046_current": {
+    "candidate_source_commit": "7581a1773fc849d702dc0bd6fc48d4a17cf4511c",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  },
+  "q046_tests_log_sha256": "09f8bbff03ec3133c7fa8fdb2314f759e0640f1c6bb11392ea7078bba0a9145b",
+  "freshness": {
+    "candidate": "95232e6b2ada5a41eb3998d787387234c2e2e2cb",
+    "campaign_status_counts": {
+      "requalification_required": 29
+    }
+  },
+  "original_observation": "Original stream-reset and idle-close/resumption counterparts remain uncaptured. Frozen sequential connection-count expectations remain unchanged and separate.",
+  "remaining": [
+    "Reproduce and classify the intermittent no-reply assertion",
+    "TLS 1.2",
+    "Active-request immediate FIN and other socket-write boundaries",
+    "ECS/cross-view/native trust lifecycle variants",
+    "Matched load and latency",
+    "MC/DC",
+    "Independent review",
+    "Slice acceptance"
+  ]
+}

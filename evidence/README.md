@@ -8,6 +8,17 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 unpooled native recovery qualification](s05/DOH-CONNECTION-PROFILE.md#unpooled-native-reset-and-idle-close)
+at `95232e6b` adds default/conditional/named route reset and idle-close schedules
+with independent native socket ownership checks. All eleven schedules passed
+220 fixed-artifact executions; all 1,235 workspace tests passed with 16 ignored.
+Build, all-target Clippy, formatting and Q046 checks pass. The
+[fresh count comparison](s05/doh-reuse-original-comparison/current-95232e6b/README.md)
+preserves frozen originals and counts of 1/4/2. The
+[execution record](s05/doh-native-unpooled-95232e6b.json) retains an earlier
+intermittent no-reply assertion as an open reproduction gap, separate from
+filesystem setup failures. No campaign or slice acceptance advances.
+
 The [MI-003 TLS 1.3/native pooled-route qualification](s05/DOH-CONNECTION-PROFILE.md#tls-13-resumption-and-native-pooled-route-recovery)
 at `d30a3e5b` passed 140 fixed-artifact executions across seven schedules.
 It observes full/resumed handshakes, ticket-disabled controls, explicit CA

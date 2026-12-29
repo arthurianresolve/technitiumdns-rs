@@ -365,3 +365,76 @@ daemon. Both original observations remain byte-identical to the frozen
 `aaf22e8c` pair. All client, POST and ownership checks pass; connection counts
 remain 1/4/2. The comparator and all 24 rejection controls pass. This separate
 count case supplies neither original reset/resumption parity nor load evidence.
+
+## Unpooled native reset and idle close
+
+Four additional Linux schedules omit `connection_pool` on native default,
+conditional and named authority-forwarder HTTPS routes. This selects Hickory's
+HTTP/2 adapter; it can retain sessions without using project-managed pool
+reservations. The shared fixture exercises both adapters without assuming their
+ownership lifetimes are identical.
+
+Each unpooled schedule sends a complete NEW DNS payload without HTTP
+END_STREAM. A DATA/PING witness precedes a 50 ms no-reply window. The report
+must show one worker, flight and waiter, one native TCP owner, no pending TCP
+connect, no native UDP socket and zero managed reservations. A stream reset
+yields SERVFAIL with no answers and empty EDE. The one-second failure entry
+suppresses an immediate repeated question without another POST.
+
+Hickory marks the session failed and prunes it at the next connection acquire
+in `vendor/hickory-resolver/src/name_server.rs`. Its TCP owner can remain after
+the failed stream; the next distinct cold lookup authenticates on connection
+two and the failed owner retires. The test checks that only one peer TCP owner
+remains, serves NEW, and observes a silent warm repeat. It then drops that
+healthy peer connection between queries and observes zero peer/native TCP
+owners without eager replay. After the failure interval, an explicit caller
+opens connection three, fetches OLD for the formerly failed question and caches
+it. The four complete POSTs map to connections `1, 1, 2, 3`.
+
+With tickets enabled, the server observes TLS 1.3 handshakes
+`Full, Resumed, Resumed`. The ticket-disabled default-route control requires
+`Full, Full, Full`. Managed schedules retain their existing two-connection
+mapping. Both adapters require three final positive entries, no failure entry,
+silent warm reads and empty positive-controlled UDP guards at the HTTPS port
+and unused route. Native shutdown checks now require both the managed resource
+report and the separate native socket report to be quiescent after the labelled
+shutdown phase. A peer-side zero independently confirms transport retirement.
+
+Resource sampling consumes each report through its `process_descriptors`
+trailer before requesting another signal sample. This prevents a native socket
+sample from using fields left over from an earlier resource report. Shutdown
+observation skips running reports before checking the shutdown records.
+
+Original reset and idle-close/resumption counterparts remain uncaptured.
+Immediate FIN during an active request, other socket-write boundaries, TLS 1.2,
+ECS/cross-view and native trust variants, matched load, MC/DC, independent review
+and acceptance remain separate work. The idle peer drop does not classify the
+wire-level close as FIN versus RST.
+
+At `95232e6b`, all eleven schedules passed twenty fixed-artifact processes:
+220 schedule executions, with test and daemon hashes checked unchanged after
+each process. All 1,235 workspace tests passed with zero failures and 16 ignored
+checks. Locked/offline build, all-target Clippy and formatting passed on Rust
+1.99.1. Q046 and six verifier scope tests pass. The
+[execution record](doh-native-unpooled-95232e6b.json) binds the source, asserted
+transitions, binaries, commands and log digests. The
+[fresh sequential count comparison](doh-reuse-original-comparison/current-95232e6b/README.md)
+retains frozen originals, matches 48 client replies and preserves counts of
+1/4/2. All 24 comparator rejection controls pass.
+
+An earlier fixed run at `60218123` passed 219 schedule executions and failed
+one explicit-route no-reply assertion on process twenty. That helper did not
+retain the socket result or DNS payload, so the cause cannot be classified
+retrospectively. The diagnostic change prints both on any recurrence. Sixty
+focused explicit processes and fifty-five eleven-schedule diagnostic processes
+passed before filesystem-capacity checks stopped their batches. A separate
+diagnostic batch encountered ENOSPC during setup; its failures remain recorded
+as environment failures. These diagnostic runs used source contents matching
+`95232e6b`, compiled before that commit, and remain separate from its clean
+committed qualification. The intermittent assertion remains an open reproduction
+gap; passing reruns do not establish its cause or a product fix.
+
+The record also retains the initial fixture's incorrect assumptions about
+Hickory's retirement timing and cross-prefix report sampling. No campaign
+baseline advances; all 29 registered input sets require requalification at this
+candidate. Independent review and the remaining work above stay open.

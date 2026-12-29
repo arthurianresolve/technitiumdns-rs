@@ -1,7 +1,8 @@
 # Pinned-original DoH connection comparison
 
-The [current candidate qualification at `d30a3e5b`](current-d30a3e5b/README.md)
+The [current candidate qualification at `95232e6b`](current-95232e6b/README.md)
 retains these original observations unchanged and refreshes the Rust runs.
+The [earlier `d30a3e5b` checkpoint](current-d30a3e5b/README.md) remains retained.
 The [earlier `7581a177` checkpoint](current-7581a177/README.md) remains retained.
 The initial six-process comparison below binds `aaf22e8c`.
 
@@ -56,7 +57,7 @@ python3 -B tools/reference/capture_doh_reuse.py \
   --reference-root "$TDNS_REFERENCE_ROOT" --runner "$TDNS_DOH_RUNNER" \
   --daemon "$TDNS_DAEMON" --output "$TDNS_CAPTURE_OUT"
 python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison --archived
-python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison/current-d30a3e5b
+python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison/current-95232e6b
 python3 -B -m unittest discover -s tools/reference -p test_compare_doh_reuse.py
 ```
 
@@ -67,6 +68,7 @@ observations and rejects 24 mutation controls in four passing test methods.
 Its `--archived` option checks retained observations without current-source
 credit. No registered campaign baseline advances; all 29 registered campaign input sets now require requalification. The separate
 [TLS 1.3/native pooled-route schedules](../DOH-CONNECTION-PROFILE.md#tls-13-resumption-and-native-pooled-route-recovery)
-add candidate coverage. Unpooled native routes, TLS 1.2, immediate FIN,
+add candidate coverage. The [unpooled native reset and idle-close schedules](../DOH-CONNECTION-PROFILE.md#unpooled-native-reset-and-idle-close)
+extend that coverage separately. TLS 1.2, active-request immediate FIN,
 other socket-write failures, broader resumed-session permutations,
 matched load, MC/DC, independent review and slice acceptance remain open.
