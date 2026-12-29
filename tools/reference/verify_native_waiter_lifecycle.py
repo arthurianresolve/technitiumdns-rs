@@ -42,6 +42,10 @@ ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-989de08f'] = 'edf15f5
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-7664bbfc'] = 'eb4ca536c5a8d748a6825ea3dada9a17231b8b5febb32a8c8110facd69e265d1'
 FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-4ee10ea6'
 GROUP_SHA = 'd8d479c29cd146f1e9643c52765a6335d1c04ba664c1183a999385b01bec3417'
+ADDITIONAL_CURRENT = {
+    case.ROOT / 'evidence/s05/native-waiter-lifecycle-6e772bdb':
+        'a546fb4e02b752c8c0abf0949b34ee692cccb1b0310ce9fe991940e51f10ca09',
+}
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-admission-refresh'] = '7b097e7ce4839bd470dce6557436e2d5e65931b67ff2d6844c7a44f0cbb7e261'
 
 
@@ -153,15 +157,21 @@ def verify_archive(folder=ARCHIVE_FOLDER):
     return validate(json.loads((folder / 'report.json').read_bytes()), require_current=False)
 
 
-def verify(folder=FOLDER):
+def verify_current(folder, digest):
     from reviewed_evidence import verify_group
-    for archived in ARCHIVES:
-        require(verify_archive(archived) == 26, 'historical native waiter matrix incomplete')
-    require(GROUP_SHA is not None, 'native waiter capture has not been reviewed')
-    verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], GROUP_SHA, 'native waiter lifecycle')
+    verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], digest, 'native waiter lifecycle')
     require((folder / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
             'native waiter refresh changed the frozen inputs')
     return validate(json.loads((folder / 'report.json').read_bytes()))
+
+
+def verify(folder=FOLDER):
+    for archived in ARCHIVES:
+        require(verify_archive(archived) == 26, 'historical native waiter matrix incomplete')
+    for repeated, digest in ADDITIONAL_CURRENT.items():
+        require(verify_current(repeated, digest) == 26, 'additional current native waiter matrix incomplete')
+    require(GROUP_SHA is not None, 'native waiter capture has not been reviewed')
+    return verify_current(folder, GROUP_SHA)
 
 
 if __name__ == '__main__':

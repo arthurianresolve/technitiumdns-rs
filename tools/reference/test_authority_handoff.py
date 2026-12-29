@@ -53,6 +53,10 @@ class HandoffTests(unittest.TestCase):
         self.rejected(lambda r: r['passes'][0]['lifecycle'][0]['samples']['idle'].__setitem__('budget', {}),
                       'report flag')
 
+    def test_stock_dnscrypt_observation_cannot_be_a_measured_zero(self):
+        self.rejected(lambda r: r['passes'][0]['routes'][0]['shutdown'].update(
+            dnscrypt_state_ownership=0), 'DNSCrypt ownership')
+
     def test_cancelled_caller_retains_slot(self):
         self.rejected(lambda r: r['passes'][0]['lifecycle'][1]['samples']['cancel']['budget'].__setitem__(
             'waiters_in_use', 2), 'ownership')

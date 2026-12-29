@@ -11,15 +11,16 @@ from compare_resolver_validation import same_record
 from denial_corpus_cases import ROOT, sha
 from denial_handoff_fixture import EXPIRES, schedule
 from denial_replay import pinned
+from handoff_budget import check_dnscrypt_ownership
 from handoff_cases import orders, sources
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
 from runtime_source import same_runtime_source
 
 
-REPORT = ROOT / 'evidence/s05/denial-handoff/37f77426-report.json.gz'
-REPORT_SHA = 'cd6693dbbde3bc62561a6dbe9814b21bd68e7f7910d50fc317a800c097274bb7'
-CAPTURE = '37f77426a84d1164724bd4173804d2fe23765401'
+REPORT = ROOT / 'evidence/s05/denial-handoff/6e772bdb-report.json.gz'
+REPORT_SHA = '899ebc7d34dc9862f64a75c7d4fc89e8a11a195ee5b9fc56b1814e75e2f0a9f7'
+CAPTURE = '6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64'
 BEFORE = ROOT / 'evidence/s05/dname-resolution/before-handoff.json.gz'
 BEFORE_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
 BEFORE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
@@ -92,12 +93,18 @@ class Cohort:
     differences: dict[str, str]
     iteration_boundaries: bool = False
     budget_version: int = 4
+    dnscrypt_reported: bool = False
 
 
 # Only verifier-owned cohorts select expectations. Capture metadata cannot
 # choose an older behavior or supply a replacement producer/build identity.
 COHORTS = {
-    'current': Cohort(CAPTURE, REPORT, REPORT_SHA, True, DIFFERENCES, iteration_boundaries=True, budget_version=6),
+    'current': Cohort(CAPTURE, REPORT, REPORT_SHA, True, DIFFERENCES, iteration_boundaries=True,
+                      budget_version=6, dnscrypt_reported=True),
+    'pre-doh-body': Cohort('37f77426a84d1164724bd4173804d2fe23765401',
+        ROOT / 'evidence/s05/denial-handoff/37f77426-report.json.gz',
+        'cd6693dbbde3bc62561a6dbe9814b21bd68e7f7910d50fc317a800c097274bb7',
+        True, DIFFERENCES, iteration_boundaries=True, budget_version=6, dnscrypt_reported=True),
     'before-corpus-refresh': Cohort('bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408',
         ROOT / 'evidence/s05/denial-handoff/bc8be5d9-report.json.gz',
         '418f63e0c54f5fa76771ee781070564fbda91757475ecb180213ff0824eaad43',
@@ -203,7 +210,7 @@ def check_quiescent(sample, *, byte_limit, budget_version, fifo_evictions=0):
             'response cache charge differs from admission')
 
 
-def check_trial(row, case, *, before_dname, budget_version, iterations=501):
+def check_trial(row, case, *, before_dname, cohort, iterations=501):
     """Check one isolated Q040 trial against its declared budgets and signed fixture.
 
     Historical iteration trials exercised only 501. The boundary sweep supplies
@@ -230,6 +237,10 @@ def check_trial(row, case, *, before_dname, budget_version, iterations=501):
     require(set(row['samples']) == {r['phase'] for r in row['replies']} |
             ({'held'} if suffix in EXPIRES else {'shared'} if suffix == 'one-caller-cancels' else set()),
             'Q040 state sample missing')
+    budget_version = cohort.budget_version
+    for counters in row['samples'].values():
+        check_dnscrypt_ownership(counters['budget'], reported=cohort.dnscrypt_reported)
+    check_dnscrypt_ownership(row['shutdown'], reported=cohort.dnscrypt_reported)
     for reply in row['replies']:
         phase = reply['phase']
         fifo = {'prime': 0, 'second-name': 1, 'expired-foreground': 1, 'warm': 2}.get(phase, 0) if (
@@ -239,6 +250,7 @@ def check_trial(row, case, *, before_dname, budget_version, iterations=501):
               (budget_version, 0, fifo), 'denial cache-maintenance counters or native report version differ')
         require('local_authority' in reply and 'local_after' in reply and 'local_client' in reply,
                 'interleaved local authority observation is missing')
+        check_dnscrypt_ownership(reply['local_after']['budget'], reported=cohort.dnscrypt_reported)
         equal(reply['local_client'], '127.0.0.2' if phase == 'target-context' else '127.0.0.1',
               'local authority control used the wrong client context')
         last = 42 if suffix in EXPIRES or phase.startswith('new-authority') else 41
@@ -420,7 +432,7 @@ def check_iteration_proof(row, count):
           'NSEC3 response cache or failure backoff differs')
 
 
-def check_iteration_boundaries(record, cases, processes, anchors, budget_version):
+def check_iteration_boundaries(record, cases, processes, anchors, cohort):
     """Check both execution orders with a new process and trust root per count.
 
     A quiet peer on repeat can mean a cached response or failure backoff.
@@ -431,7 +443,7 @@ def check_iteration_boundaries(record, cases, processes, anchors, budget_version
     for run, (order, counts) in zip(runs, orders([0, 99, 100, 101, 499, 500, 501]), strict=True):
         equal((run['order'], len(run['rows'])), (order, len(counts)), 'NSEC3 boundary schedule differs')
         for row, count in zip(run['rows'], counts, strict=True):
-            anchor = check_trial(row, limit, before_dname=False, budget_version=budget_version, iterations=count)
+            anchor = check_trial(row, limit, before_dname=False, cohort=cohort, iterations=count)
             check_iteration_proof(row, count)
             require(digest(row['process']) and row['process'] not in processes and anchor not in anchors,
                     'NSEC3 boundary process or trust root reused')
@@ -478,7 +490,7 @@ def validate(record=_PINNED_REPORT, *, require_current=True, cohort='current'):
         require(len(current['rows']) == len(questions), 'missing Q040 question')
         for row, case in zip(current['rows'], questions, strict=True):
             anchors.append(check_trial(row, case, before_dname=not selected.dname_fixed,
-                                       budget_version=selected.budget_version))
+                                       cohort=selected))
             processes.append(row['process'])
             replies += len(row['replies'])
             peers += len(row['peer'])
@@ -487,7 +499,7 @@ def validate(record=_PINNED_REPORT, *, require_current=True, cohort='current'):
     gaps = dict(SCOPE_GAPS)
     boundaries = None
     if selected.iteration_boundaries:
-        boundaries = check_iteration_boundaries(record, cases, processes, anchors, selected.budget_version)
+        boundaries = check_iteration_boundaries(record, cases, processes, anchors, selected)
         del gaps['iteration-policy-limit']
     return dict(processes=52, question_ids=26, replies=replies, peers=peers, local_authority_replies=replies,
                 differences=dict(selected.differences), scope_gaps=gaps, iteration_boundaries=boundaries, accepted_new_ids=0)

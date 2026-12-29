@@ -75,7 +75,9 @@
         "evidence/s05/native-waiter-lifecycle-989de08f/inputs.json",
         "evidence/s05/native-waiter-lifecycle-989de08f/report.json",
         "evidence/s05/native-waiter-lifecycle-7664bbfc/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-7664bbfc/report.json"
+        "evidence/s05/native-waiter-lifecycle-7664bbfc/report.json",
+        "evidence/s05/native-waiter-lifecycle-6e772bdb/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-6e772bdb/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py",
       "exclude_inputs": [
@@ -224,9 +226,11 @@
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
         "evidence/s05/waiter-deadlines-7664bbfc/report.json",
+        "evidence/s05/waiter-deadlines-6e772bdb/report.json",
         "evidence/s06/native-integration-eae66e9d/report.json",
         "evidence/s06/native-integration-f0e77236/report.json",
-        "evidence/s06/native-integration-0f904f94/report.json"
+        "evidence/s06/native-integration-0f904f94/report.json",
+        "evidence/s06/native-integration-1c08325c/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py",
       "exclude_inputs": [
@@ -328,7 +332,9 @@
         "evidence/s05/waiter-deadlines-989de08f/inputs.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
         "evidence/s05/waiter-deadlines-7664bbfc/inputs.json",
-        "evidence/s05/waiter-deadlines-7664bbfc/report.json"
+        "evidence/s05/waiter-deadlines-7664bbfc/report.json",
+        "evidence/s05/waiter-deadlines-6e772bdb/inputs.json",
+        "evidence/s05/waiter-deadlines-6e772bdb/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py",
       "exclude_inputs": [
@@ -424,12 +430,15 @@
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
         "evidence/s05/waiter-deadlines-7664bbfc/report.json",
+        "evidence/s05/waiter-deadlines-6e772bdb/report.json",
         "evidence/s05/forwarding-index-eae66e9d/inputs.json",
         "evidence/s05/forwarding-index-eae66e9d/report.json",
         "evidence/s05/forwarding-index-f0e77236/inputs.json",
         "evidence/s05/forwarding-index-f0e77236/report.json",
         "evidence/s05/forwarding-index-0f904f94/inputs.json",
-        "evidence/s05/forwarding-index-0f904f94/report.json"
+        "evidence/s05/forwarding-index-0f904f94/report.json",
+        "evidence/s05/forwarding-index-1c08325c/inputs.json",
+        "evidence/s05/forwarding-index-1c08325c/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py",
       "exclude_inputs": [
@@ -1025,7 +1034,24 @@
         "evidence/s05/integrated-forwarder-2f95645a/raw-a.json",
         "evidence/s05/integrated-forwarder-2f95645a/raw-b.json",
         "evidence/s05/integrated-forwarder-2f95645a/run-a.json",
-        "evidence/s05/integrated-forwarder-2f95645a/run-b.json"
+        "evidence/s05/integrated-forwarder-2f95645a/run-b.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/build.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/cache.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/candidate-a.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/candidate-b.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/comparison.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/ecs-doh-exact.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/ecs-doh-overlap.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/ecs-doh-zero-cap.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/ecs-dot-exact.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/ecs-dot-overlap.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/ecs-dot-zero-cap.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/integrated-a.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/integrated-b.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/raw-a.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/raw-b.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/run-a.json",
+        "evidence/s05/integrated-forwarder-6e772bdb/run-b.json"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py",
       "exclude_inputs": [
@@ -1386,12 +1412,15 @@
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
         "evidence/s05/waiter-deadlines-7664bbfc/report.json",
+        "evidence/s05/waiter-deadlines-6e772bdb/report.json",
         "evidence/s05/waiter-retry-deadlines-eae66e9d/inputs.json",
         "evidence/s05/waiter-retry-deadlines-eae66e9d/report.json",
         "evidence/s05/waiter-retry-deadlines-f0e77236/inputs.json",
         "evidence/s05/waiter-retry-deadlines-f0e77236/report.json",
         "evidence/s05/waiter-retry-deadlines-0f904f94/inputs.json",
-        "evidence/s05/waiter-retry-deadlines-0f904f94/report.json"
+        "evidence/s05/waiter-retry-deadlines-0f904f94/report.json",
+        "evidence/s05/waiter-retry-deadlines-1c08325c/inputs.json",
+        "evidence/s05/waiter-retry-deadlines-1c08325c/report.json"
       ],
       "checker": "tools/reference/verify_waiter_retry_deadlines.py",
       "exclude_inputs": [
@@ -1507,12 +1536,15 @@
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
         "evidence/s05/waiter-deadlines-7664bbfc/report.json",
+        "evidence/s05/waiter-deadlines-6e772bdb/report.json",
         "evidence/s05/doq-views-eae66e9d/inputs.json",
         "evidence/s05/doq-views-eae66e9d/report.json",
         "evidence/s05/doq-views-f0e77236/inputs.json",
         "evidence/s05/doq-views-f0e77236/report.json",
         "evidence/s05/doq-views-0f904f94/inputs.json",
-        "evidence/s05/doq-views-0f904f94/report.json"
+        "evidence/s05/doq-views-0f904f94/report.json",
+        "evidence/s05/doq-views-1c08325c/inputs.json",
+        "evidence/s05/doq-views-1c08325c/report.json"
       ],
       "checker": "tools/reference/doq_views_evidence.py",
       "exclude_inputs": [
@@ -1644,15 +1676,19 @@
         "evidence/s05/native-waiter-lifecycle-bc8be5d9/report.json",
         "evidence/s05/native-waiter-lifecycle-989de08f/report.json",
         "evidence/s05/native-waiter-lifecycle-7664bbfc/report.json",
+        "evidence/s05/native-waiter-lifecycle-6e772bdb/report.json",
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
         "evidence/s05/waiter-deadlines-7664bbfc/report.json",
+        "evidence/s05/waiter-deadlines-6e772bdb/report.json",
         "evidence/s05/cache-maintenance-eae66e9d/inputs.json",
         "evidence/s05/cache-maintenance-eae66e9d/report.json",
         "evidence/s05/cache-maintenance-f0e77236/inputs.json",
         "evidence/s05/cache-maintenance-f0e77236/report.json",
         "evidence/s05/cache-maintenance-0f904f94/inputs.json",
-        "evidence/s05/cache-maintenance-0f904f94/report.json"
+        "evidence/s05/cache-maintenance-0f904f94/report.json",
+        "evidence/s05/cache-maintenance-1c08325c/inputs.json",
+        "evidence/s05/cache-maintenance-1c08325c/report.json"
       ],
       "checker": "tools/reference/cache_maintenance_evidence.py",
       "exclude_inputs": [
@@ -1893,7 +1929,9 @@
         "evidence/s03/release-harness-current-989de08f/a.json",
         "evidence/s03/release-harness-current-989de08f/b.json",
         "evidence/s03/release-harness-current-7664bbfc/a.json",
-        "evidence/s03/release-harness-current-7664bbfc/b.json"
+        "evidence/s03/release-harness-current-7664bbfc/b.json",
+        "evidence/s03/release-harness-current-6e772bdb/a.json",
+        "evidence/s03/release-harness-current-6e772bdb/b.json"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
     },
@@ -1959,7 +1997,9 @@
         "evidence/s03/receive-harness-989de08f/a.json",
         "evidence/s03/receive-harness-989de08f/b.json",
         "evidence/s03/receive-harness-7664bbfc/a.json",
-        "evidence/s03/receive-harness-7664bbfc/b.json"
+        "evidence/s03/receive-harness-7664bbfc/b.json",
+        "evidence/s03/receive-harness-6e772bdb/a.json",
+        "evidence/s03/receive-harness-6e772bdb/b.json"
       ],
       "checker": "tools/reference/verify_s03_receive_harness.py"
     },
@@ -2019,7 +2059,9 @@
         "evidence/s03/listener-tls-current-989de08f/a.json",
         "evidence/s03/listener-tls-current-989de08f/b.json",
         "evidence/s03/listener-tls-current-7664bbfc/a.json",
-        "evidence/s03/listener-tls-current-7664bbfc/b.json"
+        "evidence/s03/listener-tls-current-7664bbfc/b.json",
+        "evidence/s03/listener-tls-current-6e772bdb/a.json",
+        "evidence/s03/listener-tls-current-6e772bdb/b.json"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
     },
@@ -2058,7 +2100,8 @@
         "evidence/s06/authority-handoff/9ee95f12-report.json.gz",
         "evidence/s06/authority-handoff/d6f56980-report.json.gz",
         "evidence/s06/authority-handoff/bf58869f-report.json.gz",
-        "evidence/s06/authority-handoff/bc8be5d9-report.json.gz"
+        "evidence/s06/authority-handoff/bc8be5d9-report.json.gz",
+        "evidence/s06/authority-handoff/6e772bdb-report.json.gz"
       ],
       "checker": "tools/reference/verify_authority_handoff.py",
       "exclude_inputs": [
@@ -2105,7 +2148,8 @@
         "evidence/s05/denial-handoff/bf58869f-report.json.gz",
         "evidence/s05/denial-handoff/bc8be5d9-report.json.gz",
         "evidence/s05/denial-handoff/ff1933d3-report.json.gz",
-        "evidence/s05/denial-handoff/37f77426-report.json.gz"
+        "evidence/s05/denial-handoff/37f77426-report.json.gz",
+        "evidence/s05/denial-handoff/6e772bdb-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py",
       "exclude_inputs": [
@@ -2163,7 +2207,9 @@
         "evidence/s05/insecure-child-control/bf58869f-report.json.gz",
         "evidence/s05/insecure-child-control/bc8be5d9-build.json",
         "evidence/s05/insecure-child-control/bc8be5d9-report.json.gz",
-        "evidence/s05/insecure-child-control/ff1933d3-report.json.gz"
+        "evidence/s05/insecure-child-control/ff1933d3-report.json.gz",
+        "evidence/s05/insecure-child-control/6e772bdb-build.json",
+        "evidence/s05/insecure-child-control/6e772bdb-report.json.gz"
       ],
       "checker": "tools/reference/verify_insecure_child.py",
       "exclude_inputs": [

@@ -34,6 +34,13 @@ class InsecureChildTests(unittest.TestCase):
         self.rejected('complete', lambda row: row['initial_observations'].insert(
             0, dict(budget=dict(version=4, quiescent='true'))), 'resource observation differs')
 
+    def test_missing_dnscrypt_diagnostic_rejected_even_in_intermediate_samples(self):
+        def remove_diagnostic(row):
+            observations = row['initial_observations']
+            observations.insert(0, copy.deepcopy(observations[0]))
+            del observations[0]['budget']['dnscrypt_state_ownership']
+        self.rejected('complete', remove_diagnostic, 'DNSCrypt ownership')
+
     def test_cd_first_data_cannot_supply_a_later_checked_success(self):
         def change(row):
             reply = row['replies'][2]

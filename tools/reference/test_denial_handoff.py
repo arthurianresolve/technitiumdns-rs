@@ -73,6 +73,13 @@ class DenialHandoffTests(unittest.TestCase):
         expected = [call(c.report, c.digest) for name, c in COHORTS.items() if name != 'current']
         self.assertEqual(read.call_args_list, expected + [call(REPORT, REPORT_SHA)])
 
+    def test_interleaved_dnscrypt_diagnostic_must_report_the_disabled_feature(self):
+        record = copy.deepcopy(self.record)
+        sample = record['iteration_boundaries'][0]['rows'][0]['replies'][0]['local_after']['budget']
+        sample['dnscrypt_state_ownership']['reason'] = 'unknown'
+        with self.assertRaisesRegex(ValueError, 'DNSCrypt ownership'):
+            validate(record, require_current=False)
+
     def test_iteration_proof_and_cache_controls(self):
         for index, mutate, message in (
             (2, lambda r: r['replies'][0].update(flags=r['replies'][0]['flags'] & ~32), 'verdict'),
