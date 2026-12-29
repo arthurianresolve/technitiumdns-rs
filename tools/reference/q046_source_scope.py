@@ -339,6 +339,10 @@ _INDEX_THRESHOLD = re.compile(rb"const ECS_SCOPE_INDEX_THRESHOLD: usize = ([1-9]
 _HYBRID_CACHE_SHA256 = "59b045acd008e4bb163f6a844dbc1c3b3cd49348a720db74e4f71806de7982e4"
 
 _NATIVE_POOL = "crates/tdns-resolver/src/pool.rs"
+# Pin the projected bb7b3d53 pool with its original failure cap. Both
+# State::remember_failure and ResourceMonitor::snapshot clamp four entries.
+_FAILURE_CAP = re.compile(rb"(?<=\.entries\.clamp\(1, )[1-9][0-9]{0,8}(?=\))")
+_NATIVE_POOL_SHA256 = "33688fcf1b73d5028f985100b9910359516262fbd51c62335ce00a989d100030"
 _OBSERVER = "crates/tdnsd/tests/q046_resource_comparison.rs"
 _NATIVE_LIMITS = b'"limits": {"workers": 1, "queue": 50, "waiters": 16, "entries": 4, "cache_bytes": 8192,'
 _MAKE_ROOM = "fn make_room(&mut self, charge: usize, limits: Limits) {"
@@ -659,6 +663,13 @@ def project_source(
         if default_daemon and path in (_MAIN, _DNS):
             source = _project_default_daemon(path, source, observer)
     projected = source.encode("utf-8")
+    if (path == _NATIVE_POOL and default_daemon
+            and hashlib.sha256(observer).hexdigest() == _SAMPLE_OBSERVER):
+        caps = _FAILURE_CAP.findall(projected)
+        if len(caps) == 2 and caps[0] == caps[1] and int(caps[0]) >= 4:
+            reviewed = _FAILURE_CAP.sub(b"1024", projected)
+            if hashlib.sha256(reviewed).hexdigest() == _NATIVE_POOL_SHA256:
+                return reviewed
     if (path == _SCOPED_CACHE and default_daemon
             and hashlib.sha256(observer).hexdigest() == _SAMPLE_OBSERVER
             and (threshold := _INDEX_THRESHOLD.search(projected)) and int(threshold[1]) > 4):

@@ -462,6 +462,16 @@ report still invalidates reuse. Q046 does not qualify S05 eviction behavior
 under larger-cache pressure. The retained pair keeps its original source
 commit and review status.
 
+The [native pool](../../crates/tdns-resolver/src/pool.rs) also clamps the
+failure cache limit in `State::remember_failure` and `ResourceMonitor::snapshot`.
+Both `bb7b3d53` captures report four entries as the limit. Changing both
+upper bounds from 1,024 to 2,048 previously reopened the pair at `6e772bdb`.
+The [regression](../../tools/reference/test_verify_q046_current.py) allows
+matching decimal bounds of at least four only with the reviewed observer,
+default build recipe and projected pool implementation. A one-sided edit,
+a smaller bound or a change to eviction or reporting still requires replay
+against fresh captures.
+
 For the explicit forwarder, the [Q046 observer](../../crates/tdnsd/tests/q046_resource_comparison.rs)
 sets a four-entry cache limit and the comparator checks it in the reports.
 The [MI-028 cache](../../crates/tdns-cache/src/lib.rs) promotes a scope vector
