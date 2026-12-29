@@ -19,8 +19,8 @@ use ipnet::IpNet;
 /// Maximum number of second chances per admission, shared by every live
 /// eviction needed to fit the new answer. The cache is locked throughout.
 const SIEVE_SKIP_LIMIT: usize = 256;
-/// Keep linear lookup for the small scope vectors observed in normal traffic.
-/// Larger vectors use prefix-key binary search, which amortizes its setup cost.
+/// Keep linear lookup for small scope vectors; promote larger vectors to the
+/// prefix-key search only after the measured 16-entry crossover.
 const ECS_SCOPE_INDEX_THRESHOLD: usize = 16;
 
 type EcsScopeKey = (u8, IpNet, Option<u8>);
@@ -68,11 +68,25 @@ fn select_indexed_ecs_scope_by<T>(
         };
         let network = network.trunc();
         let find = |usage| {
-            let index = remaining
-                .binary_search_by_key(&(width, network, usage), ecs_scope_key)
-                .ok()?;
+            let key = (width, network, usage);
+            let index = remaining.binary_search_by_key(&key, ecs_scope_key).ok()?;
             let entry = &remaining[index];
-            eligible(entry).then_some(entry)
+            if eligible(entry) {
+                return Some(entry);
+            }
+
+            // Cache admission replaces equal scope keys, but keep selection
+            // equivalent to the linear reference if a sorted vector contains
+            // duplicate keys (for example, during an internal transition).
+            let start =
+                remaining[..index].partition_point(|candidate| ecs_scope_key(candidate) < key);
+            let end = index
+                + 1
+                + remaining[index + 1..]
+                    .partition_point(|candidate| ecs_scope_key(candidate) <= key);
+            remaining[start..end]
+                .iter()
+                .find(|candidate| eligible(candidate))
         };
         if let Some(hit) = find(None) {
             return Some(hit);
@@ -626,6 +640,7 @@ mod tests {
         })
     }
 
+    // S05-ECS-001: threshold promotion preserves replacement and expiry state.
     #[test]
     fn ecs_scope_index_promotes_at_threshold_and_preserves_cache_lifecycle() {
         let limits = CacheLimits {
@@ -702,6 +717,7 @@ mod tests {
         }
     }
 
+    // S05-ECS-001: indexed lookup matches the linear ECS precedence oracle.
     #[test]
     fn indexed_scope_selection_matches_linear_precedence_and_eligibility() {
         let mut entries = Vec::new();
@@ -727,7 +743,8 @@ mod tests {
         insert("198.51.0.0/16", ScopeUse::Covering, 20, 20);
         insert("198.51.100.0/24", ScopeUse::Covering, 2, 21);
         insert("203.0.113.0/24", ScopeUse::ExactSource(24), 20, 22);
-        assert_eq!(entries.len(), ECS_SCOPE_INDEX_THRESHOLD);
+        insert("198.51.100.0/24", ScopeUse::ExactSource(24), 30, 23);
+        assert_eq!(entries.len(), ECS_SCOPE_INDEX_THRESHOLD + 1);
         assert!(
             entries
                 .windows(2)
@@ -771,6 +788,26 @@ mod tests {
             )
             .map(|entry| entry.value),
             Some(20)
+        );
+        assert_eq!(
+            select_indexed_ecs_scope_by(
+                &entries,
+                "198.51.100.8".parse().unwrap(),
+                Some(24),
+                |entry| 20 < entry.expires_at
+            )
+            .map(|entry| entry.value),
+            Some(23)
+        );
+        assert_eq!(
+            select_indexed_ecs_scope_by(
+                &entries,
+                "198.51.100.8".parse().unwrap(),
+                Some(16),
+                |entry| 20 < entry.expires_at
+            )
+            .map(|entry| entry.value),
+            None
         );
         assert_eq!(
             select_indexed_ecs_scope_by(
