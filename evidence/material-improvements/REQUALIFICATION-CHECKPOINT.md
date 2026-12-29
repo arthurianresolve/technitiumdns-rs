@@ -66,6 +66,38 @@ The runtime change reopens affected source qualification below. The focused
 records do not advance registered campaign baselines or close Q046/S01.
 The current adaptive-health pointer selects the `efee20a1` repeat.
 
+### Q046 deadline and ownership requalification at `f78dac80`
+
+The [current schema-4 Q046 pair](Q046-NATIVE-SOCKETS.md#current-capture-at-f78dac80)
+binds two isolated Rust 1.99.1 captures to
+`f78dac808c9992153685e9c7464c2db4d34877e9`. The iterative candidate sets both
+the resolver client and DNS listener deadlines to the pinned original's
+10,000 ms, holds the terminal flight for 3,200 ms, and matches the original
+rejoin wire. The comparator and
+[current-source verifier](../../tools/reference/verify_q046_current.py) pass:
+13 mapped fields, 42 native-owner checkpoints, 43 candidate controls and 14
+original controls rejected. The candidate's five bootstrap questions and
+candidate-only warm read remain separate observations; they are not claimed
+as original parity.
+
+The focused deadline comparator tests, resolver limit tests and isolated Q046
+lifecycle and listener-default tests passed. A full workspace test attempt
+stopped while linking unrelated tests because the workspace filesystem ran
+out of space; no product assertion failed. The committed-input check reports
+28 of 29 registered campaigns requiring requalification and one unchanged.
+Q046 is separately verified and did not advance those registry baselines.
+Broader ownership, MC/DC, independent review and S01 acceptance remain open.
+
+At the preceding remote tip `27f3905a`, the hosted [native-cache capture]
+(https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52458628093)
+passed and retained its normalized admission and cache-state reports. The
+hosted [Verify runtime job]
+(https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52458627976)
+also passed its locked workspace tests and runtime checks. Its separate
+evidence job stopped at the integrated-forwarder current-source check because
+that retained report names an older runtime; Q046 and Q045 had already passed
+in that job. These remote results do not replace the new local Q046 pair.
+
 ### Registered replay at `69e7d26a`
 
 The [complete replay](replay-69e7d26a.json) ran all 29 registered checkers

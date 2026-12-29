@@ -2,8 +2,8 @@
   "schema": "q046-resource-comparison-v4",
   "case_id": "S01-RESOURCE-001",
   "verdict": "Configured UDP and DoT lifecycles, iterative root-to-leaf rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
-  "candidate_source_commit": "fe9cc279f83ccf99614829983c29434b2e86c685",
-  "candidate_daemon_sha256": "c6e79c00b137431e6c2db249b98314380fcf92ca3fa766572ba2375a1a6c9a6b",
+  "candidate_source_commit": "f78dac808c9992153685e9c7464c2db4d34877e9",
+  "candidate_daemon_sha256": "2ac5b5db5b9de785b5e1e0abafa12c40054c07312e45f7a81808bb3a653d2693",
   "lockfile_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
   "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
   "rustc": "1.99.1",
@@ -11,12 +11,12 @@
   "features": "default",
   "candidate_captures": {
     "a": {
-      "process_id": 3874446,
-      "sha256": "152047c49456a5b5ccc0d84058d6a10ea40a6ee037cb8b9c726b7b53d32414d7"
+      "process_id": 4041382,
+      "sha256": "5ce2d6fa79ff8d602871b79518e88a6aef61fbf10f56bdfa0a7c8a153afbc7e0"
     },
     "b": {
-      "process_id": 3874570,
-      "sha256": "b919f6e5bb7303977cc9b76d9a5302eecc13547d4156e2420cfba899dee49f2a"
+      "process_id": 4042468,
+      "sha256": "fbc2a1f9139a9fdf3e62a338ba70f1023ae7979c1d18a8d4671f41884952f855"
     }
   },
   "original_source_commit": "6885743720174d169420d662dce85334cba6ae47",
@@ -248,8 +248,9 @@
     "iterative": {
       "original_route": "native_iterative",
       "original_client_timeout_ms": 10000,
-      "candidate_client_timeout_ms": 2900,
-      "client_deadline_parity": false,
+      "candidate_client_timeout_ms": 10000,
+      "candidate_dns_request_timeout_ms": 10000,
+      "client_deadline_parity": true,
       "original_bootstrap_queries": 1,
       "candidate_bootstrap_queries": 5,
       "candidate_bootstrap_query_names": [
@@ -275,7 +276,7 @@
   },
   "scope": [
     "Both Rust implementations use the original explicit peer of the same transport as the counterpart.",
-    "The candidate exercises native iterative root NS work and a held terminal A query against a synthetic root. Its exact five-query bootstrap sequence is checked for this fixture; peer counts are not compared with the pinned original. The candidate client deadline is capped at 2,900 ms versus the retained original's 10,000 ms; this is not timeout parity. Warm-cache peer work is candidate-only because the original iterative run did not measure a warm read.",
+    "The candidate exercises native iterative root NS work and a held terminal A query against a synthetic root. Its exact five-query bootstrap sequence is checked for this fixture; peer counts are not compared with the pinned original. Both the resolver client and DNS listener deadlines match the retained original's 10,000 ms window, and the terminal flight is held beyond the former 2,900 ms cap. Warm-cache peer work is candidate-only because the original iterative run did not measure a warm read.",
     "The deadline schedule compares timeout status, EDE, shared work and both successful UDP wires. Only Rust repeats it warm.",
     "Original forced idle retirement and Rust shutdown release are distinct checks.",
     "No equivalence inferred for waiter visibility, RSS, FD/socket totals or performance.",
@@ -688,7 +689,7 @@
     }
   },
   "candidate_network_namespaces": [
-    "net:[4026532660]",
-    "net:[4026532714]"
+    "net:[4026532658]",
+    "net:[4026532713]"
   ]
 }

@@ -239,6 +239,18 @@ def validate_samples(route: str, samples: dict, require_sockets: bool = False) -
             for phase, lines in samples.items()}
 
 
+def validate_iterative_deadline(candidate: dict, original: dict) -> None:
+    """Require both candidate deadlines to match the pinned window."""
+    original_ms = original.get("client_timeout_ms")
+    candidate_ms = candidate.get("client_timeout_ms")
+    listener_ms = candidate.get("dns_request_timeout_ms")
+    release_after_ms = candidate.get("release_after_ms")
+    if original_ms != 10_000 or candidate_ms != original_ms or listener_ms != original_ms:
+        fail("iterative resolver and listener deadlines do not match the pinned 10,000 ms original")
+    if type(release_after_ms) is not int or release_after_ms < 3_200:
+        fail("iterative held flight was released before the former 2,900 ms deadline")
+
+
 def validate_candidate(capture: dict, original: dict) -> dict:
     budgets = {}
     require_sockets = capture.get("schema") == "q046-candidate-resource-capture-v4"
@@ -279,7 +291,8 @@ def validate_candidate(capture: dict, original: dict) -> dict:
         peer_queries = iterative.get("peer_queries_before_release")
         if type(peer_queries) is not int or peer_queries != bootstrap_queries + 1:
             fail("iterative peer request count omits bootstrap or held terminal work")
-        expect(iterative, "iterative", client_timeout_ms=2_900,
+        validate_iterative_deadline(iterative, original_iterative)
+        expect(iterative, "iterative", client_timeout_ms=original_iterative["client_timeout_ms"],
                join_observation_ms=original_iterative["join_observation_ms"],
                cancel_observation_ms=original_iterative["cancel_observation_ms"],
                quiet_ms=original_iterative["quiet_ms"], client_request_messages_sent=3,
@@ -500,7 +513,11 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
             "original_route": "native_iterative",
             "original_client_timeout_ms": original_iterative["client_timeout_ms"],
             "candidate_client_timeout_ms": iterative["client_timeout_ms"],
-            "client_deadline_parity": False,
+            "candidate_dns_request_timeout_ms": iterative["dns_request_timeout_ms"],
+            "client_deadline_parity": (
+                original_iterative["client_timeout_ms"] == iterative["client_timeout_ms"]
+                == iterative["dns_request_timeout_ms"]
+            ),
             "original_bootstrap_queries": original_iterative["bootstrap_queries"],
             "candidate_bootstrap_queries": iterative["bootstrap_queries"],
             "candidate_bootstrap_query_names": iterative["bootstrap_query_names"],
@@ -563,7 +580,7 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
     if has_iterative:
         result["candidate_network_namespaces"] = [first["network_namespace"], second["network_namespace"]]
         result["scope"].insert(1,
-            "The candidate exercises native iterative root NS work and a held terminal A query against a synthetic root. Its exact five-query bootstrap sequence is checked for this fixture; peer counts are not compared with the pinned original. The candidate client deadline is capped at 2,900 ms versus the retained original's 10,000 ms; this is not timeout parity. Warm-cache peer work is candidate-only because the original iterative run did not measure a warm read.")
+            "The candidate exercises native iterative root NS work and a held terminal A query against a synthetic root. Its exact five-query bootstrap sequence is checked for this fixture; peer counts are not compared with the pinned original. Both the resolver client and DNS listener deadlines match the retained original's 10,000 ms window, and the terminal flight is held beyond the former 2,900 ms cap. Warm-cache peer work is candidate-only because the original iterative run did not measure a warm read.")
     return result
 
 

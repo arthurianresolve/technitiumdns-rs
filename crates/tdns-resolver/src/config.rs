@@ -228,7 +228,9 @@ pub(super) struct Limits {
     pub cache_bytes: usize,
     pub failure_secs: u32,
     pub stale_retry_secs: u32,
+    /// Maximum time one client waits for a lookup, including iterative work.
     pub client_ms: u64,
+    /// Maximum lifetime of shared resolver work before it is cancelled.
     pub worker_ms: u64,
     pub stale_secs: u32,
     pub stale_wait_ms: u64,
@@ -254,8 +256,10 @@ impl Default for Limits {
             cache_bytes: 16 * 1024 * 1024,
             failure_secs: 10,
             stale_retry_secs: 10,
-            client_ms: 2500,
-            worker_ms: 4000,
+            client_ms: 10_000,
+            // Keep shared work alive beyond the compatible client deadline so
+            // the worker limit does not silently shorten the default window.
+            worker_ms: 12_000,
             stale_secs: 0,
             stale_wait_ms: 500,
             prefetch_eligibility: 60,
@@ -267,6 +271,7 @@ impl Default for Limits {
 }
 
 impl Limits {
+    /// Reserve a short cleanup margin before the worker's absolute deadline.
     pub(super) fn peer_budget(self) -> Duration {
         // The adapter must finish before the outer worker deadline so a peer
         // timeout retains its cause. Reserve at most 250 ms, or one quarter
@@ -331,7 +336,7 @@ impl Setup {
             || !(1024..=268435456).contains(&limits.cache_bytes)
             || !(1..=300).contains(&limits.failure_secs)
             || !(10..=300).contains(&limits.stale_retry_secs)
-            || !(1..=2900).contains(&limits.client_ms)
+            || !(1..=30000).contains(&limits.client_ms)
             || !(1..=30000).contains(&limits.worker_ms)
             || limits.stale_secs > 604800
             || (limits.stale_secs > 0 && limits.stale_wait_ms >= limits.client_ms)
@@ -487,6 +492,34 @@ impl Setup {
 mod tests {
     use super::*;
     use serde_json::{Value, json};
+
+    #[test]
+    fn s01_resource_001_configured_client_deadline_preserves_iterative_window() {
+        let limits = Limits::default();
+        assert_eq!(limits.client_ms, 10_000);
+        assert_eq!(limits.worker_ms, 12_000);
+        assert_eq!(limits.peer_budget(), Duration::from_millis(11_750));
+
+        let setup = Setup::read(
+            json!({
+                "limits": {"client_ms": 10_000, "worker_ms": 12_000},
+                "views": [{
+                    "clients": "127.0.0.1/32",
+                    "default": {
+                        "mode": "udp",
+                        "address": "127.0.0.1:53",
+                        "validate": false
+                    }
+                }]
+            })
+            .to_string()
+            .as_bytes(),
+        );
+        assert!(
+            setup.is_ok(),
+            "the original 10-second client window must be configurable"
+        );
+    }
 
     #[test]
     fn s01_resource_001_native_report_samples_enabled_validation_reuse_budget() {

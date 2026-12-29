@@ -1,6 +1,7 @@
 //! Q046 compares configured native and explicit-peer lifecycles with the
 //! pinned original. The optional isolated iterative schedule reports its
-//! root-query counts and shorter client deadline separately from the original.
+//! root-query counts separately while using the original 10-second client
+//! deadline for its held-flight rejoin.
 
 #[path = "support/q046_peer.rs"]
 mod q046_peer;
@@ -23,8 +24,11 @@ use sha2::{Digest, Sha256};
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
 const REPORT_TIMEOUT: Duration = Duration::from_secs(3);
 const CLIENT_MS: u64 = 1200;
+const ITERATIVE_CLIENT_MS: u64 = 10_000;
+const ITERATIVE_WORKER_MS: u64 = 12_000;
 const JOIN: Duration = Duration::from_millis(100);
 const DISCONNECTED: Duration = Duration::from_millis(1750);
+const ITERATIVE_RELEASE_AFTER: Duration = Duration::from_millis(3200);
 
 #[derive(Clone, Copy)]
 enum Route {
@@ -111,9 +115,14 @@ impl RunningDaemon {
         match route {
             Route::Native | Route::Iterative => {
                 let client_ms = if matches!(route, Route::Iterative) {
-                    2_900
+                    ITERATIVE_CLIENT_MS
                 } else {
                     CLIENT_MS
+                };
+                let worker_ms = if matches!(route, Route::Iterative) {
+                    ITERATIVE_WORKER_MS
+                } else {
+                    6000
                 };
                 let mut target =
                     json!({"mode": "udp", "address": address.to_string(), "validate": false});
@@ -129,7 +138,7 @@ impl RunningDaemon {
                 let config = json!({
                     "views": [{"clients": "127.0.0.1/32", "default": target}],
                     "limits": {"workers": 1, "queue": 50, "waiters": 16, "entries": 4, "cache_bytes": 8192,
-                        "client_ms": client_ms, "worker_ms": 6000}
+                        "client_ms": client_ms, "worker_ms": worker_ms}
                 });
                 std::fs::write(&config_path, config.to_string()).unwrap();
                 command.arg("--resolver-config").arg(&config_path);
@@ -539,6 +548,7 @@ fn iterative_lifecycle() -> Value {
     let mut peer = Peer::iterative();
     let mut daemon = RunningDaemon::start(&peer, Route::Iterative);
     let name = "native.resource.fixture.example.com";
+    let started = Instant::now();
     let mut first = TcpStream::connect(daemon.address).unwrap();
     send_tcp(&mut first, &query(4600, name));
     let (held, bootstrap_qnames, peer_queries_before_release) = peer.receive_iterative_leaf(name);
@@ -566,6 +576,13 @@ fn iterative_lifecycle() -> Value {
         Route::Iterative.ownership(line, 3, 1)
     });
     peer.assert_quiet(Duration::from_millis(5));
+    if let Some(remaining) = started
+        .checked_add(ITERATIVE_RELEASE_AFTER)
+        .and_then(|deadline| deadline.checked_duration_since(Instant::now()))
+    {
+        thread::sleep(remaining);
+    }
+    let release_after_ms = started.elapsed().as_millis();
     peer.release(&held);
     let reply = receive_udp(&rejoin, 4602, name, 60);
     peer.assert_quiet(QUIET);
@@ -581,7 +598,9 @@ fn iterative_lifecycle() -> Value {
     let shutdown = daemon.shutdown_sample();
     peer.assert_closed();
     json!({
-        "client_timeout_ms": 2_900,
+        "client_timeout_ms": ITERATIVE_CLIENT_MS,
+        "dns_request_timeout_ms": ITERATIVE_CLIENT_MS,
+        "release_after_ms": release_after_ms,
         "join_observation_ms": JOIN.as_millis(),
         "cancel_observation_ms": DISCONNECTED.as_millis(),
         "quiet_ms": QUIET.as_millis(),

@@ -1523,7 +1523,7 @@ fn rejects_empty_or_ambiguous_routes_and_invalid_limits() {
     for invalid in [
         json!({"views":[]}),
         json!({"views":[view,view]}),
-        json!({"views":[view],"limits":{"client_ms":3000}}),
+        json!({"views":[view],"limits":{"client_ms":30001}}),
         json!({"views":[view],"limits":{"workers":0}}),
         json!({"views":[view],"limits":{"waiters":0}}),
         json!({"views":[view],"limits":{"entries":0}}),
@@ -1537,7 +1537,7 @@ fn rejects_empty_or_ambiguous_routes_and_invalid_limits() {
     ] {
         assert!(Setup::read(invalid.to_string().as_bytes()).is_err());
     }
-    let upper_bound = json!({"views":[view],"limits":{"failure_secs":1,"stale_retry_secs":300}});
+    let upper_bound = json!({"views":[view],"limits":{"client_ms":30000,"failure_secs":1,"stale_retry_secs":300}});
     assert!(Setup::read(upper_bound.to_string().as_bytes()).is_ok());
 }
 
