@@ -27,7 +27,8 @@ TRANSPORT_HARNESSES = 'fcd4ce2a2c575a79a6cbd82a7760e79331246bd3'
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
 REQUALIFIED = DESCRIPTOR_REPORTING
 FORWARDER = 'b0ce91659149dfeeaf3c4d3f6747db31902b83fe'
-NATIVE_CACHE = NATIVE_ROUTE_PAIRS = 'f5bc706abbd864ca46218b0adc5ef5ae46c3d2d8'
+NATIVE_CACHE = 'cf6e1b20e340f8126976d01993e2af291a6bba5c'
+NATIVE_ROUTE_PAIRS = 'f5bc706abbd864ca46218b0adc5ef5ae46c3d2d8'
 TRANSPORT_INVENTORY = '398bdab2aaa67b65019465ad140234ccdb42ce6a'
 INTEGRATED_FORWARDER = '3fc47e266b3cc19cd61186d400adba88aadef071'
 VM108 = 'afa2681b17646d770bd7d8e7b238f5c61a5973b4'
@@ -63,7 +64,7 @@ def checkout(commit):
         patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
         if commit == TRANSPORT_INVENTORY:
             patterns.extend(['!/evidence/s05/', '!/evidence/s15/'])
-        if commit in (NATIVE_REPLAYS, NATIVE_CACHE, TRANSPORT_HARNESSES):
+        if commit in (NATIVE_REPLAYS, NATIVE_CACHE, NATIVE_ROUTE_PAIRS, TRANSPORT_HARNESSES):
             # Limit each fixture to inputs for the paired transport, cache and routing checks.
             patterns.extend(['!/evidence/s15/', '!/evidence/s03/*/', '!/evidence/s05/*/',
                              '/evidence/s03/*-harness-*/', '/evidence/s03/listener-tls-current-*/',
