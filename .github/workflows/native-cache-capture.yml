@@ -1,0 +1,90 @@
+name: Capture native cache qualification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/native-cache-capture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare the reference test environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/native-cache-venv"
+          "$RUNNER_TEMP/native-cache-venv/bin/python" -m pip install --only-binary=:all: -r tools/reference/requirements-verify.txt
+          echo "$RUNNER_TEMP/native-cache-venv/bin" >> "$GITHUB_PATH"
+      - name: Check user and network namespace isolation before building
+        run: |
+          if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          outer=$(readlink /proc/self/ns/net)
+          # shellcheck disable=SC2016
+          unshare -Urn sh -ec 'ip link set lo up; test "$(readlink /proc/self/ns/net)" != "$1"' sh "$outer"
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: cargo +1.99.1 fetch --locked
+      - name: Record immutable source inputs
+        run: |
+          mkdir -p .reference/native-cache-capture/public
+          {
+            git rev-parse HEAD HEAD:crates HEAD:vendor
+            git status --porcelain
+            rustc +1.99.1 -vV
+            sha256sum Cargo.lock tools/reference/native_stock_build.py tools/reference/admission_cache_refresh.py tools/reference/cache_state_refresh.py
+            python3 --version
+            python3 -m pip freeze
+          } > .reference/native-cache-capture/source.txt
+      - name: Build and freeze the stock parent
+        run: |
+          python3 -B tools/reference/native_stock_build.py \
+            .reference/native-cache-capture/admission/stock \
+            --target .reference/native-cache-capture/admission/target
+      - name: Capture and audit native admission on stock and observer builds
+        run: |
+          python3 -B tools/reference/admission_cache_refresh.py --prepare .reference/native-cache-capture/admission
+          python3 -B tools/reference/admission_cache_refresh.py --collect .reference/native-cache-capture/admission
+          python3 -B tools/reference/admission_cache_refresh.py --build-report .reference/native-cache-capture/admission \
+            --output .reference/native-cache-capture/public/admission.json
+          python3 -B tools/reference/verify_admission_cache_refresh.py --work .reference/native-cache-capture/admission \
+            --report .reference/native-cache-capture/public/admission.json
+      - name: Capture and audit native cache state against the same stock parent
+        run: |
+          python3 -B tools/reference/cache_state_refresh.py --prepare .reference/native-cache-capture/state \
+            --stock .reference/native-cache-capture/admission/stock \
+            --target .reference/native-cache-capture/admission/target
+          python3 -B tools/reference/cache_state_refresh.py --collect .reference/native-cache-capture/state --workers 1
+          python3 -B tools/reference/cache_state_refresh.py --build-report .reference/native-cache-capture/state \
+            --output .reference/native-cache-capture/public/cache-state.json
+          python3 -B tools/reference/verify_cache_state_refresh.py --work .reference/native-cache-capture/state \
+            --report .reference/native-cache-capture/public/cache-state.json
+          printf '%s\n' 'Both native cache captures and retained-build audits passed. Independent review remains pending.' \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain normalized reports and diagnostic logs, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-cache-capture-${{ github.sha }}
+          path: |
+            .reference/native-cache-capture/public/
+            .reference/native-cache-capture/source.txt
+            .reference/native-cache-capture/admission/*.log
+            .reference/native-cache-capture/admission/stock/*.log
+            .reference/native-cache-capture/admission/stock/artifacts.jsonl
+            .reference/native-cache-capture/admission/observer/*.log
+            .reference/native-cache-capture/admission/observer/artifacts.jsonl
+            .reference/native-cache-capture/state/*.log
+            .reference/native-cache-capture/state/observer/*.log
+            .reference/native-cache-capture/state/observer/artifacts.jsonl
+          include-hidden-files: true
+          if-no-files-found: warn
