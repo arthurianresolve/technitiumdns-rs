@@ -1,0 +1,23 @@
+
+running 19 tests
+test s05_validation_002_dname_owner_is_not_a_parent_delegation ... ok
+test s05_validation_002_mixed_nsec3_zones_cannot_form_one_proof ... ok
+test s05_validation_002_ds_opt_out_one_nsec3_can_fill_multiple_roles ... ok
+test s05_validation_002_ds_coverage_requires_a_complete_parent_proof ... ok
+test s05_validation_002_exact_owner_and_child_cut_flags_have_distinct_rules ... ok
+test s05_validation_002_nsec3_hashes_match_independent_rfc5155_examples ... ok
+test s05_validation_002_exact_dname_nodata_preserves_descendant_restrictions ... ok
+test s05_validation_002_mixed_nsec3_parameters_cannot_form_one_proof ... ok
+test s05_validation_002_ds_proof_rejects_child_apex_and_mixed_zones ... ok
+test s05_validation_002_nsec3_name_error_requires_each_proof_role ... ok
+test s05_validation_002_exact_nsec_cannot_prove_nsec_or_rrsig_absence ... ok
+test s05_validation_002_nsec3_interval_shape_is_checked_after_authentication ... ok
+test s05_validation_002_opt_out_changes_ad_without_inventing_a_bogus_verdict ... ok
+test s05_validation_002_nsec_ent_and_canonical_corpus_controls ... ok
+test s05_validation_002_published_nsec3_exact_nodata_is_secure ... ok
+test s05_validation_002_nsec_exact_owner_corpus_controls ... ok
+test s05_validation_002_nsec_name_error_corpus_controls ... ok
+test s05_validation_002_wildcard_positive_and_nodata_preserve_opt_out_dependence ... ok
+test s05_validation_002_native_bound_child_clears_ad_and_preserves_signed_opt_out_data ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
