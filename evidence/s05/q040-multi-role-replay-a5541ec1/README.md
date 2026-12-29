@@ -31,6 +31,7 @@ cargo +1.99.1 test --locked -p tdns-resolver --test denial_review
 
 All 19 denial-review tests passed; the captured command output is retained in
 [`test.stdout`](test.stdout). This closes the library-level child-apex and
-mixed parent/child proof regression gap. Integrated authority comparisons,
-the remaining Q040 observations and independent review remain open. Aggressive
-synthesis remains disabled.
+mixed parent/child proof regression gap. The [complementary daemon handoff](../denial-handoff/README.md#results-and-limitations)
+separately covers these cases against a live local authority. Pinned-original
+observations for them, remaining Q040 work and independent review remain open.
+Aggressive synthesis remains disabled.

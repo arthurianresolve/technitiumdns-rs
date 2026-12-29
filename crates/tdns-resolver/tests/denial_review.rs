@@ -1357,6 +1357,26 @@ async fn s05_validation_002_native_bound_child_clears_ad_and_preserves_signed_op
                 message.metadata.response_code, rcode,
                 "native reply: {message:?}"
             );
+            // S01-RESOURCE-001: the native cache retains this signed reply;
+            // the ordinary Hickory caches are measured and unused here.
+            let resources = service.resource_monitor().snapshot();
+            assert!(resources.cache_entries.is_some_and(|entries| entries > 0));
+            assert!(
+                resources
+                    .cache_reserved_bytes
+                    .is_some_and(|bytes| bytes > 0)
+            );
+            assert!(
+                resources
+                    .hickory_resolver_instances
+                    .is_some_and(|count| count > 0)
+            );
+            assert_eq!(resources.hickory_resolver_response_cache_entries, Some(0));
+            assert_eq!(resources.hickory_resolver_response_cache_capacity, Some(0));
+            assert_eq!(resources.hickory_resolver_validation_cache_entries, Some(0));
+            assert_eq!(resources.hickory_resolver_validation_cache_capacity, Some(0));
+            assert_eq!(resources.hickory_resolver_mtl_ladder_cache_entries, Some(0));
+            assert_eq!(resources.hickory_resolver_mtl_ladder_cache_entry_capacity, Some(0));
             let records = if wildcard {
                 &message.answers
             } else {
@@ -1373,6 +1393,9 @@ async fn s05_validation_002_native_bound_child_clears_ad_and_preserves_signed_op
                 } else {
                     RecordType::SOA
                 }));
+            if !wildcard {
+                assert!(records.iter().any(|rr| rr.record_type() == RecordType::NSEC3));
+            }
         } else {
             assert_eq!(message.metadata.response_code, ResponseCode::ServFail);
             assert!(message.answers.is_empty() && message.authorities.is_empty());
