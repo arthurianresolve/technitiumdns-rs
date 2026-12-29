@@ -70,15 +70,26 @@ enum Route {
     Named,
 }
 
+#[derive(Clone, Copy)]
+enum Pooling {
+    Managed,
+    // Omitting connection_pool leaves Hickory's own HTTP/2 session in use.
+    Hickory,
+}
+
 fn native_config(
     path: &Path,
     peer: SocketAddr,
     unused: SocketAddr,
     route: Route,
+    pooling: Pooling,
 ) -> Option<PathBuf> {
-    let secure = serde_json::json!({"mode":"https","address":peer,"tls_name":"localhost",
-        "source":"127.0.0.1","validate":false,"connection_pool":{
-            "maxConnections":1,"maxIdle":1,"idleTimeoutMs":10000,"maxAgeMs":60000}});
+    let mut secure = serde_json::json!({"mode":"https","address":peer,"tls_name":"localhost",
+        "source":"127.0.0.1","validate":false});
+    if matches!(pooling, Pooling::Managed) {
+        secure["connection_pool"] = serde_json::json!({
+            "maxConnections":1,"maxIdle":1,"idleTimeoutMs":10000,"maxAgeMs":60000});
+    }
     let fallback = serde_json::json!({"mode":"udp","address":unused,"validate":false});
     let view = match route {
         Route::Default => serde_json::json!({"clients":"127.0.0.0/8","default":secure}),
@@ -136,7 +147,7 @@ fn control_udp_guard(guard: &UdpSocket) {
     guard.set_nonblocking(true).unwrap();
 }
 
-fn native_trial(route: Route, tickets: usize) {
+fn native_trial(route: Route, tickets: usize, pooling: Pooling) {
     let identity = Identity::tls13(tickets);
     let (peer, plain_guard) = native_peer(&identity);
     let scratch = Scratch::new();
@@ -145,7 +156,13 @@ fn native_trial(route: Route, tickets: usize) {
     let guard = UdpSocket::bind("127.0.0.1:0").unwrap();
     control_udp_guard(&plain_guard);
     control_udp_guard(&guard);
-    let authority = native_config(&path, peer.address, guard.local_addr().unwrap(), route);
+    let authority = native_config(
+        &path,
+        peer.address,
+        guard.local_addr().unwrap(),
+        route,
+        pooling,
+    );
     std::fs::write(&ca, &identity.ca).unwrap();
     let daemon = Running::start_native(&path, &ca, authority.as_deref());
     let client = udp();
@@ -167,7 +184,18 @@ fn native_trial(route: Route, tickets: usize) {
         ("workers_in_use", 1),
         ("flights", 1),
         ("waiters_in_use", 1),
-        ("managed_connections_claimed", 1),
+        (
+            "managed_connections_claimed",
+            usize::from(matches!(pooling, Pooling::Managed)),
+        ),
+    ]);
+    daemon.sample_sockets(&[
+        (
+            "tcp_streams",
+            usize::from(matches!(pooling, Pooling::Hickory)),
+        ),
+        ("tcp_connecting", 0),
+        ("udp_sockets", 0),
     ]);
     no_reply(&client);
     reset.send(()).unwrap();
@@ -180,7 +208,19 @@ fn native_trial(route: Route, tickets: usize) {
         ("failure_entries", 1),
         ("cache_entries", 1),
     ]);
-    peer.idle(1, 1, 0);
+    if matches!(pooling, Pooling::Managed) {
+        peer.idle(1, 1, 0);
+    } else {
+        peer.counts(1, 1, 0);
+    }
+    daemon.sample_sockets(&[
+        (
+            "tcp_streams",
+            usize::from(matches!(pooling, Pooling::Hickory)),
+        ),
+        ("tcp_connecting", 0),
+        ("udp_sockets", 0),
+    ]);
     peer.quiet();
     let cached_failure = query(34903, "reset.lifecycle.example.");
     send(&client, &daemon, &cached_failure);
@@ -194,11 +234,25 @@ fn native_trial(route: Route, tickets: usize) {
     request.answer(NEW);
     receive(&client, daemon.listener, &recovery, NEW);
     peer.handshakes(&[(1, Full), (2, if tickets == 0 { Full } else { Resumed })]);
+    peer.owners(2, 2, 0, 1);
     let warm = query(34905, "recovery.lifecycle.example.");
     send(&client, &daemon, &warm);
     receive(&client, daemon.listener, &warm, NEW);
     peer.posts(3, 3);
     peer.quiet();
+
+    if matches!(pooling, Pooling::Hickory) {
+        // Hickory marks the reset session failed and retires it at the next
+        // cold lookup. Now close the healthy replacement between queries.
+        peer.disconnect(2);
+        peer.idle(2, 2, 0);
+        daemon.sample_sockets(&[
+            ("tcp_streams", 0),
+            ("tcp_connecting", 0),
+            ("udp_sockets", 0),
+        ]);
+        peer.quiet();
+    }
 
     // The failed question has a declared one-second suppression interval.
     // Only after that interval may a new caller fetch and cache its answer.
@@ -206,9 +260,20 @@ fn native_trial(route: Route, tickets: usize) {
     let retried = query(34906, "reset.lifecycle.example.");
     send(&client, &daemon, &retried);
     let request = peer.receive("reset.lifecycle.example.");
-    assert_eq!(request.connection, 2);
+    let recovered_connection = if matches!(pooling, Pooling::Managed) {
+        2
+    } else {
+        3
+    };
+    assert_eq!(request.connection, recovered_connection);
     request.answer(OLD);
     receive(&client, daemon.listener, &retried, OLD);
+    let reconnect_kind = if tickets == 0 { Full } else { Resumed };
+    if matches!(pooling, Pooling::Managed) {
+        peer.handshakes(&[(1, Full), (2, reconnect_kind)]);
+    } else {
+        peer.handshakes(&[(1, Full), (2, reconnect_kind), (3, reconnect_kind)]);
+    }
     let warm = query(34907, "reset.lifecycle.example.");
     send(&client, &daemon, &warm);
     receive(&client, daemon.listener, &warm, OLD);
@@ -221,7 +286,7 @@ fn native_trial(route: Route, tickets: usize) {
     peer.posts(4, 4);
     peer.quiet();
     daemon.stop();
-    peer.idle(2, 2, 0);
+    peer.idle(recovered_connection, recovered_connection, 0);
     peer.quiet();
     for guard in [&plain_guard, &guard] {
         assert!(
@@ -242,22 +307,42 @@ fn s05_forward_003_explicit_doh_without_tickets_uses_full_reauthentication() {
 
 #[test]
 fn s05_forward_003_native_default_doh_resumes_and_preserves_failure_suppression() {
-    native_trial(Route::Default, 2);
+    native_trial(Route::Default, 2, Pooling::Managed);
 }
 
 #[test]
 fn s05_forward_003_native_conditional_doh_resumes_and_preserves_failure_suppression() {
-    native_trial(Route::Conditional, 2);
+    native_trial(Route::Conditional, 2, Pooling::Managed);
 }
 
 #[test]
 fn s05_forward_003_native_named_doh_resumes_and_preserves_failure_suppression() {
-    native_trial(Route::Named, 2);
+    native_trial(Route::Named, 2, Pooling::Managed);
 }
 
 #[test]
 fn s05_forward_003_native_doh_without_tickets_uses_full_reauthentication() {
-    native_trial(Route::Default, 0);
+    native_trial(Route::Default, 0, Pooling::Managed);
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_default_doh_recovers_reset_and_idle_peer_close() {
+    native_trial(Route::Default, 2, Pooling::Hickory);
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_conditional_doh_recovers_reset_and_idle_peer_close() {
+    native_trial(Route::Conditional, 2, Pooling::Hickory);
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_named_doh_recovers_reset_and_idle_peer_close() {
+    native_trial(Route::Named, 2, Pooling::Hickory);
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_doh_without_tickets_uses_full_reauthentication() {
+    native_trial(Route::Default, 0, Pooling::Hickory);
 }
 
 #[test]

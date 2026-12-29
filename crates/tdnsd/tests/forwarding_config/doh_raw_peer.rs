@@ -65,12 +65,14 @@ struct Counts {
     headers: AtomicUsize,
     complete: AtomicUsize,
     handshakes: std::sync::Mutex<Vec<(usize, rustls::ProtocolVersion, rustls::HandshakeKind)>>,
+    disconnects: std::sync::Mutex<std::collections::HashMap<usize, oneshot::Sender<()>>>,
 }
 
-struct Owner(Arc<Counts>);
+struct Owner(Arc<Counts>, usize);
 
 impl Drop for Owner {
     fn drop(&mut self) {
+        self.0.disconnects.lock().unwrap().remove(&self.1);
         self.0.live.fetch_sub(1, Ordering::SeqCst);
     }
 }
@@ -296,9 +298,11 @@ impl RawPeer {
                                 let tally = tally.clone();
                                 let seen = seen.clone();
                                 let partial = partial.clone();
+                                let (disconnect, disconnected) = oneshot::channel();
+                                tally.disconnects.lock().unwrap().insert(id, disconnect);
                                 tasks.spawn(async move {
                                     tally.live.fetch_add(1, Ordering::SeqCst);
-                                    let _owner = Owner(tally.clone());
+                                    let _owner = Owner(tally.clone(), id);
                                     let stream = match timeout(WAIT, acceptor.accept(stream)).await {
                                         Ok(Ok(stream)) => stream,
                                         _ => { tally.rejected.fetch_add(1, Ordering::SeqCst); return; }
@@ -312,7 +316,10 @@ impl RawPeer {
                                     tally.authenticated.fetch_add(1, Ordering::SeqCst);
                                     let progress = Arc::new(Progress::default());
                                     let stream = Observed { stream, frames: Frames { header: [0; 9], used: 0, remaining: 0, data: false, settings: false, progress: progress.clone() }};
-                                    stream::serve(stream, id, window, tally.clone(), seen, partial, progress).await;
+                                    tokio::select! {
+                                        _ = disconnected => {}
+                                        _ = stream::serve(stream, id, window, tally.clone(), seen, partial, progress) => {}
+                                    }
                                 });
                             }
                         }
@@ -382,14 +389,40 @@ impl RawPeer {
         assert_eq!(self.counts.rejected.load(Ordering::SeqCst), rejected);
     }
 
+    /// Drop the peer's TCP owner after the caller has witnessed its chosen boundary.
+    #[cfg(target_os = "linux")]
+    pub(super) fn disconnect(&self, connection: usize) {
+        self.counts
+            .disconnects
+            .lock()
+            .unwrap()
+            .remove(&connection)
+            .unwrap()
+            .send(())
+            .unwrap();
+    }
+
     pub(super) fn idle(&self, accepted: usize, authenticated: usize, rejected: usize) {
+        self.owners(accepted, authenticated, rejected, 0);
+    }
+
+    pub(super) fn owners(
+        &self,
+        accepted: usize,
+        authenticated: usize,
+        rejected: usize,
+        live: usize,
+    ) {
         let until = Instant::now() + WAIT;
         loop {
-            if self.counts.live.load(Ordering::SeqCst) == 0 {
+            if self.counts.live.load(Ordering::SeqCst) == live {
                 self.counts(accepted, authenticated, rejected);
                 return;
             }
-            assert!(Instant::now() < until, "raw peer retained a TCP connection");
+            assert!(
+                Instant::now() < until,
+                "raw peer did not reach {live} TCP owners"
+            );
             thread::sleep(Duration::from_millis(5));
         }
     }

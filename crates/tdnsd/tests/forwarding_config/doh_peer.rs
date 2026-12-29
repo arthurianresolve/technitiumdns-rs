@@ -265,10 +265,21 @@ impl Running {
     }
 
     pub(super) fn sample(&self, fields: &[(&str, usize)]) {
+        self.sample_report(self.resource_prefix, fields);
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn sample_sockets(&self, fields: &[(&str, usize)]) {
+        self.sample_report("native_socket_ownership version=1 ", fields);
+    }
+
+    fn sample_report(&self, prefix: &str, fields: &[(&str, usize)]) {
         let until = Instant::now() + WAIT;
         loop {
             self.signal("-USR1");
-            let report = self.event(self.resource_prefix);
+            let report = self.event(prefix);
+            // Finish this signal's report before requesting another sample.
+            self.event("process_descriptors version=1 ");
             if fields.iter().all(|(key, value)| {
                 let expected = format!("{key}={value}");
                 report
@@ -287,18 +298,31 @@ impl Running {
 
     pub(super) fn stop(mut self) {
         stop(&mut self.daemon);
-        let phase = self.event("resource_budget version=3 ");
-        assert!(
-            phase
+        // A signal sample may still be queued when the daemon exits. Bind the
+        // following ownership records to the shutdown phase explicitly.
+        loop {
+            let phase = self.event("resource_budget version=3 ");
+            if phase
                 .split_ascii_whitespace()
                 .any(|token| token == "phase=shutdown")
-        );
+            {
+                break;
+            }
+        }
         let report = self.event(self.resource_prefix);
         assert!(
             report
                 .split_ascii_whitespace()
                 .any(|token| token == "quiescent=true")
         );
+        if self.resource_prefix == "native_resource_budget version=4 " {
+            let sockets = self.event("native_socket_ownership version=1 ");
+            assert!(
+                sockets
+                    .split_ascii_whitespace()
+                    .any(|token| token == "quiescent=true")
+            );
+        }
     }
 }
 
