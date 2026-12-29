@@ -361,7 +361,8 @@
     "tdns-native-waiter-lifecycle-tests-4ee10ea6.log": "82ea652dbd99e0e7c9469800227b22fbb900679851585a988448d2faeb062f4e",
     "tdns-native-waiter-lifecycle-plan-4ee10ea6.log": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43",
     "tdns-replay-4ee10ea6.log": "b83204b97454be24a0972cddf525ee824d8c821327014b4155eb179c91b9dce5",
-    "tdns-native-waiter-lifecycle-reconciled-tests.log": "15dcc91fe10cf7edab4d83a0df5aac418e38a292a8511e9d4a9998b0a7365343"
+    "tdns-native-waiter-lifecycle-reconciled-tests.log": "15dcc91fe10cf7edab4d83a0df5aac418e38a292a8511e9d4a9998b0a7365343",
+    "tdns-native-waiter-lifecycle-replay-ba4fd672.log": "abb6ac93134ad199a60b143625103e27ecf2c853e3f41cf270a709afff1ab6b5"
   },
   "private_cache_reclamation": {
     "inventory_sha256": "14aaf2863c1cd73a370d80a833c38999ce82567ce4b4e6f96db23aa66c66740f",
@@ -388,5 +389,12 @@
       "passed": 21,
       "failed": 0
     }
+  },
+  "selected_registered_replay": {
+    "record": "evidence/material-improvements/replay-native-lifecycle-ba4fd672.json",
+    "candidate": "ba4fd67248f79a5346357953ed10afd6f679baf1",
+    "result": "passed",
+    "inputs": "requalification_required before advancing the registered input baseline",
+    "new_input_baseline": "ba4fd67248f79a5346357953ed10afd6f679baf1"
   }
 }

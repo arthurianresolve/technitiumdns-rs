@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "candidate": "ba4fd67248f79a5346357953ed10afd6f679baf1",
+  "campaigns": [
+    {
+      "id": "native-lifecycle",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ]
+}

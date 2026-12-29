@@ -8,7 +8,7 @@
         "S05-ADMISSION-001",
         "S05-ADMISSION-002"
       ],
-      "baseline": "7abb039c95bb151963126272b47a7bd1d8f0ec53",
+      "baseline": "ba4fd67248f79a5346357953ed10afd6f679baf1",
       "inputs": [
         "crates",
         "vendor",
@@ -77,7 +77,9 @@
         "evidence/s05/native-waiter-lifecycle-7664bbfc/inputs.json",
         "evidence/s05/native-waiter-lifecycle-7664bbfc/report.json",
         "evidence/s05/native-waiter-lifecycle-6e772bdb/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-6e772bdb/report.json"
+        "evidence/s05/native-waiter-lifecycle-6e772bdb/report.json",
+        "evidence/s05/native-waiter-lifecycle-4ee10ea6/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-4ee10ea6/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py",
       "exclude_inputs": [
