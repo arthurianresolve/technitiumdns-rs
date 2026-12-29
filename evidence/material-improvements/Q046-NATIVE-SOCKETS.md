@@ -315,6 +315,24 @@ reports zero recursor instances and zero capacity. The current Q046 iterative
 observation is candidate-only because the original comparison has no matching
 internal-cache gauges.
 
+## Hickory cache capture at `6786ae5a`
+
+The [schema-5 Q046 pair](candidate-resource-comparison.json) adds the cache
+record to two fresh Rust 1.99.1 Linux namespace captures. Across the iterative
+root-to-leaf schedule, each candidate sample observed five name-server pools
+and one cached connection within their configured capacities of 64. The
+response caches were configured with zero capacity for this fixture. After
+shutdown the weakly observed resolver owner was gone and all recursor fields
+returned to zero. Non-iterative routes also reported zero instances and zero
+capacity. The source-bound verifier matched all 13 original fields, reused two
+candidate captures, and rejected 46 candidate and 14 original controls.
+
+The cache record is candidate-only; Technitium exposes no matching internal
+cache gauge. It does not claim DNSSEC authenticated-cache, ordinary Resolver,
+DNSCrypt, QUIC or other transport residency. Independent review, raw LLVM
+profile replay, the remaining owner/condition inventory and S01 acceptance
+remain open.
+
 The [Q046 capture](../../tools/reference/capture_q046_candidate_resource.sh)
 builds the daemon and its dependencies without `cfg(test)`. Its
 [inventory](../../tools/reference/q046_source_scope.py) covers 61 test-only
