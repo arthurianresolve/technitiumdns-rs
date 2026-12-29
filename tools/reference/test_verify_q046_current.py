@@ -173,9 +173,21 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             root = Path(temporary)
             capture = source_fixture(root)
             git(root, "commit", "--allow-empty", "-qm", "Advance HEAD without changing inputs")
-            with patch("q046_source_scope.project_source", wraps=project_source) as project:
+            with patch("q046_source_scope.source_blobs", wraps=source_blobs) as blobs:
                 check_source_freshness(root, capture)
-                project.assert_not_called()
+                blobs.assert_called_once_with(root, git(root, "rev-parse", "HEAD"), SOURCE_PATHS)
+            (root / "crates/tdns-resolver/src/pool/tests.rs").write_text("new cap test\n")
+            git(root, "commit", "-qam", "Advance HEAD with an unrelated cap test")
+            head = git(root, "rev-parse", "HEAD")
+            with self.assertRaisesRegex(SourceScopeError, "repository HEAD changed"):
+                check_source_freshness(root, capture, expected_head=capture)
+            for revision in (capture, head, "HEAD"):
+                with (self.subTest(revision=revision),
+                      patch("q046_source_scope.source_blobs", wraps=source_blobs) as blobs,
+                      patch("q046_source_scope.project_source", wraps=project_source) as project):
+                    check_source_freshness(root, revision, expected_head=head)
+                    project.assert_not_called()
+                    blobs.assert_called_once_with(root, head, SOURCE_PATHS)
 
     def test_only_changed_owner_is_projected_once_per_revision(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -188,8 +200,13 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             counters.write_bytes(committed)
             git(root, "commit", "-qam", "Edit counter docs")
             counters.write_bytes(working)
-            with patch("q046_source_scope.project_source", wraps=project_source) as project:
+            with (patch("q046_source_scope.source_blobs", wraps=source_blobs) as blobs,
+                  patch("q046_source_scope.project_source", wraps=project_source) as project):
                 check_source_freshness(root, capture)
+            self.assertEqual(
+                [call.args[1:] for call in blobs.call_args_list],
+                [(git(root, "rev-parse", "HEAD"), SOURCE_PATHS), (capture, (COUNTERS,))],
+            )
             self.assertCountEqual(
                 [call.args for call in project.call_args_list],
                 [(COUNTERS, content) for content in (original, committed, working)],
@@ -979,11 +996,17 @@ fn write_dnscrypt_resource_report(
             owner = root / path
             original = owner.read_text()
             owner.write_text(original.replace("valid route path", "changed route path"))
-            git(root, "add", "--", path)
-            git(root, "commit", "-qm", "Change production forwarding")
+            (root / COUNTERS).write_bytes((root / COUNTERS).read_bytes() + b"\n// updated docs")
+            (root / "tools/reference/verify_q046_current.py").write_text("new replay rules\n")
+            git(root, "commit", "-qam", "Change production forwarding, docs and replay rules")
             owner.write_text(original)
-            with self.assertRaisesRegex(SourceScopeError, "changed after capture: .*forwarding.rs"):
+            with (patch("q046_source_scope.source_blobs", wraps=source_blobs) as blobs,
+                  self.assertRaisesRegex(SourceScopeError, "changed after capture: .*forwarding.rs")):
                 check_source_freshness(root, source_commit)
+            self.assertEqual(
+                [call.args[1:] for call in blobs.call_args_list],
+                [(git(root, "rev-parse", "HEAD"), SOURCE_PATHS), (source_commit, (COUNTERS, path))],
+            )
 
     def test_legacy_schema_cannot_omit_current_native_socket_obligations(self):
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
