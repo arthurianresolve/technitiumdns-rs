@@ -12,6 +12,11 @@ the cache follows FIFO, retains that expired answer, and increments only the
 FIFO-eviction counter. Every run also checks the configured byte ceiling,
 entry/order consistency, and the sum of retained byte charges.
 
+The first draft expected the configured entry ceiling of 32 after admission;
+the isolated test intentionally held only 17 entries and exercised the byte
+limit. Its position-0 assertion failed. The expected retained count was
+corrected to 17, after which the focused test and full resolver suite passed.
+
 This is candidate library-state evidence. It does not extend the pinned
 original-server packet comparison, measure production pressure or lock cost,
 or supply MC/DC and independent-review credit. The existing
