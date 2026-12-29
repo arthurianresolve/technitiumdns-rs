@@ -200,13 +200,22 @@ def verify_s04_policy(root, paths):
                  'eb7352aeb0b8506370c9623000e0cf349ba811d90cac8baa2d66ea5ab090fa72', 'S04 policy refresh')
     verify_group(root, sorted((root / 'evidence/s04/policy-68dc24e0').glob('*.json')),
                  '00f46dbf6dcea17b69d26b025dead53e3bc1ab9d0695349c5f8493ac9ab33c25', 'S04 policy before the saved policy command')
-    verify_group(root, sorted((root / 'evidence/s04/policy-ef475e9c').glob('*.json')),
-                 'be3ced8ac0a3c642697cb3df6e5e034c333f89e64773a0bb0736de2dde8a27dd', 'S04 saved policy refresh')
-    verify_group(root, sorted((root / 'evidence/s04/policy-1ae0e49c').glob('*.json')),
-                 '57aa6c6dea070f6e13edd8eb9797501c2a6d8471a3ae5b2e1b1586a1c1678bd9', 'S04 policy at 1ae0e49c')
-    verify_group(root, sorted((root / 'evidence/s04/policy-1029825c').glob('*.json')),
-                 '59694c59fd5583ed153929fa57b95a80e833104aecbae8e3e09d2d58735a94c9', 'S04 policy at 1029825c')
-    verify_policy_decisions(root, paths)
+    # Pin a single ordered list for both checksum and source verification.
+    cohorts = (
+        ('ef475e9c47dd91a564fa4f7c237122b8b23b7d5d',
+         'be3ced8ac0a3c642697cb3df6e5e034c333f89e64773a0bb0736de2dde8a27dd'),
+        ('1ae0e49c8174ca8eae70eb483a6b864b7c1bfc93',
+         '57aa6c6dea070f6e13edd8eb9797501c2a6d8471a3ae5b2e1b1586a1c1678bd9'),
+        ('1029825ca24d30e259478778b705466b249deb31',
+         '59694c59fd5583ed153929fa57b95a80e833104aecbae8e3e09d2d58735a94c9'),
+        ('7212323b4e05c1e5013dd3c360d8ef0a9288646c',
+         '4b8101b3d24d266f5cd5f295a025e89b73f74dc0b6ec1e88ac5d0bb474d88326'),
+    )
+    for commit, digest in cohorts:
+        folder = root / 'evidence/s04' / f'policy-{commit[:8]}'
+        verify_group(root, sorted(folder.glob('*.json')), digest, f'S04 policy at {commit[:8]}')
+    verify_policy_decisions(root, paths, [commit for commit, _ in cohorts])
+
 
 
 def verify_s04_refresh(root, paths):
@@ -226,8 +235,10 @@ def verify_s04_refresh(root, paths):
     verify_group(root, [previous], 'de96151e95687e19aeb08dd84fb2b2ea7147ac3c56a46ec3cb7cd0cf91f10123', 'S04 feed refresh')
     pre_reload = folder / 'decisions-0ffdc971.json'
     verify_group(root, [pre_reload], 'bd3b5f2f27eadb1cbe3a710cd230a24d536a013f83fa2c6df34bad7db55006e4', 'S04 feed at 0ffdc971')
-    current = folder / 'decisions-1029825c.json'
-    verify_group(root, [current], 'a3708262be39efbef03a6aa3079e9d432d38d75f2866a352abe3fabac4dd7751', 'S04 feed at 1029825c')
+    pre_admission = folder / 'decisions-1029825c.json'
+    verify_group(root, [pre_admission], 'a3708262be39efbef03a6aa3079e9d432d38d75f2866a352abe3fabac4dd7751', 'S04 feed at 1029825c')
+    current = folder / 'decisions-7212323b.json'
+    verify_group(root, [current], 'ba04a21f1ee7ab4951e336d78574694fb190a8e478165b1269175660639489b1', 'S04 feed at 7212323b')
     validate_current_feed(root, json.loads(current.read_bytes()))
 
 

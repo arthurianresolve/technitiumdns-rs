@@ -109,26 +109,22 @@ def validate(report, baseline):
                 'S04 target not isolated')
 
 
-def verify_policy_decisions(root, historical):
-    archive = root / 'evidence/s04/current'
-    prior = root / 'evidence/s04/policy-68dc24e0'
-    saved = root / 'evidence/s04/policy-ef475e9c'
-    pre_reload = root / 'evidence/s04/policy-1ae0e49c'
-    current = root / 'evidence/s04/policy-1029825c'
-    require({p.name for p in archive.glob('*.json')} == {p.name for p in historical},
-            'archived S04 decision set differs')
-    require({p.name for p in current.glob('*.json')} == {p.name for p in historical}, 'S04 refresh set differs')
-    for path in historical:
-        baseline = json.loads(path.read_bytes())
-        updated = json.loads((current / path.name).read_bytes())
-        previous = json.loads((archive / path.name).read_bytes())
-        before_check = json.loads((prior / path.name).read_bytes())
-        saved_policy = json.loads((saved / path.name).read_bytes())
-        earlier = json.loads((pre_reload / path.name).read_bytes())
-        require(updated['commit'] == '1029825ca24d30e259478778b705466b249deb31' and
-                earlier['commit'] == '1ae0e49c8174ca8eae70eb483a6b864b7c1bfc93' and
-                saved_policy['commit'] == 'ef475e9c47dd91a564fa4f7c237122b8b23b7d5d',
-                'S04 policy profiles require the same measured source')
-        for report in (baseline, previous, before_check, saved_policy, earlier, updated):
-            checked_sources(root, report, report is updated)
+def verify_policy_decisions(root, historical, commits):
+    """Check all measured revisions against the original decisions and the newest against HEAD."""
+    require(commits and len(commits) == len(set(commits)), 'missing or repeated S04 policy revision')
+    base = root / 'evidence/s04'
+    expected = {path.name: json.loads(path.read_bytes()) for path in historical}
+    for report in expected.values():
+        checked_sources(root, report, False)
+        validate(report, report)
+    # The first two archives combine measurements from multiple source commits.
+    cohorts = [(base / 'current', None), (base / 'policy-68dc24e0', None)]
+    cohorts.extend((base / f'policy-{commit[:8]}', commit) for commit in commits)
+    for folder, commit in cohorts:
+        require({p.name for p in folder.glob('*.json')} == set(expected), 'S04 refresh set differs')
+        for name, baseline in expected.items():
+            report = json.loads((folder / name).read_bytes())
+            require(commit is None or report['commit'] == commit,
+                    'S04 policy profiles require the same measured source')
+            checked_sources(root, report, commit == commits[-1])
             validate(report, baseline)

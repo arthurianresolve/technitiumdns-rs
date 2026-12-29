@@ -858,7 +858,8 @@
         "evidence/s05/resolver-stale-broad-fallback-reference.json",
         "evidence/s05/cache-state-68dc24e0/report.json",
         "evidence/s05/cache-state-0ffdc971/report.json",
-        "evidence/s05/cache-state-1029825c/report.json"
+        "evidence/s05/cache-state-1029825c/report.json",
+        "evidence/s05/cache-state-7212323b/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py"
     },
@@ -1119,7 +1120,8 @@
         "evidence/s04",
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
-        "evidence/s03/current-refresh-1029825c"
+        "evidence/s03/current-refresh-1029825c",
+        "evidence/s03/current-refresh-7212323b"
       ],
       "checker": "tools/reference/verify_current_policy.py"
     },
@@ -1276,7 +1278,8 @@
         "Cargo.lock",
         "rust-toolchain.toml",
         ".cargo",
-        "evidence/s03/udp-boundaries/requalification-1029825c"
+        "evidence/s03/udp-boundaries/requalification-1029825c",
+        "evidence/s03/udp-boundaries/requalification-7212323b"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     },

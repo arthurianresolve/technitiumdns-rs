@@ -1,0 +1,917 @@
+{
+  "commit": "7212323b4e05c1e5013dd3c360d8ef0a9288646c",
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "llvm_cov": [
+      "LLVM (http://llvm.org/):",
+      "  LLVM version 23.1.5-rust-1.102.0-nightly",
+      "  Optimized build."
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition"
+  },
+  "inputs": {
+    "crates/tdns-wire/src/datagram/policy.rs": "0cf5bf7d19fa90a95a4d3eabaee433047ee01a5e6dba669f5a563c0d8a017ff5",
+    "crates/tdns-wire/tests/blocking_report.rs": "27e8f55043adece856f3507e6dc5a489fcfdf7284ebf191339d91446952bcabf",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "tools/decision-coverage/s04_report.py": "001dda0adb51a0c2d0b0770725d8b241944de0a4f5fa97836b29d99fd3ae85a8",
+    "tools/decision-coverage/s03_recursion.py": "2cf4b0c6bc0f543c8c73f0dbf57319e29eae48f2a37a9b8655f3370e2d877428",
+    "evidence/s04/core-report-mode-inputs.json": "91981e71dd76a5d8de93f7dacac5ae0aacaf02ae13c51971b4730b1d115f9750",
+    "evidence/s04/core-report-mode-reference.json": "d7860f48b814b4256482b1b99d7496ffc6dc6d6b7bed41dd31d0d5a906384de2",
+    "evidence/s04/advanced-report-mode-inputs.json": "77450792306d419a56d77bb314a5fb2e0ee26ecc696cd9dcb7f05228819ae8ac",
+    "evidence/s04/advanced-report-mode-reference.json": "939f2e30b97b933a477dea859d7abb923c024c15d413fb1b70428f437338baa9"
+  },
+  "binary_sha256": "b26e40a7d3a4832f46986a251adfec1ff929cddf99d9196e8196b5e8bff3fbb8",
+  "source": "crates/tdns-wire/src/datagram/policy.rs",
+  "txt_conditions": {
+    "core": {
+      "record_type == RecordType::TXT": [
+        54,
+        12
+      ],
+      "Some(reports) = reports": [
+        55,
+        20
+      ]
+    },
+    "advanced": {
+      "kind == RecordType::TXT": [
+        91,
+        12
+      ],
+      "Some(report) = &report": [
+        92,
+        20
+      ]
+    }
+  },
+  "ede_condition": {
+    "(Some(edns), Some(reports))": [
+      161,
+      12
+    ]
+  },
+  "observations": [
+    {
+      "id": 721,
+      "backend": "core",
+      "stimulus": {
+        "name": "child.shared.lab.example.com",
+        "type": "TXT",
+        "edns": false,
+        "reporting": true
+      },
+      "application": {
+        "report_count": 2,
+        "response_header": [
+          721,
+          33024,
+          1,
+          2,
+          0,
+          0
+        ],
+        "response_sha256": "de2662b8bf85231ff1fc489ab93b22027058a5296b4f0ceaceab30bd7498e1db"
+      },
+      "evaluation": "8b5a2499b7fd3d826593f515f3b2f4decccd3bff1460c42e34869ab4455ff3c9",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa5reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "path": "TT"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 0,
+        "branch_counts_true_false": [
+          [
+            0,
+            0
+          ]
+        ],
+        "path": null
+      }
+    },
+    {
+      "id": 722,
+      "backend": "core",
+      "stimulus": {
+        "name": "child.shared.lab.example.com",
+        "type": "TXT",
+        "edns": true,
+        "reporting": true
+      },
+      "application": {
+        "report_count": 2,
+        "response_header": [
+          722,
+          33024,
+          1,
+          2,
+          0,
+          1
+        ],
+        "response_sha256": "9a353ce5918d835a9ea12cde1e67c9c624d2339a39030cc990b275c8bf9bf788"
+      },
+      "evaluation": "fa26e2548fa3df31b2605609f92a4ddd43a4fb5824d06c0cbf3f69b507b62f61",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa5reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "path": "TT"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 0,
+        "branch_counts_true_false": [
+          [
+            0,
+            0
+          ]
+        ],
+        "path": null
+      }
+    },
+    {
+      "id": 723,
+      "backend": "core",
+      "stimulus": {
+        "name": "child.shared.lab.example.com",
+        "type": "A",
+        "edns": false,
+        "reporting": true
+      },
+      "application": {
+        "report_count": 2,
+        "response_header": [
+          723,
+          33027,
+          1,
+          0,
+          1,
+          0
+        ],
+        "response_sha256": "837baa2036b1bee907691e261b96a6f7b90281ee0702db3fd2ac037477bebac4"
+      },
+      "evaluation": "881da3208241fadccf6691e8595e444cd26becf4a99378c826b53203587c1675",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa5reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "path": "F-"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "F"
+      }
+    },
+    {
+      "id": 724,
+      "backend": "core",
+      "stimulus": {
+        "name": "child.shared.lab.example.com",
+        "type": "A",
+        "edns": true,
+        "reporting": true
+      },
+      "application": {
+        "report_count": 2,
+        "response_header": [
+          724,
+          33027,
+          1,
+          0,
+          1,
+          1
+        ],
+        "response_sha256": "64b5a045432d03fab30d248f2581a195a89d2475356cfc1b950137c9fdc39f94"
+      },
+      "evaluation": "9b1da65f6f1f4d02fc04378f5f6ae582635052d3dc6f1963c85b406af81c0847",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa5reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "path": "F-"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            1,
+            0
+          ]
+        ],
+        "path": "T"
+      }
+    },
+    {
+      "id": 725,
+      "backend": "core",
+      "stimulus": {
+        "name": "child.shared.lab.example.com",
+        "type": "TXT",
+        "edns": false,
+        "reporting": false
+      },
+      "application": {
+        "report_count": 0,
+        "response_header": [
+          725,
+          33155,
+          1,
+          0,
+          1,
+          0
+        ],
+        "response_sha256": "8723e8a53e59422a7ea18938ea34d5fa897a9e9d072c93bd85e5d503adf6b5fb"
+      },
+      "evaluation": "3649ebc4d7392e960920ce7578fe38af4815a894c7c8a1ef5ddd2be5a85da013",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa5reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "TF"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "F"
+      }
+    },
+    {
+      "id": 726,
+      "backend": "core",
+      "stimulus": {
+        "name": "child.shared.lab.example.com",
+        "type": "TXT",
+        "edns": true,
+        "reporting": false
+      },
+      "application": {
+        "report_count": 0,
+        "response_header": [
+          726,
+          33155,
+          1,
+          0,
+          1,
+          1
+        ],
+        "response_sha256": "4926124feaebfd0544de1d9daf1a6ccf36e8f6a41d8b4053f713c62c53c5e477"
+      },
+      "evaluation": "9823c80f628b73c8322dc5ee82e390f0eef2a9ad05758ba520fcfc795740812b",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa5reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "TF"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "F"
+      }
+    },
+    {
+      "id": 727,
+      "backend": "core",
+      "stimulus": {
+        "name": "child.shared.lab.example.com",
+        "type": "A",
+        "edns": false,
+        "reporting": false
+      },
+      "application": {
+        "report_count": 0,
+        "response_header": [
+          727,
+          33155,
+          1,
+          0,
+          1,
+          0
+        ],
+        "response_sha256": "2bf383b51748ec9ea27709b4a9f1a724ec1b43bc4eef46151f3b3af57ff9c061"
+      },
+      "evaluation": "5d52bef272a45a252d6cf27bf840a60f4e45e9ef1d5b6b5db480a67a1f83fd21",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa5reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "path": "F-"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "F"
+      }
+    },
+    {
+      "id": 728,
+      "backend": "core",
+      "stimulus": {
+        "name": "child.shared.lab.example.com",
+        "type": "A",
+        "edns": true,
+        "reporting": false
+      },
+      "application": {
+        "report_count": 0,
+        "response_header": [
+          728,
+          33155,
+          1,
+          0,
+          1,
+          1
+        ],
+        "response_sha256": "f0a08575d3d527b3c381dee3c777db856bb3774826617365123de79a28eaff87"
+      },
+      "evaluation": "a6e891af96e6ec42119bce38ff85fefcf26a2f0d72c14e9d1e6cbdf7480c2bab",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa5reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "path": "F-"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "F"
+      }
+    },
+    {
+      "id": 621,
+      "backend": "advanced",
+      "stimulus": {
+        "name": "shared.lab.example.com",
+        "type": "TXT",
+        "edns": false,
+        "reporting": true
+      },
+      "application": {
+        "report_count": 1,
+        "response_header": [
+          621,
+          33024,
+          1,
+          1,
+          0,
+          0
+        ],
+        "response_sha256": "a717e8f5850005632807a62752446a3ef2c2b22b5a029571338b43566e2756d8"
+      },
+      "evaluation": "829d4ad13f436da80b77fc4416c13d75b29364ce748e262a9b4389cd3f2f322d",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa14advanced_reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "path": "TT"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 0,
+        "branch_counts_true_false": [
+          [
+            0,
+            0
+          ]
+        ],
+        "path": null
+      }
+    },
+    {
+      "id": 622,
+      "backend": "advanced",
+      "stimulus": {
+        "name": "shared.lab.example.com",
+        "type": "TXT",
+        "edns": true,
+        "reporting": true
+      },
+      "application": {
+        "report_count": 1,
+        "response_header": [
+          622,
+          33024,
+          1,
+          1,
+          0,
+          0
+        ],
+        "response_sha256": "09fe80a6f71518f87f783f27192ba00248928597f1d35ed83fadf725260d2a2b"
+      },
+      "evaluation": "f3dc6710495882c64d573e7609abf8bc3fcff1a771be9782e5ebea6445bc373c",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa14advanced_reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "path": "TT"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 0,
+        "branch_counts_true_false": [
+          [
+            0,
+            0
+          ]
+        ],
+        "path": null
+      }
+    },
+    {
+      "id": 623,
+      "backend": "advanced",
+      "stimulus": {
+        "name": "shared.lab.example.com",
+        "type": "A",
+        "edns": false,
+        "reporting": true
+      },
+      "application": {
+        "report_count": 1,
+        "response_header": [
+          623,
+          33024,
+          1,
+          1,
+          0,
+          0
+        ],
+        "response_sha256": "dbf3e287d60fa0e145cefbdba1f845e8ffe9d16de39995ada1190797b37be566"
+      },
+      "evaluation": "dce928033341cfdcde415e11ebaee376acc3773a510ab8e800a84b65c99d1756",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa14advanced_reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "path": "F-"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "F"
+      }
+    },
+    {
+      "id": 624,
+      "backend": "advanced",
+      "stimulus": {
+        "name": "shared.lab.example.com",
+        "type": "A",
+        "edns": true,
+        "reporting": true
+      },
+      "application": {
+        "report_count": 1,
+        "response_header": [
+          624,
+          33024,
+          1,
+          1,
+          0,
+          1
+        ],
+        "response_sha256": "b056696c77395fef62300913f174c1cb3f4788a797d7f0e6b987fa1dcd1921ad"
+      },
+      "evaluation": "fa00d87eaa15fef213382f60caa6360a2b0c5b26f0f27d7e37790b5f5ccd2e63",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa14advanced_reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "path": "F-"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            1,
+            0
+          ]
+        ],
+        "path": "T"
+      }
+    },
+    {
+      "id": 625,
+      "backend": "advanced",
+      "stimulus": {
+        "name": "shared.lab.example.com",
+        "type": "TXT",
+        "edns": false,
+        "reporting": false
+      },
+      "application": {
+        "report_count": 0,
+        "response_header": [
+          625,
+          33152,
+          1,
+          0,
+          1,
+          0
+        ],
+        "response_sha256": "8ba45c8e78b910e0ed46b9bb558751825dad43c3d639b691c02ef5193ceaac20"
+      },
+      "evaluation": "d547f089561daf1cc8e0c21a1cd0c7ae8837b1e95263d2f9b46cf5932490591d",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa14advanced_reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "TF"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "F"
+      }
+    },
+    {
+      "id": 626,
+      "backend": "advanced",
+      "stimulus": {
+        "name": "shared.lab.example.com",
+        "type": "TXT",
+        "edns": true,
+        "reporting": false
+      },
+      "application": {
+        "report_count": 0,
+        "response_header": [
+          626,
+          33152,
+          1,
+          0,
+          1,
+          1
+        ],
+        "response_sha256": "5e066752089279b6275512cebb7bf05a8681e23ad263f3a6c83ee1dc16580520"
+      },
+      "evaluation": "7f3a83245ef8a163a24275266b71cb41feb51759971063e366d5466d7a2cce6d",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa14advanced_reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "TF"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "F"
+      }
+    },
+    {
+      "id": 627,
+      "backend": "advanced",
+      "stimulus": {
+        "name": "shared.lab.example.com",
+        "type": "A",
+        "edns": false,
+        "reporting": false
+      },
+      "application": {
+        "report_count": 0,
+        "response_header": [
+          627,
+          33152,
+          1,
+          1,
+          0,
+          0
+        ],
+        "response_sha256": "845db7ff3a9bf9425c1e8c7cee48ae2b604b8ab390dea3622d66876611cf2cc2"
+      },
+      "evaluation": "11d45a8a4f94f2da41ec99926d28c12d939f7567c9cde4bb069e67876a488f64",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa14advanced_reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "path": "F-"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "F"
+      }
+    },
+    {
+      "id": 628,
+      "backend": "advanced",
+      "stimulus": {
+        "name": "shared.lab.example.com",
+        "type": "A",
+        "edns": true,
+        "reporting": false
+      },
+      "application": {
+        "report_count": 0,
+        "response_header": [
+          628,
+          33152,
+          1,
+          1,
+          0,
+          1
+        ],
+        "response_sha256": "6a071121c7cb42d60948e02acf312113e076ac63ac7576dc58953b67a7ffea0a"
+      },
+      "evaluation": "c9c489a2d796979795251da811af20a850151f427c8daa8cafdaa12c8ca2d356",
+      "txt_guard": {
+        "occurrence": "_RNvMNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policyNtB2_11BlockingSoa14advanced_reply",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "path": "F-"
+      },
+      "ede_gate": {
+        "occurrence": "_RNvNtNtCsdT8jhNswkjq_9tdns_wire8datagram6policy11add_reports",
+        "invocations": 1,
+        "branch_counts_true_false": [
+          [
+            0,
+            1
+          ]
+        ],
+        "path": "F"
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "backend": "core",
+      "target": "type",
+      "cases": [
+        721,
+        723
+      ],
+      "fixed_inputs": {
+        "name": "child.shared.lab.example.com",
+        "edns": false,
+        "reporting": true
+      },
+      "rule": "unique-cause-compatible/report-txt-v1",
+      "non_target_proof": "The same report argument came from the fixed enabled configuration."
+    },
+    {
+      "backend": "core",
+      "target": "reporting",
+      "cases": [
+        721,
+        725
+      ],
+      "fixed_inputs": {
+        "name": "child.shared.lab.example.com",
+        "type": "TXT",
+        "edns": false
+      },
+      "rule": "unique-cause-compatible/report-txt-v1",
+      "non_target_proof": "Both questions reached the TXT branch with the same type."
+    },
+    {
+      "backend": "advanced",
+      "target": "type",
+      "cases": [
+        621,
+        623
+      ],
+      "fixed_inputs": {
+        "name": "shared.lab.example.com",
+        "edns": false,
+        "reporting": true
+      },
+      "rule": "unique-cause-compatible/report-txt-v1",
+      "non_target_proof": "The same report argument came from the fixed enabled configuration."
+    },
+    {
+      "backend": "advanced",
+      "target": "reporting",
+      "cases": [
+        621,
+        625
+      ],
+      "fixed_inputs": {
+        "name": "shared.lab.example.com",
+        "type": "TXT",
+        "edns": false
+      },
+      "rule": "unique-cause-compatible/report-txt-v1",
+      "non_target_proof": "Both questions reached the TXT branch with the same type."
+    }
+  ],
+  "controls_rejected": [
+    "wrong binary",
+    "merged invocations",
+    "wrong application case",
+    "type and EDNS both changed"
+  ],
+  "scope": "Only TXT report guards receive independence credit. LLVM maps the EDNS/report tuple as one branch."
+}
