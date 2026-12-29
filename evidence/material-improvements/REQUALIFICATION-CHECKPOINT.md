@@ -1,5 +1,23 @@
 # Requalification checkpoint
 
+## Ownership merge and provenance corrections at `61ac5547`
+
+At `61ac5547`, the merged ownership-reporting runtime passes all **1,292
+workspace tests**, with zero failures and 16 ignores, plus formatting, locked
+offline Rust 1.99.1 build and all-target Clippy with warnings denied. The
+[verification record](verification-61ac5547-ownership-merge.json)
+records the 210 provenance/archive regressions, eight ECS controls, 57 current
+Q046 scope tests and repaired historical adapters. The current Q046 pair
+passes 13 mappings, 46 candidate controls and 14 original controls.
+
+All **31 campaign input sets require requalification** after the production
+ownership and source changes. The aggregate gate passes Q046/Q045 and next
+rejects stale integrated-forwarder runtime source. The earlier forwarding and
+FIN qualifications retain their tested-source scope. The
+[S03 primitives at `9a409df0`](../s03/source-inventory-9a409df0/README.md) remain historical; its current pointer
+and campaign baselines have not advanced. Independent review, MC/DC, broader
+lifecycle counterparts and slice acceptance remain open.
+
 The [new S03 source inventory](../s03/source-inventory-e3355cf2/README.md) at
 `e3355cf2` passes 15 rejection controls and full raw reconstruction. Its seven
 ambiguous mapping functions and 128 counterless functions remain explicit.
