@@ -1,8 +1,72 @@
-"""Candidate/source identity controls for the Q046 paired comparator."""
+"""Source identity and descriptor availability controls for the Q046 comparator."""
 
+import json
+from pathlib import Path
 import unittest
 
-from compare_q046_resource_reporting import EvidenceError, paired_candidate_source_commit
+from compare_q046_resource_reporting import (
+    EvidenceError, paired_candidate_namespaces, paired_candidate_source_commit, validate_sample,
+)
+
+
+class DescriptorAvailabilityTests(unittest.TestCase):
+    def setUp(self):
+        path = (Path(__file__).resolve().parents[2] /
+                "evidence/material-improvements/candidate-resource-report-a.json")
+        capture = json.loads(path.read_bytes())
+        self.lines = capture["native_udp"]["samples"]["after_shutdown"]
+
+    def sample(self, fields):
+        lines = [
+            "process_descriptors version=1 sampling=best_effort ownership=process_total " + fields
+            if line.startswith("process_descriptors ") else line
+            for line in self.lines
+        ]
+        return validate_sample("native_udp", "after_shutdown", lines, 0, False)
+
+    def test_unavailable_sample_retains_unavailable_sampler(self):
+        measured = self.sample("open_fds=3 socket_fds=1 sampler_fd_included=1")
+        unavailable = self.sample(
+            "open_fds=unavailable socket_fds=unavailable sampler_fd_included=unavailable")
+        self.assertEqual(measured, unavailable)
+
+    def test_unavailable_sample_cannot_claim_a_sampler_descriptor(self):
+        with self.assertRaisesRegex(EvidenceError, "sampler_fd_included"):
+            self.sample("open_fds=unavailable socket_fds=unavailable sampler_fd_included=1")
+
+    def test_measured_sample_requires_numeric_sampler_inclusion(self):
+        for marker in ("unavailable", "0", "true"):
+            with self.subTest(marker=marker), self.assertRaisesRegex(EvidenceError, "sampler_fd_included"):
+                self.sample(f"open_fds=3 socket_fds=1 sampler_fd_included={marker}")
+
+    def test_partially_available_counts_cannot_be_a_sample(self):
+        for fields in (
+            "open_fds=3 socket_fds=unavailable sampler_fd_included=1",
+            "open_fds=unavailable socket_fds=0 sampler_fd_included=unavailable",
+        ):
+            with self.subTest(fields=fields), self.assertRaisesRegex(EvidenceError, "invalid process descriptor"):
+                self.sample(fields)
+
+
+class CandidateNamespaceIdentityTests(unittest.TestCase):
+    def test_isolated_trials_name_distinct_network_namespaces(self):
+        namespaces = ["net:[4026533000]", "net:[4026533001]"]
+        self.assertEqual(paired_candidate_namespaces(
+            {"network_namespace": namespaces[0]}, {"network_namespace": namespaces[1]}), namespaces)
+
+    def test_missing_or_malformed_namespace_cannot_establish_isolation(self):
+        for namespace in (None, "", "isolated", "net:[0]", "net:[-1]", "net:[1]\n", 1):
+            for position in (0, 1):
+                trials = [{"network_namespace": "net:[1]"}, {"network_namespace": "net:[2]"}]
+                trials[position]["network_namespace"] = namespace
+                with self.subTest(namespace=namespace, position=position), self.assertRaisesRegex(
+                        EvidenceError, "namespace is missing or malformed"):
+                    paired_candidate_namespaces(*trials)
+
+    def test_reused_namespace_cannot_establish_independent_trials(self):
+        with self.assertRaisesRegex(EvidenceError, "reused a network namespace"):
+            paired_candidate_namespaces(
+                {"network_namespace": "net:[1]"}, {"network_namespace": "net:[1]"})
 
 
 class CandidateSourceIdentityTests(unittest.TestCase):

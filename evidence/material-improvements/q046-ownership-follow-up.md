@@ -1,5 +1,10 @@
 # Q046 ownership follow-up
 
+The [descriptor-availability and namespace correction](Q046-DESCRIPTOR-AVAILABILITY.md)
+records the current paired replay at `c43e137d`: 13 field mappings, 34
+candidate rejection controls and 14 original controls. Earlier observations
+below retain their recorded revisions and scope. Independent review remains open.
+
 ## Iterative path qualification at `dc200fcf`
 
 The current [schema-3 comparison](candidate-resource-comparison.json) adds an
