@@ -33,8 +33,10 @@ PRE_RELOAD = ROOT / 'evidence/s03/receive-harness-0ffdc971'
 PRE_RELOAD_SHA = '72e866ae56c202399375d3a175b62896a54cef40584157f25cd42fdd089df8c7'
 PRE_ADMISSION = ROOT / 'evidence/s03/receive-harness-1029825c'
 PRE_ADMISSION_SHA = '0a3ac888a0c82b690027c106da11311a50737ae6fb67205afd96bb1c2d671e65'
-FOLDER = ROOT / 'evidence/s03/receive-harness-6952ac57'
-GROUP_SHA = 'c2e961ca9f5dd5784329bf8e499e53308535e3a753f22cdb633e1548c6f2e0fd'
+PRE_DESCRIPTORS = ROOT / 'evidence/s03/receive-harness-6952ac57'
+PRE_DESCRIPTORS_SHA = 'c2e961ca9f5dd5784329bf8e499e53308535e3a753f22cdb633e1548c6f2e0fd'
+FOLDER = ROOT / 'evidence/s03/receive-harness-2cb17e64'
+GROUP_SHA = '3320746a103a11bb4e3c4156b226d804bc4fc5b103556ab81dbf92c195732399'
 RESOURCE_SHA = '4b322909723967c1a7d176cec0f0365af6b6e579741fe8a211934d33c11e23f5'
 
 
@@ -152,7 +154,7 @@ def verify():
     verify_group(ROOT, archived, ARCHIVE_GROUP_SHA, 'archived 18046747 receive harness')
     for folder, digest in ((PREVIOUS, PREVIOUS_SHA), (RESOURCE_FOLDER, RESOURCE_SHA),
                            (PRE_TTL, PRE_TTL_SHA), (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_NATIVE4, PRE_NATIVE4_SHA), (PRE_Q046, PRE_Q046_SHA),
-                           (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA), (PRE_RELOAD, PRE_RELOAD_SHA), (PRE_ADMISSION, PRE_ADMISSION_SHA)):
+                           (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA), (PRE_RELOAD, PRE_RELOAD_SHA), (PRE_ADMISSION, PRE_ADMISSION_SHA), (PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA)):
         previous = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, previous, digest, f'archived {folder.name}')
         validate_repetition([json.loads(path.read_bytes()) for path in previous], current=False)
