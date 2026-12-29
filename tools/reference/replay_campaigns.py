@@ -86,6 +86,8 @@ def snapshot(root, candidate):
         tree = Path(directory) / 'source'
         git(root, 'worktree', 'add', '--quiet', '--detach', str(tree), candidate)
         try:
+            # Archive checks require files omitted by the caller's sparse selection.
+            git(tree, 'sparse-checkout', 'disable')
             if clean_revision(tree) != candidate:
                 raise ValueError('snapshot differs from requested candidate')
             yield tree

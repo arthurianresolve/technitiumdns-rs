@@ -94,3 +94,29 @@ class CampaignReplayTests(unittest.TestCase):
             self.assertFalse(tree.exists())
             self.assertEqual(git('worktree', 'list', '--porcelain').count(b'worktree '), 1)
             self.assertEqual(file.read_text(), 'second')
+
+    def test_snapshot_materializes_archives_omitted_from_sparse_caller(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            def git(*args):
+                return campaigns.git(root, *args)
+
+            git('init', '--quiet')
+            for name in ('visible/source', 'archive/observation.json'):
+                path = root / name
+                path.parent.mkdir()
+                path.write_text(name)
+            git('add', '.')
+            git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                'commit', '-qm', 'sparse fixture')
+            candidate = campaigns.clean_revision(root)
+            git('sparse-checkout', 'set', 'visible')
+            selection = git('sparse-checkout', 'list')
+            self.assertFalse((root / 'archive/observation.json').exists())
+            with campaigns.snapshot(root, candidate) as tree:
+                self.assertEqual((tree / 'archive/observation.json').read_text(),
+                                 'archive/observation.json')
+                self.assertEqual(campaigns.clean_revision(tree), candidate)
+            self.assertEqual(git('sparse-checkout', 'list'), selection)
+            self.assertFalse((root / 'archive/observation.json').exists())
+            self.assertEqual(campaigns.clean_revision(root), candidate)
