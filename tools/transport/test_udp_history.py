@@ -2,8 +2,24 @@
 
 import subprocess
 import unittest
+from unittest.mock import patch
 
+import evaluate_udp_replies as trial
 import verify_udp_history as history
+
+
+def use_adapter_archive():
+    """Bind mutation tests to the trial inputs before testing the recorded losses."""
+    root = unittest.enterModuleContext(history.archive())
+    sources = trial.sources
+
+    # The later queue collectors resolve their own paths against the live
+    # checkout. Only the original adapter needs the earlier Rust file.
+    def adapter_sources():
+        with patch.object(trial, 'ROOT', root):
+            return sources()
+
+    unittest.enterModuleContext(patch.object(trial, 'sources', adapter_sources))
 
 
 class UdpHistoryTests(unittest.TestCase):

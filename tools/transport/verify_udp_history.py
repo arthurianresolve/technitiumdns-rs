@@ -1,5 +1,6 @@
 """Replay frozen UDP adapter diagnostics without assigning current build credit."""
 
+from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
 import shutil
@@ -29,8 +30,9 @@ def check_transition(original, current):
         raise ValueError('UDP destination changed since the documentation review')
 
 
-def verify():
-    """Run today's checkers and evidence against the exact adapter input."""
+@contextmanager
+def archive():
+    """Stage the source that the adapter hashed alongside the current checkers."""
     original = subprocess.check_output(['git', 'show', f'{TRIAL_COMMIT}:{DESTINATION}'], cwd=ROOT)
     check_transition(original, (ROOT / DESTINATION).read_bytes())
     with tempfile.TemporaryDirectory(prefix='tdns-udp-history-') as directory:
@@ -42,6 +44,13 @@ def verify():
         tools = root / 'tools/transport'
         shutil.copytree(ROOT / 'tools/transport', tools,
                         ignore=shutil.ignore_patterns('target', '__pycache__', '.reference'))
+        yield root
+
+
+def verify():
+    """Run today's checkers and evidence against the exact adapter input."""
+    with archive() as root:
+        tools = root / 'tools/transport'
         for checker in CHECKERS:
             subprocess.run([sys.executable, '-B', str(tools / checker)], cwd=root, check=True)
     print('Historical UDP adapter checks passed. No current build or target-host credit.')

@@ -4,8 +4,13 @@ from copy import deepcopy
 import json
 import unittest
 
+from test_udp_history import use_adapter_archive
 from verify_udp_shards import (COMPACT_FOLDER, COMPACT_HASHES, GROUPED64_FOLDER, GROUPED64_HASHES,
                                pressure_summary, reports, summarize)
+
+
+def setUpModule():
+    use_adapter_archive()
 
 
 class ShardEvidence(unittest.TestCase):

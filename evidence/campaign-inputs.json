@@ -1136,7 +1136,12 @@
         "tools/transport/check_udp_reply_evidence.py",
         "tools/transport/verify_udp_queue.py",
         "tools/transport/verify_udp_waitone.py",
-        "tools/transport/verify_udp_adaptive.py"
+        "tools/transport/verify_udp_adaptive.py",
+        "tools/transport/test_udp_dedicated.py",
+        "tools/transport/test_udp_followup.py",
+        "tools/transport/evaluate_udp_replies.py",
+        "tools/transport/verify_udp_replies.py",
+        ".github/workflows/verify.yml"
       ],
       "checker": "tools/perf/verify_performance_campaign.py"
     },

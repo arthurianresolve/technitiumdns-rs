@@ -25,9 +25,11 @@ write supply no observations to the passing series. The linked reports
 describe the reruns. Private captures remain outside Git.
 
 The [S05 follow-up suite](../../tools/reference/verify_s05_followups.py)
-previously passed all 43 checks at `0ffdc971`. Its post-reload outcome
-is recorded separately from the integrated forwarder. Rejected source
-bindings leave behavior unmeasured on this build.
+passed four checks on this candidate. The original waiter lifecycle,
+authority handoff, denial handoff and insecure-child control passed.
+The other 39 rejected earlier runtime bindings before comparing behavior.
+All 43 previously passed at `0ffdc971`. Reproduce the complete list with
+`python3 -B tools/reference/verify_s05_followups.py`.
 
 The [Q042 loopback history](../s15/q042-fd337d68/README.md) verifies
 195,210 replies, plus two separate 4,000-reply warm-cache series. The
