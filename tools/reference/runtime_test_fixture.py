@@ -25,7 +25,7 @@ NATIVE_ROUTE_PAIRS = NATIVE_CACHE = TRANSPORT_HARNESSES = COMPANIONS = DOH_FIN =
 # Archived controls still use the descriptor-reporting tree.
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
 REQUALIFIED = DESCRIPTOR_REPORTING
-FORWARDER = '45b70b9b8da9005d211a7d2578d75e6a5e35cf99'
+FORWARDER = 'b0ce91659149dfeeaf3c4d3f6747db31902b83fe'
 INTEGRATED_FORWARDER = TRANSPORT_INVENTORY = '9d6fe3d3dc3628e234b3627ed41b5284f917259f'
 
 
@@ -91,7 +91,9 @@ def verify_routes(verify):
     # their own modules. Pass the folder explicitly as defaults bind at import.
     modules = (verify.__module__, 'verify_short_source_ecs', 'verify_zero_coexistence',
                'verify_encrypted_zero_denial', 'native_stock_build')
-    with recorded_runtime(ROUTES, *modules):
+    refreshed = {'verify_pinned_pq_positive', 'verify_zero_coexistence',
+                 'verify_original_zero_coexistence', 'verify_signed_zero_denial'}
+    with recorded_runtime(FORWARDER if verify.__module__ in refreshed else ROUTES, *modules):
         return verify(import_module(verify.__module__).FOLDER)
 
 
