@@ -1519,21 +1519,24 @@ mod tests {
     async fn test_multi_use_conns() {
         subscribe();
 
-        let conn_provider = TokioRuntimeProvider::default();
+        let server_ip = IpAddr::from([192, 0, 2, 53]);
+        let name = Name::from_str("pool-share.example.").unwrap();
+        let conn_provider = MockProvider::new(MockNetworkHandler::new(vec![
+            MockRecord::a(server_ip, &name, IpAddr::from([192, 0, 2, 45])),
+            MockRecord::aaaa(server_ip, &name, "2001:db8::45".parse().unwrap()),
+        ]));
         let opts = ResolverOpts {
             try_tcp_on_error: true,
             ..ResolverOpts::default()
         };
 
-        let tcp = NameServerConfig::tcp(IpAddr::from([8, 8, 8, 8]));
-        let name_server = Arc::new(NameServer::new([], tcp, &opts, conn_provider));
+        let tcp = NameServerConfig::tcp(server_ip);
+        let name_server = Arc::new(NameServer::new([], tcp, &opts, conn_provider.clone()));
         let name_servers = vec![name_server];
         let pool = NameServerPool::from_nameservers(
             name_servers.clone(),
             Arc::new(PoolContext::new(opts, TlsConfig::new().unwrap())),
         );
-
-        let name = Name::from_str("www.example.com.").unwrap();
 
         // first lookup
         let response = pool
@@ -1552,7 +1555,7 @@ mod tests {
             "if this is failing then the NameServers aren't being properly shared."
         );
 
-        // first lookup
+        // A distinct record type reuses the established TCP connection.
         let response = pool
             .lookup(
                 Query::query(name, RecordType::AAAA),
@@ -1568,6 +1571,11 @@ mod tests {
             name_servers[0].is_connected(),
             "if this is failing then the NameServers aren't being properly shared."
         );
+        assert_eq!(
+            conn_provider.new_connection_calls(),
+            vec![(server_ip, Protocol::Tcp)]
+        );
+        assert_eq!(conn_provider.queries(&server_ip).len(), 2);
     }
 
     #[tokio::test]

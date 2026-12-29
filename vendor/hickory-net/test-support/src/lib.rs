@@ -21,7 +21,7 @@ use hickory_proto::{
     op::{Message, OpCode, Query, ResponseCode},
     rr::{
         Name, RData, Record, RecordType,
-        rdata::{A, CNAME, NS, SOA, TXT},
+        rdata::{A, AAAA, CNAME, NS, SOA, TXT},
     },
     serialize::binary::BinDecodable,
 };
@@ -112,6 +112,21 @@ impl MockRecord {
             query_type: RecordType::A,
             record_name: rr_name.clone(),
             record_data: RData::A(A(v4)),
+            section: MockResponseSection::Answer,
+        }
+    }
+
+    pub fn aaaa(server: IpAddr, rr_name: &Name, record_data: IpAddr) -> Self {
+        let IpAddr::V6(address) = record_data else {
+            panic!("AAAA record requires an IPv6 address");
+        };
+        Self {
+            ns: server,
+            ttl: 3600,
+            query_name: rr_name.clone(),
+            query_type: RecordType::AAAA,
+            record_name: rr_name.clone(),
+            record_data: RData::AAAA(AAAA(address)),
             section: MockResponseSection::Answer,
         }
     }
