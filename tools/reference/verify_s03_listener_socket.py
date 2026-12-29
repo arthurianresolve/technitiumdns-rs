@@ -99,7 +99,8 @@ def validate(report):
             report['source_sha256'] == capture.sha(ROOT/cases.SOURCE), 'listener source or executable bindings differ')
     require(report['compiled_occurrence'] == name and report['live_cfg'] == compiled['live_mapping']['cfg'] and
             same(report['physical_counter'], compiled['physical_counter_records'][0]) and
-            same(report['spans'], cases.SPANS) and report['expressions'] == cases.EXPRESSIONS,
+            same(report['spans'], cases.condition_spans((ROOT/cases.SOURCE).read_bytes()))
+            and report['expressions'] == cases.EXPRESSIONS,
             'listener compiled occurrence or physical block differs')
     require(all(type(report[key]) is str and re.fullmatch(r'net:\[\d+\]', report[key])
                 for key in ('namespace', 'parent_namespace')) and report['namespace'] != report['parent_namespace'],
@@ -222,7 +223,8 @@ def audit(report, work, binary):
                            check=True, capture_output=True)
             exported = subprocess.check_output([llvm/'llvm-cov', 'export', binary,
                 f'-instr-profile={temporary/"case.profdata"}', f'-name={report["compiled_occurrence"]}'])
-        require(exported == retained and capture.function_counts(exported, report['compiled_occurrence']) == row['counts'],
+        require(exported == retained and capture.function_counts(exported, report['compiled_occurrence'],
+                                                                 report['spans']) == row['counts'],
                 'listener actual raw invocation/evaluations differ')
         profiles += 1
     return profiles

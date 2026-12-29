@@ -1,5 +1,6 @@
 """Independent synthetic listener rules, wire expectations and pair proposals."""
 
+from hashlib import sha256
 import json
 
 
@@ -8,6 +9,11 @@ NAME = 'policy.lab.example.com'
 PORT = 54053
 QUIET_MS = 100
 SPANS = [[97, 8, 97, 28], [97, 32, 97, 64], [103, 13, 103, 41], [103, 45, 103, 85]]
+SOURCE_SPANS = {
+    '030ead3948f102e51866bd174920bc0cd809bbfd12fb285d7d34063ddf360904': SPANS,
+    '15729126642957231b4d0731c5fa18d2f566b5d195a55062195f0439c0b24229':
+        [[98, 8, 98, 28], [98, 32, 98, 64], [104, 13, 104, 41], [104, 45, 104, 85]],
+}
 EXPRESSIONS = ['expected.port() != 0', 'expected.port() != actual.port()',
                'expected.ip() == actual.ip()', 'expected.scope_id() == actual.scope_id()']
 COMMON_ARGV = ['--admin-listen', '127.0.0.1:0', '--dns-listen']
@@ -30,6 +36,14 @@ PAIRS = [('port-any', 'port-wrong', 0, 'port_reject'),
          ('ipv6-equal', 'ipv6-ip', 2, 'ipv6_match'),
          ('ipv6-equal', 'ipv6-scope', 3, 'ipv6_match')]
 RULE = 'unique-cause-compatible candidate; source-bound completion proof requires independent review'
+
+
+def condition_spans(source):
+    """Keep archived spans and the documented source revision distinct."""
+    digest = sha256(source).hexdigest()
+    if digest not in SOURCE_SPANS:
+        raise ValueError('unregistered listener condition source')
+    return SOURCE_SPANS[digest]
 
 
 def identifier(name):

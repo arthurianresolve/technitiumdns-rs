@@ -14,7 +14,9 @@ import verify_s03_listener_socket as verifier
 class ListenerSocketEvidence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(TRANSPORT_INVENTORY, 's03_mapping_dispositions'))
+        cls.enterClassContext(recorded_runtime(
+            TRANSPORT_INVENTORY, 's03_mapping_dispositions', 's03_listener_socket',
+            'verify_s03_listener_socket'))
         cls.report = verifier.read_report(verifier.REPORT)
 
     def test_submitted_observations_and_controls(self):
@@ -76,7 +78,8 @@ class ListenerSocketEvidence(unittest.TestCase):
                                   for span, pair in zip(self.report['spans'], counts, strict=True)])
 
         def decode(*functions):
-            return verifier.capture.function_counts(json.dumps(dict(data=[dict(functions=functions)])), name)
+            return verifier.capture.function_counts(
+                json.dumps(dict(data=[dict(functions=functions)])), name, self.report['spans'])
 
         self.assertEqual(decode(function), counts)
         with self.assertRaisesRegex(ValueError, 'attribution'):

@@ -50,11 +50,12 @@ def binding():
     name, row = matches[0]
     require(len(row['physical_counter_records']) == 1 and row['physical_attribution'] ==
             'one physical counter block; no observation credit', 'listener physical attribution is unresolved')
-    require([b['span'] for b in inventory['functions'][name]['branches']] == cases.SPANS and
-            row['branch_indices'] == [0, 1, 2, 3], 'listener branch inventory differs')
     source = (ROOT/cases.SOURCE).read_bytes()
+    spans = cases.condition_spans(source)
+    require([b['span'] for b in inventory['functions'][name]['branches']] == spans and
+            row['branch_indices'] == [0, 1, 2, 3], 'listener branch inventory differs')
     lines = source.splitlines()
-    for (line, col, end, stop), expression in zip(cases.SPANS, cases.EXPRESSIONS, strict=True):
+    for (line, col, end, stop), expression in zip(spans, cases.EXPRESSIONS, strict=True):
         require(line == end and lines[line-1][col-1:stop-1].decode() == expression,
                 'listener primitive source occurrence differs')
     ordinary = json.loads(ORDINARY.read_bytes())
@@ -131,14 +132,14 @@ def observe(binary, name, folder, role):
         wire.stop(child)
 
 
-def function_counts(export, name):
+def function_counts(export, name, spans):
     data, = json.loads(export)['data']
     matches = [f for f in data['functions'] if f['name'] == name]
     require(len(matches) == 1, 'listener export function attribution differs')
     function, = matches
     require(type(function['count']) is int and function['count'] == 1 and len(function['branches']) == 4,
             'listener helper lacks one attributable invocation')
-    for branch, span in zip(function['branches'], cases.SPANS, strict=True):
+    for branch, span in zip(function['branches'], spans, strict=True):
         require(len(branch) == 9 and all(type(v) is int for v in branch) and branch[-1] == 4 and
                 branch[:4] == span and function['filenames'][branch[6]].endswith('/'+cases.SOURCE),
                 'listener compiled source condition differs')
@@ -163,7 +164,8 @@ def collect(work, instrumented, ordinary, parent_namespace):
         source_sha256=sha(ROOT/cases.SOURCE), compiled_occurrence=name,
         live_cfg=compiled['live_mapping']['cfg'], physical_counter=compiled['physical_counter_records'][0],
         namespace=os.readlink('/proc/self/ns/net'), parent_namespace=parent_namespace,
-        definitions=cases.CASES, spans=cases.SPANS, expressions=cases.EXPRESSIONS,
+        definitions=cases.CASES, spans=cases.condition_spans((ROOT/cases.SOURCE).read_bytes()),
+        expressions=cases.EXPRESSIONS,
         pairs=cases.pair_proposals(), observations=[])
     for repeat in range(2):
         for case in cases.CASES:
@@ -177,7 +179,7 @@ def collect(work, instrumented, ordinary, parent_namespace):
                     subprocess.run([llvm/'llvm-profdata', 'merge', raw, '-o', profile], check=True, capture_output=True)
                     exported = subprocess.check_output([llvm/'llvm-cov', 'export', binary,
                                                        f'-instr-profile={profile}', f'-name={name}'])
-                    counts = function_counts(exported, name)
+                    counts = function_counts(exported, name, report['spans'])
                     require(counts == cases.expected_counts(case), 'listener observed condition evaluations differ')
                     packed = gzip.compress(raw.read_bytes(), compresslevel=5, mtime=0)
                     require(sha256(gzip.decompress(packed)).hexdigest() == sha(raw), 'listener raw compression differs')

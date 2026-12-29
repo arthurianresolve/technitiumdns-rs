@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "build_source_commit": "d063d3e0a9fccc5076a8be37381541d772e5909d",
+  "status": "Historical partial S03 cohort; current pointer and campaign baselines do not advance.",
+  "instrumented_binary_sha256": "75a035d156e171fba6900646c35ace988a6ecf57b67ecbd80359e2cd1bf538e0",
+  "ordinary_binary_sha256": "a9cb58a2fc1b494017101783fdfae0452b692510933983d1ece5069f3264031b",
+  "inventory_totals": {
+    "ambiguous_mapping_functions": 7,
+    "branch_functions": 838,
+    "compiled_occurrences": 3418,
+    "counterless_functions": 128,
+    "emitted_project_files": 87,
+    "llvm_file_records": 3751,
+    "named_folded_records": 333,
+    "retained_compiler_inputs": 89,
+    "source_facts": 28847,
+    "source_files": 213,
+    "source_kinds": {
+      "async_block": 421,
+      "attribute": 1581,
+      "boolean_return": 142,
+      "boolean_value": 448,
+      "break": 107,
+      "closure": 1969,
+      "condition_pattern": 663,
+      "conditional_method": 1060,
+      "for_loop": 1042,
+      "function": 2901,
+      "function_body": 2899,
+      "if_condition": 1895,
+      "let_else": 265,
+      "loop": 126,
+      "macro": 8175,
+      "match": 505,
+      "match_guard": 184,
+      "match_pattern": 1652,
+      "negation": 53,
+      "propagation": 1373,
+      "repeat_region": 1277,
+      "while_condition": 109
+    },
+    "spans": 2588,
+    "unresolved_file_records": 0
+  },
+  "counts": {
+    "ordinary_replies": 16,
+    "ordinary_daemons": 4,
+    "ordinary_controls": 7,
+    "inventory_controls": 15,
+    "mapping_controls": 13,
+    "admission_daemons": 20,
+    "admission_candidate_pairs": 4,
+    "admission_controls": 26,
+    "admission_raw_reconstructions": 10
+  },
+  "invalidation": "Live dev f7de9d3d includes changed resolver and ownership runtime plus newer S03 captures. Stopped the old-runtime process campaign after admission; no listener daemon launched.",
+  "failures": [
+    {
+      "attempt": "listener capture setup",
+      "result": "Source spans shifted one line after Rustdoc edit; guard rejected inventory before launching any daemon."
+    },
+    {
+      "attempt": "listener mapping unit tests before archive isolation fix",
+      "result": "Three failures and one error because archive source and inventory roots differed; corrected 18-test suite passes."
+    }
+  ],
+  "verification": {
+    "selector_and_archived_copies_tests": 26,
+    "layout_tests": 30,
+    "listener_mapping_and_http_tests": 18
+  },
+  "private_log_sha256": {
+    "admission-capture.log": "eda6757edcf8cc882fa05f23d533faaa4a712e615d042ec9ee698ba53faa018e",
+    "build.log": "d417fdca373b4014ad06dec7482f77a5920b15ed66d1eee6a0288a606fa07fc9",
+    "inventory-collector.log": "0a326ca1b2cdfc98e092590e38b9d5fb36690ca837cb20c9ded974e4e8117d4e",
+    "inventory-verifier.log": "97e7737d1c0e384de62f3f94db3b2cf2efbd5dec13e1079e15f3b5c40c5615e7",
+    "listener-capture.log": "940d91e959d2504b69034456467806f28fa4a2fb69e2ca724096cf4dec44af42"
+  },
+  "qualification_limits": [
+    "No accepted MC/DC pairs, denominator, deviation approval or slice acceptance.",
+    "No complete S03 current-source qualification or performance claim.",
+    "Eight daemon-process FIN checks and forwarding qualification are separately recorded and retain their original scope."
+  ]
+}
