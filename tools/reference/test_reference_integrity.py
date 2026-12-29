@@ -66,6 +66,13 @@ class ReferenceIntegrityTests(unittest.TestCase):
 
 
 class SupplementalEvidenceTests(unittest.TestCase):
+    def test_every_destination_release_record_keeps_its_own_supplement_pin(self):
+        submitted = {path.name for path in (ROOT / 'evidence/s03').glob('udp-destination-daemon-current*.json')}
+        registered = {name for name in S03_SUPPLEMENTS if name.startswith('udp-destination-daemon-current')}
+        self.assertEqual(submitted, registered)
+        self.assertNotEqual(S03_SUPPLEMENTS['udp-destination-daemon-current.json'],
+                            S03_SUPPLEMENTS['udp-destination-daemon-current-a821a036.json'])
+
     def test_s03_supplements_are_required_and_pinned(self):
         from s03_cohort import CURRENT, SELECTOR
 

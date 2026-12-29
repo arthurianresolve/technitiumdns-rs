@@ -2462,3 +2462,24 @@ Private raw state remains outside Git. Q047 advances to revision 10 but remains
 open: current Rust daemon scheduler/API parity, S09 transaction work, structural
 coverage and independent deviation review remain owning obligations. This
 closes the missing original periodic-plus-edit observation only.
+
+The [postmerge replay at `014a576b`](replay-014a576b.json) again passes 30 of
+32 registered campaigns, including the newly required original periodic edits.
+The same 32 S05 followups remain stale with passing archive checks, and six
+target-host inputs remain missing. All 34 tests for the incoming Q046 source
+read optimization pass.
+
+The integrated comparison gate then exposed a distinct S03 inventory error:
+`udp-destination-daemon-current-a821a036` was interpreted as a generic decision
+report. The archived release record retains its unchanged `d87f1a38` digest
+and now has its own supplement entry. The current `561c75f8` record is separately
+pinned at `c9b9823b`; the dedicated release replay already passed. All four
+release supplements and 17 reference-integrity tests pass, including the new
+complete-release-inventory regression. The failed integrated run is retained
+by hash in the [qualification record](replay-014a576b-qualification.json).
+
+Incoming Q040 source-bound documentation had changed without advancing its
+question revision, causing the migration check to reject the merge. Q040
+now advances 24 to 25 while retaining its open status and imported observations.
+These corrections grant no new behavioral, structural-coverage or acceptance
+credit. The corrected integrated gate remains a separate required check.
