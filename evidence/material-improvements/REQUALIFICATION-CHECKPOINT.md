@@ -2456,3 +2456,32 @@ the second current lifecycle matrix. It now enumerates every additional
 current pair, requires separation from archives and covers all recorded build
 dependencies; all 30 tests pass after correction. The failing run is retained
 by hash. Formal slice acceptance and independent review remain open.
+
+## Mixed-TTL reuse and UDP inventory correction
+
+The [VM108 replay](../s15/vm108-cache-6e772bdb/report.json) used the
+[declared schedule](../s15/vm108-cache-6e772bdb/REPLAY-PLAN.md).
+All 557,056 replies matched. The candidate kept the hot entry through every
+pressure cycle. Across its two runs that saved 512 upstream lookups.
+Each process handled 139,264 replies on CPU 7.
+
+| Run | Hot refetches | Elapsed seconds | Daemon CPU seconds | Peak KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline 1 | 256 | 297.63 | 12.65 | 11,844 |
+| Candidate 1 | 0 | 300.58 | 14.20 | 13,484 |
+| Candidate 2 | 0 | 297.07 | 12.92 | 13,384 |
+| Baseline 2 | 256 | 299.26 | 13.39 | 12,044 |
+
+The candidate used 1.08 more CPU seconds across its two runs and reached a
+peak 1,440 KiB higher. Each run includes 268.8 seconds of scheduled waits.
+These are descriptive observations on a shared VM. Two runs per role and
+no agreed service limit leave target performance and Q042 open.
+
+At `02db693f` the hosted reference suite reported one error in 1,872 tests.
+The supplement inventory omitted the archived destination report and still
+pinned the prior file at the current path. The current report and all three
+archives now have separate pins. All 33 integrity and policy tests passed
+locally. A [fresh native HTTPS comparison](../s05/native-doh-fin-78a77061/comparison.json)
+after the inventory edit matched 84 replies across four original and eight
+Rust processes. All 75 cache benchmark, HTTPS publication and freshness
+tests passed. The full offline gate still requires the separate S05 checks.
