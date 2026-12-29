@@ -58,6 +58,7 @@ impl StandaloneRecord {
         }
     }
 
+    /// None: non-private. Some(Err): malformed/unsupported private RDATA.
     pub fn private_rdata(&self) -> Option<Result<PrivateRdata<'_>, PrivateRdataError>> {
         let (code, data) = opaque_rdata(&self.0.data)?;
         Some(PrivateRdata::decode(PrivateType::from_code(code)?, data))
