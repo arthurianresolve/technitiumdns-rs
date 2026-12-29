@@ -1165,19 +1165,21 @@ fn resident_bytes() -> Option<u64> {
 /// Write a version-1 process-wide descriptor sample.
 ///
 /// The tuple contains total readable file descriptors and the subset pointing
-/// to sockets. `None` is rendered as unavailable, not zero. The schema marks
-/// that the sampler's `/proc/self/fd` directory descriptor is included.
+/// to sockets. `None` renders the counts and sampler-inclusion field as
+/// unavailable, not zero. Successful Linux samples include the sampler's
+/// `/proc/self/fd` directory descriptor.
 fn write_process_descriptor_report(
     out: &mut impl io::Write,
     sample: Option<(usize, usize)>,
 ) -> io::Result<()> {
+    let sampler_fd_included = if sample.is_some() { "1" } else { "unavailable" };
     let (open_fds, socket_fds) = sample.map_or_else(
         || ("unavailable".to_owned(), "unavailable".to_owned()),
         |(open, sockets)| (open.to_string(), sockets.to_string()),
     );
     writeln!(
         out,
-        "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds={open_fds} socket_fds={socket_fds} sampler_fd_included=1"
+        "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds={open_fds} socket_fds={socket_fds} sampler_fd_included={sampler_fd_included}"
     )
 }
 
@@ -1502,7 +1504,7 @@ mod tests {
         write_process_descriptor_report(&mut unavailable, None).unwrap();
         assert_eq!(
             String::from_utf8(unavailable).unwrap(),
-            "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=unavailable socket_fds=unavailable sampler_fd_included=1\n"
+            "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=unavailable socket_fds=unavailable sampler_fd_included=unavailable\n"
         );
     }
 
