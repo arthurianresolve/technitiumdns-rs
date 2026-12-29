@@ -20,14 +20,17 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-NATIVE_REPLAYS = 'a22f2952edbb036d06abe523e3c56061b4827815'
-TRANSPORT_HARNESSES = COMPANIONS = NATIVE_REPLAYS
+NATIVE_REPLAYS = '89c721362c5c49122cbbbfe5100b3d7f0f960dec'
+COMPANIONS = NATIVE_REPLAYS
+TRANSPORT_HARNESSES = '8d497f1b6358a4e8cd37eea201428994ac9f4d50'
 # Archived controls still use the descriptor-reporting tree.
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
 REQUALIFIED = DESCRIPTOR_REPORTING
 FORWARDER = 'b0ce91659149dfeeaf3c4d3f6747db31902b83fe'
-NATIVE_CACHE = NATIVE_ROUTE_PAIRS = '36c3a98dfc08aeb10d807a33b8839fa97bb1c8ba'
-INTEGRATED_FORWARDER = TRANSPORT_INVENTORY = '9952c075771df0741eb85bdfdaf4aefc960da884'
+NATIVE_CACHE = NATIVE_ROUTE_PAIRS = 'd566b98c1f8b9ddf240255b584718a63e8881803'
+TRANSPORT_INVENTORY = '8840dbc37d33d28410f57716af1bf3c0c33e08d4'
+INTEGRATED_FORWARDER = '31ce87b5dc5d1ed9f7d3193ca4a049ef4f0121b7'
+VM108 = '9952c075771df0741eb85bdfdaf4aefc960da884'
 DOH_FIN = '38ac46e44b0f94b45876178b29de67f4ed3d037b'
 
 
@@ -44,6 +47,11 @@ def checkout(commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
                         'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
+    elif commit == VM108:
+        subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*', '!/evidence/*/',
+                        '/evidence/s05/cache-state/', '/evidence/s05/integrated-forwarder-*/',
+                        '/evidence/s15/doq-cache-qualification/', '/evidence/s15/vm108-cache-*/'],
+                       cwd=root, check=True, capture_output=True)
     elif commit == DOH_FIN:
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'evidence/s00/review-2026-12-15', 'evidence/s04/feed-status',
@@ -52,8 +60,10 @@ def checkout(commit):
     elif commit != ROUTES:
         # Only the broad ECS tests need the large route and view matrices.
         patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
-        if commit in (NATIVE_REPLAYS, NATIVE_CACHE):
-            # One source tree serves the paired transport, cache and routing checkers.
+        if commit == TRANSPORT_INVENTORY:
+            patterns.extend(['!/evidence/s05/', '!/evidence/s15/'])
+        if commit in (NATIVE_REPLAYS, NATIVE_CACHE, TRANSPORT_HARNESSES):
+            # Limit each fixture to inputs for the paired transport, cache and routing checks.
             patterns.extend(['!/evidence/s15/', '!/evidence/s03/*/', '!/evidence/s05/*/',
                              '/evidence/s03/*-harness-*/', '/evidence/s03/listener-tls-current-*/',
                              '/evidence/s05/native-route-pairs-*/', '/evidence/s05/admission-cache-*/',

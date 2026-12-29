@@ -1,5 +1,73 @@
 # Requalification checkpoint
 
+## Hybrid cache replay at `a7fefa64`
+
+The [clean snapshot](replay-a7fefa64.json) passed all 12 selected campaigns.
+Reproduce at that revision with
+`python3 -Bu tools/reference/replay_campaigns.py --jobs 3 --snapshot`
+and an `--only` argument for each listed ID. These results cover the
+hybrid cache before the later vendored NSEC3 documentation update.
+The newer vendor tree changes the source identity.
+
+- [Verify 52590436903](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52590436903)
+  exposed an offline FIN test dependency on a live HTTP/2 peer. The expected
+  modes now belong to the verifier. A clean environment with only the locked
+  verification packages passed all 30 FIN and aggregate-binding tests.
+- [Verify 52594491929](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52594491929)
+  rejected the earlier Q046 capture and the linear ECS profile tests.
+  Two isolated runs at `dab34453` matched 13 original fields and retained 25
+  candidate-only fields. All 63 candidate and 14 original controls were rejected.
+  The historical benchmark tests now use the source tree that published the
+  dual-stack profile. A modified cache source fails the same validator.
+  The [performance workflow](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52597589841)
+  passed with Git history available.
+- [DNSCrypt capture 52590436884](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52590436884)
+  failed to compile after resource accounting changed. The collector uses the
+  current constructor and capacity guards. An offline preflight checks both
+  sets of source expressions. Independent local and
+  [hosted release builds](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52597589964)
+  reproduced 57 protocol and 18 admin sites.
+- [Verify 52597589830](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52597589830)
+  advanced past Q046 and stopped at the integrated forwarder.
+  The first forwarding test run at `dab34453` passed 133 of 134 tests.
+  S03-EDE-OPTIONS-COMPACT-VALID failed the upstream silence assertion.
+  It passed three isolated retries. The original assertion omitted the
+  error kind, so the precise cause remains unknown. The fixture now
+  retries interrupted reads against the original deadline and reports
+  unexpected socket results. All 134 release tests passed at `2934e840`.
+  Five missing compile-time fixtures in the sparse peer checkout were
+  restored before the successful build. The
+  [integrated replay](../s05/integrated-forwarder-dab34453/build.json)
+  verified 94 authority controls, 512 signed ECS replies, 256 snapshots and 16 denial publications.
+- The [transport inventory](../s03/current-refresh-dab34453/summary.json)
+  reproduced the ELF, source parser and LLVM maps. Two early observer
+  captures rejected uncommitted layout changes. The reruns used the
+  committed tables. Ten CLI, 12 listener and 36 HTTP profiles were
+  reconstructed, with four ECS audits and 48 quiescence processes.
+  The inventory retains 137 counterless functions. The feed check reran
+  nine schedules twice. The original feed observations remain separate.
+
+### VM108 at `10f2e50c`
+
+The [frozen replay](../s15/vm108-cache-10f2e50c/REPLAY-PLAN.md) used the
+confirmed VM108 host, a byte-identical rebuild of the original baseline
+and the ordinary release daemon before the hybrid index. All four ID-wrap
+checks and [557,056 replies](../s15/vm108-cache-10f2e50c/report.json)
+passed. The baseline refetched the hot entry once in each of 512 cycles.
+The candidate made zero hot refetches in 512 cycles.
+
+| Run | Seconds | CPU ticks | Peak KiB |
+| --- | ---: | ---: | ---: |
+| Baseline A | 294.812 | 1,159 | 11,968 |
+| Candidate A | 295.585 | 1,235 | 13,136 |
+| Candidate B | 295.335 | 1,232 | 12,988 |
+| Baseline B | 294.796 | 1,155 | 12,004 |
+
+The candidate used more CPU and memory and took slightly longer in both
+runs. These descriptive observations establish no speedup or service
+limit. Independent review, deployment, load, MC/DC and slice acceptance
+remain open. Q042 still lacks six deployment inputs.
+
 ## Native FIN integration at `ece6d6f5`
 
 The [verification record](verification-ece6d6f5-native-fin.json) records

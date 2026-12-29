@@ -2,8 +2,10 @@
 
 import copy
 import unittest
+from queue import Queue
 from unittest.mock import call, patch
 
+from capture_authority_handoff import Daemon
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from verify_denial_handoff import (REPORT, REPORT_SHA, DIFFERENCES, SCOPE_GAPS,
@@ -22,6 +24,36 @@ class DenialHandoffTests(unittest.TestCase):
         mutate(row)
         with self.assertRaisesRegex(ValueError, message):
             validate(record, require_current=False)
+
+    def test_resource_snapshot_reads_dnscrypt_ownership_before_budget(self):
+        daemon = object.__new__(Daemon)
+        daemon.events = Queue()
+        for line in (
+            'dnscrypt_state_ownership unavailable=true reason=feature_disabled',
+            'resource_budget version=3 phase=running ingress_slots_per_listener=0',
+            'client_admission version=1 sampling=best_effort',
+            'resource=connection limit=0 in_use=0',
+            'resource=stream limit=0 in_use=0',
+            'resource=resolver_waiter limit=0 in_use=0',
+            'native_resource_budget version=6 workers_in_use=0 flights=0 waiters_in_use=0 '
+            'cache_entries=0 cache_reserved_bytes=0 cache_expiry_reclaims=0 cache_fifo_evictions=0 '
+            'failure_entries=0 worker_acquisition_waiters=0 quiescent=true',
+            'hickory_cache_ownership version=2 sampling=best_effort',
+            'native_socket_ownership udp_sockets=0 tcp_streams=0 tcp_connecting=0',
+            'forwarder_resource_budget unavailable=true',
+            'resource_unmeasured version=4 count=0',
+            'process_descriptors version=1 sampling=best_effort',
+        ):
+            daemon.events.put(line)
+
+        with patch('capture_authority_handoff.check_hickory_cache') as hickory, \
+             patch('capture_authority_handoff.check_native_sockets') as sockets:
+            sample = daemon.resources('running')
+
+        self.assertEqual(sample['dnscrypt_state_ownership'],
+                         {'unavailable': 'true', 'reason': 'feature_disabled'})
+        hickory.assert_called_once_with('hickory_cache_ownership version=2 sampling=best_effort', 'running')
+        sockets.assert_called_once_with('native_socket_ownership udp_sockets=0 tcp_streams=0 tcp_connecting=0')
 
     def test_archived_complement_keeps_disposition_separate(self):
         result = check_replay(self, verify, self.record)

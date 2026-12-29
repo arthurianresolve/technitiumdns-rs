@@ -416,6 +416,18 @@ items in runtime owners, optionally preceded by `#[cfg(test)]`. The same
 syntax in observers, macros or nested modules remains visible. Existing
 reviewed items still require their original gates and contexts.
 
+On `5dc8f5d0`, adding a private counter fixture and an asynchronous unit test
+to `counters.rs` triggered a false recapture request. Both functions start
+with `#[cfg(test)]`. The [capture command](../../tools/reference/capture_q046_candidate_resource.sh)
+builds the resolver as a library for the Q046 integration test, so Rust
+excludes those functions. The [scope checker](../../tools/reference/q046_source_scope.py)
+recognizes only directly gated, private, top-level functions with no
+arguments and either no return annotation or a single named return type.
+It permits `async fn` and `#[tokio::test] async fn` after the gate.
+The [regressions](../../tools/reference/test_verify_q046_current.py) check
+working-tree and committed additions. A Tokio attribute alone, an alternate
+gate, a changed counter or a missing required module still prevents reuse.
+
 For `S01-RESOURCE-001`, the native observer configures four cache entries
 and the comparator checks that limit on each sample. In
 [`State::make_room`](../../crates/tdns-resolver/src/pool.rs), the expiry

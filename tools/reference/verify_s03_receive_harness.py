@@ -48,8 +48,10 @@ PRE_SCHEMA_SIX = ROOT / 'evidence/s03/receive-harness-0679be00'
 PRE_SCHEMA_SIX_SHA = '00ada0213ccb5eb8bd1ab2aff535fb98371e2fada3a9aaa79b54ef41dd480606'
 PRE_SCHEMA_SEVEN = ROOT / 'evidence/s03/receive-harness-4d5426ec'
 PRE_SCHEMA_SEVEN_SHA = '51ef24ae691704690e03870ef315355bc440169d80190f35a37e93b9bf21e21d'
-FOLDER = ROOT / 'evidence/s03/receive-harness-bc8be5d9'
-GROUP_SHA = '3931a9f7a1b0fc113dbcedb4dff2bca17e5a9d7ee867294293dd3431edf0c80f'
+PRE_ACCOUNTING = ROOT / 'evidence/s03/receive-harness-bc8be5d9'
+PRE_ACCOUNTING_SHA = '3931a9f7a1b0fc113dbcedb4dff2bca17e5a9d7ee867294293dd3431edf0c80f'
+FOLDER = ROOT / 'evidence/s03/receive-harness-989de08f'
+GROUP_SHA = '66f69cb84699d475cbd2332920c525fb0cde94769983cb5cf30d61b5401dcc67'
 RESOURCE_SHA = '4b322909723967c1a7d176cec0f0365af6b6e579741fe8a211934d33c11e23f5'
 
 
@@ -173,7 +175,8 @@ def verify():
                            (PRE_DOH_SESSIONS, PRE_DOH_SESSIONS_SHA),
                            (PRE_ROUTE_SHARING, PRE_ROUTE_SHARING_SHA),
                            (PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA),
-                           (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA)):
+                           (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA),
+                           (PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)):
         previous = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, previous, digest, f'archived {folder.name}')
         validate_repetition([json.loads(path.read_bytes()) for path in previous], current=False)

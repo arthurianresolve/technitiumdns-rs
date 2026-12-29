@@ -1,5 +1,6 @@
 //! S03-EDE-OPTIONS-COMPACT-VALID, S05-FORWARD-004 and S05-POS-EDE-ADMISSION.
 use super::*;
+use crate::udp_observation::recv_for;
 
 #[derive(serde::Deserialize)]
 struct Case {
@@ -117,7 +118,7 @@ fn client_reply(
     label: &str,
 ) -> Edns {
     let mut buf = [0; 1232];
-    let (size, from) = client.recv_from(&mut buf).unwrap();
+    let (size, from) = recv_for(client, &mut buf, Duration::from_secs(3)).unwrap();
     assert_eq!(from, listener);
     let reply = Message::from_vec(&buf[..size]).unwrap();
     assert_eq!(reply.metadata.id, query.metadata.id);
@@ -371,11 +372,7 @@ fn encrypted_trials(cases: Vec<Trial>) {
 }
 
 fn client_socket() -> UdpSocket {
-    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
-    client
-        .set_read_timeout(Some(Duration::from_secs(3)))
-        .unwrap();
-    client
+    UdpSocket::bind("127.0.0.1:0").unwrap()
 }
 
 #[test]
@@ -395,7 +392,7 @@ fn s03_ede_options_compact_valid_preserves_surviving_bytes_and_order() {
             let fetched = id == 0x5e01 || !cacheable;
             if fetched {
                 let mut buf = [0; 1232];
-                let (size, source) = peer.recv_from(&mut buf).unwrap();
+                let (size, source) = recv_for(&peer, &mut buf, Duration::from_secs(3)).unwrap();
                 assert_eq!(&buf[..size], wire);
                 let mut reply = Message::response(id, OpCode::Query);
                 reply.metadata.recursion_desired = true;
@@ -418,13 +415,13 @@ fn s03_ede_options_compact_valid_preserves_surviving_bytes_and_order() {
                 case.id
             );
         }
-        peer.set_read_timeout(Some(Duration::from_millis(100)))
-            .unwrap();
-        let error = peer.recv_from(&mut [0; 1232]).unwrap_err();
-        assert!(matches!(
-            error.kind(),
-            std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-        ));
+        let extra = recv_for(&peer, &mut [0; 1232], Duration::from_millis(100));
+        assert!(
+            matches!(&extra, Err(error) if matches!(error.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)),
+            "{}: expected a quiet upstream socket, got {extra:?}",
+            case.id
+        );
         stop(&mut daemon);
     }
 }

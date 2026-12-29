@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "candidate": "a7fefa64eecb82fefbe89cf16fceed93335bc1c5",
+  "campaigns": [
+    {
+      "id": "native-admission",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "integrated-forwarder",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "transport-inventory",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "transport-mapping",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "transport-admission-options",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "transport-listener",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "transport-http",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "cache-state",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "quiescence-copies",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "s04-policy-feed",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "q042-shared-host-performance-history",
+      "inputs": "requalification_required",
+      "result": "passed"
+    },
+    {
+      "id": "s05-native-route-pairs",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ]
+}

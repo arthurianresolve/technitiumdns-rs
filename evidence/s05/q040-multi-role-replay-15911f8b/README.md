@@ -24,6 +24,9 @@ cargo +1.99.1 test --locked -p tdns-resolver --test denial_review
 ```
 
 All 19 denial-review tests passed; the command output is retained in
-[`test.stdout`](test.stdout). These are signed synthetic library regressions,
-not integrated authority comparisons. Wider Q040 coverage, independent review
-and aggressive synthesis remain open; aggressive synthesis stays disabled.
+[`test.stdout`](test.stdout). These are signed synthetic library regressions.
+The [complementary daemon handoff](../denial-handoff/README.md#results-and-limitations)
+separately exercises child-apex and mixed parent/child denials with a live local
+authority. Matching pinned-original observations for those cases, wider Q040
+coverage and independent review remain open. Aggressive synthesis stays
+disabled.
