@@ -1119,6 +1119,7 @@ fn write_resource_report(
         out,
         "resource_unmeasured version=2 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable hickory_validation_cache=unavailable non_quic_connection_retirement=unavailable"
     )?;
+    write_process_descriptor_report(out, process_descriptor_counts())?;
     Ok(())
 }
 
@@ -1151,6 +1152,46 @@ fn resident_bytes() -> Option<u64> {
             .split_whitespace();
         let bytes = fields.next()?.parse::<u64>().ok()?.checked_mul(1024)?;
         (fields.next() == Some("kB") && fields.next().is_none()).then_some(bytes)
+    }
+    #[cfg(not(target_os = "linux"))]
+    None
+}
+
+fn write_process_descriptor_report(
+    out: &mut impl io::Write,
+    sample: Option<(usize, usize)>,
+) -> io::Result<()> {
+    let (open_fds, socket_fds) = sample.map_or_else(
+        || ("unavailable".to_owned(), "unavailable".to_owned()),
+        |(open, sockets)| (open.to_string(), sockets.to_string()),
+    );
+    writeln!(
+        out,
+        "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds={open_fds} socket_fds={socket_fds} sampler_fd_included=1"
+    )
+}
+
+/// Sample readable process descriptor links on Linux without attributing them
+/// to a resolver pool. The open `/proc/self/fd` directory is included in
+/// `open_fds`; descriptors that disappear during the walk are skipped.
+fn process_descriptor_counts() -> Option<(usize, usize)> {
+    #[cfg(target_os = "linux")]
+    {
+        let mut open_fds = 0usize;
+        let mut socket_fds = 0usize;
+        for entry in std::fs::read_dir("/proc/self/fd").ok()? {
+            let entry = entry.ok()?;
+            let target = match std::fs::read_link(entry.path()) {
+                Ok(target) => target,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                Err(_) => return None,
+            };
+            open_fds = open_fds.checked_add(1)?;
+            if target.to_string_lossy().starts_with("socket:[") {
+                socket_fds = socket_fds.checked_add(1)?;
+            }
+        }
+        Some((open_fds, socket_fds))
     }
     #[cfg(not(target_os = "linux"))]
     None
@@ -1435,6 +1476,36 @@ mod tests {
             String::from_utf8(report).unwrap(),
             "client_admission unavailable=true reason=busy_or_poisoned\n"
         );
+    }
+
+    #[test]
+    fn s01_resource_001_process_descriptor_report_separates_sample_from_budget() {
+        let mut sampled = Vec::new();
+        write_process_descriptor_report(&mut sampled, Some((17, 4))).unwrap();
+        assert_eq!(
+            String::from_utf8(sampled).unwrap(),
+            "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=17 socket_fds=4 sampler_fd_included=1\n"
+        );
+
+        let mut unavailable = Vec::new();
+        write_process_descriptor_report(&mut unavailable, None).unwrap();
+        assert_eq!(
+            String::from_utf8(unavailable).unwrap(),
+            "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=unavailable socket_fds=unavailable sampler_fd_included=1\n"
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn s01_resource_001_process_descriptor_sample_counts_open_sockets() {
+        let (_first, _second) = std::os::unix::net::UnixStream::pair().unwrap();
+
+        let (open_fds, socket_fds) = process_descriptor_counts().unwrap();
+        assert!(
+            open_fds >= 3,
+            "sample should include the sampler and test sockets"
+        );
+        assert!(socket_fds >= 2, "sample should include both test sockets");
     }
 
     #[test]

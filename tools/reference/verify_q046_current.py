@@ -20,6 +20,7 @@ SOURCE_PATHS = (
     "tools/reference/capture_q046_candidate_resource.sh",
     "tools/reference/compare_q046_resource_reporting.py",
     "tools/reference/compare_original_resource_reporting.py",
+    "tools/reference/verify_q046_current.py",
     "evidence/material-improvements/original-resource-input.json",
 )
 FOLDER = ROOT / "evidence/material-improvements"
@@ -82,7 +83,7 @@ def verify(root: Path = ROOT) -> dict:
         "verdict": expected["verdict"],
         "field_mappings": 13,
         "candidate_captures": 2,
-        "negative_controls_rejected": 25,
+        "negative_controls_rejected": 27,
         "review_status": "pending",
     }, "Q046 verifier summary differs")
     return {

@@ -9,6 +9,7 @@ source_paths=(
     tools/reference/capture_q046_candidate_resource.sh
     tools/reference/compare_q046_resource_reporting.py
     tools/reference/compare_original_resource_reporting.py
+    tools/reference/verify_q046_current.py
     evidence/material-improvements/original-resource-input.json
 )
 check_source() {

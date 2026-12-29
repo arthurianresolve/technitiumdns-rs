@@ -8,7 +8,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         result = verify()
         self.assertEqual(result["field_mappings"], 13)
         self.assertEqual(result["candidate_captures"], 2)
-        self.assertEqual(result["candidate_controls_rejected"], 25)
+        self.assertEqual(result["candidate_controls_rejected"], 27)
         self.assertEqual(result["original_controls_rejected"], 14)
         self.assertEqual(result["independent_review"], "pending")
 
