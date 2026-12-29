@@ -1,0 +1,280 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "source_commit": "9ca2dcd5ad61384f548929a30d48f74b3632dd21",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "a5aaf3de40d176090753d8898ea2c21bf9c0660a",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "crates/tdnsd/tests/forwarding_config.rs": "1e2c2fd437c8a2a4697f1427ecde8beba3db5ddaeffc62f28906a2c1866fc21a",
+    "crates/tdnsd/tests/forwarding_config/doh_lifecycle.rs": "82e6e3e932af2f39720b5fbb9fbc9af208c0cc8ed4dd7d6d36a2685493193bcb",
+    "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+    "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+    "crates/tdns-resolver/src/lib.rs": "856fe31d8fcd111d38fb1fdbc45a4f6182e21709887a99d9b16f87ffd29ecc52",
+    "crates/tdns-resolver/src/forwarder_resources.rs": "5f8134528d5fe96b73fa7e3275f851df3a8c9dbc5c2b31436e6739ccaa7128bb",
+    "crates/tdns-transport/src/doh_pool.rs": "e16d7b6f8de2966e37dad339490cc91891ac35fb2d30790b66df1b64244e030b",
+    "crates/tdns-transport/src/doh.rs": "d241a59fdd8c74193254b9ce843a418e02d63351847760626059e686a9c03f53",
+    "crates/tdns-transport/src/admission.rs": "19217e6309f85e2f62fc0bfc7dd3db41d28e9e186b8a989fd5bc0b54921a8147",
+    "tools/run_workspace_tests.py": "7fda46d563cc2c73634e1e8b52bc7824227c1a278a4487187c0acd7f7a3a9db8"
+  },
+  "build": {
+    "rustc_verbose": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "target": "x86_64-unknown-linux-gnu",
+    "features": "default package features; dependencies unified across the workspace in the workspace suite",
+    "profile": "unoptimized; debug information and incremental compilation disabled",
+    "environment": {
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0"
+    },
+    "dirty_runtime": false
+  },
+  "fixed_artifact_verification": {
+    "build_command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "executable_sha256": {
+      "tdnsd": "6669df4f8a6e190507c3910c410183a5bb729c17da6d5f797d5394848a0f02a3",
+      "forwarding_config": "ec03056436882985ead0f29754c26f25cc8439c423aff64b9159059a24f295b2"
+    },
+    "hashes_verified_unchanged_after_every_execution": true,
+    "independent_test_processes": 20,
+    "specified_schedules": 4,
+    "schedule_executions": 80,
+    "passed": 80,
+    "failed": 0,
+    "log_sha256": "18e40c86d58c91a6a8bce21e6e633e8ab3281870b021b4eceef806d1c38de6fb"
+  },
+  "standard_runner_repeats": {
+    "command": [
+      "python3",
+      "-B",
+      "tools/run_workspace_tests.py",
+      "--",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "doh_lifecycle"
+    ],
+    "executions": 20,
+    "schedule_executions": 80,
+    "failed": 0,
+    "log_sha256": "03bc5a4cfa4dcbc4bdbe3e6ed7b4ec72f9de69d3e137e05748a7700ac2633f47"
+  },
+  "workspace_validation": {
+    "passed": 1215,
+    "failed": 0,
+    "ignored": 16,
+    "checks": [
+      {
+        "check": "fetch",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fetch",
+          "--locked"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "fmt",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "build",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ],
+        "exit_code": 0,
+        "log_sha256": "f1d0e587f4eaf9c5f6803d3e9210c0e1b536942252f03191c763f7b78b97cc4a"
+      },
+      {
+        "check": "clippy",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "clippy",
+          "--workspace",
+          "--all-targets",
+          "--locked",
+          "--offline",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log_sha256": "accc0ed7e1c1752b69f614111582557d48d4875fdc6731151bd9bd4c331afe25"
+      },
+      {
+        "check": "workspace",
+        "command": [
+          "python3",
+          "-B",
+          "tools/run_workspace_tests.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "8ecc01d13f36e8197f9ebc1c5ff5842579704d956bbeb5aa03c4a74cff8eb977"
+      }
+    ]
+  },
+  "schedules": [
+    {
+      "test": "s05_forward_003_doh_daemon_detached_tcp_caller_keeps_shared_work",
+      "worker_limit": 1,
+      "listener_timeout_ms": 1000,
+      "asserted_peer_posts": {
+        "peer": 3
+      },
+      "asserted_accepted_connections": {
+        "peer": 1
+      },
+      "asserted_states": [
+        "waiter zero with one worker and one flight",
+        "registered UDP joiner without another POST",
+        "warm read without peer work",
+        "next miss reuses original TLS session"
+      ]
+    },
+    {
+      "test": "s05_forward_003_doh_daemon_reconnects_after_peer_idle_close",
+      "worker_limit": 1,
+      "listener_timeout_ms": 3000,
+      "peer_idle_timeout_ms": 2000,
+      "asserted_peer_posts": {
+        "peer": 2
+      },
+      "asserted_accepted_connections": {
+        "peer": 2
+      },
+      "asserted_states": [
+        "peer reports zero connection and stream ownership before next miss",
+        "replacement miss succeeds",
+        "prime remains cached with independently bounded remaining TTL"
+      ]
+    },
+    {
+      "test": "s05_forward_003_doh_daemon_reload_isolates_a_held_old_generation",
+      "worker_limit": 2,
+      "listener_timeout_ms": 3000,
+      "asserted_peer_posts": {
+        "old": 2,
+        "new": 2
+      },
+      "asserted_accepted_connections": {
+        "old": 1,
+        "new": 1
+      },
+      "asserted_states": [
+        "both generations own active work and distinct flights",
+        "new response completes before old response",
+        "old TCP client receives old answer",
+        "warm current read and re-primed name retain new generation"
+      ]
+    },
+    {
+      "test": "s05_forward_003_doh_daemon_reload_keeps_queued_work_after_caller_expiry",
+      "worker_limit": 1,
+      "listener_timeout_ms": 1000,
+      "asserted_peer_posts": {
+        "old": 1,
+        "new": 1
+      },
+      "asserted_accepted_connections": {
+        "old": 1,
+        "new": 1
+      },
+      "expired_caller": {
+        "rcode": "SERVFAIL",
+        "ede_code": 0,
+        "ede_text": "Waiting for resolver. Please try again."
+      },
+      "asserted_states": [
+        "one active worker, one queued worker, two flights, zero waiters after caller expiry",
+        "old release permits queued new-generation POST",
+        "new caller joins existing new flight",
+        "new answer is cached without duplicate work"
+      ]
+    }
+  ],
+  "shared_assertions": {
+    "connections_per_upstream": 1,
+    "idle_connections_per_upstream": 1,
+    "tls_name": "localhost",
+    "source_ip": "127.0.0.1",
+    "unexpected_post_observation_window_ms": 50,
+    "shutdown_phase": "shutdown",
+    "shutdown_forwarder_quiescent": true,
+    "post_shutdown_peer_connection_stream_waiter_counts": 0
+  },
+  "initial_fixture_failure": {
+    "base_commit": "e50e693f3edef71abeb2d6c386b1dfe536c670ad",
+    "dirty_candidate": true,
+    "observation": "Concurrent old/new reload fixture expected NOERROR but received SERVFAIL while only one shared worker seat was configured.",
+    "disposition": "Concurrent test declares two worker seats. Separate one-worker test verifies queue ownership, caller EDE, recovery and publication. No product assertion was relaxed.",
+    "failing_log_sha256": "dbb97b6c44e1af22962b8651e7731fedb03eb32e363ac88acaa1c0ce32a0ecc8",
+    "reproduction_gap": "The initial uncommitted fixture source was not retained; its base and failing log digest are retained. The corrected and one-worker regression sources are committed."
+  },
+  "preliminary_verification": {
+    "source_commit": "4c21d85c38016349c22b6ba32ce055a82966a289",
+    "schedule_executions": 80,
+    "workspace_passed": 1215,
+    "ignored": 16,
+    "workspace_log_sha256": "7b0d8fcbf297ead95942913012cff70f935930863c612d0abd6c46a3427e58a6",
+    "scope": "Passed before the explicit shutdown-phase assertion was added; final verification uses the source_commit above."
+  },
+  "q046_current": {
+    "candidate_source_commit": "2254d3c60c6ce16c9a50c41b43dafe9b88799bd3",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  },
+  "q046_verifier_tests_passed": 5,
+  "freshness": {
+    "candidate": "9ca2dcd5ad61384f548929a30d48f74b3632dd21",
+    "campaign_status_counts": {
+      "requalification_required": 28,
+      "unchanged_inputs": 1
+    }
+  },
+  "scope": "Rust candidate process regressions. No pinned-original DoH connection-count comparison, immediate-FIN conclusion, POST/reset race or trust-rotation qualification, matched-load performance, independently accepted MC/DC, deviation approval or slice acceptance. No registered campaign baseline advances."
+}

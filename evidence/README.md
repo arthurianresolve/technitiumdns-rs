@@ -8,6 +8,14 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 daemon DoH schedules](s05/DOH-CONNECTION-PROFILE.md#live-daemon-disconnect-reconnect-and-reload)
+at `9ca2dcd5` passed 80 fixed-artifact schedule executions across 20 independent
+test processes. They cover disconnect sharing, peer idle close, held route
+reload and queued recovery. All 1,215 default workspace tests passed, with
+16 ignored checks, alongside build, all-target Clippy and formatting. Q046's
+scoped source check still passes; registered campaign baselines and the
+pinned-original, race, load and independent-review gaps remain open.
+
 The [MI-003 live DoH pool trials](s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close)
 at `a8413e1b` passed all 40 cancellation/idle-close trials across 20 independent
 test executions. The same candidate passed 1,209 default workspace tests,

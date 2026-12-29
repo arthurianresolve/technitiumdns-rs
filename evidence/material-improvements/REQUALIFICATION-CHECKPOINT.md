@@ -1,5 +1,25 @@
 # Requalification checkpoint
 
+## DoH daemon lifecycle at `9ca2dcd5`
+
+Four [MI-003 daemon schedules](../s05/DOH-CONNECTION-PROFILE.md#live-daemon-disconnect-reconnect-and-reload)
+passed 20 executions of fixed test/daemon artifacts, with unchanged hashes
+after every run: 80 passing schedule executions. Twenty ordinary Cargo-runner
+executions also passed. All 1,215 default workspace tests passed, with zero
+failures and 16 ignored checks, plus build, all-target Clippy and formatting
+on Rust 1.99.1. The [execution record](../s05/doh-daemon-lifecycle-9ca2dcd5.json)
+binds the source, artifacts, observations, initial fixture failure and final
+verification separately.
+
+The new cases observe shared work after TCP disconnect, peer idle closure,
+old/new route generations completing in reverse order, queued ownership after
+caller expiry, and explicitly labelled shutdown quiescence. One-connection
+endpoint limits and physical peer receipts constrain every schedule. Q046's
+scoped source verifier and its five regressions pass without recapture.
+No registered baseline advances; 28 of 29 campaign inputs remain stale.
+Immediate FIN timing, POST/reset races, trust rotation, original DoH connection
+counts, matched load, integrated replay and independent review remain open.
+
 ## Live DoH lifecycle and Q046 repeat at `a8413e1b`
 
 The [MI-003 live pool schedules](../s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close)
