@@ -10,6 +10,7 @@ use rustls::HandshakeKind::{Full, Resumed};
 enum Sessions {
     Tls13Tickets(usize),
     Tls12Cache(usize),
+    Tls12Tickets,
 }
 
 impl Sessions {
@@ -17,6 +18,7 @@ impl Sessions {
         match self {
             Self::Tls13Tickets(tickets) => Identity::tls13(tickets),
             Self::Tls12Cache(entries) => Identity::tls12(entries),
+            Self::Tls12Tickets => Identity::tls12_tickets(),
         }
     }
 
@@ -30,7 +32,9 @@ impl Sessions {
     fn handshakes(self, peer: &RawPeer, kinds: &[(usize, rustls::HandshakeKind)]) {
         match self {
             Self::Tls13Tickets(_) => peer.handshakes(kinds),
-            Self::Tls12Cache(_) => peer.handshakes_at(rustls::ProtocolVersion::TLSv1_2, kinds),
+            Self::Tls12Cache(_) | Self::Tls12Tickets => {
+                peer.handshakes_at(rustls::ProtocolVersion::TLSv1_2, kinds);
+            }
         }
     }
 }
@@ -513,4 +517,45 @@ fn s05_forward_003_native_unpooled_doh_tls12_without_cache_uses_full_reauthentic
 #[test]
 fn s05_forward_003_explicit_doh_tls12_trust_reload_rejects_a_previously_resumed_identity() {
     trust_reload_trial(Sessions::Tls12Cache(8));
+}
+
+#[test]
+fn s05_forward_003_explicit_doh_tls12_tickets_resume_after_incomplete_response_reset() {
+    explicit_trial(Sessions::Tls12Tickets);
+}
+
+#[test]
+fn s05_forward_003_native_default_doh_tls12_tickets_resume_after_incomplete_response_reset() {
+    native_trial(Route::Default, Sessions::Tls12Tickets, Pooling::Managed);
+}
+
+#[test]
+fn s05_forward_003_native_conditional_doh_tls12_tickets_resume_after_incomplete_response_reset() {
+    native_trial(Route::Conditional, Sessions::Tls12Tickets, Pooling::Managed);
+}
+
+#[test]
+fn s05_forward_003_native_named_doh_tls12_tickets_resume_after_incomplete_response_reset() {
+    native_trial(Route::Named, Sessions::Tls12Tickets, Pooling::Managed);
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_default_doh_tls12_tickets_recover_reset_and_idle_peer_close() {
+    native_trial(Route::Default, Sessions::Tls12Tickets, Pooling::Hickory);
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_conditional_doh_tls12_tickets_recover_reset_and_idle_peer_close()
+{
+    native_trial(Route::Conditional, Sessions::Tls12Tickets, Pooling::Hickory);
+}
+
+#[test]
+fn s05_forward_003_native_unpooled_named_doh_tls12_tickets_recover_reset_and_idle_peer_close() {
+    native_trial(Route::Named, Sessions::Tls12Tickets, Pooling::Hickory);
+}
+
+#[test]
+fn s05_forward_003_explicit_doh_tls12_tickets_trust_reload_rejects_a_previously_resumed_identity() {
+    trust_reload_trial(Sessions::Tls12Tickets);
 }

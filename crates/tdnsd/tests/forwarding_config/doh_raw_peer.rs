@@ -44,6 +44,17 @@ impl Identity {
         identity
     }
 
+    /// Exercise TLS 1.2 stateless tickets with server-side session caching disabled.
+    #[cfg(target_os = "linux")]
+    pub(super) fn tls12_tickets() -> Self {
+        let mut identity = Self::tls12(0);
+        let config = Arc::get_mut(&mut identity.config).unwrap();
+        assert!(!config.session_storage.can_cache());
+        config.ticketer = rustls::crypto::aws_lc_rs::Ticketer::new().unwrap();
+        assert!(config.ticketer.enabled());
+        identity
+    }
+
     fn configured(versions: &[&'static rustls::SupportedProtocolVersion], tickets: usize) -> Self {
         let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
         let ca = format!(
