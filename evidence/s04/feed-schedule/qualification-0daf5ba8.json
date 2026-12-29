@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "case": "S04-LISTS-001/feed-schedule",
+  "verification_base": "0daf5ba8b0d55e1d5ccad3bc29eb0a7435c9bfbc",
+  "publication_worktree_changes": true,
+  "model_source_sha256": {
+    "tools/reference/compare_feed_schedule.py": "d1a15da87df5b7117aca1109b663be3b0bf44b614a18e5dbc179ce29702794bc",
+    "tools/reference/verify_feed_schedule.py": "ba6a55ed2c842e7efc4230fa927930e1f8736dbbd1820bd0d5c29a1db3b42ba9",
+    "tools/reference/test_compare_feed_schedule.py": "bab4a1ef856e408ddaa15efa8960ecdf314fae7f18ff1a6883a607a9eba06ff4"
+  },
+  "checks": {
+    "schedule_verifier": "passed; archived producers only",
+    "new_tests": {
+      "passed": 20,
+      "failed": 0
+    },
+    "all_feed_comparison_tests": {
+      "passed": 35,
+      "failed": 0
+    },
+    "freshness_unit_tests": {
+      "passed": 29,
+      "failed": 0
+    },
+    "legacy_transitions": "passed in task verification venv",
+    "legacy_automatic": "passed in task verification venv",
+    "migration_plan": "passed: 49 questions, 121 deviations, 61 decision areas",
+    "api_plan": "local consistency passed; no upstream API review claimed",
+    "formatting": "passed; Rust 1.99.1"
+  },
+  "native_fin_requalification": {
+    "baseline": "5957fe79cb748011bf24bf53f9d773652684fae8",
+    "record": "evidence/material-improvements/doh-body-integration-7547fce7.json",
+    "runtime_source": "1e94fd097d0bac4236dbdc8c83ff48eab01712ee",
+    "capture_source": "7547fce7fa8dc68dfe1f9c77dcc859c51cc8cc01",
+    "postmerge_current_replay": "passed",
+    "freshness": "unchanged_inputs"
+  },
+  "freshness": {
+    "campaigns": 32,
+    "requalification_required": 31,
+    "unchanged_inputs": 1,
+    "missing_inputs": 0,
+    "q046": "rejected current applicability: vendor/hickory-resolver/Cargo.toml changed after capture; no waiver"
+  },
+  "observations": {
+    "original_hour_processes": 4,
+    "original_warm_processes": 4,
+    "rust_hour_processes": 4,
+    "rust_short_control_processes": 4,
+    "short_control_elapsed_hour_credit": false
+  },
+  "private_log_sha256": {
+    "schedule_verifier": "a1bfb6ddf8cc5f8bd6b02b661a96cbf4794516dde0cc8c08a2e38ad0237afdf5",
+    "schedule_tests": "f730b7edb29a5d091a363ca6e7b441004bec8a55fe914ab9f04ba5ea614dc948",
+    "all_feed_tests": "7720c38f4e1c474b29e7466228208271378e0e14d2a28c8e36e2ffdf3fa8fd23",
+    "freshness_tests": "c8799d0253fc48d86ce427be482c8c363abe665b55da77273656d97c0ee6ea71",
+    "legacy_transitions": "555f7454b106a6e7af96bb52892d700b99a409c5dd5672d4b8d61fadc64b66bd",
+    "legacy_automatic": "318b00a787ee8fc12229711a2dc66fe58a8d3293df9e19841ecfda7ea82fd59a",
+    "legacy_missing_dnspython_attempt": "8cbc7510ab4814febf27ecd186f9cf219fe03be02ee650e9ab9a9297f43c3a85",
+    "first_freshness": "5b67ed70422bae1d80713d567ec55cc3ebee25e73c03c289d66bc0dc2d80c787",
+    "updated_freshness": "9ad844393efc92bd82ed78fabc0d5cecbd2cc992caea25af7d02e39e58f6453d",
+    "q046_current_rejection": "a21ad7ef040b82830a3cd25f68672d5e133880d58620d1b09905415e8074e49a",
+    "short_phase_controls": "71190b8766e20415b19915e6738070134b9b33c6952d45bfadff3b7bd29694d7",
+    "original_hour_capture": "2257572dc330a141c259e79cfe36915327b9a6dfd9492d9e0e57c58572a6f2d1",
+    "original_warm_capture": "f11f3e1ce4ebcf33d6fd2933cf6820dbd8c730cc4d00b33592ce0f58e35e4752",
+    "rust_hour_capture": "bc07d4d4b8f4bce710344974f155a9c681f26bf2e52ca4ae3c5f917253373edf",
+    "migration_plan": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43",
+    "api_plan": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8",
+    "formatting": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "limits": [
+    "Recorded producers and daemon binary remain separate",
+    "Current full-runtime source differs from the hourly Rust build; broader qualification remains open",
+    "Hourly startup HTTP boundary gap is retained; short controls do not retroactively fill it",
+    "Core aggregate clock is not original internal per-feed time or Rust publication time",
+    "Plain real-hour baselines do not cover configuration edits spanning periodic requests",
+    "Independent review and S04 acceptance remain pending"
+  ]
+}

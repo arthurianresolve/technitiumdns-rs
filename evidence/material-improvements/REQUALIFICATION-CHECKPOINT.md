@@ -2235,3 +2235,42 @@ deviations or complete decision coverage. RFC 8198 aggressive synthesis remains
 disabled. The workspace test environment correction and its successful locked
 MSRV test, build and Clippy evidence are recorded in
 [TEST-ENVIRONMENT.md](TEST-ENVIRONMENT.md).
+
+## DoH response-phase repair and real feed schedules
+
+The response-phase repair runtime at `1e94fd09` is now published through merged
+`dev` `5957fe79`. The [native FIN qualification](../s05/native-doh-fin-7547fce7/README.md)
+retains a reused-original cohort and a later fully fresh merged-input cohort.
+The latter has four original processes, eight Rust processes, 84 matching
+client replies, four POSTs and one FIN per run. DO mismatch and other boundaries
+remain open. All 134 forwarding tests and 1,312 workspace tests passed (16
+ignored, 101 groups), along with Clippy, formatting and local plan/API checks.
+The 11 obsolete forwarding-fixture failures and the earlier guard failure remain
+identified. Post-merge native replay and 17 publication tests passed. The native
+FIN campaign baseline is advanced to `5957fe79` after this requalification;
+historical omitted-port and five-POST observations remain frozen.
+
+The [S04 schedule archive](../s04/feed-schedule/README.md) records two real-hour
+runs per implementation, a separate original automatic warm-start pair and
+separate five-second Rust observer controls. Eight original and eight Rust
+processes are distinct; only four of the Rust processes belong to hourly runs.
+Twenty new tests and all 35 feed comparison tests pass; 29 freshness tests pass.
+Original retention/automatic comparisons still replay in the verification venv.
+The original aggregate clock reset, Rust canary startup request and historical
+pre-readiness counting gap stay visible. The new collector records startup
+counts; short controls do not retroactively fill hourly measurements or confer
+hourly credit. Q047 periodic-plus-edit, S09 transactions, original internal
+per-feed clocks, current whole-runtime integration and independent review remain
+owning work. No slice is newly accepted.
+
+At `0daf5ba8` plus the normalized publication changes, registry freshness reports
+one unchanged-input campaign (native DoH FIN), 31 needing requalification and
+zero missing inputs. This is an input check, not 31 reproduced regressions.
+Q046's first current-source refusal is
+`vendor/hickory-resolver/Cargo.toml` after the standalone harness repairs; actual
+body-repair runtime changes also need their owning physical requalification.
+The refusal is retained without a source-scope waiver. The hourly feed binary
+remains the actual `43209121` build, not the current whole runtime. The
+[feed qualification](../s04/feed-schedule/qualification-0daf5ba8.json) binds the
+recorded producers, model/test source hashes, commands/results and retained log
+hashes. The full material-improvement objective remains incomplete.

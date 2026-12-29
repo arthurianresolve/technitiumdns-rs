@@ -2658,7 +2658,7 @@
       "cases": [
         "S05-FORWARD-003"
       ],
-      "baseline": "ca372bd6f2f4859306c65bd96779fbe80705a5b5",
+      "baseline": "5957fe79cb748011bf24bf53f9d773652684fae8",
       "inputs": [
         "Cargo.toml",
         "Cargo.lock",
@@ -2719,7 +2719,11 @@
         "evidence/material-improvements/verification-e15ff9d9-http-reconciliation.json",
         "tools/reference/test_doh_origin_publication.py",
         "evidence/s05/native-doh-fin-43209121",
-        "evidence/material-improvements/verification-43209121-doh-origin.json"
+        "evidence/material-improvements/verification-43209121-doh-origin.json",
+        "tools/reference/test_doh_body_publication.py",
+        "evidence/s05/native-doh-fin-1e94fd09",
+        "evidence/s05/native-doh-fin-7547fce7",
+        "evidence/material-improvements/doh-body-integration-7547fce7.json"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     }

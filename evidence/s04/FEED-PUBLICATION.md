@@ -350,3 +350,28 @@ covers the feed library's queued refreshes; daemon timer scheduling and S09 API
 transaction parity are not claimed. DNS wire parity, current whole-slice
 structural coverage and independent disposition remain open. The previous
 manual-URL-only approval is unchanged.
+
+
+## Real periodic expiry and automatic warm restart
+
+The [real-hour schedule report](feed-schedule/README.md) adds two plain periodic
+baselines per implementation. The original uses the unchanged one-hour setting
+and fifteen-minute polling timer; Rust runs its configured 3,600-second daemon
+schedule. OLD stays active across waiting/held snapshots, CURRENT publishes
+after the periodic response, and both restore CURRENT on warm restart.
+Original settings/Core and Rust DNS/cache observers are qualified separately;
+this is not full DNS wire or hot configuration API parity.
+
+Another four original processes observe aggregate clock reset and its advance
+on the automatic warm-start 304. The hourly Rust traces contain an extra canary
+304 which the original collector could not locate relative to readiness. The
+corrected collector and four short-control Rust processes separately reproduce
+a canary request before readiness, then no work during the later observation.
+Those controls receive no elapsed-hour credit. Exact source, executable,
+process and observation identities remain in the manifest.
+
+The twenty new offline tests preserve these findings and reject changed timing,
+publication, cache, validators, clock, assembly/process identity and hidden
+startup work. Independent review, a configuration edit spanning a held periodic
+request, current whole-slice integration and S09 transaction obligations remain
+open. The earlier manual-URL approval is unchanged.

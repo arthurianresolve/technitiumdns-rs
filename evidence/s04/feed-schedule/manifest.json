@@ -1,0 +1,288 @@
+{
+  "schema": 1,
+  "case": "S04-LISTS-001/feed-schedule",
+  "groups": {
+    "original-hour": {
+      "source_commit": "24721e78cb98f70bd11035c3278d3e3a3fa8a731",
+      "entry": "tools/reference/capture_feed_periodic.py",
+      "source_sha256": {
+        "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+        "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+        "tools/reference/FeedPeriodic/FeedPeriodic.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+        "tools/reference/FeedPeriodic/Program.cs": "421aff9849c54830e512eb7518d8644f294cfe5e8829dbf8cb71d284cd75c562",
+        "tools/reference/capture_feed_periodic.py": "b00e22a8117b7d71d4ad5a379c0e6e6cea0dda9d3fdc261660a139b949f40a0f",
+        "tools/reference/capture_feed_transitions.py": "c043115e60d7354b126c28d936f319250abe1d5fa22cebf98292eb3c84273788",
+        "tools/reference/compare_feed_edits.py": "b6cdcd1b84387ce8b06e914950435d29806a6d9e5cf05ce94c57b5db1531c4c4",
+        "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+        "tools/reference/compare_resolver_sharing.py": "8b94c0b044fbad0e50658e99825f6ef736561e6b8e0fc8e1c72e1c6ac4151afa",
+        "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+        "tools/reference/compare_resolver_validation.py": "36b0132fac100a956d5b4843d46fbe3f5de0f1a4d6be196743e40a3e79866e16",
+        "tools/reference/native_stock_build.py": "a55674a75a330fe1d1c92dabee18f536eec906defea9477f53c1ef06603d3715",
+        "tools/reference/observe_feed_status.py": "d9c0019b6c8c285bc4eea0a7f5e3d13ad1911f303015c7dfb1bff8e9104edc0c",
+        "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+        "tools/reference/replay_cname_policy_refresh.py": "3a9d6b6b4dd345287878689146b6e2642a7677b221f88050add8e47deb3e051d",
+        "tools/reference/replay_interrupted_feed.py": "1830d7eec81455489ab4607e04dedc56ee202d62b8355fcdd3a0a06ef3a95d04",
+        "tools/reference/replay_resolver_service.py": "aa9761d31df0e72d16c13432456f21f4034a921af0695415275349328e9a0195",
+        "tools/reference/runtime_qualification.py": "9ca064dac02005a3456e1c1bad250db920e917b9a6f86b2a9d5e643ab33a7ab3",
+        "tools/reference/runtime_source.py": "e3fcc8e56bce4e556d1d59bfa5529d1eaa4c8b6ac66a3a2c5a6010385e8fe66d",
+        "tools/reference/s03_cohort.py": "e1b91e5db1b9ab5292b0e2b8efdac47f12caa2fb09b8bd00fd777af6ff6a5ee3",
+        "tools/reference/verify_feed_decisions.py": "cd309a4a511c94dfb0d1d992df08850947f9fb6a1ae09c46ac599beb1c5a1091"
+      },
+      "execution": {
+        "source_commit": "24721e78cb98f70bd11035c3278d3e3a3fa8a731",
+        "runner_sha256": "6f22680d7b24d1287d6777ed26be047c2e7ec2561c33139bbf03fb2a51424789",
+        "executions": [
+          {
+            "repeat": 1,
+            "output": "elapsed-hour-1.json",
+            "sha256": "b62be127bb3b89af3cf1c978eec8fb1c3d179549698ff95882b3905a33c371b5",
+            "log_sha256": "65f75bf3ca1fd67d62c3b0fca6b5966836bf6afd9b4d7845ad09ee8ab5b7ffce",
+            "exit_code": 0
+          },
+          {
+            "repeat": 2,
+            "output": "elapsed-hour-2.json",
+            "sha256": "ad6388f6400f999f2ead57d19ece00776ce265ed0028e5ccb7e69c5d010702f1",
+            "log_sha256": "c9f19f5d1d9b7b0544fdca583ce9d543c33ce24d9cfd5a92d69a54461d124cb7",
+            "exit_code": 0
+          }
+        ]
+      },
+      "frozen": {
+        "source_commit": "24721e78cb98f70bd11035c3278d3e3a3fa8a731",
+        "observation_sha256": {
+          "elapsed-hour-1.json": "b62be127bb3b89af3cf1c978eec8fb1c3d179549698ff95882b3905a33c371b5",
+          "elapsed-hour-2.json": "ad6388f6400f999f2ead57d19ece00776ce265ed0028e5ccb7e69c5d010702f1"
+        },
+        "reference_processes": 4
+      },
+      "sdk": "10.0.405",
+      "runtime": "10.0.16",
+      "assembly_control": {
+        "exit_code": -6,
+        "assembly_control_rejected": true,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "55d96260eaf757da34723e77a460b5e4b641f4053640724309770a0f1bdcc5c3",
+        "expected_message": "Reference assembly digest mismatch: DnsServerCore"
+      }
+    },
+    "original-warm": {
+      "source_commit": "94f01b3ea720f09bd5234e98993d6ed380f4002a",
+      "entry": "tools/reference/capture_feed_warm_restart.py",
+      "source_sha256": {
+        "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+        "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+        "tools/reference/FeedPeriodic/FeedPeriodic.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+        "tools/reference/FeedPeriodic/Program.cs": "421aff9849c54830e512eb7518d8644f294cfe5e8829dbf8cb71d284cd75c562",
+        "tools/reference/capture_feed_transitions.py": "c043115e60d7354b126c28d936f319250abe1d5fa22cebf98292eb3c84273788",
+        "tools/reference/capture_feed_warm_restart.py": "786f18286a94328255b9a61a81b6cce3e7230809b83e703662d85e9384db7420",
+        "tools/reference/compare_feed_edits.py": "b6cdcd1b84387ce8b06e914950435d29806a6d9e5cf05ce94c57b5db1531c4c4",
+        "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+        "tools/reference/compare_resolver_sharing.py": "8b94c0b044fbad0e50658e99825f6ef736561e6b8e0fc8e1c72e1c6ac4151afa",
+        "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+        "tools/reference/compare_resolver_validation.py": "36b0132fac100a956d5b4843d46fbe3f5de0f1a4d6be196743e40a3e79866e16",
+        "tools/reference/native_stock_build.py": "a55674a75a330fe1d1c92dabee18f536eec906defea9477f53c1ef06603d3715",
+        "tools/reference/observe_feed_status.py": "d9c0019b6c8c285bc4eea0a7f5e3d13ad1911f303015c7dfb1bff8e9104edc0c",
+        "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+        "tools/reference/replay_cname_policy_refresh.py": "3a9d6b6b4dd345287878689146b6e2642a7677b221f88050add8e47deb3e051d",
+        "tools/reference/replay_interrupted_feed.py": "1830d7eec81455489ab4607e04dedc56ee202d62b8355fcdd3a0a06ef3a95d04",
+        "tools/reference/replay_resolver_service.py": "aa9761d31df0e72d16c13432456f21f4034a921af0695415275349328e9a0195",
+        "tools/reference/runtime_qualification.py": "9ca064dac02005a3456e1c1bad250db920e917b9a6f86b2a9d5e643ab33a7ab3",
+        "tools/reference/runtime_source.py": "e3fcc8e56bce4e556d1d59bfa5529d1eaa4c8b6ac66a3a2c5a6010385e8fe66d",
+        "tools/reference/s03_cohort.py": "e1b91e5db1b9ab5292b0e2b8efdac47f12caa2fb09b8bd00fd777af6ff6a5ee3",
+        "tools/reference/verify_feed_decisions.py": "cd309a4a511c94dfb0d1d992df08850947f9fb6a1ae09c46ac599beb1c5a1091"
+      },
+      "execution": {
+        "source_commit": "94f01b3ea720f09bd5234e98993d6ed380f4002a",
+        "runner_sha256": "6f22680d7b24d1287d6777ed26be047c2e7ec2561c33139bbf03fb2a51424789",
+        "executions": [
+          {
+            "repeat": 1,
+            "output": "warm-restart-1.json",
+            "sha256": "5e2635565181f4c3dee020d7d9526e0a10b1c2864e0d6628ae0889c84afe14e7",
+            "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exit_code": 0
+          },
+          {
+            "repeat": 2,
+            "output": "warm-restart-2.json",
+            "sha256": "96321ebee4ce867f71b032d100143673e9058d4b9bae7162dea77b5e241f0e6b",
+            "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exit_code": 0
+          }
+        ]
+      },
+      "frozen": {
+        "source_commit": "94f01b3ea720f09bd5234e98993d6ed380f4002a",
+        "observation_sha256": {
+          "warm-restart-1.json": "5e2635565181f4c3dee020d7d9526e0a10b1c2864e0d6628ae0889c84afe14e7",
+          "warm-restart-2.json": "96321ebee4ce867f71b032d100143673e9058d4b9bae7162dea77b5e241f0e6b"
+        },
+        "reference_processes": 4
+      },
+      "sdk": "10.0.405",
+      "runtime": "10.0.16",
+      "assembly_control": {
+        "exit_code": -6,
+        "assembly_control_rejected": true,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "55d96260eaf757da34723e77a460b5e4b641f4053640724309770a0f1bdcc5c3",
+        "expected_message": "Reference assembly digest mismatch: DnsServerCore"
+      }
+    },
+    "rust-hour": {
+      "source_commit": "6b3716d94ba0182a13ecf3c303b96a818709e6aa",
+      "entry": "tools/reference/capture_rust_feed_periodic.py",
+      "source_sha256": {
+        "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+        "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+        "tools/reference/capture_feed_transitions.py": "c043115e60d7354b126c28d936f319250abe1d5fa22cebf98292eb3c84273788",
+        "tools/reference/capture_rust_feed_periodic.py": "1b3ca939db0a36dbb1489660f440fb8dd6df682803e3e3f89c8da06c93a96a6f",
+        "tools/reference/compare_feed_edits.py": "b6cdcd1b84387ce8b06e914950435d29806a6d9e5cf05ce94c57b5db1531c4c4",
+        "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+        "tools/reference/compare_resolver_sharing.py": "8b94c0b044fbad0e50658e99825f6ef736561e6b8e0fc8e1c72e1c6ac4151afa",
+        "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+        "tools/reference/compare_resolver_validation.py": "36b0132fac100a956d5b4843d46fbe3f5de0f1a4d6be196743e40a3e79866e16",
+        "tools/reference/native_stock_build.py": "a55674a75a330fe1d1c92dabee18f536eec906defea9477f53c1ef06603d3715",
+        "tools/reference/observe_feed_status.py": "d9c0019b6c8c285bc4eea0a7f5e3d13ad1911f303015c7dfb1bff8e9104edc0c",
+        "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+        "tools/reference/replay_cname_policy_refresh.py": "3a9d6b6b4dd345287878689146b6e2642a7677b221f88050add8e47deb3e051d",
+        "tools/reference/replay_interrupted_feed.py": "1830d7eec81455489ab4607e04dedc56ee202d62b8355fcdd3a0a06ef3a95d04",
+        "tools/reference/replay_resolver_service.py": "aa9761d31df0e72d16c13432456f21f4034a921af0695415275349328e9a0195",
+        "tools/reference/runtime_qualification.py": "9ca064dac02005a3456e1c1bad250db920e917b9a6f86b2a9d5e643ab33a7ab3",
+        "tools/reference/runtime_source.py": "e3fcc8e56bce4e556d1d59bfa5529d1eaa4c8b6ac66a3a2c5a6010385e8fe66d",
+        "tools/reference/s03_cohort.py": "e1b91e5db1b9ab5292b0e2b8efdac47f12caa2fb09b8bd00fd777af6ff6a5ee3",
+        "tools/reference/verify_feed_decisions.py": "cd309a4a511c94dfb0d1d992df08850947f9fb6a1ae09c46ac599beb1c5a1091"
+      },
+      "execution": {
+        "producer_source_commit": "6b3716d94ba0182a13ecf3c303b96a818709e6aa",
+        "daemon_source_commit": "4320912140415d6e3301211c1f724cf86d815970",
+        "daemon_sha256": "55c7815ac8e17d653fb31698dd9daa4e204242e9c2665890232f285d49208ff5",
+        "executions": [
+          {
+            "repeat": 1,
+            "output": "rust-elapsed-hour-1.json",
+            "sha256": "fa3db4cdeefa910e0a6b5495bee7f54401a5ba73c295956c14f343b9544352be",
+            "log_sha256": "1320aa6c7dcea6574057cb57a4f11bc8746355ee062794c5aea8b678fd3d11f2",
+            "exit_code": 0
+          },
+          {
+            "repeat": 2,
+            "output": "rust-elapsed-hour-2.json",
+            "sha256": "e2d963dd23ee642ba5d62f3d159db0a4de1a016ba169759e5191b502364b55a2",
+            "log_sha256": "9be501423cd9cd0d6182c96ca3ae6755449021fc97253296181ae23163be5a00",
+            "exit_code": 0
+          }
+        ]
+      },
+      "frozen": {
+        "source_commit": "6b3716d94ba0182a13ecf3c303b96a818709e6aa",
+        "observation_sha256": {
+          "rust-elapsed-hour-1.json": "fa3db4cdeefa910e0a6b5495bee7f54401a5ba73c295956c14f343b9544352be",
+          "rust-elapsed-hour-2.json": "e2d963dd23ee642ba5d62f3d159db0a4de1a016ba169759e5191b502364b55a2"
+        },
+        "rust_processes": 4
+      },
+      "build_record": "rust-build.json"
+    },
+    "rust-phase-control": {
+      "source_commit": "0daf5ba8b0d55e1d5ccad3bc29eb0a7435c9bfbc",
+      "entry": "tools/reference/capture_rust_feed_periodic.py",
+      "source_sha256": {
+        "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+        "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+        "tools/reference/capture_feed_transitions.py": "c043115e60d7354b126c28d936f319250abe1d5fa22cebf98292eb3c84273788",
+        "tools/reference/capture_rust_feed_periodic.py": "fbd19a23237794611c1b55ccc52b51b6884feac5cab294cc523ccf1b1e9ef931",
+        "tools/reference/compare_feed_edits.py": "b6cdcd1b84387ce8b06e914950435d29806a6d9e5cf05ce94c57b5db1531c4c4",
+        "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+        "tools/reference/compare_resolver_sharing.py": "8b94c0b044fbad0e50658e99825f6ef736561e6b8e0fc8e1c72e1c6ac4151afa",
+        "tools/reference/compare_resolver_stale.py": "179a2c767b25da33d9b7260afaba4784ea464f83b3609232a6cc6255b3552352",
+        "tools/reference/compare_resolver_validation.py": "36b0132fac100a956d5b4843d46fbe3f5de0f1a4d6be196743e40a3e79866e16",
+        "tools/reference/native_stock_build.py": "a55674a75a330fe1d1c92dabee18f536eec906defea9477f53c1ef06603d3715",
+        "tools/reference/observe_feed_status.py": "d9c0019b6c8c285bc4eea0a7f5e3d13ad1911f303015c7dfb1bff8e9104edc0c",
+        "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+        "tools/reference/replay_cname_policy_refresh.py": "3a9d6b6b4dd345287878689146b6e2642a7677b221f88050add8e47deb3e051d",
+        "tools/reference/replay_interrupted_feed.py": "1830d7eec81455489ab4607e04dedc56ee202d62b8355fcdd3a0a06ef3a95d04",
+        "tools/reference/replay_resolver_service.py": "aa9761d31df0e72d16c13432456f21f4034a921af0695415275349328e9a0195",
+        "tools/reference/runtime_qualification.py": "9ca064dac02005a3456e1c1bad250db920e917b9a6f86b2a9d5e643ab33a7ab3",
+        "tools/reference/runtime_source.py": "e3fcc8e56bce4e556d1d59bfa5529d1eaa4c8b6ac66a3a2c5a6010385e8fe66d",
+        "tools/reference/s03_cohort.py": "e1b91e5db1b9ab5292b0e2b8efdac47f12caa2fb09b8bd00fd777af6ff6a5ee3",
+        "tools/reference/verify_feed_decisions.py": "cd309a4a511c94dfb0d1d992df08850947f9fb6a1ae09c46ac599beb1c5a1091"
+      },
+      "execution": {
+        "source_commit": "0daf5ba8b0d55e1d5ccad3bc29eb0a7435c9bfbc",
+        "daemon_source_commit": "4320912140415d6e3301211c1f724cf86d815970",
+        "daemon_sha256": "55c7815ac8e17d653fb31698dd9daa4e204242e9c2665890232f285d49208ff5",
+        "executions": [
+          {
+            "repeat": 1,
+            "output": "phase-control-1.json",
+            "sha256": "fa95b841b283cfba1aa97741d1cff67747b41cdbe74536d81ee360506586628e",
+            "exit_code": 0,
+            "command": [
+              "unshare",
+              "--user",
+              "--map-root-user",
+              "--net",
+              "--",
+              "sh",
+              "-ec",
+              "ip link set lo up; exec \"$@\"",
+              "phase-control",
+              "/var/tmp/tdns-mi003-s03-venv/bin/python",
+              "-B",
+              "/var/tmp/tdns-mi003-doh-lifecycle-092d2a18/tools/reference/capture_rust_feed_periodic.py",
+              "--daemon",
+              "/var/tmp/tdns-s05-authority-stock/tdnsd",
+              "--outer-namespace",
+              "net:[4026531840]",
+              "--work",
+              "/var/tmp/tdns-s04-rust-phase-control-0daf5ba8/phase-control-1-state",
+              "--output",
+              "/var/tmp/tdns-s04-rust-phase-control-0daf5ba8/phase-control-1.json",
+              "--interval-seconds",
+              "5"
+            ],
+            "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "repeat": 2,
+            "output": "phase-control-2.json",
+            "sha256": "0933efaa7ab1c0324414ee4c52ca74093b034a3c875c66cd310d9c2b7f5ef097",
+            "exit_code": 0,
+            "command": [
+              "unshare",
+              "--user",
+              "--map-root-user",
+              "--net",
+              "--",
+              "sh",
+              "-ec",
+              "ip link set lo up; exec \"$@\"",
+              "phase-control",
+              "/var/tmp/tdns-mi003-s03-venv/bin/python",
+              "-B",
+              "/var/tmp/tdns-mi003-doh-lifecycle-092d2a18/tools/reference/capture_rust_feed_periodic.py",
+              "--daemon",
+              "/var/tmp/tdns-s05-authority-stock/tdnsd",
+              "--outer-namespace",
+              "net:[4026531840]",
+              "--work",
+              "/var/tmp/tdns-s04-rust-phase-control-0daf5ba8/phase-control-2-state",
+              "--output",
+              "/var/tmp/tdns-s04-rust-phase-control-0daf5ba8/phase-control-2.json",
+              "--interval-seconds",
+              "5"
+            ],
+            "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "scope": "Five-second observer controls only; not elapsed-hour evidence"
+      },
+      "build_record": "rust-build.json"
+    }
+  },
+  "rust_build_sha256": "13a16e792d1fff242a92a9b7d56bdecb0acd11faa98cf6c4ea2522dd07c4032b",
+  "privacy": "Normalized synthetic reports only. Raw state, credentials, logs, binaries and controller temporary files stay private.",
+  "scope": "Recorded producers; no current full-runtime or slice acceptance claim."
+}
