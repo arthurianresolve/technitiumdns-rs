@@ -25,6 +25,18 @@ retain their recorded revision scope.
 This refresh qualifies only the existing Q046 comparison. Campaign baselines,
 original observations, independent review and S01 acceptance remain unchanged.
 
+## Stable-source fingerprinting
+
+The `827fec39` pair was recaptured because the prior source projection compared
+Rust owner files byte-for-byte, so doc-comment edits looked like runtime
+changes. The Q046 projection now removes Rust comments, including doc comments,
+and normalizes whitespace while preserving literal contents and token
+separation. The two shared route files additionally omit only their tagged,
+unmeasured regions. Non-Rust inputs remain byte-exact. The scope checker itself
+is freshness policy, not an observation producer, so edits to it do not
+invalidate captures; they still require replaying the current verifier. Runtime
+or observer changes that remain in scope continue to require requalification.
+
 ## Recapture after live DoH lifecycle regressions
 
 A historical pair of fresh isolated captures at `a8413e1b216d5e7ceaaeaad50c0ed4e04705b25d`
@@ -135,14 +147,16 @@ the measured resource owner.
 
 The recorded Q046 schedule uses one configured target and does not enable
 adaptive target health. Accordingly, unrelated health and multi-target tests
-are outside this resource-counter comparison. The source projection omits
-only tagged multi-target cap and error-only rejection regions in the two
-shared route files; it still checks their remaining resource and route code.
-Marker counts are validated, so a moved or missing boundary fails closed.
+are outside this resource-counter comparison. The Rust projection removes
+comments and normalizes whitespace, then omits only tagged multi-target cap and
+error-only rejection regions in the two shared route files; it still checks
+their remaining resource and route code. Marker counts are validated, so a
+moved or missing boundary fails closed.
 Regression controls prove that health, S05 test-only cap changes, and the
 explicitly excluded multi-target cap regions stay fresh while a native
-resource-owner edit invalidates the pair. Changes to any listed build,
-observer or measured owner input still require current-source requalification.
+resource-owner edit invalidates the pair. Changes to listed non-Rust build or
+observer inputs and runtime-relevant Rust tokens still require current-source
+requalification.
 The cache-scan boundary tests at `5ca9deca` and multi-target cap regressions at
 `69e3c9d2` changed only the two excluded test files. The Q046 pair still passes
 its scoped verifier on `aae20e43`. The

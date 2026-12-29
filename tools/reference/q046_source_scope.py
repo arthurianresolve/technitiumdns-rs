@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -13,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # Literal files are intentional: a broad crate or vendor directory would make
 # an unrelated feature change reopen this resource-counter comparison.
+# This module defines the comparison policy and does not produce observations.
 SOURCE_PATHS = (
     "Cargo.toml",
     "Cargo.lock",
@@ -91,7 +93,6 @@ SOURCE_PATHS = (
     "tools/reference/compare_original_resource_reporting.py",
     "tools/reference/compare_policy_lists.py",
     "tools/reference/compare_q046_resource_reporting.py",
-    "tools/reference/q046_source_scope.py",
     "tools/reference/verify_q046_current.py",
     "evidence/material-improvements/original-resource-input.json",
     "evidence/material-improvements/original-resource-reporting/observations.json",
@@ -120,19 +121,11 @@ def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProc
     )
 
 
-def project_source(path: str, content: bytes) -> bytes:
-    """Remove explicitly unmeasured Rust regions from a scoped source file."""
-    if path not in SCOPED_PATHS:
-        return content
-    try:
-        lines = content.decode("utf-8").splitlines(keepends=True)
-    except UnicodeDecodeError as error:
-        raise SourceScopeError(f"{path} is not UTF-8") from error
-
+def _exclude_regions(path: str, source: str) -> str:
     projected: list[str] = []
     excluded_tag: str | None = None
     found: dict[str, int] = {}
-    for line in lines:
+    for line in source.splitlines(keepends=True):
         stripped = line.strip()
         begin = stripped.removeprefix("// Q046-SCOPE-EXCLUDE-BEGIN ")
         end = stripped.removeprefix("// Q046-SCOPE-EXCLUDE-END ")
@@ -166,7 +159,68 @@ def project_source(path: str, content: bytes) -> bytes:
         raise SourceScopeError(
             f"Q046 exclusions changed in {path}: expected {expected}, found {found}"
         )
-    return "".join(projected).encode("utf-8")
+    return "".join(projected)
+
+
+# Consume strings and character literals before looking for comments inside
+# them. A lifetime such as 'a has no closing quote and stays ordinary source.
+_RUST_PART = re.compile(
+    r'(?P<gap>[ \t\r\n]+|//[^\n]*)'
+    r'|(?P<block>/\*)'
+    r'|\b[bc]?r(?P<hashes>#*)"'
+    r"""|'(?:[^'\\\n]|\\.)'"""
+    r'|"(?:[^"\\]|\\.)*"'
+    r'|(?P<unclosed>")',
+    re.DOTALL,
+)
+_BLOCK_DELIMITER = re.compile(r"/\*|\*/")
+
+
+def _block_end(path: str, source: str, start: int) -> int:
+    depth = 1
+    for delimiter in _BLOCK_DELIMITER.finditer(source, start):
+        depth += 1 if delimiter[0] == "/*" else -1
+        if depth == 0:
+            return delimiter.end()
+    raise SourceScopeError(f"unterminated Rust block comment in {path}")
+
+
+def project_source(path: str, content: bytes) -> bytes:
+    """Keep non-Rust inputs byte-exact and compare Rust outside comments."""
+    if not path.endswith(".rs"):
+        return content
+    try:
+        source = content.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise SourceScopeError(f"{path} is not UTF-8") from error
+    if path in SCOPED_PATHS:
+        source = _exclude_regions(path, source)
+
+    parts: list[str] = []
+    pos = 0
+    while match := _RUST_PART.search(source, pos):
+        if pos < match.start():
+            parts.append(source[pos:match.start()])
+        pos = match.end()
+        if match["gap"] or match["block"]:
+            if match["block"]:
+                pos = _block_end(path, source, pos)
+            # A comment separates tokens just like whitespace. Dropping it
+            # entirely could make e.g. a/**/b indistinguishable from ab.
+            if parts and parts[-1] != " ":
+                parts.append(" ")
+            continue
+        if match["hashes"] is not None:
+            terminator = '"' + match["hashes"]
+            end = source.find(terminator, pos)
+            if end < 0:
+                raise SourceScopeError(f"unterminated Rust raw string in {path}")
+            pos = end + len(terminator)
+        if match["unclosed"]:
+            raise SourceScopeError(f"unterminated Rust string in {path}")
+        parts.append(source[match.start():pos])
+    parts.append(source[pos:])
+    return "".join(parts).rstrip(" ").encode("utf-8")
 
 
 def _committed_file(root: Path, revision: str, path: str) -> bytes:
