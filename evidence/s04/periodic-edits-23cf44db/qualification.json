@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "case": "S04-LISTS-001/original-periodic-edits",
+  "producer": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+  "host_build_source": "24721e78cb98f70bd11035c3278d3e3a3fa8a731",
+  "runner_sha256": "6f22680d7b24d1287d6777ed26be047c2e7ec2561c33139bbf03fb2a51424789",
+  "controller_sha256": "6afe216f40da9ff93c4056f14acbe9a6fe1cf1023e213da2753a87882877da19",
+  "manifest_sha256": "b8ed4a5cea26bd101c3ac67060027bbb6dc7ff5d0124eb7d4370fc81b0add2ae",
+  "original_processes": 20,
+  "manual_control_processes": 20,
+  "disjoint_processes": true,
+  "completed_trials": 10,
+  "failed_trials": 0,
+  "restarted_trials": 0,
+  "comparison": {
+    "case": "S04-LISTS-001/original-periodic-edits",
+    "source_commit": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+    "trigger": "periodic",
+    "observations": 10,
+    "original_processes": 20,
+    "settings_readbacks": 726,
+    "http_requests": 100,
+    "independent_review": "pending",
+    "hourly_credit": true,
+    "periodic_wait_ms": {
+      "minimum": 3599998,
+      "maximum": 3600011
+    },
+    "common_manual_comparison": {
+      "source_commit": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+      "manual_original_processes": 20,
+      "common_settings_readbacks": 136,
+      "waiting_readbacks": 600,
+      "trigger_difference": "Periodic checkpoint waits an unchanged hour; manual control calls refresh",
+      "disabled_readback": "Retains the pre-existing two-state bound during asynchronous reload",
+      "scope": "Common states and per-source validators; repeated waiting snapshots omitted only here"
+    }
+  },
+  "retained_artifact_audit": "Actual retained original runner, controller, ten raw collector logs and frozen observations reread; all hashes agree with manifest. No reference process remains running.",
+  "source_sha256": {
+    "tools/reference/verify_feed_periodic_edits.py": "00a1f94920a92cad8216e30c8694b6d4b6227da8fa048efe501a9f1c773a5715",
+    "tools/reference/test_compare_feed_periodic_edits.py": "988cf479329d99611738fcd70059c9eb6a8e5996827d4b5bca26a3ed6a8e5cb6",
+    "tools/reference/verify_current_policy.py": "ecb98e04514b02218eeac87085d7a43996fb41be5967fbef110ac9b26204a428",
+    "tools/reference/verify_evidence.py": "63469acad6dd6c812311a7e761b00c60e6259c662e4255522b275b36a9851cfa"
+  },
+  "checks": [
+    {
+      "command": "python3 -B -m unittest discover -s tools/reference -p 'test_compare_feed*.py'",
+      "passed": 70,
+      "failed": 0
+    },
+    {
+      "command": "python3 -B tools/reference/verify_feed_periodic_edits.py --trigger periodic",
+      "result": "passed"
+    },
+    {
+      "command": "python3 -B tools/reference/verify_current_policy.py",
+      "result": "passed: 32 policy cases, 18 feed cases and 10 original periodic-edit trials; no accepted pairs"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tools/reference -p 'test_evidence_freshness.py'",
+      "passed": 30,
+      "failed": 0
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tools/reference -p 'test_evidence_runner.py'",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tools/reference -p 'test_replay_campaigns.py'",
+      "passed": 12,
+      "failed": 0
+    },
+    {
+      "command": "python3 -B tools/check_migration_plan.py --base 4fb5eae5",
+      "result": "passed"
+    },
+    {
+      "command": "python3 -B tools/check_api_plan.py",
+      "result": "passed local consistency; upstream/client comparisons not requested"
+    },
+    {
+      "command": "cargo +1.99.1 fmt --all -- --check",
+      "result": "passed"
+    }
+  ],
+  "private_log_sha256": {
+    "tdns-s04-periodic-edits-hour-qualified.log": "c57e05da1579e9b692a5e9463405161c9557aeed402fd7f53a28d5f66ab219b1",
+    "tdns-periodic-edit-hour-tests.log": "64a8fb02ba30a7345cb8ea4263cd4d030b97eea39a553f10369f6186ed430f51",
+    "tdns-periodic-edit-hour-verify.log": "44c4f29f50a99eac2430cbc890710061997b1e7913a3dbcb8295d913a7c5b696",
+    "tdns-periodic-edit-hour-policy.log": "faf1cc0ff653a19130e2c43840635cb9eaee6793676bbe0aad88a7be97ddc2f4",
+    "tdns-periodic-edit-hour-final-tests.log": "4028c60090461acd39eef44ef4395f1cf8b32c74e4319f0a9ddc3755e5dfe0f9",
+    "tdns-periodic-edit-hour-freshness-tests.log": "c6cf75655f38e5775bc7a8e79a766a475cfc0fb237a68a97bac0d4800b706949",
+    "tdns-periodic-edit-hour-runner-tests.log": "d094b1bd2c8318c96097f80c50da282add5b2972970a77046de8db6c8935f6ca",
+    "tdns-periodic-edit-hour-replay-tests.log": "663824c9e47216a481c4b1cd14fcf5a2d9af79ec0d69713964c3a2be5524a1c0"
+  },
+  "review_status": "Pending independent review; historical manual-URL approval unchanged",
+  "limits": [
+    "Original settings/Core/cache/HTTP and restart only",
+    "No Rust daemon scheduler or hot API parity",
+    "Original internal per-feed clocks remain unobserved",
+    "No S09 group/removal/concurrent-writer/durable transaction qualification",
+    "No current whole-slice structural coverage, independent disposition or slice acceptance"
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "latest_selected_replay": "evidence/material-improvements/replay-7c937733.json",
+  "candidate": "7c93773312725c54f191fa2e6780e1ed6fbf610f",
+  "selected_campaigns": 30,
+  "passed": 29,
+  "failed": 1,
+  "unselected": [
+    "s05-followups",
+    "q042-target-host-qualification"
+  ],
+  "prior_baselines": {
+    "native-lifecycle": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "native-admission": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "authority-routing": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "caller-deadlines": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "forwarding-index": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "transport-inventory": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "transport-mapping": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "transport-admission-options": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "transport-listener": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "transport-http": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "waiter-retry": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "doq-views": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "cache-maintenance": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "cache-state": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "transport-release-harness": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "transport-receive-harness": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "transport-listener-tls-current": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "authority-handoff": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "denial-handoff": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "insecure-child": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "quiescence-copies": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "s04-policy-feed": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "q042-shared-host-performance-history": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "s03-udp-wire-limits": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "s05-adaptive-health-regressions": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "s05-native-route-pairs": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "s03-udp-destination-current-release": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "s05-doh-fin-explicit-comparison": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
+    "s05-doh-fin-native-comparison": "6a29ef78a239039a0ac8117b7b846e94e4bfb650"
+  },
+  "new_passing_baseline": "7c93773312725c54f191fa2e6780e1ed6fbf610f",
+  "failed_campaign": {
+    "id": "integrated-forwarder",
+    "first_difference": "native zero-denial source digest differs: crates/tdns-transport/tests/encrypted.rs",
+    "cause": "Incoming 32f5d7e3 adds a DoH shared-cache regression; zero-denial export pins the previous test source. Fresh owning requalification is required; original expectations and source pins are unchanged."
+  },
+  "prior_replays": [
+    {
+      "record": "evidence/material-improvements/replay-8364bfe8.json",
+      "passed": 29,
+      "failed": 1,
+      "requalification_required": 1,
+      "unqualified": 1,
+      "native_fin_failure": "native FIN capture source differs from current"
+    },
+    {
+      "record": "evidence/material-improvements/replay-67da2214.json",
+      "passed": 30,
+      "failed": 0,
+      "native_fin_resolution": "Fresh native-doh-fin-78a77061 cohort, with no changed source digests at the merged candidate"
+    }
+  ],
+  "integrated_gate": {
+    "candidate": "8364bfe8e537bc4ff987f78dd2e379764cf95b4b",
+    "result": "failed after passing S04",
+    "first_stale_record": "evidence/s05/pq-dnssec-mtl-forks-bc8be5d.json",
+    "producer": "bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408",
+    "first_difference": "runtime source differs from current committed source",
+    "required": "Fresh owning MTL fork replay against the retained independent authorities; no source-scope waiver or expected-result replacement"
+  },
+  "incoming_tests": {
+    "doh_publication": 11,
+    "vm108": 20,
+    "pq_policy": 17,
+    "reference_integrity": 17,
+    "q042_idle": 6
+  },
+  "rust_test": {
+    "command": "cargo +1.99.1 test -p tdns-transport --test encrypted --locked --offline s03_doh_no_store_prevents_shared_cache_reuse_across_client_views -- --exact",
+    "candidate": "7c93773312725c54f191fa2e6780e1ed6fbf610f",
+    "passed": 1,
+    "failed": 0,
+    "filtered": 21,
+    "features": "default",
+    "profile": "test",
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_BUILD_JOBS": "2",
+      "TMPDIR": "/var/tmp"
+    }
+  },
+  "environment_failures": {
+    "first_final_attempt": "Filesystem filled: ORIG_HEAD write refused; test attempt produced no valid report; campaign process exited 120 without a consistent report.",
+    "recovery": "Preserved 179 private/ignored files by same-filesystem atomic rename, verifying device/inode/size/mtime and symlink text. Removed only clean redundant owned checkout at 8364bfe8, whose commits are ancestors of the retained publisher. Retried from the unchanged candidate.",
+    "retention_inventory_sha256": "b2a138c0972254333e2befbaa9f9979ad0c36e085547decf5b1237944d9dd56b"
+  },
+  "q042_gap": {
+    "observed_missing_at": "516358097404d759d272ddfb840a75e414d60fee",
+    "resolved_by": "cf3f6868da6c1fd9eb1a375f18c8215d020b2377",
+    "question_revision": 27,
+    "review_status": "Shared-host screening only; independent review and target qualification remain open"
+  },
+  "private_log_sha256": {
+    "tdns-replay-periodic-edits-s03-corrected.log": "355895a1bbc276090a4d14e1a4be692302e0aca082a97dbe24a2f81a13d7b5a4",
+    "tdns-integrated-periodic-edits-s03-corrected.log": "85ed05e06c479e30aa9e4b3145cc715bf456fd441e754755e986bfa25b6f2d49",
+    "tdns-replay-periodic-publish-67da2214.log": "a33b1a26fa5534e1279b1c194579d6f5d16a32cd57f9e55a0f1d8a45165e46ef",
+    "tdns-replay-periodic-publish-7c937733.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-replay-periodic-publish-7c937733-retry.log": "c28e6312b00207e184a467c451f90d6d8747af70e1b89909280b2ff9bbe2e428",
+    "tdns-periodic-publish-doh-cache-rust-test.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-periodic-publish-doh-cache-rust-retry.log": "7c2bbf6daae122317e867f693dcfac9a35d9198761a1bb73a36cd83546ed93ac",
+    "tdns-periodic-publish-doh-tests.log": "cbf3dff3881a7f37e9ea77ffcc0344a663a607df73e07db55dedd04b3482d131",
+    "tdns-periodic-publish-vm108-tests.log": "735d60eea9c1d232e921becc6718c2fbb226aab3c9ea461188fe0b6d4375ff59",
+    "tdns-periodic-publish-pq-tests.log": "b8a25ea8003461fa2ffaf3eff12913c61094e72f50e3c01338e0cdb9ae62d759",
+    "tdns-periodic-publish-integrity-tests.log": "0243d4bb3b7cf129cbe8c01feb89d63cbaf748360f6581845a417d2b92415218",
+    "tdns-periodic-publish-idle-tests.log": "98f446513721e0a51e46637cc8e3f03b4da6c000488b906cb0d17ac1612644b2",
+    "tdns-periodic-publish-q042-c2e68922.log": "8f488aac733f7f4a46df17b7835d4ffb21bd308e9ac65fd5aab6077e40fcf5b2"
+  },
+  "review_status": "No new independent disposition, structural-coverage credit or slice acceptance"
+}

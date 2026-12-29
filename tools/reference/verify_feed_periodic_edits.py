@@ -7,7 +7,7 @@ import subprocess
 
 from capture_feed_transitions import MODES
 from compare_feed_automatic import expected, validate as validate_legacy
-from compare_feed_periodic_edits import validate_run
+from compare_feed_periodic_edits import oracle, validate_run
 from compare_feed_schedule import sha
 from compare_policy_lists import require
 from verify_feed_schedule import assembly_control
@@ -15,7 +15,9 @@ from verify_feed_schedule import assembly_control
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = '23cf44dbb7ccd10f9e5a229abd04176d043955c4'
 MANUAL = ROOT / 'evidence/s04/periodic-edit-controls-23cf44db'
+PERIODIC = ROOT / 'evidence/s04/periodic-edits-23cf44db'
 MANIFEST_SHA256 = 'da6c75968b1a6f2af7262ddb0b7ba985cc3a59bfa82a3aad8761458080bf4c80'
+PERIODIC_MANIFEST_SHA256 = 'b8ed4a5cea26bd101c3ac67060027bbb6dc7ff5d0124eb7d4370fc81b0add2ae'
 
 
 def common_overlap(runs, legacy):
@@ -50,9 +52,10 @@ def common_overlap(runs, legacy):
 
 
 def validate_publication(folder, *, trigger):
-    require(trigger == 'manual-control', 'periodic-edit hourly publication is not available yet')
+    require(trigger in ('manual-control', 'periodic'), 'periodic-edit publication trigger differs')
     manifest_path = folder / 'manifest.json'
-    require(sha(manifest_path.read_bytes()) == MANIFEST_SHA256,
+    digest = MANIFEST_SHA256 if trigger == 'manual-control' else PERIODIC_MANIFEST_SHA256
+    require(sha(manifest_path.read_bytes()) == digest,
             'periodic-edit publication manifest differs')
     manifest = json.loads(manifest_path.read_bytes())
     require(type(manifest['schema']) is int and manifest['schema'] == 1
@@ -104,15 +107,68 @@ def validate_publication(folder, *, trigger):
     path = ROOT / legacy['path']
     require(legacy['path'] == 'evidence/s04/feed-status/original-automatic-915023c8.json'
             and sha(path.read_bytes()) == legacy['sha256'], 'periodic-edit prior original comparison differs')
-    return dict(case=manifest['case'], source_commit=SOURCE, trigger=trigger, observations=10,
+    result = dict(case=manifest['case'], source_commit=SOURCE, trigger=trigger, observations=10,
                 original_processes=20, settings_readbacks=sum(row['readbacks'] for row in comparisons),
                 http_requests=sum(row['http_requests'] for row in comparisons),
-                hourly_credit=False, hourly_publication='pending separate real periodic trials',
-                common_original_comparison=common_overlap(runs, json.loads(path.read_bytes())),
                 independent_review='pending')
+    if trigger == 'manual-control':
+        return dict(result, hourly_credit=False, hourly_publication='pending separate real periodic trials',
+                    common_original_comparison=common_overlap(runs, json.loads(path.read_bytes())))
+    controls = periodic_controls(runs, seen)
+    waits = [run['periodic_wait_ms'] for _, run in runs]
+    return dict(result, hourly_credit=True,
+                periodic_wait_ms=dict(minimum=min(waits), maximum=max(waits)),
+                common_manual_comparison=controls)
 
 
-def verify(folder=MANUAL, *, trigger):
+def periodic_controls(runs, seen):
+    """Compare common states while retaining the two different refresh triggers."""
+    verify(trigger='manual-control')
+    manual_pids, readbacks, waiting = set(), 0, 0
+    for row, run in runs:
+        manual = json.loads((MANUAL / row['output']).read_bytes())
+        manual_pids.update(process['pid'] for process in manual['processes'])
+        held = run['held_step']
+        require(all(step['peer_request_count'] == 2 for step in run['steps'][2:held]),
+                'periodic-edit HTTP work occurred before expiry')
+        waiting += held - 2
+        # Retain the checkpoint and held-response snapshot. Omit only the
+        # repeated waiting snapshots when comparing against the short control.
+        steps = run['steps'][:3] + run['steps'][held:]
+        require(len(steps) == len(manual['steps']), 'periodic-edit common control set differs')
+        wanted = oracle(run['mode'], 'manual-control', manual['held_step'])
+        for index, (observed, control, expected_step) in enumerate(zip(steps, manual['steps'], wanted)):
+            if index == 2:
+                require((observed['command'], control['command']) == ('checkpoint', 'refresh'),
+                        'periodic-edit distinct trigger commands differ')
+            else:
+                require(observed['command'] == control['command'], 'periodic-edit common command differs')
+            fields = ('role', 'allowed', 'cache', 'automatic_refresh_enabled',
+                      'global_blocking_enabled', 'canary_configured')
+            require(all(observed[key] == control[key] for key in fields),
+                    'periodic-edit common control state differs')
+            blocked_equal = observed['blocked'] == control['blocked']
+            options = expected_step['blocked_options']
+            if options:
+                blocked_equal = observed['blocked'] in options and control['blocked'] in options
+            require(blocked_equal, 'periodic-edit common control blocked membership differs')
+        for source in ('subject', 'canary'):
+            require([r['validators'] for r in run['peer_requests'] if r['source'] == source]
+                    == [r['validators'] for r in manual['peer_requests'] if r['source'] == source],
+                    'periodic-edit common control HTTP sequence differs')
+        readbacks += len(steps)
+    require(len(manual_pids) == 20 and manual_pids.isdisjoint(seen),
+            'periodic-edit hourly processes reused manual controls')
+    return dict(source_commit=SOURCE, manual_original_processes=20,
+                common_settings_readbacks=readbacks, waiting_readbacks=waiting,
+                trigger_difference='Periodic checkpoint waits an unchanged hour; manual control calls refresh',
+                disabled_readback='Retains the pre-existing two-state bound during asynchronous reload',
+                scope='Common states and per-source validators; repeated waiting snapshots omitted only here')
+
+
+def verify(folder=None, *, trigger):
+    if folder is None:
+        folder = PERIODIC if trigger == 'periodic' else MANUAL
     result = validate_publication(folder, trigger=trigger)
     require(result == json.loads((folder / 'comparison.json').read_bytes()),
             'periodic-edit published comparison differs')

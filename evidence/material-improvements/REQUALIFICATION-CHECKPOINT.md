@@ -1,5 +1,13 @@
 # Requalification checkpoint
 
+Current scoped result: the [original S04 periodic-edit publication](../s04/periodic-edits-23cf44db/README.md)
+completes ten real-hour trials with twenty distinct original processes.
+The [latest selected replay](replay-7c937733.json) passes 29 of 30 campaigns;
+integrated-forwarder needs zero-denial source requalification after the new
+transport regression. The full integrated gate passes S04 and stops at the
+stale `bc8be5d` MTL fork record. Followup, target-host and independent-review
+requirements remain open. See [final qualification](periodic-publication-7c937733-qualification.json).
+
 ## CI and resolver verification after the HTTPS changes
 
 [Verify 52612613481](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52612613481)
@@ -2457,6 +2465,52 @@ current pair, requires separation from archives and covers all recorded build
 dependencies; all 30 tests pass after correction. The failing run is retained
 by hash. Formal slice acceptance and independent review remain open.
 
+## Completed original periodic-edit trials at `23cf44db`
+
+The [real-hour publication](../s04/periodic-edits-23cf44db/README.md) completes
+all ten original trials without restart: twenty additional distinct processes,
+726 readbacks and 100 HTTP requests. All observations match the independent
+model committed before capture. Waits are 3,599,998–3,600,011 ms; all 600 waiting
+readbacks retain OLD and exactly two startup requests. The held periodic body
+can still overwrite newer original state after edits. Exact cache/validators
+and CURRENT/304 restart recovery remain observed.
+
+The new offline verifier replays the separate manual controls and all 136
+common readbacks, explicitly distinguishing the trigger commands and retaining
+the prior asynchronous-disable bound. All hourly PIDs are distinct from manual
+controls. Thirteen additional controls bring the feed comparison suite to
+70 passing tests. Current S04 policy replay, 30 freshness tests, four evidence
+runner tests, twelve campaign runner tests and local plan/API checks pass.
+The registered S04 and integrated evidence paths now require this publication.
+
+[Qualification](../s04/periodic-edits-23cf44db/qualification.json) binds the
+actual retained images, controller, raw log hashes and normalized observations.
+Private raw state remains outside Git. Q047 advances to revision 10 but remains
+open: current Rust daemon scheduler/API parity, S09 transaction work, structural
+coverage and independent deviation review remain owning obligations. This
+closes the missing original periodic-plus-edit observation only.
+
+The [postmerge replay at `014a576b`](replay-014a576b.json) again passes 30 of
+32 registered campaigns, including the newly required original periodic edits.
+The same 32 S05 followups remain stale with passing archive checks, and six
+target-host inputs remain missing. All 34 tests for the incoming Q046 source
+read optimization pass.
+
+The integrated comparison gate then exposed a distinct S03 inventory error:
+`udp-destination-daemon-current-a821a036` was interpreted as a generic decision
+report. The archived release record retains its unchanged `d87f1a38` digest
+and now has its own supplement entry. The current `561c75f8` record is separately
+pinned at `c9b9823b`; the dedicated release replay already passed. All four
+release supplements and 17 reference-integrity tests pass, including the new
+complete-release-inventory regression. The failed integrated run is retained
+by hash in the [qualification record](replay-014a576b-qualification.json).
+
+Incoming Q040 source-bound documentation had changed without advancing its
+question revision, causing the migration check to reject the merge. Q040
+now advances 24 to 25 while retaining its open status and imported observations.
+These corrections grant no new behavioral, structural-coverage or acceptance
+credit. The corrected integrated gate remains a separate required check.
+
 ## Mixed-TTL reuse and UDP inventory correction
 
 The [VM108 replay](../s15/vm108-cache-6e772bdb/report.json) used the
@@ -2485,3 +2539,56 @@ locally. A [fresh native HTTPS comparison](../s05/native-doh-fin-78a77061/compar
 after the inventory edit matched 84 replies across four original and eight
 Rust processes. All 75 cache benchmark, HTTPS publication and freshness
 tests passed. The full offline gate still requires the separate S05 checks.
+
+## Q042 latency evidence gap
+
+Incoming `9a90ab61` advanced Q042 to revision 25 and linked
+`evidence/s15/udp-burst-a5468c69/LATENCY.md`. That path remains absent from
+the committed trees at both `9a90ab61` and `51635809`; the normalized latency
+follow-up publication is unavailable here. The question retains its imported
+numerical observations, now explicitly unqualified pending publication and
+independent review. This record supplies no measurement, comparison or target
+credit. Q042 advances to revision 26 and remains open. Existing committed
+README/REUSE reports and their original scopes remain unchanged.
+
+The later incoming Q040 closure-text update is retained with Q040 revision 26,
+preserving this branch's prior revision 25 correction. Q047 retains revision 10
+and the completed original periodic-edit observations.
+
+## Published hourly evidence and final source checks
+
+The corrected integrated run at `8364bfe8` passes the S03 release-inventory fix
+and the newly required S04 periodic-edit publication. Its next failure is
+`pq-dnssec-mtl-forks-bc8be5d.json`: the old producer runtime differs from the
+current candidate. The failed run and its first mismatch are retained. The
+full registered run at that revision has 29 passes, a native FIN capture-source
+refusal, stale S05 followups and unqualified target-host inputs.
+
+Incoming `51635809` provides fresh native FIN and VM108 cohorts. After merging
+those records, [all 30 selected campaigns pass at `67da2214`](replay-67da2214.json).
+The missing Q042 latency document then arrives in `cf3f6868`; its six offline
+rejection tests and shared-host-history replay pass. Q042 revision 27 records
+the resolved publication gap while retaining the historical gap, measured
+limits and pending target qualification. No performance adoption is implied.
+
+The incoming DoH shared-cache regression in `32f5d7e3` passes a new locked,
+offline MSRV execution: one passed, twenty-one filtered. Eleven DoH, twenty
+VM108, seventeen PQ policy and seventeen reference-integrity tests also pass.
+The [latest selected replay at `7c937733`](replay-7c937733.json) passes 29 of
+30 campaigns, including S04 and native FIN. Integrated-forwarder refuses the
+zero-denial export's older `crates/tdns-transport/tests/encrypted.rs` digest.
+That original report/pin remains intact and needs fresh owning requalification.
+Only the 29 passing campaign baselines advance to the tested commit.
+
+Disk exhaustion interrupted the first final test/replay attempts. All 179
+private/ignored files were preserved by verified atomic rename before removing
+the redundant, clean task-owned checkout; no shared checkout or external
+source/capture was removed. The final Rust test and campaign reports are from
+the subsequent completed retry.
+
+[Qualification](periodic-publication-7c937733-qualification.json) retains all
+failed and corrected run hashes, source identities, previous baselines,
+unselected campaigns and review limits. S04/Q047 acceptance, current MTL and
+zero-denial requalification, remaining followups and target-host inputs remain
+open. No expected result, producer identity or independent disposition was
+changed to obtain these passes.

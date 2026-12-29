@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "candidate": "014a576b0d65cfb8750a601ab310294c0d73d22a",
+  "registered_replay": {
+    "record": "evidence/material-improvements/replay-014a576b.json",
+    "passed": 30,
+    "requalification_required": 1,
+    "unqualified": 1
+  },
+  "periodic_publication": "evidence/s04/periodic-edits-23cf44db/qualification.json",
+  "postmerge_q046_tests": {
+    "passed": 34,
+    "failed": 0
+  },
+  "integrated_first_failure": "udp-destination-daemon-current-a821a036: decision cases or pairs differ",
+  "classification": "Evidence inventory error, not a reproduced DNS behavior regression",
+  "correction": "Register archived a821a036 release record under its unchanged d87f1a38 digest; pin current 561c75f8 record separately at c9b9823b. Both retain release scope and pending independent review. Dedicated release replay already passed in the full registered run.",
+  "regressions": {
+    "reference_integrity_tests": 17,
+    "failed": 0,
+    "all_four_udp_release_supplements": "passed"
+  },
+  "incoming_plan_failure": "Q040 changed without increasing its revision; inherited current-source Q040 documentation changed while revision remained 24. Advance Q040 to revision 25 without changing its open status or imported observations.",
+  "private_log_sha256": {
+    "tdns-replay-periodic-edits-014a576b.log": "44ecea2a1414ef87428295c71350bf03c27b350b994ea331e2cf4ffe960fae2a",
+    "tdns-integrated-periodic-edits-014a576b.log": "aff2fbd6cdeca22c8a5747ab42b41d8461f890d716d8851e08fa14e37ecc244f",
+    "tdns-q046-periodic-edits-postmerge-tests.log": "b3f5caf61382c74b6ff52da3d01e46ce1d2be4865ded194bcddf8689d1bafb52",
+    "tdns-periodic-edit-s03-integrity-tests.log": "ea1552face9c9a339ed80721bc4f8d0fffa7fcad72ea1830031e4260eab36adc",
+    "tdns-periodic-edit-s03-supplements.log": "88e02c1f3f1ab691ce09787e67f8bd13a4bd7da915d9b8fc16d9a70cce8dddd6"
+  },
+  "review_status": "Independent review and formal acceptance remain open"
+}
