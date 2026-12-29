@@ -2,6 +2,33 @@
 
 ## Current replay
 
+The [native cache capture at `444142c3`](NATIVE-CACHE-444142C3.md) and
+[tenth route cohort](../s05/native-route-pairs-444142c3/README.md) passed their
+hosted audits and local current-source verifier chains. All 19 route/cache
+checker tests passed against the new fixtures in 222.789 seconds. The
+[DNSCrypt release repeat](../dnscrypt/SOURCE-REFRESH-444142C3.md) passed
+independent rebuild and local source-boundary controls, retaining all 75
+site maps and both event digests. The response-margin unit regression and
+default all-target daemon Clippy also passed locally.
+
+The [native follow-up publication](NATIVE-SOURCE-13737268.md) installs
+46 independently revalidated candidate outputs: eighteen native pairs and
+the signed unsolicited-ECS pair. Zero-cap pre-readiness and signed-negative
+peer-row checks failed and remain unqualified. The workflow's initial
+pipeline masked those failures; explicit Bash now propagates them and
+failed synthetic comparison inputs are retained for diagnosis.
+
+The [complete replay at `f5cdd6e6`](replay-f5cdd6e6-sparse.json) returned two
+passes, 26 failures and one unqualified target-host campaign. The snapshot
+inherited sparse selection: seven S05 archive checks could not read omitted
+files, so that aggregate is not an archive-verification result. The new
+`test_snapshot_materializes_archives_omitted_from_sparse_caller` reproduced
+that missing-file failure; disabling sparse selection in the disposable
+snapshot restored all seven replay-tool tests while preserving the caller's
+selection. A full corrected snapshot replay remains required before using
+the new aggregate or advancing campaign baselines.
+
+
 After the response-margin reconciliation, the runtime at `bf70495e` passed
 all 102 tests in five complete daemon integration binaries: 62 forwarding,
 20 process, ten admission, three encrypted-sharing and seven transport
