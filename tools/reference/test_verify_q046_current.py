@@ -90,7 +90,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 project_source(path, (ROOT / path).read_bytes()),
             )
 
-    def test_unrelated_health_and_excluded_target_cap_edits_do_not_stale(self):
+    def test_unrelated_health_and_cap_edits_do_not_stale_after_commit(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source_commit = source_fixture(root)
@@ -111,6 +111,18 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 .replace("target count v1", "target count edited")
                 .replace("invalid config error v1", "invalid config error edited")
             )
+            check_source_freshness(root, source_commit)
+
+            # The captured commit is provenance. Advance the complete Git tree
+            # with these unrelated S05 cap changes and prove the Q046 pair's
+            # scoped inputs remain identical across the new HEAD.
+            git(root, "add", "--", "crates/tdns-resolver/src/health.rs",
+                "crates/tdns-resolver/src/pool/tests.rs",
+                "crates/tdns-resolver/tests/multi_target.rs",
+                "crates/tdns-resolver/src/lib.rs",
+                "crates/tdnsd/src/forwarding.rs")
+            git(root, "commit", "-qm", "Add unrelated S05 cap regressions")
+            self.assertNotEqual(source_commit, git(root, "rev-parse", "HEAD"))
             check_source_freshness(root, source_commit)
 
     def test_resource_owner_edits_still_stale(self):

@@ -124,6 +124,12 @@ Regression controls prove that health, S05 test-only cap changes, and the
 explicitly excluded multi-target cap regions stay fresh while a native
 resource-owner edit invalidates the pair. Changes to any listed build,
 observer or measured owner input still require current-source requalification.
+The cache-scan boundary tests at `5ca9deca` and multi-target cap regressions at
+`69e3c9d2` changed only the two excluded test files. The Q046 pair still passes
+its scoped verifier on `aae20e43`. The
+[`test_unrelated_health_and_cap_edits_do_not_stale_after_commit` regression](../../tools/reference/test_verify_q046_current.py)
+advances a fixture's full Git tree after cap-only edits before checking that
+the captured Q046 inputs remain fresh.
 
 This boundary describes the one-target resource observations in Q046. It does
 not qualify multi-target behavior, close the remaining ownership gaps, or
