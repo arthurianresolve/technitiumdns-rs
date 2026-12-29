@@ -291,3 +291,77 @@ new standalone binary and all recorded client/work/ownership checks pass.
 The original/default/reuse count difference remains 1/4/2. Documentation
 tests, all-target Clippy, formatting and Q046 checks pass on that candidate;
 the earlier full suite remains separately bound to `aaf22e8c`.
+
+## TLS 1.3 resumption and native pooled-route recovery
+
+The [resumption schedules](../../crates/tdnsd/tests/forwarding_config/doh_resumption.rs)
+use a TLS-1.3-only peer and observe rustls's actual handshake kind after each
+authenticated connection. A peer issuing two tickets yields a full handshake
+followed by a resumed handshake after session retirement. With ticket issuance
+disabled, the same reconnect path performs two full handshakes. Connection
+counts alone do not supply this distinction.
+
+| Schedule | Assertions |
+| --- | --- |
+| Explicit reuse, tickets enabled | A valid DNS DATA payload with NEW address remains HTTP-incomplete without END_STREAM. The caller stays pending until reset, then receives SERVFAIL. No automatic POST follows. An explicit retry resumes TLS on connection two, returns OLD, and supplies a silent warm read. Three POSTs use two connections. |
+| Explicit reuse, tickets disabled | The same incomplete-body, retirement, retry and warm-cache assertions hold, but connection two authenticates with a full handshake. |
+| Native pooled default, conditional and named routes | Each route completes the same incomplete-response reset through its configured `connection_pool`. One worker, flight and waiter remain pending before reset. SERVFAIL has no EDE and enters a declared one-second failure cache. The immediate repeated question is suppressed without peer traffic. A distinct cold question resumes TLS on connection two and caches NEW. After failure expiry, the failed question is fetched on that connection and caches OLD. Four POSTs use two connections; positive cache entries progress from one to three. Positive-controlled UDP guards at the HTTPS peer port and unused route observe no fallback. |
+| Native pooled default route, tickets disabled | The same native failure suppression, independent-key recovery, expiry and cache assertions hold with a second full handshake. |
+| Explicit CA reload after an observed resumed handshake | After full connection one and resumed connection two, a CA-only reload publishes a new generation. The old certificate is rejected before POST with SERVFAIL and EDE 23. Rotating the peer to the new certificate permits a fresh full handshake on TCP attempt four. An old-generation cached name is fetched again and returns NEW; its warm read stays silent. Four POSTs accompany three successful handshakes and one rejected handshake. |
+
+Every schedule preserves a one-connection endpoint ceiling and requires a
+labelled shutdown report, quiescent managed ownership and zero live peer TCP
+owners. Native reports use their own version-4 worker/flight/cache counters;
+legacy forwarding uses its version-3 report. Both positive and SERVFAIL reply
+helpers now check response type, correlation, recursion flags and absence of
+AD/TC or unexpected sections. Native reset EDE is explicitly checked empty;
+explicit reset EDE is outside these assertions except the CA-rejection case.
+
+The DATA/PING witness established in the earlier reset schedules is retained.
+Native tests use Linux's platform-verifier `SSL_CERT_FILE` input with a fresh
+synthetic trusted certificate. They do not disable certificate validation.
+The named case goes through a native authority forwarder zone; conditional
+and named cases retain an unused UDP route as a fallback control. All native
+cases additionally watch UDP on the actual HTTPS peer port. Each guard first
+receives and consumes an injected datagram with the expected source and payload;
+TCP/UDP port collisions are resolved before the daemon starts. No native
+live-configuration reload is implied by these immutable setup fixtures.
+
+These are candidate functional regressions under `S05-FORWARD-003` and support
+`S03-POOL-LIFECYCLE-001` and `S05-FAILURE-001`. Their original reset/resumption
+counterparts were not captured; the separate pinned-original sequential count
+comparison remains unchanged. Unpooled native routes, TLS 1.2 resumption,
+ECS/cross-view variants, native trust lifecycle, immediate FIN, other socket
+write failures, matched load, independent review, MC/DC and slice acceptance
+remain open.
+
+```sh
+python3 -B tools/run_workspace_tests.py -- -p tdnsd --test forwarding_config doh_resumption::
+python3 -B tools/run_workspace_tests.py -- -p tdnsd --test forwarding_config doh_
+```
+
+At committed candidate `d30a3e5b`, all seven schedules passed 20 executions of
+fixed daemon/test artifacts: 140 passing schedule executions, with unchanged
+executable hashes checked after every run. All 1,231 default workspace tests
+passed with zero failures and 16 ignored checks; locked/offline workspace
+build, all-target Clippy and formatting passed on Rust 1.99.1. Q046's refreshed
+pair and all six scope regressions pass. The
+[execution record](doh-native-resumption-d30a3e5b.json) binds these results to
+the source, actual handshake assertions, resource/cache states, binaries and
+log digests. It retains the earlier observer-coverage gap explicitly: the
+initial fixture watched only the unused UDP route. The final source adds a
+positive-controlled guard at the HTTPS peer's UDP port as well. No unsupported
+zero is credited to the earlier source.
+
+The candidate includes the incoming shared-reply cache optimization; the
+seven schedules and full workspace suite were rerun after merging it. No
+registered campaign baseline advances; all 29 registered input sets require
+requalification at this recorded candidate. Independent review and the
+remaining variants above remain open.
+
+The [sequential connection-count refresh](doh-reuse-original-comparison/current-d30a3e5b/README.md)
+also uses four new Rust processes from a separately built default-feature
+daemon. Both original observations remain byte-identical to the frozen
+`aaf22e8c` pair. All client, POST and ownership checks pass; connection counts
+remain 1/4/2. The comparator and all 24 rejection controls pass. This separate
+count case supplies neither original reset/resumption parity nor load evidence.

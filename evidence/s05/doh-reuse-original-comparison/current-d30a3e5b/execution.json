@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "source_sha256": {
+    "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+    "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+    "tools/reference/ResolverReply/ResolverEcsUnsolicitedQuic.cs": "790537fcdd3cc036a6d8c2480a83d994e10747d96a8626991f248a5dda1aaa36",
+    "tools/reference/ResolverViews/ForwarderTrial.cs": "1e3395c249b127ba3639b2689a81e32204d76c35a4d4c5535a58031cfb219181",
+    "tools/reference/ResolverViews/Program.cs": "4426138984cd394cdb9af0db90f9634ddfd65bd43946e223671d4f07b3b0bdfb",
+    "tools/reference/ResolverViews/ResolverDohForwarding.cs": "acf1d1bc1b0ec885ffb3496ca18d4644ca1b49b23eb79717f5815af129c87fbe",
+    "tools/reference/ResolverViews/ResolverDotForwarding.cs": "ea0362a434a58c92152c72396bffa79015a9c2827f678a7abf9a63f1443d7eb9",
+    "tools/reference/ResolverViews/ResolverEcsJoint.cs": "54d06b5a270f2cdedc157d5014d61b4959761659745e3ffee99e832dc3e26c0c",
+    "tools/reference/ResolverViews/ResolverMultiCap.cs": "ff294f1a1115611a88c05ff72fd7804232cc7328904c7e8d96f4eb30734d8983",
+    "tools/reference/ResolverViews/ResolverMultiEcsMixedIo.cs": "e00001d5ac16fdc4db45fa776e32bc76989f000bceee5e7c89011aa76b889e2f",
+    "tools/reference/ResolverViews/ResolverMultiEcsUnsolicited.cs": "48f1d8e8bc9aa55657cb9b4084c595b547c23efa9ada4805a6b06a063ac3811b",
+    "tools/reference/ResolverViews/ResolverMultiStale.cs": "1eaffb878f492b72079aa38dde63db9dba2c8a3429f4adf99c56766e7e42c70c",
+    "tools/reference/ResolverViews/ResolverMultiStaleDisconnect.cs": "dea893b02548e6bb24d5f591d397501e77ce955e33d764228de3c786bf1d0c9d",
+    "tools/reference/ResolverViews/ResolverMultiStaleViews.cs": "06bda5ebcd9e2b096cf7ded18f718104acbcef2b93e6d0f548ea71e57112826a",
+    "tools/reference/ResolverViews/ResolverMultiTarget.cs": "167c71595973a0eaf230e073eb71ead17e7f06dc68a95a03507b4298d563ea8c",
+    "tools/reference/ResolverViews/ResolverMultiTargetSharing.cs": "00f1bf27fe661e8fe28a9c6595802044c67f09c4a7b72065862898fddaec3bcb",
+    "tools/reference/ResolverViews/ResolverPadding.cs": "04df40a37d9dca9e87c233a1b6ee6d52fe118cf9de25e98b2962dd1b5ad6c38b",
+    "tools/reference/ResolverViews/ResolverViewAdmission.cs": "90a6a4b306ccc9ef946937fdc85051f42443d882fd27ebe4e25179a83890cdad",
+    "tools/reference/ResolverViews/ResolverViews.csproj": "fa61f72ead9a1f87c300af4676a479efa4ba076677dd4b1946157a5b8f6a360a",
+    "tools/reference/capture_doh_reuse.py": "4a727e489a3753c7f2f8d21a8b9fe069bd34ccd99eb88d5c73c00a9da55dca95",
+    "tools/reference/compare_doh_reuse.py": "9a33575ed99a1422a80f87b510541153bd5fa0b0a5f5b4148770b8ca4c4a01b0",
+    "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+    "tools/reference/compare_resolver_multi_target.py": "a712a60a1e8a85c6e78bdd3549f7a7ee3e81160afe5623d9638e452737c12340",
+    "tools/reference/compare_resolver_views.py": "2f17c6571b4899d9684118f3b34960f499846c4374b64f810057a3279f0d5422",
+    "tools/reference/doh_reuse_peer.py": "c168632d60c0e44125f7eaecb224c697678650648bb07ea3a47cc208275f9356",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/requirements-doh-reuse.txt": "275c71157505e4dfc04e95989887d4def02c65dd36c2fde7687ad171616df085",
+    "tools/reference/requirements-verify.txt": "46501356799e12aeb2965bf0dd7d51635828899acdd20a868bdda51921b45784",
+    "tools/reference/test_compare_doh_reuse.py": "6f9d3491ec681bc20c7366c544b8a41139c34d5d81add1ecf56128d0020f8cf7"
+  },
+  "runner_sha256": "b21ec366e9e2d0a028945b12ac6a8d7cd4f324a8f19b50b4a7d1b4a2b03dcc3d",
+  "original_observations": {
+    "source_commit": "aaf22e8c8c72de0eea24745f98c051324d9854a4",
+    "source_record": "../execution.json",
+    "source_record_sha256": "f45c4ff814303fe8991879767b0b8b5b54380583c0b72c5c46137c97e94fe392",
+    "original_observation_sha256": {
+      "original-1.json": "4864baa7ba570402c96f31442cf391ad8e2c7944055caed17359b46398dc37b9",
+      "original-2.json": "10e56f4b5b0437e7be334307c021ab2348e77c7b2334eb1bbcd015c91eb306da"
+    },
+    "policy": "Frozen reference bytes copied unchanged; the four Rust observations were freshly collected. Original runtime, assemblies and capture producer remain unchanged."
+  },
+  "reference_source_pins": {
+    "DnsServer": "9c16176002f17d88a255180d2668169411dc39e7",
+    "TechnitiumLibrary": "e977ca5c56e0eda080b17fcd6eb4291c108be7db"
+  },
+  "source_commit": "d30a3e5b93b8643ab594be0270152b413be7c2ff",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "406592f24d687e272adf14fc9a720170b69502e5",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "daemon_sha256": "3aeff103b22230dada89fa905d0c8236561532aca3141e964c79c803f68a346c",
+  "daemon_build": {
+    "source_commit": "d30a3e5b93b8643ab594be0270152b413be7c2ff",
+    "command": [
+      "cargo",
+      "+1.99.1",
+      "build",
+      "-p",
+      "tdnsd",
+      "--bin",
+      "tdnsd",
+      "--locked",
+      "--offline",
+      "--message-format=json"
+    ],
+    "features": "default tdnsd features",
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0"
+    },
+    "artifact_manifest_sha256": "2a94943b7b54e5acea464f41b6c0b2955a47802eadd28990dc28cfee80f1da31",
+    "build_log_sha256": "6666785eee920474c85d46c898b10df654cb4755ff5658fb5acf31a243ae6408",
+    "immutable_artifact_hash_checked_after_each_run": true
+  },
+  "capture_environment": {
+    "python": "3.13.5",
+    "openssl": "OpenSSL 3.5.10 1 Dec 2026",
+    "packages": {
+      "dnspython": "2.9.2",
+      "h2": "4.3.0",
+      "hpack": "4.2.0",
+      "hyperframe": "6.2.1",
+      "cryptography": "51.0.1"
+    }
+  },
+  "observation_sha256": {
+    "original-1.json": "4864baa7ba570402c96f31442cf391ad8e2c7944055caed17359b46398dc37b9",
+    "original-2.json": "10e56f4b5b0437e7be334307c021ab2348e77c7b2334eb1bbcd015c91eb306da",
+    "rust-default-1.json": "a51b1f97e18b0d363d4c1e90311c5226e75b36dcfd40110b1075f7b7f0a3c917",
+    "rust-default-2.json": "bfad7ff714696b85327a131165643761c7b2cc40d33994af8a2eb30fd648763e",
+    "rust-reuse-1.json": "7a03b01d070d66c5c3c6c494f212176bdfa6bd669ff2758765d9994b1662093d",
+    "rust-reuse-2.json": "69b9fbefd0639734c2858680b6d48764412a01f600b88b5f63e7cea79ab80585"
+  },
+  "raw_log_sha256": {
+    "rust-default-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rust-default-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rust-reuse-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rust-reuse-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "scope": "Two frozen original processes at aaf22e8c and four fresh Rust processes at d30a3e5b. Sequential synthetic requests only. Independent review, matched-load performance and acceptance remain open.",
+  "native_resumption_evidence": {
+    "path": "../../doh-native-resumption-d30a3e5b.json",
+    "sha256": "a674e4a9bed6e22574a0ca56501a1ae66103ab17a373edea627b54de81955be0",
+    "scope": "Separate Rust-only reset/resumption schedules; original counterparts remain uncaptured."
+  }
+}

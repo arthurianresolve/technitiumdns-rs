@@ -1,5 +1,37 @@
 # Requalification checkpoint
 
+## MI-003 native and explicit TLS 1.3 recovery at `d30a3e5b`
+
+Seven [real-peer schedules](../s05/DOH-CONNECTION-PROFILE.md#tls-13-resumption-and-native-pooled-route-recovery)
+passed 20 executions of fixed test/daemon artifacts: 140 passing schedule
+executions, with unchanged hashes after every run. They cover explicit
+full/resumed and ticket-disabled full/full reconnects after valid DNS DATA
+without HTTP END_STREAM; native pooled default, conditional and named routes
+with one-second failure suppression, independent-key recovery and post-expiry
+cache publication; and old-certificate rejection after a resumed explicit
+session followed by CA-only reload. Handshake kind is observed directly from
+rustls. Native UDP guards at the HTTPS port and unused route each consume an
+injected positive datagram before asserting zero traffic. Endpoint capacity
+remains one and all managed/peer owners retire at labelled shutdown.
+
+After merging the shared-reply cache optimization, all 1,231 default workspace
+tests passed with zero failures and 16 ignored checks. Locked/offline build,
+all-target Clippy and formatting passed on Rust 1.99.1. Q046's refreshed pair
+and all six scope tests pass. The [execution record](../s05/doh-native-resumption-d30a3e5b.json)
+retains source, binaries, asserted transitions and log identities. It records
+the initial fixture's missing HTTPS-port UDP guard as a coverage gap, not an
+observed product failure or a measured zero.
+
+The [fresh sequential comparison](../s05/doh-reuse-original-comparison/current-d30a3e5b/README.md)
+retains both frozen originals and adds four new Rust captures: 48 matching
+client replies, 24 cold POSTs, zero warm POSTs and 1/4/2 connections for
+original/default/reuse. The comparator and 24 rejection controls pass.
+Original reset/resumption counterparts were not captured. Unpooled native, TLS
+1.2, ECS/cross-view and native trust variants, immediate FIN, other socket-write
+failures, matched load, independent review, MC/DC and slice acceptance remain
+open. No registered baseline advances; all 29 input sets require
+requalification at this source.
+
 ## Shared reply cache at `7581a177`
 
 The explicit-peer forwarder now shares immutable answers across fresh and

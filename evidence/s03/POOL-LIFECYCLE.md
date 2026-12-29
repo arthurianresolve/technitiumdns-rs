@@ -273,3 +273,18 @@ Complete the original comparisons and independent review. Repeat the one-slot, t
 concurrent, idle/age and cancellation schedules through each adapter. Requalify
 source-bound evidence after the final runtime change. Q045, independent source
 and mapping dispositions and the complete critical denominator remain open.
+
+## Native DoH resumption after an incomplete HTTP response
+
+The [MI-003 TLS 1.3 schedules](../s05/DOH-CONNECTION-PROFILE.md#tls-13-resumption-and-native-pooled-route-recovery)
+exercise opt-in native default, conditional and named HTTPS targets through
+real loopback peers. They observe full-to-resumed handshake transitions,
+retirement after valid DNS DATA without HTTP END_STREAM, declared one-second
+failure suppression, unrelated-key recovery and post-expiry cache publication.
+A ticket-disabled default-route control requires full-to-full authentication.
+All routes enforce one endpoint connection seat, retain warm-cache silence
+and drain at shutdown. Positive-controlled UDP guards at the HTTPS peer port
+and unused route detect fallback. These are native
+candidate regressions, with Linux platform trust enabled. Unpooled native
+paths, TLS 1.2, ECS/cross-view variants, native trust lifecycle, original
+counterparts and independent qualification retain their separate gaps.

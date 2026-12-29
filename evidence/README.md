@@ -8,6 +8,24 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 TLS 1.3/native pooled-route qualification](s05/DOH-CONNECTION-PROFILE.md#tls-13-resumption-and-native-pooled-route-recovery)
+at `d30a3e5b` passed 140 fixed-artifact executions across seven schedules.
+It observes full/resumed handshakes, ticket-disabled controls, explicit CA
+reload after resumption, and native pooled default/conditional/named reset
+recovery with failure suppression and warm-cache publication. Both UDP
+fallback guards have positive observer controls. All 1,231 workspace tests
+passed with 16 ignored, plus build, all-target Clippy and formatting. Q046 and
+six scope tests pass. The [execution record](s05/doh-native-resumption-d30a3e5b.json)
+keeps the initial observer gap and corrected run separate. Original
+reset/resumption counterparts, unpooled/TLS 1.2/ECS/cross-view variants,
+matched load and independent review remain open; no campaign baseline advances.
+
+The [fresh sequential DoH count comparison](s05/doh-reuse-original-comparison/current-d30a3e5b/README.md)
+uses four new Rust processes and unchanged frozen original observations.
+All 48 client replies and ownership checks pass; connections per process
+remain 1/4/2 for original/default/reuse. The comparator and its 24 rejection
+controls pass. This does not establish a performance advantage over the original.
+
 The [shared reply checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#shared-reply-cache-at-7581a177)
 records fresh Q046, DoH, cache admission, cache-state and adaptive health
 results. The integrated forwarder still rejects the older runtime binding.

@@ -1,0 +1,498 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "support_cases": [
+    "S03-POOL-LIFECYCLE-001",
+    "S05-FAILURE-001"
+  ],
+  "source_commit": "d30a3e5b93b8643ab594be0270152b413be7c2ff",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "406592f24d687e272adf14fc9a720170b69502e5",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "crates/tdnsd/tests/forwarding_config.rs": "9d0e3ed298b1b091848db9961d9c96fd7ce0725809f876811c328d729c5e4a2e",
+    "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "cda29a4aeadae0c795a729d9f7c457602d659f215099bf905ae9e5909a9e8e91",
+    "crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs": "951387a101ab53ab85b85fbd67d052004dc7a3293af07bf704860cd290fd442b",
+    "crates/tdnsd/tests/forwarding_config/doh_sessions.rs": "54ba82c5d9c005c0e35b639013a5513832915bf972fdd823cb197ed9791296a6",
+    "crates/tdnsd/tests/forwarding_config/doh_resumption.rs": "468c8116c1faeb7920f2ff8676413b7f084cf385df69f08bfcb19aec945e5d3d",
+    "crates/tdnsd/tests/forwarding_config/doh_raw_peer/stream.rs": "1835cdc1ee5cee2c59d8ed9ceec328231aac8235a6748e3676da97bff3497c9b",
+    "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+    "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+    "crates/tdns-resolver/src/lib.rs": "540c4212a8ea83bc2cb13525b5aa8e56e5f979222b2d9b9257242a7a2333feeb",
+    "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+    "crates/tdns-resolver/src/forwarder_resources.rs": "31f1cf24e35fc155c58d1d97e02b8c9c936c66967ca72d8f71ef215b4a85dabc",
+    "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+    "crates/tdns-resolver/src/backend/encrypted.rs": "26c641ce23e8fb202104f0c4e1676bfba1373fe6c21f92ac1784d8c2da0876a4",
+    "crates/tdns-resolver/src/backend/tls.rs": "f448b1eb1f3d6165d0e968a9e741cff4d31ee725797d7514f448def29ad2bd37",
+    "crates/tdns-resolver/src/pool.rs": "a0521c71348eaa12b43fd64ef3ef6d9af2ed1fd955d5e3e41f3c9dbca07149a1",
+    "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+    "crates/tdns-transport/src/doh_pool.rs": "e16d7b6f8de2966e37dad339490cc91891ac35fb2d30790b66df1b64244e030b",
+    "crates/tdns-transport/src/doh_client.rs": "d78fe21b2751cc8f31861354860e98cecea062d9f6f726330e168039be032b2e",
+    "crates/tdns-transport/src/egress.rs": "8cd27c98717af8fefc25bd3a9605acadfbcc949d5ff46a24c3e9aa2b2cb4824e",
+    "tools/run_workspace_tests.py": "7fda46d563cc2c73634e1e8b52bc7824227c1a278a4487187c0acd7f7a3a9db8"
+  },
+  "build": {
+    "rustc_verbose": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "target": "x86_64-unknown-linux-gnu",
+    "platform_scope": "Linux; native trust fixtures use the platform verifier SSL_CERT_FILE input",
+    "features": "default package features; dependencies unified across workspace in workspace suite",
+    "profile": "unoptimized; debug information and incremental compilation disabled",
+    "environment": {
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0"
+    },
+    "dirty_runtime": false
+  },
+  "fixed_artifact_verification": {
+    "source_commit": "d30a3e5b93b8643ab594be0270152b413be7c2ff",
+    "build_command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "executable_sha256": {
+      "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+      "forwarding_config": "49f153dd35d1d568fb5d3b0c8d7f0dc91ad762cc4e0439720bb40aece47d3a7b"
+    },
+    "executions": [
+      {
+        "execution": 1,
+        "exit_code": 0
+      },
+      {
+        "execution": 2,
+        "exit_code": 0
+      },
+      {
+        "execution": 3,
+        "exit_code": 0
+      },
+      {
+        "execution": 4,
+        "exit_code": 0
+      },
+      {
+        "execution": 5,
+        "exit_code": 0
+      },
+      {
+        "execution": 6,
+        "exit_code": 0
+      },
+      {
+        "execution": 7,
+        "exit_code": 0
+      },
+      {
+        "execution": 8,
+        "exit_code": 0
+      },
+      {
+        "execution": 9,
+        "exit_code": 0
+      },
+      {
+        "execution": 10,
+        "exit_code": 0
+      },
+      {
+        "execution": 11,
+        "exit_code": 0
+      },
+      {
+        "execution": 12,
+        "exit_code": 0
+      },
+      {
+        "execution": 13,
+        "exit_code": 0
+      },
+      {
+        "execution": 14,
+        "exit_code": 0
+      },
+      {
+        "execution": 15,
+        "exit_code": 0
+      },
+      {
+        "execution": 16,
+        "exit_code": 0
+      },
+      {
+        "execution": 17,
+        "exit_code": 0
+      },
+      {
+        "execution": 18,
+        "exit_code": 0
+      },
+      {
+        "execution": 19,
+        "exit_code": 0
+      },
+      {
+        "execution": 20,
+        "exit_code": 0
+      }
+    ],
+    "test_filter": "doh_resumption::",
+    "hashes_verified_unchanged_after_every_execution": true,
+    "independent_test_processes": 20,
+    "specified_schedules": 7,
+    "schedule_executions": 140,
+    "passed": 140,
+    "failed": 0,
+    "log_sha256": "63fc0611dd007cfd13fc64ac8e01f3dd8012e6306e3f4edf4e26b22795bf7103",
+    "build_log_sha256": "fe5b41800847fff055e3a08f2b21e0a23c3169b13b64ae3efa9aed45442d422e",
+    "cargo_artifacts_sha256": "fd53e3651322c12507cc5f963485cf47fa372d205ce234288ef034154f9cab39"
+  },
+  "workspace_validation": {
+    "passed": 1231,
+    "failed": 0,
+    "ignored": 16,
+    "checks": [
+      {
+        "check": "fetch",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fetch",
+          "--locked"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "fmt",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "build",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ],
+        "exit_code": 0,
+        "log_sha256": "2ad010534026cbfa3ad062f531d2c4ae87e41e419635f9ca3761ab1c7994fe71"
+      },
+      {
+        "check": "clippy",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "clippy",
+          "--workspace",
+          "--all-targets",
+          "--locked",
+          "--offline",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log_sha256": "9f03cc260c51b4a8264a86552336258033ec836c6029d7b91ffa06a30d841958"
+      },
+      {
+        "check": "workspace",
+        "command": [
+          "python3",
+          "-B",
+          "tools/run_workspace_tests.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "9de66cb6a2c6d673a2e80108d62fb8f30ec12abe1f737ade53c03c2bb8df1550"
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "test": "s05_forward_003_explicit_doh_resumes_after_incomplete_response_reset",
+      "route": "explicit",
+      "native_pool_opt_in": false,
+      "tls_version": "TLSv1_3",
+      "server_tickets_per_handshake": 2,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "asserted_complete_posts": 3,
+      "asserted_states": [
+        "Valid DNS NEW payload remains HTTP-incomplete and cannot supply a reply or cache entry",
+        "Reset yields SERVFAIL; the peer observes zero live TCP owners",
+        "No automatic POST replay; explicit retry uses connection two",
+        "Explicit retry and warm answer return OLD rather than incomplete NEW"
+      ]
+    },
+    {
+      "test": "s05_forward_003_explicit_doh_without_tickets_uses_full_reauthentication",
+      "route": "explicit",
+      "native_pool_opt_in": false,
+      "tls_version": "TLSv1_3",
+      "server_tickets_per_handshake": 0,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Full"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "asserted_complete_posts": 3,
+      "asserted_states": [
+        "Valid DNS NEW payload remains HTTP-incomplete and cannot supply a reply or cache entry",
+        "Reset yields SERVFAIL; the peer observes zero live TCP owners",
+        "No automatic POST replay; explicit retry uses connection two",
+        "Explicit retry and warm answer return OLD rather than incomplete NEW"
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_default_doh_resumes_and_preserves_failure_suppression",
+      "route": "default",
+      "native_pool_opt_in": true,
+      "tls_version": "TLSv1_3",
+      "server_tickets_per_handshake": 2,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "asserted_complete_posts": 4,
+      "asserted_states": [
+        "Valid DNS NEW payload remains HTTP-incomplete; one worker, flight and waiter remain pending",
+        "Reset yields SERVFAIL with no answers and empty EDE",
+        "Native cache holds one positive entry and one declared one-second failure entry",
+        "Immediate repeated failure is suppressed without peer work",
+        "Distinct name authenticates on TCP attempt two and caches NEW",
+        "After 1100 ms, failed question is fetched on connection two and caches OLD",
+        "Three positive entries, no failure entry, zero active workers/flights, no UDP fallback"
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_conditional_doh_resumes_and_preserves_failure_suppression",
+      "route": "conditional",
+      "native_pool_opt_in": true,
+      "tls_version": "TLSv1_3",
+      "server_tickets_per_handshake": 2,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "asserted_complete_posts": 4,
+      "asserted_states": [
+        "Valid DNS NEW payload remains HTTP-incomplete; one worker, flight and waiter remain pending",
+        "Reset yields SERVFAIL with no answers and empty EDE",
+        "Native cache holds one positive entry and one declared one-second failure entry",
+        "Immediate repeated failure is suppressed without peer work",
+        "Distinct name authenticates on TCP attempt two and caches NEW",
+        "After 1100 ms, failed question is fetched on connection two and caches OLD",
+        "Three positive entries, no failure entry, zero active workers/flights, no UDP fallback"
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_named_doh_resumes_and_preserves_failure_suppression",
+      "route": "named",
+      "native_pool_opt_in": true,
+      "tls_version": "TLSv1_3",
+      "server_tickets_per_handshake": 2,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "asserted_complete_posts": 4,
+      "asserted_states": [
+        "Valid DNS NEW payload remains HTTP-incomplete; one worker, flight and waiter remain pending",
+        "Reset yields SERVFAIL with no answers and empty EDE",
+        "Native cache holds one positive entry and one declared one-second failure entry",
+        "Immediate repeated failure is suppressed without peer work",
+        "Distinct name authenticates on TCP attempt two and caches NEW",
+        "After 1100 ms, failed question is fetched on connection two and caches OLD",
+        "Three positive entries, no failure entry, zero active workers/flights, no UDP fallback"
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_doh_without_tickets_uses_full_reauthentication",
+      "route": "default",
+      "native_pool_opt_in": true,
+      "tls_version": "TLSv1_3",
+      "server_tickets_per_handshake": 0,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Full"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "asserted_complete_posts": 4,
+      "asserted_states": [
+        "Valid DNS NEW payload remains HTTP-incomplete; one worker, flight and waiter remain pending",
+        "Reset yields SERVFAIL with no answers and empty EDE",
+        "Native cache holds one positive entry and one declared one-second failure entry",
+        "Immediate repeated failure is suppressed without peer work",
+        "Distinct name authenticates on TCP attempt two and caches NEW",
+        "After 1100 ms, failed question is fetched on connection two and caches OLD",
+        "Three positive entries, no failure entry, zero active workers/flights, no UDP fallback"
+      ]
+    },
+    {
+      "test": "s05_forward_003_explicit_doh_trust_reload_rejects_a_previously_resumed_identity",
+      "route": "explicit",
+      "native_pool_opt_in": false,
+      "tls_version": "TLSv1_3",
+      "server_tickets_per_handshake": 2,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_attempt": 4,
+          "kind": "Full"
+        }
+      ],
+      "asserted_tcp_attempts": 4,
+      "asserted_rejected_handshakes": 1,
+      "asserted_complete_posts": 4,
+      "asserted_states": [
+        "Reset yields SERVFAIL; the peer observes zero live TCP owners",
+        "No automatic POST replay; explicit retry uses connection two",
+        "CA-only reload publishes generation two after an observed resumed handshake",
+        "Old certificate is rejected before POST on TCP attempt three with EDE 23",
+        "Peer rotation permits full authentication on attempt four and a new-generation lookup of the old cached name"
+      ]
+    }
+  ],
+  "shared_assertions": {
+    "endpoint_connection_limit": 1,
+    "tls_name": "localhost",
+    "source_ip": "127.0.0.1",
+    "no_reply_window_ms": 50,
+    "no_reply_window_scope": "Incomplete-response schedules; the trust-reload schedule initially resets after a full POST without response DATA",
+    "unexpected_post_window_ms": 50,
+    "udp_guard_scope": "Native cases observe UDP on the actual HTTPS peer port and the unused route endpoint",
+    "positive_udp_guard_controls_per_native_schedule": 2,
+    "udp_guard_positive_control": "A datagram from an independently bound loopback socket is received with exact source and payload before the daemon starts; both guards must be empty after shutdown",
+    "shutdown_phase": "shutdown",
+    "shutdown_managed_resources_quiescent": true,
+    "post_shutdown_live_peer_tcp_owners": 0,
+    "reply_fields": "Response type, ID/question correlation, declared address/TTL, RD/RA, AD/TC clear, empty authority/additional sections",
+    "ede_scope": "Native reset failures require empty EDE; explicit CA rejection requires EDE 23 / Upstream TLS certificate rejected. Explicit reset EDE is unasserted.",
+    "handshake_witness": "Actual server-side rustls ProtocolVersion and HandshakeKind after successful authentication; failed handshakes counted separately",
+    "incomplete_body_witness": "Complete outgoing DNS DATA accepted by TLS before a later PING/PONG barrier; no HTTP END_STREAM"
+  },
+  "preliminary_verification": {
+    "source_commit": "a1ae73b7623ef7f14d6fe17b000b8e03bb6af36a",
+    "schedule_executions_passed": 140,
+    "workspace_tests_passed": 1230,
+    "scope_gap_found_on_review": "The earlier native fixture observed the unused UDP route only. Absence of UDP traffic to the actual HTTPS peer port was unobserved, and neither guard had an injected positive observer control.",
+    "correction": "Reserve UDP at the HTTPS TCP port, retry setup-only port collisions before daemon startup, and inject/consume a positive datagram at both guard endpoints before measuring zero traffic.",
+    "reproduction_gap": "This was an assertion-coverage gap found by review, with no failing product run. The old source and passing logs remain identified; no unsupported HTTPS-port zero is credited to that source.",
+    "fixed_log_sha256": "81515aba760a64bff70e128b01ab4c27ab9921f735e518571361c2507caf7e70",
+    "workspace_log_sha256": "d7b873866b6751d9cdbde8652d9c14750f9a2abac137df7fcc5a2f23db7c5f32"
+  },
+  "pre_merge_verification": {
+    "source_commit": "dbb998cf997ab2d50829368920d518e6f842f97c",
+    "fixed_schedule_executions_passed": 140,
+    "workspace_tests_passed": 1230,
+    "scope": "Both positive-controlled UDP guards were present. The later incoming shared-reply cache optimization requires the merged rerun above.",
+    "fixed_log_sha256": "85fa8e23e1dbb79b392fcb29090232fc61e278b794d165fbbd0e29e8e20f2c45",
+    "workspace_log_sha256": "9429f7ba6cd7293ff65adb0610e41769248bcb83d28487d7de20db9357d1a01c"
+  },
+  "original_observation": "Original reset/resumption counterparts were not captured. The independent frozen sequential connection-count comparison remains separate and unchanged.",
+  "q046_current": {
+    "candidate_source_commit": "7581a1773fc849d702dc0bd6fc48d4a17cf4511c",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  },
+  "q046_verifier_tests_passed": 6,
+  "q046_verifier_tests_log_sha256": "38fa23e4b22f4cb6a9bb65ddc2ed8d0be51e7cefcd98312ac5e553c088729dce",
+  "freshness": {
+    "candidate": "d30a3e5b93b8643ab594be0270152b413be7c2ff",
+    "campaign_status_counts": {
+      "requalification_required": 29
+    }
+  },
+  "scope": "Candidate functional regressions only. This increment changes test fixtures only; incoming shared-cache reply code is included in the merged verification. No DoH production defect was found. Unpooled native routes, TLS 1.2 resumption, ECS/cross-view variants, native trust lifecycle, immediate FIN, other socket-write failures, matched load, original reset/resumption comparisons, independently accepted MC/DC, independent review and slice acceptance remain open. No registered campaign baseline advances. Raw logs and ephemeral keys stay outside Git."
+}
