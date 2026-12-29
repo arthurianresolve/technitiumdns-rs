@@ -5,7 +5,10 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
-use super::{Datagram, MultiTargetKey, Namespace, PeerForwarder, ResolveError};
+use super::{
+    Datagram, MAX_MULTI_TARGETS, MultiTargetKey, Namespace, PeerForwarder, ResolveError,
+    target_delay_bit,
+};
 
 #[path = "health/adaptive.rs"]
 mod adaptive;
@@ -278,14 +281,14 @@ pub(super) fn observations(
         .collect()
 }
 
-// One bit per admitted target (resolve_first_success caps fanout at 64).
+// One bit per admitted target. Keep the route cap coupled to the mask width.
 pub(super) fn schedule(
     candidates: &[(PeerForwarder, Namespace)],
     observations: &[Option<Observation>],
     now: Instant,
     deadline: Instant,
 ) -> (u64, Instant) {
-    if candidates.len() < 2 {
+    if candidates.len() < 2 || candidates.len() > MAX_MULTI_TARGETS {
         return (0, now);
     }
     let fastest = candidates
@@ -342,7 +345,10 @@ pub(super) fn schedule(
                 .and_then(Option::as_ref)
                 .is_some_and(|observation| observation.delayed(now))
         {
-            delayed |= 1_u64 << index;
+            let Some(bit) = target_delay_bit(index) else {
+                return (0, now);
+            };
+            delayed |= bit;
         } else {
             ready = true;
         }
@@ -354,6 +360,15 @@ pub(super) fn schedule(
 mod tests {
     use super::*;
     use crate::PeerProtocol;
+
+    #[test]
+    fn s05_multi_cap_target_mask_rejects_unrepresentable_indices() {
+        assert_eq!(MAX_MULTI_TARGETS, u64::BITS as usize);
+        assert_eq!(target_delay_bit(0), Some(1));
+        assert_eq!(target_delay_bit(MAX_MULTI_TARGETS - 1), Some(1_u64 << 63));
+        assert_eq!(target_delay_bit(MAX_MULTI_TARGETS), None);
+        assert_eq!(target_delay_bit(usize::MAX), None);
+    }
 
     #[test]
     fn question_backoff_bounds_history_and_rearms_after_recovery() {

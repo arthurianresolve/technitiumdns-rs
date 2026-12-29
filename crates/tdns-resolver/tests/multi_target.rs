@@ -8,12 +8,33 @@ use hickory_proto::rr::rdata::{A, SOA, TSIG, tsig::TsigAlgorithm};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_resolver::{
-    ForwarderLimits, PeerProtocol, ResolveError, StalePolicy, UdpForwarder, resolve_first_success,
+    ForwarderLimits, MAX_MULTI_TARGETS, PeerProtocol, ResolveError, StalePolicy, UdpForwarder,
+    resolve_first_success,
 };
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
 use tokio::net::{TcpListener, UdpSocket};
 use tokio::time::{Instant, timeout};
+
+#[tokio::test]
+async fn s05_multi_cap_resolver_rejects_target_count_above_mask_width() {
+    assert_eq!(MAX_MULTI_TARGETS, u64::BITS as usize);
+    let peer = UdpForwarder::new(
+        "127.0.0.1:9".parse().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let candidates = vec![(peer, namespace(1)); MAX_MULTI_TARGETS + 1];
+    let result = resolve_first_success(
+        candidates,
+        &query(43_064),
+        IpAddr::V4(Ipv4Addr::LOCALHOST),
+        Instant::now() + Duration::from_secs(1),
+    )
+    .await;
+    assert!(matches!(result, Err(ResolveError::InvalidLimits)));
+}
 
 #[tokio::test]
 async fn identical_clients_share_a_route_worker_after_the_first_wait_expires() {

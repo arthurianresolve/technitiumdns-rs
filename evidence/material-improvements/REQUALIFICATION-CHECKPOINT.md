@@ -143,12 +143,14 @@ The focused deadline comparator tests, resolver limit tests and isolated Q046
 lifecycle and listener-default tests passed. The shared-waiter response-margin
 correction also passed one process test, five multi-target tests, four
 one-second admission tests, two encrypted-sharing tests, one helper test, and
-seven transport-counter tests. A full workspace test attempt stopped while
-linking unrelated tests because the filesystem ran out of space. The
-committed-input check reports 28 of 29 registered campaigns requiring
-requalification and one unchanged. Q046 did not advance those registry
-baselines. Broader ownership, MC/DC, independent review, and S01 acceptance
-remain open.
+seven transport-counter tests. After removing 37.3 GiB of generated Cargo
+artifacts, the complete locked Rust 1.99.1 workspace suite passed at
+`c804cb28` with `python3 -B tools/run_workspace_tests.py --workspace
+--no-fail-fast` (exit code 0). This supersedes the earlier link failure
+caused by insufficient free space. The committed-input check reports 28 of
+29 registered campaigns requiring requalification and one unchanged. Q046
+did not advance those registry baselines. Broader ownership, MC/DC,
+independent review, and S01 acceptance remain open.
 
 At the preceding remote tip `27f3905a`, the hosted [native-cache capture]
 (https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52458628093)

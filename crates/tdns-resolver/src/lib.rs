@@ -38,6 +38,16 @@ pub use health::HealthSettings;
 pub mod native;
 pub use native::{ForwarderNames, ResourceMonitor, ResourceSnapshot, Service, Setup};
 
+/// Maximum same-priority targets per lookup while adaptive health uses a
+/// fixed-width delayed-target mask.
+pub const MAX_MULTI_TARGETS: usize = u64::BITS as usize;
+
+fn target_delay_bit(index: usize) -> Option<u64> {
+    u32::try_from(index)
+        .ok()
+        .and_then(|shift| 1_u64.checked_shl(shift))
+}
+
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct QuestionKey {
     name: String,
@@ -351,7 +361,7 @@ pub async fn resolve_first_success(
     if candidates.is_empty() {
         return Err(ResolveError::InvalidPeer);
     }
-    if candidates.len() > 64 {
+    if candidates.len() > MAX_MULTI_TARGETS {
         return Err(ResolveError::InvalidLimits);
     }
     if !request.is_request()
@@ -598,6 +608,9 @@ async fn resolve_multi_direct(
     deadline: Instant,
     route_cache_only: bool,
 ) -> Result<Datagram, ResolveError> {
+    if candidates.is_empty() || candidates.len() > MAX_MULTI_TARGETS {
+        return Err(ResolveError::InvalidLimits);
+    }
     let udp_payload = candidates[0].0.limits.udp_payload;
     // Attribute one route response to its coordinator. Candidate forwarders
     // may have separate monitors when this public API is used directly.
@@ -609,11 +622,15 @@ async fn resolve_multi_direct(
         health::schedule(&candidates, &observations, Instant::now(), deadline);
     let mut observations = observations.into_iter();
     for (index, (peer, namespace)) in candidates.into_iter().enumerate() {
+        let Some(target_bit) = target_delay_bit(index) else {
+            tasks.abort_all();
+            return Err(ResolveError::InvalidLimits);
+        };
         let query = request.clone();
         let observation = observations.next().flatten();
         let selection = Arc::clone(&winner);
         tasks.spawn(async move {
-            if delayed & (1_u64 << index) != 0 {
+            if delayed & target_bit != 0 {
                 sleep_until(retry_at).await;
             }
             let admission = peer.admit_work()?;

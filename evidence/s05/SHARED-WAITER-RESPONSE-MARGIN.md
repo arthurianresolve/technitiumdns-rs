@@ -48,11 +48,14 @@ python3 -B tools/run_workspace_tests.py -- -p tdnsd --bin tdnsd s05_sharing_001_
 python3 -B tools/run_workspace_tests.py -- -p tdnsd --test transport_counters
 ```
 
-The wider `tdnsd` suite still needs a run. Cargo ran out of filesystem space
-while linking the remaining package test targets.
-
 These focused regressions were run against the code and test tree committed at
 `6cc283447127ea5260a43e8682a8f5dde43d3a25`.
+
+The later full locked Rust 1.99.1 workspace run at reconciled merge
+`c804cb28` passed using `python3 -B tools/run_workspace_tests.py --workspace
+--no-fail-fast` (exit code 0). This supersedes the earlier local link failure
+from insufficient free disk space. The Rust production source tree in the
+merge is unchanged from the focused test revision.
 
 ## Review still required
 

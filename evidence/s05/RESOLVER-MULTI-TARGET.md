@@ -132,6 +132,17 @@ is 1–64. A lower configured active limit can queue peers even for a route
 within the static cap. Thus the guard bounds spawned jobs per lookup; it does
 not by itself prove 64 peers always run concurrently.
 
+The cap also protects the current target-mask representation. Adaptive
+health scheduling stores delayed targets in a `u64`, with one bit per target.
+Index 64 has no representable bit. The loader and resolver now use the same
+`MAX_MULTI_TARGETS` constant, and the mask conversion uses checked shifts; an
+unrepresentable index is rejected by the resolver before fanout rather than
+panicking or wrapping. A larger route limit still requires replacing the
+fixed-width mask and separately defining how per-route target count interacts
+with active-work concurrency. The current 64 cap is a correctness invariant
+for this implementation as well as a task-burst bound; existing load evidence
+does not establish that it is the right long-term production ceiling.
+
 The focused Rust daemon boundary replay now creates 64 disposable UDP peers,
 starts one active rule with all 64 targets, and withholds every peer reply
 until all 64 peers have received the same question. With the default
