@@ -72,6 +72,10 @@ for capture in a b; do
             exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs "$@"
         ' authority "$(id -u)" "$(id -g)" "${1:-authority}" env "HOME=$HOME" "DOTNET_ROOT=$DOTNET_ROOT"
             "DOTNET_CLI_HOME=$DOTNET_CLI_HOME" DOTNET_CLI_TELEMETRY_OPTOUT=1)
+        # sudo clears the single-processor setting used to size the admission queue.
+        if [[ $project == NativeAdmission ]]; then
+            isolate+=(DOTNET_PROCESSOR_COUNT=1)
+        fi
     else
         isolate=(unshare --user --map-root-user --net -- sh -ec '
             ip link set lo up
