@@ -127,7 +127,11 @@ class RouteCollectorTests(unittest.TestCase):
             stub('git', 'if [[ $1 == rev-parse ]]; then echo 12345678; fi')
             stub('cargo', '''
 mkdir -p "$CARGO_TARGET_DIR"/{debug,release}
-touch "$CARGO_TARGET_DIR/release/tdnsd" "$CARGO_TARGET_DIR/debug/tdns-resolver-spike"
+case "$*" in
+    *fixture-roots*) echo iterative > "$CARGO_TARGET_DIR/release/tdnsd" ;;
+    *resolver-spike*) echo peer > "$CARGO_TARGET_DIR/debug/tdns-resolver-spike" ;;
+    *) echo stock > "$CARGO_TARGET_DIR/release/tdnsd" ;;
+esac
 ''')
             stub('unshare', '''
 wait_for_peer() {
@@ -158,3 +162,13 @@ esac
             self.assertIn('A failed', result.stderr)
             self.assertIn('B finished', result.stderr)
             self.assertFalse((root / 'compared').exists())
+            work, = (root / '.reference').glob('native-route-pairs.*')
+            target = root / '.reference/native-route-target'
+            self.assertTrue(target.is_dir())
+            for role in ('stock', 'iterative', 'peer'):
+                self.assertEqual((work / role).read_text().strip(), role)
+            # Later Cargo invocations can replace both output paths.
+            (target / 'release/tdnsd').write_text('rebuilt')
+            (target / 'debug/tdns-resolver-spike').write_text('rebuilt')
+            subprocess.run(['sha256sum', '--check', str(work / 'executables')],
+                           check=True, capture_output=True)

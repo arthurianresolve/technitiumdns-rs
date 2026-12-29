@@ -15,14 +15,20 @@ work=$(mktemp -d "$PWD/.reference/native-route-pairs.XXXXXXXX")
 printf 'Private capture directory %s\n' "$work"
 out="$work/native-route-pairs-${commit:0:8}"
 mkdir "$out"
-export CARGO_TARGET_DIR="$work/target"
-cargo +1.99.1 build --release --locked --offline -p tdnsd
-cp "$CARGO_TARGET_DIR/release/tdnsd" "$work/stock"
-# Only the iterative cases can use the development-only root zone.
-cargo +1.99.1 build --release --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
-cp "$CARGO_TARGET_DIR/release/tdnsd" "$work/iterative"
-CARGO_PROFILE_DEV_DEBUG=0 cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
-peer="$CARGO_TARGET_DIR/debug/tdns-resolver-spike"
+# Keep Cargo's dependency cache across attempts. Both feature sets produce
+# release/tdnsd, so hold the lock through each copy, including the peer.
+# The two passes below only read executables in this private run directory.
+peer="$work/peer"
+(
+    flock -x 9
+    export CARGO_TARGET_DIR="$PWD/.reference/native-route-target"
+    cargo +1.99.1 build --release --locked --offline -p tdnsd
+    cp "$CARGO_TARGET_DIR/release/tdnsd" "$work/stock"
+    cargo +1.99.1 build --release --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
+    cp "$CARGO_TARGET_DIR/release/tdnsd" "$work/iterative"
+    CARGO_PROFILE_DEV_DEBUG=0 cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
+    cp "$CARGO_TARGET_DIR/debug/tdns-resolver-spike" "$peer"
+) 9>>"$PWD/.reference/native-route-build.lock"
 sha256sum "$work/stock" "$work/iterative" "$peer" > "$work/executables"
 outer=$(readlink /proc/self/ns/net)
 export TDNS_ECS_PARENT_NETNS="$outer"
