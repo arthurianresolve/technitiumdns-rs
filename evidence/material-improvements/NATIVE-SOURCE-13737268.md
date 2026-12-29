@@ -40,6 +40,9 @@ Two failures remain explicit:
   both raw synthetic runs and provenance under the retained artifact tree
   so the next run can distinguish observer schema, query count and runtime
   behavior. Original expectations and peer-count assertions remain intact.
+  The [corrected diagnostic capture](SIGNED-NEGATIVE-PEER-WORK-5E86237F.md)
+  now isolates one fewer DNSKEY exchange in each scenario in both repeats;
+  the peer-row fields match and the count assertion remains unqualified.
 
 Artifact `18121739293` matches GitHub's archive digest
 `148737578452eb9f9e0a3351454b03ea28e064b11fe3fae18bba50d2642b043e`.
