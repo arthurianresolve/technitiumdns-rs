@@ -63,7 +63,9 @@
         "evidence/s05/native-waiter-lifecycle-2cb17e64/inputs.json",
         "evidence/s05/native-waiter-lifecycle-2cb17e64/report.json",
         "evidence/s05/native-waiter-lifecycle-c1ee97d7/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-c1ee97d7/report.json"
+        "evidence/s05/native-waiter-lifecycle-c1ee97d7/report.json",
+        "evidence/s05/native-waiter-lifecycle-1f1f9700/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-1f1f9700/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py"
     },

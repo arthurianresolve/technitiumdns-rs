@@ -3,9 +3,25 @@
 import copy
 import unittest
 
+from capture_authority_handoff import check_native_sockets
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from verify_authority_handoff import REPORT, REPORT_SHA, validate, verify
+
+
+class SocketFrameTests(unittest.TestCase):
+    def test_native_ownership_is_separate_from_forwarder_availability(self):
+        sample = ('native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp '
+                  'udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true other_transports=unavailable')
+        check_native_sockets(sample)
+        for key in ('udp_sockets', 'tcp_streams', 'tcp_connecting'):
+            busy = sample.replace(f'{key}=0', f'{key}=1')
+            check_native_sockets(busy.replace('quiescent=true', 'quiescent=false'))
+            for invalid in (busy, sample.replace(f'{key}=0', ''), sample.replace(f'{key}=0', f'{key}=-1'),
+                            sample + f' {key}=0', 'forwarder_resource_budget unavailable=true',
+                            'native_socket_ownership unavailable=true'):
+                with self.subTest(line=invalid), self.assertRaises(ValueError):
+                    check_native_sockets(invalid)
 
 
 class HandoffTests(unittest.TestCase):
