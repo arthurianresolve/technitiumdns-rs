@@ -67,8 +67,14 @@ original's 10,000 ms schedule; the held flight is released after 3,200 ms and
 the rejoin wire matches. The Q046 verifier passes, and its five scope tests
 plus 19 comparator tests passed. Independent review and broader ownership
 remain open. The full [registered replay at `006b7133`](material-improvements/REQUALIFICATION-CHECKPOINT.md#full-registered-replay-at-006b7133)
-rejected stale source bindings; no campaign baseline advanced. At `006b7133`,
-28 of 29 campaign inputs still require requalification and one is unchanged.
+rejected stale source bindings; no campaign baseline advanced. The later
+[full replay at `889f6ffc`](material-improvements/replay-889f6ffc.json)
+again ran all 29 checks: 26 rejected stale source or producer fingerprints,
+S05 follow-ups retained 42 stale captures with archive checks passing, Q042
+shared-host history passed unchanged, and Q042 target-host qualification
+remained unqualified. No baseline advanced. At current tip `572efac9`, 28 of
+29 campaign inputs still require requalification and one is unchanged; commits
+after `889f6ffc` did not change registered campaign inputs.
 
 At the preceding remote tip `27f3905a`, the hosted [native-cache capture]
 (https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52458628093)

@@ -148,7 +148,23 @@ and daemon all-target Clippy, and the scoped Q046 verifier passed. The Q046
 pair still reports 13 mappings, 42 ownership checkpoints, and 43 candidate
 plus 14 original controls rejected. `evidence_freshness.py --committed-only`
 reports 28 of 29 campaign inputs requiring requalification and one unchanged.
-No registered baseline advanced; this was not a full campaign replay.
+No registered baseline advanced; the full replay is recorded below.
+
+## Full registered replay at `889f6ffc`
+The [replay report](replay-889f6ffc.json) ran all 29 registered campaigns
+from a clean detached snapshot of the reconciled candidate. Twenty-six
+checkers rejected retained runtime or producer fingerprints. S05 follow-ups
+reported one pass, zero failures and 42 stale captures whose archive checks
+passed. The unchanged Q042 shared-host history passed; Q042 target-host
+qualification remained unqualified with six missing input groups. No
+response mismatch was observed, and no campaign baseline advanced.
+
+Committed-input freshness at the later `572efac9` tip remains 28 campaigns
+requiring requalification and one unchanged. The commits since `889f6ffc`
+only update evidence documents and the MI-029 evidence correction; none of
+their changed paths are registered campaign inputs. The replay therefore
+remains the latest applicable full-registry result. Q046's scoped verifier
+and the focused MI-029/DoH tests have their own results above.
 
 ## Earlier replay at `5e86237f`
 
