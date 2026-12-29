@@ -82,7 +82,7 @@ jobs:
       - run: cargo +1.99.1 build --workspace --locked --offline
       - run: cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings
       - run: python3 -B -m unittest discover -s tools -p 'test_workspace_runner.py'
-      - run: python3 -B tools/run_workspace_tests.py
+      - run: python3 -B tools/run_parallel_workspace_tests.py
       - name: Check administration deadlines and shutdown with all slots occupied
         run: python3 -B tools/lifecycle/check_admin_deadlines.py target/debug/tdnsd
       - name: Replay read-only DC header boundaries
