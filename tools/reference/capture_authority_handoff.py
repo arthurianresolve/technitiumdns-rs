@@ -141,6 +141,9 @@ class Daemon:
         return line
 
     def resources(self, phase):
+        ownership = self.next_line()
+        require(ownership.startswith('dnscrypt_state_ownership '), 'DNSCrypt ownership sample missing')
+        dnscrypt = fields(ownership)
         header = self.next_line()
         require(header.startswith(f'resource_budget version=3 phase={phase} '), header)
         require(self.next_line().startswith('client_admission version=1 '), 'client sample missing')
@@ -159,7 +162,8 @@ class Daemon:
                 'cache_reserved_bytes', 'cache_expiry_reclaims', 'cache_fifo_evictions',
                 'failure_entries', 'worker_acquisition_waiters')
         return {key: int(data[key]) if data[key] != 'unavailable' else None for key in keys} | {
-            'version': int(data['version']), 'quiescent': data['quiescent']}
+            'version': int(data['version']), 'quiescent': data['quiescent'],
+            'dnscrypt_state_ownership': dnscrypt}
 
     def snapshot(self):
         self.process.send_signal(signal.SIGUSR1)
