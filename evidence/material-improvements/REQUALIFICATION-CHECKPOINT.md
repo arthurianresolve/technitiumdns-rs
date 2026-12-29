@@ -1,5 +1,40 @@
 # Requalification checkpoint
 
+## Schema-six replay at `1a0084a3`
+
+The [clean snapshot replay](replay-1a0084a3.json) passed all 15 selected
+campaigns using three workers. Only those baselines advance to this revision.
+The later Q046 schema-seven change to resolver socket accounting reopens them.
+Reproduce on the named commit with `tools/reference/replay_campaigns.py
+--snapshot --jobs 3` and one `--only` argument per listed campaign.
+
+- The [lifecycle controls](../s05/native-waiter-lifecycle-4d5426ec/report.json)
+  cover 26 executions. The [caller](../s05/waiter-deadlines-4d5426ec/report.json)
+  and [retry](../s05/waiter-retry-deadlines-732b59a2/report.json) comparisons
+  matched 32 and 56 reply hashes with no TTL delta. Original processes ran
+  first. Ten and 18 upstream DO-bit differences still require review.
+- The [cache admission](../s05/admission-cache-4d5426ec/report.json) and
+  [state](../s05/cache-state-4d5426ec/report.json) raw audits passed eight
+  daemon runs and 13 suites with 108 snapshots. Further audits covered
+  eight maintenance processes, eight DoQ processes, 38 routing and referral
+  daemons and ten forwarding-index runs after 14 original controls.
+- Six route observations, 15 adaptive-health regressions and the
+  [FIN comparison](../s05/doh-fin-comparison-4d5426ec/README.md) passed.
+  The latter matched 72 replies and all diagnostics against the four frozen
+  original runs. The S03 release, receive and TLS harnesses recorded eight,
+  12 and 20 executions respectively. No MC/DC credit is claimed.
+- Initial deadline setup lacked the reference runtime path. An admission
+  attempt lacked the scratch directory and stopped before the trial. A
+  duplicate cache preparation refused to overwrite the active collection.
+  Both completed cache reports passed fresh raw audits. A cross-checkout TLS
+  export failed because LLVM filters by source path. Replaying all ten raw
+  profiles in each producing checkout passed, as did the paired build check.
+- [Verify run 52571103010](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52571103010)
+  rejected the cohort selector as a transport report. The regression now
+  checks missing and malformed selectors separately from unexpected transport
+  files and modified supplements. The selector still requires a complete
+  cohort. Review, Q042 target-host qualification and slice acceptance remain open.
+
 ## S03 tooling and ownership merge at `873a8b3a`
 
 The [verification record](verification-873a8b3a-s03-merge.json)

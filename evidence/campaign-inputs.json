@@ -8,7 +8,7 @@
         "S05-ADMISSION-001",
         "S05-ADMISSION-002"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -85,7 +85,7 @@
         "S05-STALE-001",
         "S05-POS-EDE-ADMISSION"
       ],
-      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -145,7 +145,7 @@
         "S06-LOCAL-001",
         "S06-LOCAL-002"
       ],
-      "baseline": "6416ab618945e6796724acafa60f8808be8c51e6",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -220,7 +220,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "6416ab618945e6796724acafa60f8808be8c51e6",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -313,7 +313,7 @@
       "cases": [
         "S05-FORWARD-001"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -1079,7 +1079,7 @@
         "S05-SHARING-001",
         "S05-SHARING-002"
       ],
-      "baseline": "6416ab618945e6796724acafa60f8808be8c51e6",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -1211,7 +1211,7 @@
         "S05-VIEW-001",
         "S05-VIEW-002"
       ],
-      "baseline": "6416ab618945e6796724acafa60f8808be8c51e6",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -1321,7 +1321,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -1447,7 +1447,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -1609,7 +1609,7 @@
         "S03-TLS-POLICY-001",
         "S03-TLS-POLICY-002"
       ],
-      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -1668,7 +1668,7 @@
         "S03-UDP-DEST-RECEIVE-CONCRETE",
         "S03-UDP-DEST-RECEIVE-TRUNCATED"
       ],
-      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -1730,7 +1730,7 @@
         "S03-LISTENER-TLS-DOT-BAD-CLIENT",
         "S03-LISTENER-TLS-DOT-TIMEOUT"
       ],
-      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -2191,7 +2191,7 @@
         "S05-FAILURE-001",
         "S05-FORWARD-002"
       ],
-      "baseline": "6416ab618945e6796724acafa60f8808be8c51e6",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "Cargo.toml",
         "Cargo.lock",
@@ -2236,7 +2236,7 @@
         "S05-ECS-001",
         "S05-NEG-MINIMIZED-001"
       ],
-      "baseline": "6416ab618945e6796724acafa60f8808be8c51e6",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
@@ -2352,7 +2352,7 @@
         "S05-FAILURE-001",
         "S03-POOL-LIFECYCLE-001"
       ],
-      "baseline": "564ddc3af270fd2b0b5cb88333cf6f15b3629a8e",
+      "baseline": "1a0084a37bef25c6822646e82d87e907e5940595",
       "inputs": [
         "crates",
         "vendor",
