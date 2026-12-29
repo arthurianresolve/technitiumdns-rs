@@ -96,7 +96,8 @@
     "signed-ecs/build-1/clean.log": "00f97e797bca217877e0ac6a21f6b0a962f3e2cf2d8be4d7fa3269a6a1f05b14",
     "signed-ecs/build-1/build.log": "2a0a6ffd35862d7e7a5c35a9ba99a3e2f06a301bb37930c37dba5a39e57001b3",
     "signed-ecs/build-0/clean.log": "3af9ea9b24c39c279a69581a5b3f65790a9bf4897dc7a6b9e2d7022f8ad3fbff",
-    "signed-ecs/build-0/build.log": "4678a3bb2fb3eeecfd5bc25c44b598cd802e55c63d766ff1a31e48e07ac3ec76"
+    "signed-ecs/build-0/build.log": "4678a3bb2fb3eeecfd5bc25c44b598cd802e55c63d766ff1a31e48e07ac3ec76",
+    "final-forwarder-units.log": "950cf4c1e02a2b3c19bdfbbdf77f30a3c17fa9f8a8f7d27f754b2396cc81a39c"
   },
   "excluded_attempts": [
     {
@@ -119,7 +120,9 @@
     "integrated_forwarder": "passed",
     "aggregate": "Forwarding and Q046 checks passed; stopped at stale verify_s03_refresh_inventory runtime source.",
     "checker_unit_tests": 48,
-    "plan_check": "Incoming Q046 review-reference edit retained revision 23. Base-aware checker rejected it; revision increased to 24 with state remaining open."
+    "plan_check": "Incoming Q046 review-reference edit retained revision 23. Base-aware checker rejected it; revision increased to 24 with state remaining open.",
+    "final_forwarder_unit_tests": 50,
+    "latest_merged_remote": "4af5b16f"
   },
   "qualification_limits": [
     "No comparative performance claim from incidental timing or RSS.",

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "source_commit": "e3355cf207087c6e3f070ff54825e56e391a475f",
+  "status": "inventory verified; full S03 cohort requalification remains open",
+  "commands": [
+    {
+      "command": "s03_build_inventory.py",
+      "result": "passed"
+    },
+    {
+      "command": "source-inventory Cargo build +1.99.1 --locked --offline",
+      "result": "passed"
+    },
+    {
+      "command": "s03_refresh_inventory.py",
+      "result": "passed after building the required parser executable"
+    },
+    {
+      "command": "verify_s03_refresh_inventory.py --controls --work",
+      "result": "passed: 15 rejection controls and raw build/ELF/parser/LLVM/fold reconstruction"
+    }
+  ],
+  "excluded_attempts": [
+    {
+      "command": "s03_refresh_inventory.py before parser build",
+      "result": "Missing parser-target/debug/tdns-source-inventory; no report produced."
+    }
+  ],
+  "log_sha256": {
+    "build.log": "af5271d2524d6f129f04bd6fe555ec61512dee50b25102a4ce7249b26ca32099",
+    "parser-build.log": "0e6861f07f5a382c47dcea0986af6e96e73cc27acb9ebe8d391d30b0a97ba937",
+    "inventory-before-parser-build.log": "42e384d019d07596df1132924abee1823912e71b2de97a306c38979bd29dd84c",
+    "inventory-collector.log": "0772ef494cdd737ea4963cd6a85b7d7e9134007f31ada500a945490cdc908c6b",
+    "inventory-verifier.log": "d6e424661fbf492a7113b180f71bca49c7bf40a76c2616928ea66a103fb2752a"
+  },
+  "remaining": [
+    "Reconcile seven ambiguous mapping functions without transferring pair counts.",
+    "Capture and verify the ordinary two-interface UDP baseline and physical listener, HTTP, client admission, quiescence and ECS maximum controls.",
+    "Atomically publish the complete S03 cohort before moving s03_cohort.py or campaign baselines."
+  ],
+  "qualification_limits": [
+    "No accepted pairs or critical denominator.",
+    "128 counterless functions remain unmeasured rather than measured zero.",
+    "No performance claim; optional instrumentation was built alongside functional forwarding verification.",
+    "Independent source, mapping, observer and acceptance review remains pending."
+  ]
+}

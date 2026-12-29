@@ -1,5 +1,11 @@
 # Requalification checkpoint
 
+The [new S03 source inventory](../s03/source-inventory-e3355cf2/README.md) at
+`e3355cf2` passes 15 rejection controls and full raw reconstruction. Its seven
+ambiguous mapping functions and 128 counterless functions remain explicit.
+The rest of the S03 cohort must be captured before the current pointer or
+campaign baseline advances; the aggregate gate still rejects the prior cohort.
+
 ## MI-003 body diagnostic correction at `d6285f09`
 The [DoH body-read diagnostic correction](../s05/doh-fin-comparison-d6285f09/README.md)
 at `d6285f09` matches the frozen original EDE 0/13 pair in eight new Rust
