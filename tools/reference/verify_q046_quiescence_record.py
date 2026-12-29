@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Check retained Q046 compiled-map metadata without raw LLVM profiles.
+
+This verifies the committed record's provenance and internal consistency. It
+does not replay the instrumented binary or grant MC/DC or independent-review
+credit.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from compare_policy_lists import require
+from runtime_source import objects
+
+
+ROOT = Path(__file__).resolve().parents[2]
+RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-release.json"
+COLLECTOR_PATH = "tools/decision-coverage/q046_native_quiescence_release.py"
+NATIVE_SOURCE = "crates/tdns-resolver/src/native_sockets.rs"
+DAEMON_SOURCE = "crates/tdnsd/src/main.rs"
+SCHEMA = "technitiumdns-rs.q046-native-quiescence-release.v1"
+SOURCE_EXPRESSION = (
+    "self.udp_sockets == 0 && self.tcp_streams == 0 && self.tcp_connecting == 0"
+)
+FIELDS = ("udp_sockets", "tcp_streams", "tcp_connecting")
+CASES = {
+    "zero": ("S01-RESOURCE-001-Q046-QUIESCENCE-ZERO", (0, 0, 0)),
+    "udp_owner": ("S01-RESOURCE-001-Q046-QUIESCENCE-UDP_OWNER", (1, 0, 0)),
+    "tcp_stream": ("S01-RESOURCE-001-Q046-QUIESCENCE-TCP_STREAM", (0, 1, 0)),
+    "tcp_connecting": ("S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING", (0, 0, 1)),
+}
+CONDITION_COLUMNS = (9, 34, 59)
+COMPILED_OCCURRENCE = (
+    "_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent"
+)
+EXPECTED_CONDITIONS = {
+    "zero": ((3, 0), (3, 0), (3, 0)),
+    "udp_owner": ((2, 1), (2, 0), (2, 0)),
+    "tcp_stream": ((3, 0), (2, 1), (2, 0)),
+    "tcp_connecting": ((3, 0), (3, 0), (2, 1)),
+}
+EXPECTED_SHUTDOWN = [
+    ("_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_", 1051, 13, 0, 1),
+    ("_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_", 1051, 36, 0, 1),
+    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_", 1049, 16, 0, 1),
+    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_", 1052, 15, 0, 1),
+    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_", 1054, 16, 0, 0),
+]
+PAIR_VERDICT = "compiled branch outcomes observed; independent review pending; no MC/DC credit"
+REVIEW_STATUS = "pending independent review"
+COVERAGE_STATUS = "candidate compiled branch mapping; no accepted MC/DC pairs"
+LIMITATIONS = [
+    "The capture maps one Linux x86_64 default-feature optimized tdnsd occurrence only.",
+    "The shutdown predicate is mapped in the same release binary; its measured profiles do not establish complete S01/S03 coverage.",
+    "LLVM emitted no MC/DC records. Candidate branch pairs earn no accepted structural-coverage credit.",
+    "Other platforms, feature configurations, transports, listener ingress and unmeasured cache residency remain outside this observation.",
+]
+
+
+def _git_bytes(root: Path, commit: str, path: str) -> bytes:
+    return subprocess.check_output(
+        ["git", "show", f"{commit}:{path}"], cwd=root, stderr=subprocess.PIPE,
+    )
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _digest(value: object, label: str) -> str:
+    require(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value) is not None,
+            f"{label} is not a SHA-256 digest")
+    return value
+
+
+def _strict_int(value: object, label: str, minimum: int = 0) -> int:
+    require(type(value) is int and value >= minimum, f"{label} is not a valid integer")
+    return value
+
+
+def _parse_sample(line: object, label: str) -> tuple[int, int, int]:
+    require(type(line) is str and line.startswith(
+        "native_socket_ownership version=1 sampling=best_effort "
+        "scope=native_non_pool_udp_tcp "), f"{label}: owner sample is malformed")
+    fields = {}
+    for token in line.split():
+        if "=" not in token:
+            continue
+        key, value = token.split("=", 1)
+        require(key not in fields, f"{label}: owner sample contains a duplicate field")
+        fields[key] = value
+    require(set(fields) == {
+        "version", "sampling", "scope", *FIELDS, "quiescent", "other_transports",
+    }, f"{label}: owner sample fields differ")
+    try:
+        values = tuple(int(fields[field]) for field in FIELDS)
+    except (KeyError, ValueError) as error:
+        raise ValueError(f"{label}: owner sample counts are malformed") from error
+    require(all(value >= 0 for value in values), f"{label}: owner sample is negative")
+    require(fields["quiescent"] == str(values == (0, 0, 0)).lower(),
+            f"{label}: sample quiescence disagrees with owner counts")
+    require(fields["other_transports"] == "unavailable",
+            f"{label}: unsupported transport scope was changed")
+    return values
+
+
+def validate_record(record: object, root: Path = ROOT) -> dict:
+    """Validate the retained map's provenance, cases, counts and review limits."""
+    require(type(record) is dict, "Q046 quiescence record is not an object")
+    require(record.get("schema") == SCHEMA, "Q046 quiescence schema differs")
+    require(record.get("case") == "S01-RESOURCE-001", "Q046 resource case differs")
+    commit = record.get("source_commit")
+    require(type(commit) is str and re.fullmatch(r"[0-9a-f]{40}", commit) is not None,
+            "Q046 source commit is malformed")
+    try:
+        subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=root,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, check=True)
+    except subprocess.CalledProcessError as error:
+        raise ValueError("Q046 source commit is unavailable") from error
+    snapshot = {"schema": 1, "objects": objects(root, commit)}
+    require(record.get("source_snapshot") == snapshot,
+            "Q046 source snapshot differs from its capture commit")
+    require(record.get("runtime_tree") == snapshot["objects"]["crates"],
+            "Q046 runtime tree differs from its capture commit")
+    require(record.get("configuration") == (
+        "Linux x86_64; default features; optimized release; isolated nightly condition instrumentation"
+    ), "Q046 compiled-map configuration differs")
+    require(record.get("flags") == "-C instrument-coverage -Z coverage-options=condition",
+            "Q046 condition instrumentation flags differ")
+    require(record.get("build_command") == [
+        "cargo", "+nightly-2026-11-09", "build", "--release", "--locked", "--offline",
+        "-p", "tdnsd", "--bin", "tdnsd",
+    ], "Q046 release build command differs")
+    _digest(record.get("binary_sha256"), "Q046 instrumented binary digest")
+    _digest(record.get("collector_sha256"), "Q046 collector digest")
+    collector = root / COLLECTOR_PATH
+    require(collector.is_file() and _sha256(collector.read_bytes()) == record["collector_sha256"],
+            "Q046 collector differs from the retained capture")
+
+    supplied_source_hashes = record.get("source_sha256")
+    require(type(supplied_source_hashes) is dict
+            and set(supplied_source_hashes) == {NATIVE_SOURCE, DAEMON_SOURCE, "Cargo.lock"},
+            "Q046 source digest paths differ")
+    for path in (NATIVE_SOURCE, DAEMON_SOURCE, "Cargo.lock"):
+        digest = _digest(supplied_source_hashes[path], f"Q046 source digest for {path}")
+        require(digest == _sha256(_git_bytes(root, commit, path)),
+                f"Q046 source digest differs at capture commit: {path}")
+    native_lines = _git_bytes(root, commit, NATIVE_SOURCE).decode().splitlines()
+    require(len(native_lines) >= 40 and native_lines[39].strip() == SOURCE_EXPRESSION,
+            "Q046 quiescence source expression differs at capture commit")
+
+    case_rows = record.get("cases")
+    require(type(case_rows) is dict and set(case_rows) == set(CASES),
+            "Q046 ownership case set differs")
+    for name, (case_id, expected_state) in CASES.items():
+        row = case_rows[name]
+        require(type(row) is dict and row.get("case_id") == case_id,
+                f"{name}: Q046 case ID differs")
+        state = row.get("owner_state")
+        require(type(state) is dict and set(state) == set(FIELDS),
+                f"{name}: owner fields differ")
+        actual_state = tuple(_strict_int(state[field], f"{name}.{field}") for field in FIELDS)
+        require(actual_state == expected_state, f"{name}: owner state differs")
+        require(_parse_sample(row.get("sample"), name) == expected_state,
+                f"{name}: sample differs from owner state")
+        profile = row.get("profile")
+        require(type(profile) is str and Path(profile).name == profile
+                and profile.startswith(f"{name}-") and profile.endswith(".profraw"),
+                f"{name}: raw profile name is malformed")
+        _digest(row.get("profile_sha256"), f"{name} raw profile digest")
+
+    profiles = record.get("profiles")
+    require(type(profiles) is dict and set(profiles) == set(CASES),
+            "Q046 compiled profile set differs")
+    occurrence_names = set()
+    for name in CASES:
+        row = profiles[name]
+        require(type(row) is dict, f"{name}: compiled profile is malformed")
+        _digest(row.get("llvm_export_sha256"), f"{name} LLVM export digest")
+        mapped = row.get("quiescent")
+        require(type(mapped) is dict and mapped.get("source") == NATIVE_SOURCE
+                and _strict_int(mapped.get("line"), f"{name} quiescence line", 1) == 40,
+                f"{name}: quiescence source location differs")
+        occurrence = mapped.get("compiled_occurrence")
+        require(occurrence == COMPILED_OCCURRENCE,
+                f"{name}: compiled quiescence occurrence differs")
+        occurrence_names.add(occurrence)
+        function_count = _strict_int(mapped.get("function_count"), f"{name} function count", 1)
+        conditions = mapped.get("conditions")
+        require(type(conditions) is list and len(conditions) == len(CONDITION_COLUMNS),
+                f"{name}: quiescence condition set is incomplete or duplicated")
+        for index, (condition, column, (true_expected, false_expected)) in enumerate(
+                zip(conditions, CONDITION_COLUMNS, EXPECTED_CONDITIONS[name], strict=True)):
+            label = f"{name} condition {index + 1}"
+            require(type(condition) is dict
+                    and _strict_int(condition.get("column"), f"{label} column", 1) == column
+                    and _strict_int(condition.get("kind"), f"{label} kind") == 4,
+                    f"{label}: compiled condition mapping differs")
+            true_count = _strict_int(condition.get("true_count"), f"{label} true count")
+            false_count = _strict_int(condition.get("false_count"), f"{label} false count")
+            require((true_count, false_count) == (true_expected, false_expected),
+                    f"{label}: retained branch counts differ")
+            require(true_count + false_count <= function_count,
+                    f"{label}: condition evaluations exceed function calls")
+            if index:
+                prior = conditions[index - 1]
+                require(true_count + false_count
+                        <= prior["true_count"] + prior["false_count"],
+                        f"{label}: short-circuit evaluation count increases")
+        require(_strict_int(mapped.get("mcdc_records"), f"{name} MC/DC records") == 0,
+                f"{name}: unsupported native MC/DC credit was added")
+
+        shutdown = row.get("shutdown")
+        require(type(shutdown) is list and len(shutdown) == len(EXPECTED_SHUTDOWN),
+                f"{name}: shutdown mapping is incomplete")
+        actual_shutdown = []
+        for site in shutdown:
+            require(type(site) is dict, f"{name}: shutdown branch is malformed")
+            actual_shutdown.append((
+                site.get("compiled_occurrence"),
+                _strict_int(site.get("line"), f"{name} shutdown line", 1),
+                _strict_int(site.get("column"), f"{name} shutdown column", 1),
+                _strict_int(site.get("true_count"), f"{name} shutdown true count"),
+                _strict_int(site.get("false_count"), f"{name} shutdown false count"),
+            ))
+        require(actual_shutdown == EXPECTED_SHUTDOWN,
+                f"{name}: shutdown branch inventory or outcomes differ")
+    require(len(occurrence_names) == 1, "Q046 quiescence map has multiple compiled occurrences")
+
+    pairs = record.get("candidate_pairs")
+    expected_pairs = [
+        (1, "zero", "udp_owner", ["tcp_streams", "tcp_connecting"]),
+        (2, "zero", "tcp_stream", ["udp_sockets", "tcp_connecting"]),
+        (3, "zero", "tcp_connecting", ["udp_sockets", "tcp_streams"]),
+    ]
+    require(type(pairs) is list and len(pairs) == len(expected_pairs),
+            "Q046 candidate-pair inventory differs")
+    for pair, (condition_index, baseline, target, held_fields) in zip(
+            pairs, expected_pairs, strict=True):
+        require(type(pair) is dict
+                and _strict_int(pair.get("condition"), "candidate pair condition", 1) == condition_index
+                and pair.get("baseline") == baseline and pair.get("non_quiescent") == target
+                and pair.get("owner_fields_held") == held_fields and pair.get("verdict") == PAIR_VERDICT,
+                f"Q046 condition {condition_index} candidate-pair definition differs")
+        baseline_state = case_rows[baseline]["owner_state"]
+        target_state = case_rows[target]["owner_state"]
+        changed = [field for field in FIELDS if baseline_state[field] != target_state[field]]
+        require(changed == [FIELDS[condition_index - 1]],
+                f"Q046 condition {condition_index} pair changes unrelated owners")
+        require([field for field in FIELDS if field not in changed] == held_fields,
+                f"Q046 condition {condition_index} held owner fields differ")
+
+    require(record.get("limitations") == LIMITATIONS, "Q046 limitations were changed")
+    require(record.get("review_status") == REVIEW_STATUS,
+            "Q046 pending independent-review status was changed")
+    require(record.get("coverage_status") == COVERAGE_STATUS,
+            "Q046 record claims accepted MC/DC coverage")
+    return {
+        "source_commit": commit,
+        "compiled_occurrence": COMPILED_OCCURRENCE,
+        "ownership_cases": len(CASES),
+        "candidate_pairs": len(pairs),
+        "shutdown_sites": len(EXPECTED_SHUTDOWN),
+        "mcdc_records": 0,
+        "record_consistency": "verified",
+        "raw_profile_replay": "not performed; raw profiles and instrumented binary are not retained",
+        "independent_review": REVIEW_STATUS,
+    }
+
+
+def verify(root: Path = ROOT) -> dict:
+    """Validate the committed report and mutation controls, without raw replay."""
+    record = json.loads((root / RECORD.relative_to(ROOT)).read_bytes())
+    summary = validate_record(record, root)
+    controls = rejection_controls(record, root)
+    return {**summary, "negative_controls_rejected": controls}
+
+
+def rejection_controls(record: dict, root: Path = ROOT) -> list[str]:
+    """Prove common record corruptions fail the offline consistency checker."""
+    mutations = (
+        ("source provenance", lambda value: value.__setitem__("source_commit", "0" * 40)),
+        ("case identity", lambda value: value["cases"]["udp_owner"].__setitem__(
+            "case_id", CASES["tcp_stream"][0])),
+        ("sample consistency", lambda value: value["cases"]["zero"].__setitem__(
+            "sample", value["cases"]["zero"]["sample"].replace("quiescent=true", "quiescent=false"))),
+        ("compiled counts", lambda value: value["profiles"]["udp_owner"]["quiescent"][
+            "conditions"][0].__setitem__("false_count", 0)),
+        ("condition mapping", lambda value: value["profiles"]["zero"]["quiescent"][
+            "conditions"].pop()),
+        ("candidate target", lambda value: value["candidate_pairs"][0].__setitem__(
+            "non_quiescent", "tcp_stream")),
+        ("unsupported coverage claim", lambda value: value.__setitem__(
+            "coverage_status", "all native quiescence conditions accepted for MC/DC")),
+        ("shutdown mapping", lambda value: value["profiles"]["zero"]["shutdown"].pop()),
+    )
+    rejected = []
+    for label, mutate in mutations:
+        altered = copy.deepcopy(record)
+        mutate(altered)
+        try:
+            validate_record(altered, root)
+        except (ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+            rejected.append(label)
+        else:
+            raise ValueError(f"Q046 negative control accepted: {label}")
+    return rejected
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(verify(), indent=2))
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
+        print(f"Q046 quiescence record: {error}", file=sys.stderr)
+        raise SystemExit(1)

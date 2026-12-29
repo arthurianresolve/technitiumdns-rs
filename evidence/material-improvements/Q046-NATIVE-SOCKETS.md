@@ -242,6 +242,22 @@ Raw profiles and binaries stay outside Git. The report retains their hashes,
 the instrumented executable digest, source snapshot and compiled occurrence
 mapping.
 
+## Offline compiled-map record check at `46410c87`
+
+The [offline verifier](../../tools/reference/verify_q046_quiescence_record.py)
+checks the retained record's source snapshot, producer hash, source digests,
+owner samples, condition locations and counts, shutdown mapping, candidate
+pairs and pending-review limits. Its eight mutation controls reject altered
+provenance, case identity, sample consistency, counts, condition inventory,
+pair targets, shutdown mapping and unsupported coverage claims. The full
+offline evidence gate invokes this check.
+
+This establishes internal consistency and applicability of the committed
+record. Raw-profile replay was not performed because the instrumented binary
+and `.profraw` files are not retained. The candidate pairs remain unreviewed
+and receive no MC/DC credit; shutdown outcomes and other compiled
+configurations remain incomplete.
+
 ## Current-source input boundary
 
 The [source scope](../../tools/reference/q046_source_scope.py) separates

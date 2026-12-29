@@ -23,6 +23,15 @@ Aggregate `verify_evidence.py` still stops at the archived forwarder-trials
 runtime fingerprint. That campaign and later aggregate checks require
 requalification; the focused Rust/FIN/Q046 passes do not establish green CI.
 
+At `46410c87`, the offline gate passes Q045, the current Q046 candidate/original
+comparison and the retained Q046 compiled-map record check, then stops in the
+integrated-forwarder check. Its build is pinned to `1618ca97`; the current
+candidate has 32 production-input changes since that source, including
+resolver backend, pool, counters, native socket ownership, transport and
+daemon files. The benchmark-only projection is not involved in this mismatch.
+The campaign needs fresh candidate requalification before later aggregate
+checks can run.
+
 ## MI-003 pinned-original active FIN at `74dd6c9e`
 
 After merging remote `9b5702f0`, [FIN snapshot replay at `2a8b6f64`](replay-2a8b6f64-fin.json)

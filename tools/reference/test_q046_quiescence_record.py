@@ -1,0 +1,57 @@
+"""Reject corrupted or overstated retained Q046 compiled-map metadata."""
+
+import copy
+import json
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/reference"))
+
+import verify_q046_quiescence_record as record_check
+
+
+class Q046QuiescenceRecordTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.record = json.loads(record_check.RECORD.read_bytes())
+
+    def test_committed_record_and_rejection_controls(self):
+        summary = record_check.verify()
+
+        self.assertEqual(summary["record_consistency"], "verified")
+        self.assertEqual(summary["ownership_cases"], 4)
+        self.assertEqual(summary["candidate_pairs"], 3)
+        self.assertEqual(summary["shutdown_sites"], 5)
+        self.assertEqual(summary["mcdc_records"], 0)
+        self.assertEqual(summary["negative_controls_rejected"], [
+            "source provenance", "case identity", "sample consistency", "compiled counts",
+            "condition mapping", "candidate target", "unsupported coverage claim",
+            "shutdown mapping",
+        ])
+
+    def test_tampered_collector_binding_is_rejected(self):
+        altered = copy.deepcopy(self.record)
+        altered["collector_sha256"] = "0" * 64
+
+        with self.assertRaisesRegex(ValueError, "collector differs"):
+            record_check.validate_record(altered)
+
+    def test_changed_held_owner_field_is_rejected(self):
+        altered = copy.deepcopy(self.record)
+        altered["cases"]["udp_owner"]["owner_state"]["tcp_streams"] = 1
+
+        with self.assertRaisesRegex(ValueError, "owner state differs"):
+            record_check.validate_record(altered)
+
+    def test_mcdc_promotion_is_rejected(self):
+        altered = copy.deepcopy(self.record)
+        altered["profiles"]["zero"]["quiescent"]["mcdc_records"] = 3
+
+        with self.assertRaisesRegex(ValueError, "unsupported native MC/DC credit"):
+            record_check.validate_record(altered)
+
+
+if __name__ == "__main__":
+    unittest.main()
