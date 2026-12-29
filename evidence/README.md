@@ -8,14 +8,21 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [current forwarding repeats at `c05032b7`](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
+passed all 21 focused regressions. The registered adaptive-health checker
+passed at `3c367b81` and its candidate-regression baseline advanced. With the
+native route qualification below, 26 campaigns still require requalification;
+original comparisons, matched load and independent review remain separate.
+
 The [native route cohort at `532ac03a`](s05/native-route-pairs-532ac03a/README.md)
 requalified cap-zero and unsolicited iterative ECS plus 360 minimized-denial
 replies. Its focused registered replay passed at `f08c3edf`; only that campaign
-baseline advanced. Twenty-seven campaigns still require requalification.
+baseline advanced. The later health repeat above further reduces the stale count.
 The [later runtime job](material-improvements/CI-VERIFY-FE9CC279.md#runtime-follow-up-at-69e7d26a)
 passed all stages before the final DNSCrypt interoperability diagnostic-reader
-failure. That reader's correction and focused real-peer repeat remain separate
-from DNSCrypt decision evidence, whose ordinary CI replay passed.
+failure. That reader's correction passed a focused hosted real-peer repeat for both
+suites over IPv4 and IPv6 twice. DNSCrypt decision evidence retains its
+separate scope; its ordinary CI replay passed.
 
 The [native socket extension](material-improvements/Q046-NATIVE-SOCKETS.md)
 was checked on the `efee20a1` Rust tree, with Q046 capture and current-scope

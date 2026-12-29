@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "candidate": "3c367b8166bd922a38fcd3bd3f88a18e83278945",
+  "campaigns": [
+    {
+      "id": "s05-adaptive-health-regressions",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ]
+}

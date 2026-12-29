@@ -66,8 +66,12 @@ admission-record prefixes before the required DNSCrypt status, with a bound
 covering both signals' snapshots. It still rejects a wrong reload result, an
 unknown diagnostic, EOF and excessive telemetry. All five
 [reader controls](../../tools/transport/dnscrypt/test_interop.py) passed locally.
-The dedicated interoperability job repeats both suites over IPv4 and IPv6
-twice; that real-peer replay is pending. No daemon behavior changed.
+The [dedicated interoperability job at `c05032b7`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52457213565/job/162277215724)
+passed both suites over IPv4 and IPv6 twice, covering eight independent
+fixture profiles and their UDP/TCP peer exchanges. Its five reader controls
+also passed on the hosted runner. No daemon behavior changed. The wider
+runtime job's egress and signed DNSCrypt stages have their own remaining
+verification obligation.
 
 The [ordinary DNSCrypt decision workflow](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52454479673)
 passed source freshness, both release-profile reports and the retained paired

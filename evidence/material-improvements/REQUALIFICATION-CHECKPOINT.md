@@ -2,6 +2,18 @@
 
 ## Current replay
 
+At `c05032b7`, fresh locked offline Rust 1.99.1 runs passed all 21 focused
+forwarding regressions: [six reload](../s05/forwarding-reload-current-c05032b7.json),
+[fourteen health](../s05/adaptive-health-regressions-c05032b7.json), and
+[one distinct-EDNS sharing](../s05/resolver-multi-target-option-sharing-candidate-current-c05032b7.json).
+The health verifier now selects that measured repeat. Its ten evidence
+controls passed, and the [focused registered replay](adaptive-health-campaign-3c367b81.json)
+passed at `3c367b81`. Only the adaptive-health regression baseline advances
+from this run; original comparison, matched load and independent review remain
+open. Together with the native route repeat below, freshness now has 26
+campaigns requiring requalification and three with unchanged inputs, with no
+missing registry paths. Historical full-registry results remain unchanged.
+
 The [native route capture at `532ac03a`](../s05/native-route-pairs-532ac03a/README.md)
 passed two executions of cap-zero ECS, unsolicited iterative ECS and all
 360 minimized-denial replies. All eight cohorts verified locally, including
@@ -10,15 +22,16 @@ checker tests then passed with their fixture pinned to `67749703`.
 The [focused registered replay at `f08c3edf`](native-route-campaign-f08c3edf.json)
 passed. Only `s05-native-route-pairs` advances its baseline to that tested
 revision; the workflow, test fixture helper and fresh report directory are
-included in its input inventory. Freshness now reports 27 campaigns requiring
+included in its input inventory. At that checkpoint, freshness reported 27 campaigns requiring
 requalification, two with unchanged inputs and no missing paths. The original
 cold cap-zero client-echo difference and independent review remain open.
 
 The [runtime follow-up at `69e7d26a`](CI-VERIFY-FE9CC279.md#runtime-follow-up-at-69e7d26a)
 passed the corrected lockfile step and every subsequent check through optional
 DNSCrypt compilation. The final interoperability replay rejected a stderr
-ordering assumption; its reader correction has five passing local controls
-and a focused hosted interoperability check pending. The separate ordinary
+ordering assumption; its reader correction passed five local controls and the
+[focused real-peer job](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52457213565/job/162277215724)
+for both suites over IPv4 and IPv6 in two passes. The separate ordinary
 DNSCrypt decision workflow passed its release replay and paired-sample check.
 
 At `fe9cc279`, the [hosted-suite follow-up](Q046-NATIVE-SOCKETS.md#hosted-suite-follow-up)
