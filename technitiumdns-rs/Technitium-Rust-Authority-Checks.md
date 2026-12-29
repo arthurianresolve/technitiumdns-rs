@@ -1,6 +1,6 @@
 # Authoritative DNS and transport checks
 
-**Revision 0.25 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
+**Revision 0.26 · Q034–Q042 and Q048–Q049** · [Architecture](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) · [Behaviour register](Technitium-Rust-Behaviour-Questions.tsv) · [Decision coverage](Technitium-Rust-Decision-Coverage.md#authority-and-transport-decisions)
 
 [Q011 revision 2](../evidence/s06/REPLAY.md#q011-review) covers the initial paired UDP check. For each rerun, query a cold name with recursion requested and observe the controlled peer. Add a complete answer to the native zone, reset the cache and repeat. Require AA, the expected RRset and zero resolver entries and zero peer requests. Repeat under Q025 saturation and across Q024 policy changes and Q033 forwarder zones. Retain the [S05 results](../evidence/s05/EXIT.md#reproduction-and-handoff) separately.
 
@@ -116,6 +116,10 @@ Use [SOA refresh](https://github.com/CZ-NIC/knot/blob/ffe6e46a77b33879e4b47645ee
 **Control.** Shift an event beyond its allowed window while preserving the number of completed jobs.
 
 ## Q040 Independent DNSSEC checks
+
+**Post-admission replay.** For `S05-VALIDATION-002`, the [signed comparison](../evidence/s05/signed-original-444c2cfe/README.md) used producer `444c2cfe` and stock daemon `7212323b`. Of 322 ordinary denial replies, 184 matched Technitium on flags and 116 matched on both flags and diagnostics. All 192 Rust boundary results agreed with reporting enabled and disabled. Keep that internal consistency check separate from the cross-server comparison.
+
+**Reference timing.** The [capture scheduler](../tools/reference/signed_reference_window.py) prepares the signed fixture before the target UTC second. Check that the entire exchange falls within that second. For expiration controls, reject reads touching or crossing the midpoint. Retry only a missed window, with a fresh fixture, anchor and process at the same schedule index, for at most three attempts in total. Pair Rust with the successful fixture. The [recorded reference and shape runs](../evidence/s05/signed-original-444c2cfe/README.md#timing-controls) needed no retries.
 
 **Ordinary denial validation.** At `bb03ab7b` the [resolver package suite](../evidence/s05/RFC8198-IMPLEMENTATION-CORRECTIONS.md#candidate-checks) passed, including 17 denial tests. The [RFC 8198 corpus](../evidence/s05/RFC8198-REVIEW-CORPUS.json) maps 40 of 97 IDs in nine families to 53 distinct signed configurations. The [daemon replay](../evidence/s05/denial-corpus-608c18b5/README.md) used the specified questions for all 40 mapped IDs and 19 more. Direct RRSIG dispatch ended in REFUSED. The unknown-algorithm and disallowed-flag cases timed out. The [corrected runtime](../evidence/s05/denial-corpus-647fc959/README.md) repeated these 59 IDs and added six DS lifetime cases. The [third schedule](../evidence/s05/denial-corpus-8564f04e/README.md) added five lifetime cases and one mixed NSEC3 case. The [complementary handoff](../evidence/s05/denial-handoff/README.md) exercised the other 26 questions in 52 daemons. The [iteration sweep](../evidence/s05/denial-handoff/README.md) added 14 isolated trials. Three differences and [seven scope gaps](../evidence/s05/RFC8198-REVIEW.md#remaining-scope-gaps) remain. Keep the original 71-of-97 count separate from this follow-up pending review.
 
