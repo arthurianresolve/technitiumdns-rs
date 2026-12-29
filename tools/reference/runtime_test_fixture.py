@@ -20,13 +20,12 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-SCHEMA_SIX = 'c9070ef70ea8dd2067c6ded6e3451ba61b5b35ae'
-NATIVE_ROUTE_PAIRS = NATIVE_CACHE = TRANSPORT_HARNESSES = COMPANIONS = DOH_FIN = SCHEMA_SIX
+NATIVE_REPLAYS = 'a22f2952edbb036d06abe523e3c56061b4827815'
+NATIVE_ROUTE_PAIRS = NATIVE_CACHE = TRANSPORT_HARNESSES = COMPANIONS = DOH_FIN = NATIVE_REPLAYS
 # Archived forwarder and cache controls still use the descriptor-reporting tree.
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
 FORWARDER = REQUALIFIED = DESCRIPTOR_REPORTING
-INTEGRATED_FORWARDER = '4936eef8db4d2bde98905418a0098ae43f61c779'
-TRANSPORT_INVENTORY = '5b3cdb7c73480cd13ffc40607ea9526cd2ebb131'
+INTEGRATED_FORWARDER = TRANSPORT_INVENTORY = '9d6fe3d3dc3628e234b3627ed41b5284f917259f'
 
 
 @cache
@@ -45,13 +44,13 @@ def checkout(commit):
     elif commit != ROUTES:
         # Only the broad ECS tests need the large route and view matrices.
         patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
-        if commit == SCHEMA_SIX:
+        if commit == NATIVE_REPLAYS:
             # One source tree serves the paired transport, cache and routing checkers.
             patterns.extend(['!/evidence/s15/', '!/evidence/s03/*/', '!/evidence/s05/*/',
                              '/evidence/s03/*-harness-*/', '/evidence/s03/listener-tls-current-*/',
                              '/evidence/s05/native-route-pairs-*/', '/evidence/s05/admission-cache-*/',
                              '/evidence/s05/cache-state-*/', '/evidence/s05/forwarding-index-*/',
-                             '/evidence/s05/waiter-deadlines-*/', '/evidence/s05/doh-fin-comparison-4d5426ec/'])
+                             '/evidence/s05/waiter-deadlines-*/', '/evidence/s05/doh-fin-comparison-*/'])
         subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*', *patterns],
                        cwd=root, check=True, capture_output=True)
     subprocess.run(['git', 'reset', '--quiet', '--hard', commit], cwd=root, check=True, capture_output=True)
