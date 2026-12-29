@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "runtime_source_commit": "e3355cf207087c6e3f070ff54825e56e391a475f",
+  "merged_remote": "1671a46b",
+  "cohort": "evidence/s05/integrated-forwarder-e3355cf2",
+  "review_status": "Independent review pending",
+  "runtime_changes_this_increment": false,
+  "counts": {
+    "build_roles": 5,
+    "fresh_repository_artifacts_per_role": 12,
+    "release_forwarding_tests": 134,
+    "distinct_daemon_processes": 162,
+    "authority_controls": 94,
+    "signed_ecs_replies": 512,
+    "signed_ecs_snapshots": 256,
+    "denial_publications": 16,
+    "bound_forwarding_inputs": 82,
+    "bound_build_inputs": 118
+  },
+  "builds": {
+    "stock": {
+      "binary_sha256": "62bd6932b8b32be7196d1a4b53913a5bb99b33c3a618941f9be8e1e17a7b8bf2",
+      "compiler_messages_sha256": "2998e752df4103eb0461b9e3d8e5d83cdcc0404969275b559630cef0854ce425",
+      "profile": "release",
+      "features": []
+    },
+    "signed": {
+      "binary_sha256": "91eb7f9a691a68a974a2f14c754bf5047d046dfc04008091c20a5c049611488f",
+      "compiler_messages_sha256": "8956994cb75c74db0ca5b28df8969ff1f2dea1a6aa23b357aa827f8d798039ea",
+      "profile": "dev",
+      "features": [
+        "tdns-resolver/fixture-roots"
+      ]
+    },
+    "matrix_observer_build": {
+      "binary_sha256": "cf4ca5b00c39cd8a75023894de717b8fd37627be9dfab3e3ef6c385b7754a8b4",
+      "compiler_messages_sha256": "d41770d5d8fab2662bc57dcdfa8a4bd9d1907d761b3c89665fc3135d8432bf28",
+      "profile": "dev",
+      "features": [
+        "tdns-resolver/fixture-roots"
+      ]
+    },
+    "observer": {
+      "binary_sha256": "eb72be3acc35e0ea6f952dbc80764048182676348dbd162a46447d4911de6f7a",
+      "compiler_messages_sha256": "0a9e00ec76c8394eae43ae263658d6d5eef0e3634a922fd69e68ebc658d28e3d",
+      "profile": "dev",
+      "features": []
+    },
+    "peer": {
+      "binary_sha256": "a56ac50052bd8253418787193980534a88d33496141f7d87fcf890da59d4d4b0",
+      "compiler_messages_sha256": "b47b9a09398c8eec052e056b609f39ad6a9b8fe910b3fae59f9653d54aa60ef4",
+      "profile": "dev",
+      "features": [
+        "validation"
+      ]
+    }
+  },
+  "private_log_sha256": {
+    "sparse-inputs-excluded-observer-capture-public-controller.log": "20f059bd8f4a1a30925d31875012f842856908045f440e08f0eb0e8c95273d12",
+    "observer-peer-controller.log": "76ac66f998f85d30cf714cae5e311b617a26b8c9812093c6fc2af599f3fe58fc",
+    "q046-current.log": "6d54aedb70bc99f0d6ae481bb2e6b6d7594b9b74b6b6899ff1add5ab2aad7df7",
+    "aggregate-qualified.log": "63eb54691c34bf765458cd398c17b90e66889c1b7e4988aa885645c18d245dfd",
+    "integrated-a.log": "d630bcbfd1628b1a4c0ddda8206aac99c5ed2e950cfe6302b3a075fa1f5f332f",
+    "run-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "denial-capture-corrected-controller.log": "e2ff2a8ca953a8fe30f4463f2e94af4ecbed6a21c61136b3a56a9bda226f8d76",
+    "authority-capture-controller.log": "13697b5d346404b65cc631bd34914546713850307326c089350dfb44fcf82b9f",
+    "checker-units.log": "52a0f9c60b3a2f29e2e1849b69de9acf7bffc22b8b5912517aec98d0b9b7ce56",
+    "release-capture-controller.log": "395a02370d504aec77036b997b1b2fc728a263a88ef5a97adb3168286f8088ba",
+    "signed-ecs-controller.log": "326b5188d81921f026fd2150e951afc82d07205dfb66fad7e3bc6e32e48b4e61",
+    "denial-qualified-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sparse-inputs-excluded-observer-public-a.log": "d335f62e84e53b938f241b2db593cfd7f6e7ea1ea99ebbae3ee27025a689cbbf",
+    "runtime-source-unit.log": "2a95e003678f64ca312b9f409892cc0bae3a99e9cab20fb451eff89eda518347",
+    "denial-export.log": "42614b7d161f8074ef71a78df7f096dbcaa6ce9d28fff110d7b891284bc642e5",
+    "q046-quiescence-unit.log": "ca9926034d8e23653c2ef967ce6842918e3a2ae483f5c9bd58ae2edfe213e37f",
+    "release-tests-controller.log": "8e26b8ae9961b8cc700cbeb1a398464daa3a15b20d49cc4af33814c9a7d3aa71",
+    "integrated-unit-before-adaptation.log": "22afde8854708876c645e139524add5b2c8664ac7892e275b4b5bef6bd707533",
+    "integrated-verifier.log": "fc8e02e18162fcaf327909b49b4f41b2591be552f949bf716c0c49d30a3bfed2",
+    "observer-capture-public-controller.log": "6f7de8964a34461d77e13901649ed603fc1354759aa585a49071012d086cc056",
+    "signed-ecs-default-tmp-excluded.log": "08a9868eeacf774a8eb222906ec6a213bb22d74ee7e05613ed53b49565555914",
+    "denial-qualified-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "integrated-b.log": "cf36b74a0c81055f8c20fd20d5ba2c8f3ea4702dbca27953e2e8d5a232689e24",
+    "q046-quiescence.log": "132be162e13418d5bcd202f0a252553df02f1e76f08628f6c5f267cc3a23568e",
+    "observer-public-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "parser-review-unit.log": "094229866179a6a511b6844fae01fda535cc06f3daa769f2228ca882f6eca658",
+    "run-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observer-public-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cache-observer/clean.log": "73b11e1e51222966543da1cb0ead103878e114f6c8df6c1b81cb00c9de060354",
+    "cache-observer/build.log": "cc041e02eb09096c398b2bfdeb63f6b02d59a0745ed2e2e29ca3579640cb9e40",
+    "release/clean.log": "e98bb4c92af54c0414d7f1e5cc93549df20310be688cdc0789e2d0e58df8e7af",
+    "release/build.log": "9173e6e721a0f2f3c5b91e8947a81e346e22d49668b36d43415ebafe02018313",
+    "peer/clean.log": "d24d35ae07bb329ee926a5747fbcd226cf4702e8dc8402eb7f6c405d541ae852",
+    "peer/build.log": "510ec460f37dadea31d7404bde151f350d4d2ce94be10480e88871127d375416",
+    "release-tests/tests.log": "36d1f13a5961610c436a470f8e2dc0e7b1973027c96fe53068f7a021061c6b18",
+    "release-tests/build.log": "d0150df21c1069ac7b0d8cfba31955e0cd017f764f1d0727d2d212278614da20",
+    "release-tests/list.log": "b3587eda844575017354562a942ac60cd978742e9a96b4d489b41eee9f2b87c3",
+    "signed-ecs/build-1/clean.log": "00f97e797bca217877e0ac6a21f6b0a962f3e2cf2d8be4d7fa3269a6a1f05b14",
+    "signed-ecs/build-1/build.log": "2a0a6ffd35862d7e7a5c35a9ba99a3e2f06a301bb37930c37dba5a39e57001b3",
+    "signed-ecs/build-0/clean.log": "3af9ea9b24c39c279a69581a5b3f65790a9bf4897dc7a6b9e2d7022f8ad3fbff",
+    "signed-ecs/build-0/build.log": "4678a3bb2fb3eeecfd5bc25c44b598cd802e55c63d766ff1a31e48e07ac3ec76"
+  },
+  "excluded_attempts": [
+    {
+      "attempt": "first signed ECS setup",
+      "failure": "Inherited TMPDIR selected a separate filesystem that ran out of space while creating the build checkout, before compilation or daemon trials.",
+      "disposition": "Retained failed log; restarted in /var/tmp with sparse Cargo/source checkouts. All 64 signed ECS daemon trials ran in the replacement."
+    },
+    {
+      "attempt": "first scoped observer setup",
+      "failure": "Sparse source checkout omitted two independently frozen denial fixtures; observer exited before a daemon trial.",
+      "disposition": "Materialized those two exact tracked blobs from e3355cf2. Both fresh replacement observer trials passed."
+    },
+    {
+      "attempt": "integrated unit tests after provenance merge",
+      "failure": "One negative test patched the old full-tree source reader, so its runtime mutation was no longer applied to the production-input reader.",
+      "disposition": "Changed the test hook to runtime_objects; the runtime guard itself remains unchanged. Final rejection suite is recorded separately."
+    }
+  ],
+  "verification": {
+    "integrated_forwarder": "passed",
+    "aggregate": "Forwarding and Q046 checks passed; stopped at stale verify_s03_refresh_inventory runtime source.",
+    "checker_unit_tests": 48,
+    "plan_check": "Incoming Q046 review-reference edit retained revision 23. Base-aware checker rejected it; revision increased to 24 with state remaining open."
+  },
+  "qualification_limits": [
+    "No comparative performance claim from incidental timing or RSS.",
+    "No accepted MC/DC sites, deviation approvals or slice acceptance.",
+    "No fresh original captures; unchanged independent expectations are reused.",
+    "Q027, Q033, Q043 and Q046 retain their open scopes.",
+    "Source inventory build/capture is separate pending S03 work."
+  ],
+  "prior_cohort": "evidence/s05/integrated-forwarder-1e97e134",
+  "reconciliation": "Complete fresh capture after merging runtime schema and collector changes; no old producer identity relabelled."
+}

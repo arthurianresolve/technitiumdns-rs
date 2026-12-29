@@ -1,0 +1,283 @@
+{
+  "observer": {
+    "sent_hex": "7330352d7a65726f2d64656e69616c2d6f62736572766572",
+    "received_hex": "7330352d7a65726f2d64656e69616c2d6f62736572766572",
+    "source": "127.0.0.1:33591",
+    "expected_source": "127.0.0.1:33591"
+  },
+  "daemon_process_id": 3277697,
+  "rows": [
+    {
+      "scenario": "nxdomain",
+      "id": "prime-broad",
+      "client_query_hex": "1b1201000001000000000001077a65726f2d6e78076578616d706c65000001000100002904d000000000000c0008000800011900c6336400",
+      "client_response_hex": "1b1281800001000100000001077a65726f2d6e78076578616d706c650000010001c00c00010001000000010004c000021000002904d000000000000c0008000800011910c6336400",
+      "peer": [
+        {
+          "query_hex": "8b1e01000001000000000001077a65726f2d6e78076578616d706c65000001000100002904d000008000000b0008000700011800c63364",
+          "response_hex": "8b1e81800001000100000001077a65726f2d6e78076578616d706c650000010001c00c00010001000000010004c000021000002904d000000000000b0008000700011810c63364",
+          "requester": "127.0.0.1:57559",
+          "query": {
+            "id": 35614,
+            "flags": 256,
+            "rcode": 0,
+            "answer": null,
+            "answer_ttl": null,
+            "soa": null,
+            "ecs": {
+              "source": 24,
+              "scope": 0,
+              "address": "198.51.100.0"
+            },
+            "ede": [],
+            "dnssec_ok": true,
+            "other_edns": []
+          },
+          "reply_sha256": "975d5317538eb81cc3056b1805192b08840e7dffffc4bae0d8181e4b4aef528c",
+          "original_peer_bytes_observed": true
+        }
+      ],
+      "peer_after_client": false
+    },
+    {
+      "scenario": "nxdomain",
+      "id": "prime-disjoint",
+      "client_query_hex": "1b1301000001000000000001077a65726f2d6e78076578616d706c65000001000100002904d000000000000c0008000800011900cb007100",
+      "client_response_hex": "1b1381800001000100000001077a65726f2d6e78076578616d706c650000010001c00c000100010000003c0004c000027100002904d000000000000c0008000800011918cb007100",
+      "peer": [
+        {
+          "query_hex": "9c0b01000001000000000001077a65726f2d6e78076578616d706c65000001000100002904d000008000000b0008000700011800cb0071",
+          "response_hex": "9c0b81800001000100000001077a65726f2d6e78076578616d706c650000010001c00c000100010000003c0004c000027100002904d000000000000b0008000700011818cb0071",
+          "requester": "127.0.0.1:40298",
+          "query": {
+            "id": 39947,
+            "flags": 256,
+            "rcode": 0,
+            "answer": null,
+            "answer_ttl": null,
+            "soa": null,
+            "ecs": {
+              "source": 24,
+              "scope": 0,
+              "address": "203.0.113.0"
+            },
+            "ede": [],
+            "dnssec_ok": true,
+            "other_edns": []
+          },
+          "reply_sha256": "4c02b8018e70c67fa75e48450c49cb89b7cc00ddce592c2a0459c452839ed1d3",
+          "original_peer_bytes_observed": true
+        }
+      ],
+      "peer_after_client": false
+    },
+    {
+      "scenario": "nxdomain",
+      "id": "deny-covered",
+      "client_query_hex": "1b1401000001000000000001077a65726f2d6e78076578616d706c65000001000100002904d000000000000c0008000800011900c6336400",
+      "client_response_hex": "1b1481830001000000010001077a65726f2d6e78076578616d706c650000010001c01400060001000000000026026e73c0140a686f73746d6173746572c014000000010000003c0000003c000002580000000000002904d000000000000c0008000800011918c6336400",
+      "peer": [
+        {
+          "query_hex": "4aca01000001000000000001077a65726f2d6e78076578616d706c65000001000100002904d000008000000b0008000700011800c63364",
+          "response_hex": "4aca81830001000000010001077a65726f2d6e78076578616d706c650000010001c01400060001000000000026026e73c0140a686f73746d6173746572c014000000010000003c0000003c000002580000000000002904d000000000000b0008000700011818c63364",
+          "requester": "127.0.0.1:38417",
+          "query": {
+            "id": 19146,
+            "flags": 256,
+            "rcode": 0,
+            "answer": null,
+            "answer_ttl": null,
+            "soa": null,
+            "ecs": {
+              "source": 24,
+              "scope": 0,
+              "address": "198.51.100.0"
+            },
+            "ede": [],
+            "dnssec_ok": true,
+            "other_edns": []
+          },
+          "reply_sha256": "17a5a48b0f400a2f82aa610b2244c0ad5e68025f6fda271caee240b4594d7365",
+          "original_peer_bytes_observed": true
+        }
+      ],
+      "peer_after_client": false
+    },
+    {
+      "scenario": "nxdomain",
+      "id": "read-covered",
+      "client_query_hex": "1b1501000001000000000001077a65726f2d6e78076578616d706c65000001000100002904d000000000000c0008000800011900c6336400",
+      "client_response_hex": "1b1581800001000100000001077a65726f2d6e78076578616d706c650000010001c00c000100010000003c0004c000026300002904d000000000000c0008000800011918c6336400",
+      "peer": [
+        {
+          "query_hex": "0b5e01000001000000000001077a65726f2d6e78076578616d706c65000001000100002904d000008000000b0008000700011800c63364",
+          "response_hex": "0b5e81800001000100000001077a65726f2d6e78076578616d706c650000010001c00c000100010000003c0004c000026300002904d000000000000b0008000700011818c63364",
+          "requester": "127.0.0.1:41480",
+          "query": {
+            "id": 2910,
+            "flags": 256,
+            "rcode": 0,
+            "answer": null,
+            "answer_ttl": null,
+            "soa": null,
+            "ecs": {
+              "source": 24,
+              "scope": 0,
+              "address": "198.51.100.0"
+            },
+            "ede": [],
+            "dnssec_ok": true,
+            "other_edns": []
+          },
+          "reply_sha256": "be17a6acb7d4f9d3ec91df5efa17efd95ec701e75e9fe5d6e351de3f5abd46c8",
+          "original_peer_bytes_observed": true
+        }
+      ],
+      "peer_after_client": false
+    },
+    {
+      "scenario": "nxdomain",
+      "id": "read-disjoint",
+      "client_query_hex": "1b1601000001000000000001077a65726f2d6e78076578616d706c65000001000100002904d000000000000c0008000800011900cb007100",
+      "client_response_hex": "1b1681800001000100000001077a65726f2d6e78076578616d706c650000010001c00c000100010000003b0004c000027100002904d000000000000c0008000800011918cb007100",
+      "peer": [],
+      "peer_after_client": false
+    },
+    {
+      "scenario": "nodata",
+      "id": "prime-broad",
+      "client_query_hex": "1b1701000001000000000001077a65726f2d6e6f076578616d706c65000001000100002904d000000000000c0008000800011900c6336400",
+      "client_response_hex": "1b1781800001000100000001077a65726f2d6e6f076578616d706c650000010001c00c00010001000000010004c000021000002904d000000000000c0008000800011910c6336400",
+      "peer": [
+        {
+          "query_hex": "ef9d01000001000000000001077a65726f2d6e6f076578616d706c65000001000100002904d000008000000b0008000700011800c63364",
+          "response_hex": "ef9d81800001000100000001077a65726f2d6e6f076578616d706c650000010001c00c00010001000000010004c000021000002904d000000000000b0008000700011810c63364",
+          "requester": "127.0.0.1:57405",
+          "query": {
+            "id": 61341,
+            "flags": 256,
+            "rcode": 0,
+            "answer": null,
+            "answer_ttl": null,
+            "soa": null,
+            "ecs": {
+              "source": 24,
+              "scope": 0,
+              "address": "198.51.100.0"
+            },
+            "ede": [],
+            "dnssec_ok": true,
+            "other_edns": []
+          },
+          "reply_sha256": "04c5e530e07f5710f7fe9492d01c95c767c67eba163e4eaf7b4ccc3c3d82bf6a",
+          "original_peer_bytes_observed": true
+        }
+      ],
+      "peer_after_client": false
+    },
+    {
+      "scenario": "nodata",
+      "id": "prime-disjoint",
+      "client_query_hex": "1b1801000001000000000001077a65726f2d6e6f076578616d706c65000001000100002904d000000000000c0008000800011900cb007100",
+      "client_response_hex": "1b1881800001000100000001077a65726f2d6e6f076578616d706c650000010001c00c000100010000003c0004c000027100002904d000000000000c0008000800011918cb007100",
+      "peer": [
+        {
+          "query_hex": "da6701000001000000000001077a65726f2d6e6f076578616d706c65000001000100002904d000008000000b0008000700011800cb0071",
+          "response_hex": "da6781800001000100000001077a65726f2d6e6f076578616d706c650000010001c00c000100010000003c0004c000027100002904d000000000000b0008000700011818cb0071",
+          "requester": "127.0.0.1:41867",
+          "query": {
+            "id": 55911,
+            "flags": 256,
+            "rcode": 0,
+            "answer": null,
+            "answer_ttl": null,
+            "soa": null,
+            "ecs": {
+              "source": 24,
+              "scope": 0,
+              "address": "203.0.113.0"
+            },
+            "ede": [],
+            "dnssec_ok": true,
+            "other_edns": []
+          },
+          "reply_sha256": "54ec7fb1571a6f95ec96bad8de5695cf9229c0c6a4d8aad4663ee9c49a43c4db",
+          "original_peer_bytes_observed": true
+        }
+      ],
+      "peer_after_client": false
+    },
+    {
+      "scenario": "nodata",
+      "id": "deny-covered",
+      "client_query_hex": "1b1901000001000000000001077a65726f2d6e6f076578616d706c65000001000100002904d000000000000c0008000800011900c6336400",
+      "client_response_hex": "1b1981800001000000010001077a65726f2d6e6f076578616d706c650000010001c01400060001000000000026026e73c0140a686f73746d6173746572c014000000010000003c0000003c000002580000000000002904d000000000000c0008000800011918c6336400",
+      "peer": [
+        {
+          "query_hex": "e12b01000001000000000001077a65726f2d6e6f076578616d706c65000001000100002904d000008000000b0008000700011800c63364",
+          "response_hex": "e12b81800001000000010001077a65726f2d6e6f076578616d706c650000010001c01400060001000000000026026e73c0140a686f73746d6173746572c014000000010000003c0000003c000002580000000000002904d000000000000b0008000700011818c63364",
+          "requester": "127.0.0.1:60462",
+          "query": {
+            "id": 57643,
+            "flags": 256,
+            "rcode": 0,
+            "answer": null,
+            "answer_ttl": null,
+            "soa": null,
+            "ecs": {
+              "source": 24,
+              "scope": 0,
+              "address": "198.51.100.0"
+            },
+            "ede": [],
+            "dnssec_ok": true,
+            "other_edns": []
+          },
+          "reply_sha256": "28b31bd662f8632bfab10e51f83ba37e205536aa737f88f6fc164e4398452627",
+          "original_peer_bytes_observed": true
+        }
+      ],
+      "peer_after_client": false
+    },
+    {
+      "scenario": "nodata",
+      "id": "read-covered",
+      "client_query_hex": "1b1a01000001000000000001077a65726f2d6e6f076578616d706c65000001000100002904d000000000000c0008000800011900c6336400",
+      "client_response_hex": "1b1a81800001000100000001077a65726f2d6e6f076578616d706c650000010001c00c000100010000003c0004c000026300002904d000000000000c0008000800011918c6336400",
+      "peer": [
+        {
+          "query_hex": "2e8601000001000000000001077a65726f2d6e6f076578616d706c65000001000100002904d000008000000b0008000700011800c63364",
+          "response_hex": "2e8681800001000100000001077a65726f2d6e6f076578616d706c650000010001c00c000100010000003c0004c000026300002904d000000000000b0008000700011818c63364",
+          "requester": "127.0.0.1:57182",
+          "query": {
+            "id": 11910,
+            "flags": 256,
+            "rcode": 0,
+            "answer": null,
+            "answer_ttl": null,
+            "soa": null,
+            "ecs": {
+              "source": 24,
+              "scope": 0,
+              "address": "198.51.100.0"
+            },
+            "ede": [],
+            "dnssec_ok": true,
+            "other_edns": []
+          },
+          "reply_sha256": "2cdd2cea71f49f118854e8d1fb566c2997f3dec08fa2f126eee455809498f72c",
+          "original_peer_bytes_observed": true
+        }
+      ],
+      "peer_after_client": false
+    },
+    {
+      "scenario": "nodata",
+      "id": "read-disjoint",
+      "client_query_hex": "1b1b01000001000000000001077a65726f2d6e6f076578616d706c65000001000100002904d000000000000c0008000800011900cb007100",
+      "client_response_hex": "1b1b81800001000100000001077a65726f2d6e6f076578616d706c650000010001c00c000100010000003b0004c000027100002904d000000000000c0008000800011918cb007100",
+      "peer": [],
+      "peer_after_client": false
+    }
+  ]
+}

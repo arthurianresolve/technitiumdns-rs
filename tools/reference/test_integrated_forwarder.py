@@ -26,13 +26,13 @@ class IntegratedForwarderTests(unittest.TestCase):
                                                   forwarding_tests=134))
 
     def test_runtime_changes_reopen_the_whole_campaign(self):
-        original = runtime_source.objects
+        original = runtime_source.runtime_objects
 
         def changed(root, commit):
             trees = original(root, commit)
             return dict(trees, crates='0'*40) if commit == 'HEAD' else trees
 
-        with patch.object(runtime_source, 'objects', side_effect=changed):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=changed):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
                 integrated.verify()
 

@@ -107,5 +107,5 @@
     "Unrelated campaigns retain their existing baselines."
   ],
   "remote_at_resume": "46410c8723967a1f8253abe682f26cab2d784a7d",
-  "remote_reconciliation": "Pending: incoming runtime source schema and collector changes require affected checker replay before publication."
+  "remote_reconciliation": "Merged 1671a46b. Two bound collector inputs changed; the 1e97e134 cohort remains immutable historical evidence. Fresh e3355cf2 cohort is recorded separately."
 }

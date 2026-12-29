@@ -43,6 +43,30 @@ let bytes = include_bytes!("bytes.bin");
         with self.assertRaisesRegex(ValueError, 'escapes the repository'):
             list(included_paths('test.rs', 'include_str!("../outside.json")'))
 
+    def test_whitespace_before_macro_bang_is_allowed(self):
+        self.assertEqual(list(included_paths('test.rs',
+                         'include_str /* gap */ ! ("a.json"); include_bytes !{"b.bin"}')),
+                         ['a.json', 'b.bin'])
+
+    def test_include_recursion_uses_the_macro_kind(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            expected = self.make_repository(root)
+            fragment = 'crates/tdnsd/tests/forwarding_config/part.inc'
+            fixture = 'fixtures/extra.json'
+            data = 'fixtures/data.rs'
+            (root / TEST_PATHS[0]).write_text('include!("forwarding_config/part.inc");')
+            (root / fragment).write_text(
+                'include!("part.inc"); include_str!("../../../../fixtures/extra.json");'
+                'include_bytes!("../../../../fixtures/data.rs");')
+            (root / fixture).write_text('{}')
+            (root / data).write_bytes(bytes([255]))
+            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
+            subprocess.run(['git', '-c', 'user.name=Fixture', '-c',
+                            'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'Include fragment'],
+                           cwd=root, check=True)
+            self.assertEqual(forwarding_test_inputs(root, 'HEAD'), expected | {fragment, fixture, data})
+
     def make_repository(self, root, *, missing=False):
         files = {
             TEST_PATHS[0]: 'mod helpers;\n',

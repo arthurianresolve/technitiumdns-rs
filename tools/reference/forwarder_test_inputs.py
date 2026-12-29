@@ -15,7 +15,7 @@ TEST_PATHS = (
     'crates/tdnsd/tests/forwarding_config',
     'crates/tdnsd/tests/support/udp_observation.rs',
 )
-INCLUDE = re.compile(r'\binclude(?:_str|_bytes)?!\s*$')
+INCLUDE = re.compile(r'\b(?P<macro>include(?:_str|_bytes)?)\s*!\s*$')
 PATH_LITERAL = r'(?:"(?P<quoted>[^"\\\n]+)"|r(?P<hashes>#*)"(?P<raw>[^\n]*?)"(?P=hashes))'
 LITERALS = {
     opening: re.compile(re.escape(opening) + r'\s*' + PATH_LITERAL + r'\s*,?\s*' + re.escape(closing))
@@ -23,11 +23,12 @@ LITERALS = {
 }
 
 
-def included_paths(path, source):
+def included_inputs(path, source):
     """Reject dynamic or escaped paths instead of omitting a compiled fixture."""
     normalized = normalize_rust(path, source)
     for offset, symbol in rust_symbols(path, normalized):
-        if symbol not in LITERALS or not INCLUDE.search(normalized[max(0, offset - 80):offset]):
+        macro = INCLUDE.search(normalized[max(0, offset - 80):offset])
+        if symbol not in LITERALS or macro is None:
             continue
         literal = LITERALS[symbol].match(normalized, offset)
         require(literal is not None, f'forwarding include input needs a literal path: {path}')
@@ -35,7 +36,11 @@ def included_paths(path, source):
         relative = posixpath.normpath(str(PurePosixPath(path).parent / value))
         require(not relative.startswith(('/', '../')) and relative != '..',
                 f'forwarding include input escapes the repository: {path}')
-        yield relative
+        yield relative, macro['macro'] == 'include'
+
+
+def included_paths(path, source):
+    return (relative for relative, _ in included_inputs(path, source))
 
 
 def forwarding_test_inputs(root, commit):
@@ -45,12 +50,14 @@ def forwarding_test_inputs(root, commit):
     paths = {path.decode() for path in output.split(b'\0') if path}
     require(TEST_PATHS[0] in paths, 'forwarding main test source is missing')
     pending = {path for path in paths if path.endswith('.rs')}
+    scanned = set()
     while pending:
-        additions = set()
+        additions = []
         for path, blob in source_blobs(root, commit, sorted(pending)):
-            additions.update(included_paths(path, blob.decode()))
-        pending = {path for path in additions - paths if path.endswith('.rs')}
-        paths.update(additions)
+            additions.extend(included_inputs(path, blob.decode()))
+        scanned.update(pending)
+        pending = {path for path, rust in additions if rust and path not in scanned}
+        paths.update(path for path, _ in additions)
     # An include must name a tracked blob, including non-Rust fixture inputs.
     for _ in source_blobs(root, commit, sorted(paths)):
         pass

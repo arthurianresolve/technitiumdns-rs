@@ -27,10 +27,10 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 | S14 | Service recovery | Disposable install-root tests cover rollback and removal. | Verify migration and recovery on booted x86-64 and ARM64 systemd hosts. |
 | S15 | Release qualification | CI checks [Q042 reports](../evidence/s15/q042-7212323b/README.md) under the [reference plan](../tools/perf/Q042.md). | Complete deviation review, measured decision coverage and [target-host qualification](../evidence/performance/q042-qualification-plan.json). |
 
-The [integrated forwarding requalification](../evidence/s05/integrated-forwarder-1e97e134/README.md)
-at `1e97e134` passes 134 release tests and the existing 162-process comparison.
+The [integrated forwarding requalification](../evidence/s05/integrated-forwarder-e3355cf2/README.md)
+at `e3355cf2` passes 134 release tests and the existing 162-process comparison.
 The checker now binds transitive test helpers and embedded fixtures. The
-[execution record](../evidence/material-improvements/integrated-forwarder-1e97e134-execution.json)
+[execution record](../evidence/material-improvements/integrated-forwarder-e3355cf2-execution.json)
 keeps excluded attempts visible. Aggregate verification next stops at stale
 S03 refresh-inventory inputs; independent review and acceptance remain open.
 

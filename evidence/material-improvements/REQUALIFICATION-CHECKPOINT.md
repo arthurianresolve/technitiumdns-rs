@@ -19,10 +19,10 @@ requiring requalification out of 31; only the FIN baseline advances.
 The incoming UDP artifact/root/provenance replay fixes are retained, but its
 current-runtime release capture still requires requalification.
 
-The [integrated forwarding cohort at `1e97e134`](../s05/integrated-forwarder-1e97e134/README.md)
+The [integrated forwarding cohort at `e3355cf2`](../s05/integrated-forwarder-e3355cf2/README.md)
 passes five separately built executable roles, 134 release tests, 94 authority
 controls, 512 signed ECS replies, 256 snapshots and 16 denial publications in
-162 distinct daemon processes. The [execution record](integrated-forwarder-1e97e134-execution.json)
+162 distinct daemon processes. The [execution record](integrated-forwarder-e3355cf2-execution.json)
 retains excluded attempts and private log digests. Source binding now covers
 82 forwarding test and fixture inputs independently read from Git.
 
