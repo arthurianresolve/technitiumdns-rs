@@ -8,6 +8,13 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [fresh forwarding cohort at `4d5426ec`](s05/integrated-forwarder-4d5426ec/README.md)
+passes 134 release tests and the complete 162-daemon comparison. The
+[execution record](material-improvements/integrated-forwarder-4d5426ec-execution.json)
+binds five freshly rebuilt roles and unchanged independent expectations.
+Campaign replay and S03 process captures remain pending; no baseline or
+acceptance advances in this publication.
+
 The [merged verification at `873a8b3a`](material-improvements/verification-873a8b3a-s03-merge.json)
 passes **1,296 workspace tests**, zero failures and 16 ignores across 100 test
 groups, plus formatting, locked offline Rust 1.99.1 build and all-target Clippy.

@@ -4,6 +4,11 @@
 
 **S01 and S03–S06 remain open.** Complete the [integrated S05/S06 review](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) before advancing to S07. The [slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) distinguish comparison results from acceptance.
 
+The [S03-HTTP-PHYSICAL-001 retry](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#http-retry-publication-at-e15ff9d9)
+passed 72 fresh HTTP/2 and HTTP/3 daemon processes and 36 raw reconstructions
+with task-local aioquic 1.3.0. Those captures retain their schema-six producer;
+newer schema-seven evidence remains selected. Independent review is pending.
+
 The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparative-matrix-recommendation-ledger) tracks 73 items individually, covering 72 comparative tasks and the Q046 resource report.
 
 | Slice | Work | Evidence or implementation | Remaining work |
