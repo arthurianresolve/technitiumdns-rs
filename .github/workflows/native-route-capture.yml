@@ -6,6 +6,16 @@ on:
     branches: [dev]
     paths:
       - '.github/workflows/native-route-capture.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - 'crates/**'
+      - 'vendor/**'
+      - 'tools/reference/capture_native_route_pairs.sh'
+
+concurrency:
+  group: native-route-capture-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

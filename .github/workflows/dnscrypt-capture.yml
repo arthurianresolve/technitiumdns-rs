@@ -6,6 +6,16 @@ on:
     branches: [dev]
     paths:
       - '.github/workflows/dnscrypt-capture.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - 'crates/**'
+      - 'vendor/**'
+      - 'tools/decision-coverage/dnscrypt*'
+
+concurrency:
+  group: dnscrypt-decision-capture-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

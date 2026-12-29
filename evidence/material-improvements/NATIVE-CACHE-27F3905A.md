@@ -1,5 +1,9 @@
 # Native admission and cache state at `27f3905a`
 
+This cohort predates the [deadline-default change](DEADLINE-DEFAULTS-F78DAC80.md).
+Its checks support the source recorded below. They do not qualify the newer
+defaults; the affected campaign baselines remain unchanged pending recapture.
+
 The [hosted capture and retained-build audits](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52458628093/job/162281849933)
 passed on `27f3905a9a95d139b65d1fae3208ad858bd9e10e`. The
 [workflow](../../.github/workflows/native-cache-capture.yml) used the existing
