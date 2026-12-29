@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "counts": {
+    "build_roles": 5,
+    "fresh_repository_artifacts_per_role": 12,
+    "release_forwarding_tests": 134,
+    "distinct_daemon_processes": 162,
+    "authority_controls": 94,
+    "signed_ecs_replies": 512,
+    "signed_ecs_snapshots": 256,
+    "denial_publications": 16,
+    "bound_forwarding_inputs": 82,
+    "bound_build_inputs": 118
+  },
+  "qualification_limits": [
+    "No comparative performance claim from incidental timing or RSS.",
+    "No accepted MC/DC sites, deviation approvals or slice acceptance.",
+    "No fresh original captures; unchanged independent expectations are reused.",
+    "Q027, Q033, Q043 and Q046 retain their open scopes.",
+    "Source inventory build/capture is separate pending S03 work."
+  ],
+  "runtime_source_commit": "4d5426ecb4cabd4c28a70470ee38b7e26ce3c095",
+  "cohort": "evidence/s05/integrated-forwarder-4d5426ec",
+  "review_status": "Independent review pending",
+  "runtime_changes_this_increment": false,
+  "prior_cohort": "evidence/s05/integrated-forwarder-0679be00",
+  "reconciliation": "Fresh capture after schema-six ownership changes; original expectations and historical producer identities are unchanged.",
+  "builds": {
+    "stock": {
+      "binary_sha256": "c394116360fd682e5773aaa8ad4ca076f2c550c6268582c9f85251f0a74d60b6",
+      "compiler_messages_sha256": "b4a909d10d2d003590496eb242a44c85239ff0ab55ca77380060f2e4a92bf978",
+      "profile": "release",
+      "features": []
+    },
+    "signed": {
+      "binary_sha256": "03c061575ebff98c6cb829d81425cb5273973e2512c084d4dc1da9ce04cbb289",
+      "compiler_messages_sha256": "3a36825454cb40c3589e72e545b84ad596c99d03d91a897dbb86f82b2f7216ee",
+      "profile": "dev",
+      "features": [
+        "tdns-resolver/fixture-roots"
+      ]
+    },
+    "matrix_observer_build": {
+      "binary_sha256": "b551068788a63537c8a5a9958d1c0002923abd4e9d5e2e4cf3a10a9002f913e0",
+      "compiler_messages_sha256": "ec01afc0adf83d8ec32eba5269ba194d943d6979c00db99c8dc472df087be6c7",
+      "profile": "dev",
+      "features": [
+        "tdns-resolver/fixture-roots"
+      ]
+    },
+    "observer": {
+      "binary_sha256": "5b8143c3f6f47d7015ba91fe75668b580cbd83e30bc76031caddb3875d42deb9",
+      "compiler_messages_sha256": "1f1b83f864be419b69af94ee1ef0a31358d6da2f7f4bb86acf24a981fc6524bc",
+      "profile": "dev",
+      "features": []
+    },
+    "peer": {
+      "binary_sha256": "21204780c080d65d05d01e97142798562d44e36c265e1f6a3db46719837d66d0",
+      "compiler_messages_sha256": "f42b2cd1a23e7b319344d294a44263f0ceaf305db58d3ad6e10f0b6a0161fe17",
+      "profile": "dev",
+      "features": [
+        "validation"
+      ]
+    }
+  },
+  "private_log_sha256": {
+    "aggregate.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "authority-capture-controller.log": "13697b5d346404b65cc631bd34914546713850307326c089350dfb44fcf82b9f",
+    "cache-observer/build.log": "9f0d56e61f4ec6320cd1b391763da9108550dfc3a6b9ba48a4047ebabb8ab39a",
+    "cache-observer/clean.log": "744005be4ea9db0dada1eeb1901c7e2241d3afb6ca630725192be3c9087b6285",
+    "denial-capture-corrected-controller.log": "e2ff2a8ca953a8fe30f4463f2e94af4ecbed6a21c61136b3a56a9bda226f8d76",
+    "denial-export.log": "ca093c5b95bf4ff6738710c29bfecb71d0dcf55087a58147ad8b925ea0162902",
+    "denial-qualified-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "denial-qualified-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "integrated-a.log": "d56e260a95564ee7473420138c2f155914afd6809aa4e857f08b34ae137966b8",
+    "integrated-b.log": "fdec557bc6f9cac90ad509d1265556de6445708bc7f8386b14ea1f35b7c32ba5",
+    "integrated-verifier.log": "fc8e02e18162fcaf327909b49b4f41b2591be552f949bf716c0c49d30a3bfed2",
+    "observer-capture-public-controller.log": "6f7de8964a34461d77e13901649ed603fc1354759aa585a49071012d086cc056",
+    "observer-peer-controller.log": "5c588f1d722e4bd6dea653c2d895c3fe7eb5e49ae7b5ba56c6a959776533fee6",
+    "observer-public-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "observer-public-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "peer/build.log": "332b43c4b9062567302acf9d18bfe6de9346c5aeccf6c68c0c931011393bffcc",
+    "peer/clean.log": "9f59f9ca6f007dc703c217f9b12005694d0317e646daf5f9acb2cf81bcac5200",
+    "release/build.log": "d2f5e8539970a48f55ec2143bde361c5ad3804a0370a3a6157fc9fd663c76de7",
+    "release/clean.log": "1c588ddafe1d64ae9d9b55c67064f10127b4656c87ae35ddb77874e24e6daf58",
+    "release-capture-controller.log": "395a02370d504aec77036b997b1b2fc728a263a88ef5a97adb3168286f8088ba",
+    "release-tests/build.log": "c44380a4ec0eb11090f99b0b3d5c882dcc6e1496451365e6ea693d7957867d6d",
+    "release-tests/list.log": "b3587eda844575017354562a942ac60cd978742e9a96b4d489b41eee9f2b87c3",
+    "release-tests/tests.log": "a45ea1a389cce312fd87739500f6d9b59f7cc76f286c4911cedc9b3ed301ad10",
+    "release-tests-controller.log": "8e26b8ae9961b8cc700cbeb1a398464daa3a15b20d49cc4af33814c9a7d3aa71",
+    "run-a.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run-b.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "signed-controller.log": "e3b00df126636810b2000d9da2164caa356624bac144862cd8bdb4cc001500f3",
+    "signed-ecs/build-0/build.log": "7ceacb684e5ee8218673e8401e65a3a33f9c72b6243e930600d5c41deb57d7c5",
+    "signed-ecs/build-0/clean.log": "68d8424425312e62fc9611acff555795e4f36666f038fa0b4b421c80500355ee",
+    "signed-ecs/build-1/build.log": "8902313b3cb2b159de6084c2260b317631ab99decb1f22bf12b662867e66676f",
+    "signed-ecs/build-1/clean.log": "b51c8bfe76ce80a2886b47884a0c90b095405274831c92b02a2ccb066b9935ec"
+  },
+  "excluded_attempts": [],
+  "verification": {
+    "integrated_forwarder": "passed",
+    "campaign_baseline": "Pending clean-snapshot replay; unchanged in this publication."
+  }
+}

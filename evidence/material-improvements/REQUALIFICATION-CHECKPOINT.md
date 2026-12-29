@@ -1,5 +1,19 @@
 # Requalification checkpoint
 
+## Fresh forwarding at `4d5426ec`
+
+The [new cohort](../s05/integrated-forwarder-4d5426ec/README.md) passes
+134 release tests and 162 distinct daemon processes: 94 authority controls,
+512 signed ECS replies, 256 snapshots and 16 denial publications. Five roles
+each rebuilt 12 repository artifacts. The [execution record](integrated-forwarder-4d5426ec-execution.json)
+retains source, executable and private log identities. No workload attempt
+failed. The frozen original expectations are unchanged.
+
+S03 inventory and ordinary baseline captures are in progress separately; its
+selector remains at the complete historical `0679be00` cohort. Campaign replay,
+FIN, remaining owning cases, independent review, MC/DC and slice acceptance
+remain open. No campaign baseline advances in this publication.
+
 ## S03 tooling and ownership merge at `873a8b3a`
 
 The [verification record](verification-873a8b3a-s03-merge.json)
