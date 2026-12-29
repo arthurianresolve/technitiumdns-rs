@@ -71,6 +71,15 @@ class QuiescenceCopiesTests(unittest.TestCase):
     def test_unmeasured_zero(self):
         self.reject(lambda r: r['rows'][0].update(peer_queries=None))
 
+    def test_archived_image_cannot_borrow_schema_six(self):
+        report = copy.deepcopy(self.report)
+        for row in report['rows']:
+            for frame in row['observations']['frames']:
+                if frame['native'] is not None:
+                    frame['native']['version'] = 6
+        with self.assertRaisesRegex(ValueError, 'idle quiescence ownership or decision differs'):
+            validate(report, require_current=False)
+
 
 if __name__ == '__main__':
     unittest.main()
