@@ -26,7 +26,7 @@ from denial_corpus_cases import ROOT, cases, sha
 from denial_corpus_fixture import Fixture, generate, projection
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel, target
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source, validate_runtime_source
 from validation_lifetime_cases import AFTER, APEX, BEFORE, CUT, FAMILY, question, schedule, sources
 
 
@@ -180,7 +180,8 @@ def capture(args):
     builds = {'before': json.loads(BEFORE.read_bytes()), 'after': json.loads(AFTER.read_bytes())}
     binaries = {'before': args.before.resolve(), 'after': args.after.resolve()}
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    require(builds['after']['runtime_source'] == capture_runtime_source(ROOT, commit), 'runtime changed')
+    validate_runtime_source(builds['after']['runtime_source'], ROOT, builds['after']['source_commit'])
+    require(same_runtime_source(ROOT, builds['after']['source_commit'], commit), 'runtime changed')
     inputs = sources()
     require(all(sha(subprocess.check_output(['git', 'show', commit + ':' + p], cwd=ROOT)) == digest
                 for p, digest in inputs.items()), 'uncommitted collector')

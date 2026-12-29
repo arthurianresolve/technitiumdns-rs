@@ -11,7 +11,7 @@ from compare_policy_lists import require
 from compare_resolver_iterative_ecs import validate_reference
 from compare_resolver_validation import same_record
 from native_stock_build import validate as validate_build
-from runtime_source import objects
+from runtime_source import same_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,7 +87,7 @@ def validate(record, *, require_current=True):
     require(same_record(record['schema'], 1) and record['case'] == 'S05-ECS-001' and
             record['tools_tree'] == tools and record['original_sha256'] == original()[1] and
             record['dnspython'] == '2.9.2' and record['cryptography'] == '51.0.1' and
-            build['runtime_source']['objects'] == objects(ROOT, commit), 'recovery source or inputs differ')
+            same_runtime_source(ROOT, build['source_commit'], commit), 'recovery source or inputs differ')
     paths = record['sources']
     required = {'tools/reference/' + name + '.py' for name in (
         'capture_iterative_recovery', 'verify_iterative_recovery', 'independent_dnssec',

@@ -10,6 +10,7 @@ import subprocess
 
 from compare_policy_lists import require
 from runtime_qualification import qualify_runtime_source
+from runtime_source import objects, same_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,7 +74,7 @@ def validate(report, *, current=True):
     require(type(commit) is str and re.fullmatch('[0-9a-f]{40}', commit) is not None,
             'release-harness source commit differs')
     qualify_runtime_source(report['runtime_source'], ROOT, commit, require_current=current)
-    require(report['crate_tree'] == report['runtime_source']['objects']['crates'],
+    require(report['crate_tree'] == objects(ROOT, commit)['crates'],
             'release-harness crate tree differs')
     tool = collector()
     paths = [str(path.relative_to(ROOT)) for path in
@@ -151,7 +152,7 @@ def validate_repetition(reports, *, current=True):
     for report in reports:
         validate(report, current=current)
     first, second = reports
-    require(first['runtime_source'] == second['runtime_source']
+    require(same_runtime_source(ROOT, first['runtime_commit'], second['runtime_commit'])
             and first['inputs'] == second['inputs'] and first['source_sites'] == second['source_sites']
             and first['build']['binary_sha256'] != second['build']['binary_sha256']
             and first['build']['certificate_sha256'] != second['build']['certificate_sha256']

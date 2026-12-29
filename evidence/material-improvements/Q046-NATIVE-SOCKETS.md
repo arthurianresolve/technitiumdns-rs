@@ -204,6 +204,44 @@ instrumented run remains to be retried with build and temporary files on the
 workspace filesystem. The [decision-scope entry](../../technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv)
 therefore remains open for all compiled occurrences and reviewed pairs.
 
+## Release quiescence conditions at `1e97e134`
+
+The [release capture](q046-native-quiescence-release.json) uses the
+default-feature Linux x86_64 `tdnsd` binary at
+`1e97e134e7cd55457e67c5b39ca0b12026befa50`. It maps the three ordered
+conditions in `NativeSocketSnapshot::quiescent` at
+`crates/tdns-resolver/src/native_sockets.rs:40` to one compiled occurrence:
+`_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent`.
+
+Four separately profiled observations recorded the zero vector and one
+nonzero owner at a time: `S01-RESOURCE-001-Q046-QUIESCENCE-ZERO`,
+`S01-RESOURCE-001-Q046-QUIESCENCE-UDP_OWNER`,
+`S01-RESOURCE-001-Q046-QUIESCENCE-TCP_STREAM`, and
+`S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING`. These vectors are
+candidate unique-cause-compatible pairs for the three conditions. LLVM emitted
+zero native MC/DC records, and the pairs have not received independent review,
+so they earn no accepted coverage credit.
+
+The capture also lists the shutdown branch occurrences compiled from
+`crates/tdnsd/src/main.rs`. That evidence covers this one release configuration
+only; several shutdown conditions have only a false observation, and one has
+no evaluation. No shutdown pair is accepted. Other targets, feature sets,
+unmeasured transports and internal cache residency remain outside the claim.
+
+Replay the normalized record against the same instrumented binary and its
+local raw profiles with:
+
+```sh
+python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
+  --binary "$Q046_INSTRUMENTED_BINARY" \
+  --profile-dir "$Q046_PROFILE_DIR" \
+  --replay evidence/material-improvements/q046-native-quiescence-release.json
+```
+
+Raw profiles and binaries stay outside Git. The report retains their hashes,
+the instrumented executable digest, source snapshot and compiled occurrence
+mapping.
+
 ## Current-source input boundary
 
 The [source scope](../../tools/reference/q046_source_scope.py) separates

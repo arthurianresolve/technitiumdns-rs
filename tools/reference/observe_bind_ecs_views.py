@@ -11,7 +11,7 @@ import tempfile
 
 import check_bind_ipv6_forwarding as bind
 from compare_policy_lists import require
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source
 
 
 ROOT = bind.ROOT
@@ -108,7 +108,8 @@ def capture(named, stock_paths):
     named_digest = bind.sha256(named)
     for stock in stock_records:
         bind.verify(stock)
-        require(stock['named_sha256'] == named_digest and stock['runtime_source'] == runtime
+        require(stock['named_sha256'] == named_digest and
+                same_runtime_source(ROOT, stock['source_commit'], commit)
                 and stock.get('paired_views') is True, 'BIND ECS stock executable or runtime differs')
     with tempfile.TemporaryDirectory(prefix='tdns-bind-cache-') as scratch:
         worktree = Path(scratch) / 'source'

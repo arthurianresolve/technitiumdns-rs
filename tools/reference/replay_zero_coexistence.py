@@ -30,7 +30,7 @@ from policy_report_wire import record_sections
 from replay_daemon_dnssec import certificates
 from replay_resolver_service import ROOT, require
 from replay_signed_ecs_overlap import Peer as SignedPeer
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source
 from zero_coexist_case import INPUT, SOURCES, profiles
 
 
@@ -268,7 +268,7 @@ def capture(args):
                   results=[])
     build = json.loads(args.build_info.read_bytes())
     require(build['binary_sha256'] == record['daemon_sha256'] and
-            build['runtime_source'] == record['runtime_source'] and build['role'] == args.role,
+            same_runtime_source(ROOT, build['source_commit'], record['source_commit']) and build['role'] == args.role,
             'zero-cap build binding differs from the measured executable')
     record['build'] = build
     if args.role == 'observer':

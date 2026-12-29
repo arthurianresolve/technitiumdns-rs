@@ -58,7 +58,7 @@ def source_manifest(commit, paths, *, current=False):
 def validate_build(record, *, current=True):
     require(type(current) is bool, 'forwarding-index qualification mode must be boolean')
     require(type(record) is dict and type(record['runtime_source']) is dict and
-            type(record['runtime_source'].get('schema')) is int and record['runtime_source']['schema'] == 1 and
+            type(record['runtime_source'].get('schema')) is int and record['runtime_source']['schema'] in (1, 2) and
             type(record['schema']) is int and record['schema'] == 1 and
             record['approval'] == 'pending independent review' and
             record['cargo_args'] == stock.CARGO_ARGS and record['environment'] == stock.BUILD_ENV and

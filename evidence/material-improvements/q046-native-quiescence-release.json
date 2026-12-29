@@ -1,0 +1,396 @@
+{
+  "schema": "technitiumdns-rs.q046-native-quiescence-release.v1",
+  "case": "S01-RESOURCE-001",
+  "source_commit": "1e97e134e7cd55457e67c5b39ca0b12026befa50",
+  "source_snapshot": {
+    "schema": 1,
+    "objects": {
+      "crates": "cf7f651551945f104d5bad51eba9ae71c58dc447",
+      "vendor": "07f886b0254353e459228838a246667802b48ce1",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "029f667e36b8d1fb97dd3a023b702eb08306d34b"
+    }
+  },
+  "runtime_tree": "cf7f651551945f104d5bad51eba9ae71c58dc447",
+  "configuration": "Linux x86_64; default features; optimized release; isolated nightly condition instrumentation",
+  "toolchain": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5\n",
+  "flags": "-C instrument-coverage -Z coverage-options=condition",
+  "build_command": [
+    "cargo",
+    "+nightly-2026-11-09",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "-p",
+    "tdnsd",
+    "--bin",
+    "tdnsd"
+  ],
+  "binary_sha256": "71e8d84fe0e3ba62d4c0fb8b52a14c9fd296fb29abeeff819725cd7daef50763",
+  "collector_sha256": "e7b891a674cc9107c5074db3504fb8a3750a6780f387d4ab1458bfd5439a8592",
+  "source_sha256": {
+    "crates/tdns-resolver/src/native_sockets.rs": "bc2080915a10eadd635e0621c71a9eedaa483500d4371dd0e864778989be9556",
+    "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+  },
+  "cases": {
+    "zero": {
+      "case_id": "S01-RESOURCE-001-Q046-QUIESCENCE-ZERO",
+      "owner_state": {
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0
+      },
+      "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true other_transports=unavailable",
+      "profile": "zero-3118487-4728019267739219668_0.profraw",
+      "profile_sha256": "b019941d0a890f528652eec201bd2e53e0212d47cc8f3e09e606956609e8bd45"
+    },
+    "udp_owner": {
+      "case_id": "S01-RESOURCE-001-Q046-QUIESCENCE-UDP_OWNER",
+      "owner_state": {
+        "udp_sockets": 1,
+        "tcp_streams": 0,
+        "tcp_connecting": 0
+      },
+      "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=1 tcp_streams=0 tcp_connecting=0 quiescent=false other_transports=unavailable",
+      "profile": "udp_owner-3118490-4728019267739219668_0.profraw",
+      "profile_sha256": "a8b7fac86504717d31dc04bfe52b53c0045b0a9a8d3c209c162a6c1eea7879f4"
+    },
+    "tcp_stream": {
+      "case_id": "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_STREAM",
+      "owner_state": {
+        "udp_sockets": 0,
+        "tcp_streams": 1,
+        "tcp_connecting": 0
+      },
+      "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=1 tcp_connecting=0 quiescent=false other_transports=unavailable",
+      "profile": "tcp_stream-3118493-4728019267739219668_0.profraw",
+      "profile_sha256": "4509a9f95e497987cf96dff696041749149cdb4e9deaf9f3b17ca796c01fa8e0"
+    },
+    "tcp_connecting": {
+      "case_id": "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING",
+      "owner_state": {
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 1
+      },
+      "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=1 quiescent=false other_transports=unavailable",
+      "profile": "tcp_connecting-3118496-4728019267739219668_0.profraw",
+      "profile_sha256": "a884ec4d01fcf304b5c02478f7dd0ac0e9ba3affe41d1dd89fbd645f36c48631"
+    }
+  },
+  "profiles": {
+    "zero": {
+      "llvm_export_sha256": "a788b0d0937d1e08dd8249a6c3e74b7bbff1c01ade733c152c0fabbd421d9b09",
+      "quiescent": {
+        "source": "crates/tdns-resolver/src/native_sockets.rs",
+        "line": 40,
+        "compiled_occurrence": "_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent",
+        "function_count": 3,
+        "conditions": [
+          {
+            "column": 9,
+            "true_count": 3,
+            "false_count": 0,
+            "kind": 4
+          },
+          {
+            "column": 34,
+            "true_count": 3,
+            "false_count": 0,
+            "kind": 4
+          },
+          {
+            "column": 59,
+            "true_count": 3,
+            "false_count": 0,
+            "kind": 4
+          }
+        ],
+        "mcdc_records": 0
+      },
+      "shutdown": [
+        {
+          "compiled_occurrence": "_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
+          "line": 1051,
+          "column": 13,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
+          "line": 1051,
+          "column": 36,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1049,
+          "column": 16,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1052,
+          "column": 15,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1054,
+          "column": 16,
+          "true_count": 0,
+          "false_count": 0
+        }
+      ]
+    },
+    "udp_owner": {
+      "llvm_export_sha256": "6a4c7e9a30b77219cf3d89015dcca3bd4070511889bc8e5f5d63a71ea853ad6a",
+      "quiescent": {
+        "source": "crates/tdns-resolver/src/native_sockets.rs",
+        "line": 40,
+        "compiled_occurrence": "_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent",
+        "function_count": 3,
+        "conditions": [
+          {
+            "column": 9,
+            "true_count": 2,
+            "false_count": 1,
+            "kind": 4
+          },
+          {
+            "column": 34,
+            "true_count": 2,
+            "false_count": 0,
+            "kind": 4
+          },
+          {
+            "column": 59,
+            "true_count": 2,
+            "false_count": 0,
+            "kind": 4
+          }
+        ],
+        "mcdc_records": 0
+      },
+      "shutdown": [
+        {
+          "compiled_occurrence": "_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
+          "line": 1051,
+          "column": 13,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
+          "line": 1051,
+          "column": 36,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1049,
+          "column": 16,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1052,
+          "column": 15,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1054,
+          "column": 16,
+          "true_count": 0,
+          "false_count": 0
+        }
+      ]
+    },
+    "tcp_stream": {
+      "llvm_export_sha256": "ba6230fecd95093cc7bb0df4d55cb508697639ad67c1d755fb62488d6a29fa45",
+      "quiescent": {
+        "source": "crates/tdns-resolver/src/native_sockets.rs",
+        "line": 40,
+        "compiled_occurrence": "_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent",
+        "function_count": 3,
+        "conditions": [
+          {
+            "column": 9,
+            "true_count": 3,
+            "false_count": 0,
+            "kind": 4
+          },
+          {
+            "column": 34,
+            "true_count": 2,
+            "false_count": 1,
+            "kind": 4
+          },
+          {
+            "column": 59,
+            "true_count": 2,
+            "false_count": 0,
+            "kind": 4
+          }
+        ],
+        "mcdc_records": 0
+      },
+      "shutdown": [
+        {
+          "compiled_occurrence": "_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
+          "line": 1051,
+          "column": 13,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
+          "line": 1051,
+          "column": 36,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1049,
+          "column": 16,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1052,
+          "column": 15,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1054,
+          "column": 16,
+          "true_count": 0,
+          "false_count": 0
+        }
+      ]
+    },
+    "tcp_connecting": {
+      "llvm_export_sha256": "769d9c38d7727064d7bd658116f6de9cc811dfe5a919309338f5be4270c2c559",
+      "quiescent": {
+        "source": "crates/tdns-resolver/src/native_sockets.rs",
+        "line": 40,
+        "compiled_occurrence": "_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent",
+        "function_count": 3,
+        "conditions": [
+          {
+            "column": 9,
+            "true_count": 3,
+            "false_count": 0,
+            "kind": 4
+          },
+          {
+            "column": 34,
+            "true_count": 3,
+            "false_count": 0,
+            "kind": 4
+          },
+          {
+            "column": 59,
+            "true_count": 2,
+            "false_count": 1,
+            "kind": 4
+          }
+        ],
+        "mcdc_records": 0
+      },
+      "shutdown": [
+        {
+          "compiled_occurrence": "_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
+          "line": 1051,
+          "column": 13,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
+          "line": 1051,
+          "column": 36,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1049,
+          "column": 16,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1052,
+          "column": 15,
+          "true_count": 0,
+          "false_count": 1
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+          "line": 1054,
+          "column": 16,
+          "true_count": 0,
+          "false_count": 0
+        }
+      ]
+    }
+  },
+  "candidate_pairs": [
+    {
+      "condition": 1,
+      "baseline": "zero",
+      "non_quiescent": "udp_owner",
+      "owner_fields_held": [
+        "tcp_streams",
+        "tcp_connecting"
+      ],
+      "verdict": "compiled branch outcomes observed; independent review pending; no MC/DC credit"
+    },
+    {
+      "condition": 2,
+      "baseline": "zero",
+      "non_quiescent": "tcp_stream",
+      "owner_fields_held": [
+        "udp_sockets",
+        "tcp_connecting"
+      ],
+      "verdict": "compiled branch outcomes observed; independent review pending; no MC/DC credit"
+    },
+    {
+      "condition": 3,
+      "baseline": "zero",
+      "non_quiescent": "tcp_connecting",
+      "owner_fields_held": [
+        "udp_sockets",
+        "tcp_streams"
+      ],
+      "verdict": "compiled branch outcomes observed; independent review pending; no MC/DC credit"
+    }
+  ],
+  "limitations": [
+    "The capture maps one Linux x86_64 default-feature optimized tdnsd occurrence only.",
+    "The shutdown predicate is mapped in the same release binary; its measured profiles do not establish complete S01/S03 coverage.",
+    "LLVM emitted no MC/DC records. Candidate branch pairs earn no accepted structural-coverage credit.",
+    "Other platforms, feature configurations, transports, listener ingress and unmeasured cache residency remain outside this observation."
+  ],
+  "review_status": "pending independent review",
+  "coverage_status": "candidate compiled branch mapping; no accepted MC/DC pairs"
+}

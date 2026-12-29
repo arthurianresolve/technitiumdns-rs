@@ -9,6 +9,7 @@ from runtime_source import (
     capture_runtime_source,
     dirty_runtime_inputs,
     dirty_verification_inputs,
+    objects,
     runtime_changes,
     runtime_objects,
     same_runtime_source,
@@ -68,6 +69,7 @@ class RuntimeSourceTests(unittest.TestCase):
             'crates/resolver/tests/answer.rs',
             'crates/resolver/examples/probe.rs',
             'vendor/proto/benches/encode.rs',
+            'vendor/hickory-resolver/benches/recursor.rs',
             'vendor/proto/target/debug/generated.rlib',
             'vendor/proto/Cargo.lock',
             'crates/resolver/default-test.profraw',
@@ -79,12 +81,14 @@ class RuntimeSourceTests(unittest.TestCase):
         self.commit()
         current = self.git('rev-parse', 'HEAD').strip()
 
-        self.assertNotEqual(self.snapshot, capture_runtime_source(self.root, current))
+        self.assertEqual(self.snapshot, capture_runtime_source(self.root, current))
         self.assertEqual(runtime_objects(self.root, self.revision),
                          runtime_objects(self.root, current))
         self.assertTrue(same_runtime_source(self.root, self.revision, current))
         self.assertEqual(runtime_changes(self.root, self.revision, current), [])
         validate_runtime_source(self.snapshot, self.root, self.revision)
+        legacy = {'schema': 1, 'objects': objects(self.root, self.revision)}
+        validate_runtime_source(legacy, self.root, self.revision, require_current=False)
 
     def test_working_and_ignored_test_changes_are_ignored_but_runtime_changes_are_not(self):
         test = self.root / 'crates/resolver/tests/answer.rs'
@@ -137,7 +141,7 @@ class RuntimeSourceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing or unsupported'):
             validate_runtime_source(None, self.root, self.revision)
         validate_runtime_source(None, self.root, self.revision, require_current=False)
-        self.snapshot['objects']['vendor'] = '0' * 40
+        self.snapshot['objects']['vendor/proto/lib.rs'] = '100644 ' + '0' * 40
         with self.assertRaisesRegex(ValueError, 'differs from its commit'):
             validate_runtime_source(self.snapshot, self.root, self.revision,
                                     require_current=False)

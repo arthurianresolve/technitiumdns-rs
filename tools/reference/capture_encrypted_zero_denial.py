@@ -29,7 +29,7 @@ from observe_s05_cache import POOL, PROBE, overlay, sha
 from replay_daemon_dnssec import certificates
 from replay_resolver_service import forwarding_zone, require
 from replay_signed_ecs_overlap import Peer as StreamPeer
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source, validate_runtime_source
 from signed_zero_denial_fixture import generate
 from zero_coexist_original import materialize_runner
 
@@ -320,8 +320,9 @@ def capture(args, case=default_case):
     else:
         record.update(runtime_source=capture_runtime_source(ROOT, commit), daemon_sha256=sha(args.daemon),
                       build=json.loads(args.build_info.read_bytes()))
+        validate_runtime_source(record['build']['runtime_source'], ROOT, record['build']['source_commit'])
         require(record['build']['binary_sha256'] == record['daemon_sha256'] and
-                record['build']['runtime_source'] == record['runtime_source'] and
+                same_runtime_source(ROOT, record['build']['source_commit'], commit) and
                 record['build']['role'] == args.role, 'encrypted zero-denial build identity differs')
         if args.role == 'observer':
             expected = overlay((ROOT / POOL).read_text(), (ROOT / PROBE).read_text()).encode()

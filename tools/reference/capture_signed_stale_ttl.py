@@ -24,7 +24,7 @@ from denial_corpus_fixture import Fixture, projection, rr
 from native_stock_build import audit
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel, daemon, target
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source
 from signed_stale_ttl_cases import ADDRESS, PHASES, SOURCES, schedule
 
 
@@ -106,7 +106,7 @@ def capture(binary, output):
     require_isolated_namespace()
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     build = audit(binary.parent)
-    require(build['runtime_source'] == capture_runtime_source(ROOT, commit) and
+    require(same_runtime_source(ROOT, build['source_commit'], commit) and
             build['binary_sha256'] == sha(binary.read_bytes()), 'signed stale TTL daemon differs')
     inputs = {path: sha(subprocess.check_output(['git', 'show', commit + ':' + path], cwd=ROOT))
               for path in SOURCES}

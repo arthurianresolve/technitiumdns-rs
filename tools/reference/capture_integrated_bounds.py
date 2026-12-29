@@ -23,7 +23,7 @@ from denial_corpus_fixture import projection
 from native_stock_build import audit
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel, daemon, quiet, receive, send, target
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source
 from signed_reference_window import check_window, timed_trial
 
 
@@ -94,7 +94,7 @@ def capture(binary, output):
              'tools/reference/compare_resolver_stale.py', 'tools/reference/policy_report_wire.py')
     inputs = source_digests(ROOT, commit, paths)
     build = audit(binary.parent)
-    require(build['runtime_source'] == capture_runtime_source(ROOT, commit) and
+    require(same_runtime_source(ROOT, build['source_commit'], commit) and
             build['binary_sha256'] == sha(binary.read_bytes()) and
             all(sha((ROOT / p).read_bytes()) == d for p, d in inputs.items()), 'daemon or inputs differ')
     output.mkdir(parents=True, exist_ok=False)

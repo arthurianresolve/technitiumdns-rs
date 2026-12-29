@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 
 from compare_policy_lists import require
+from runtime_source import same_runtime_source
 from signed_doh_ecs_record import ROOT, combine, fixtures, sha, verify
 
 POOL = Path('crates/tdns-resolver/src/pool.rs')
@@ -41,7 +42,7 @@ def check_cache(record, stock, *, require_current=True):
     family = replay['ecs_family']
     spec, _, _, _ = fixtures(family)
     require(family == stock['ecs_family'] and replay.get('transport_family', 4) == stock.get('transport_family', 4)
-            and replay['runtime_source'] == stock['runtime_source']
+            and same_runtime_source(ROOT, replay['source_commit'], stock['source_commit'])
             and replay['binary_sha256']['peer'] == stock['binary_sha256']['peer']
             and replay['binary_sha256']['runner'] == stock['binary_sha256']['runner']
             and replay['binary_sha256']['daemon'] != stock['binary_sha256']['daemon'],

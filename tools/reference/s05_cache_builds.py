@@ -8,6 +8,7 @@ from pathlib import Path
 
 from compare_policy_lists import require
 from runtime_qualification import qualify_runtime_source
+from runtime_source import same_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -153,7 +154,8 @@ def check_binding(record, variant):
                               '67d8a2f9d790e8531f889f69c9068bd775af176f8648d2d19f7cad552f7f0a90'))['build']
     binary = forward['signed'] if variant == 'stock' else cache['observer']
     require(record['source_commit'] == forward['peer_commit'] and
-            record['runtime_source'] == forward['runtime_source'] == cache['runtime_source'] and
+            same_runtime_source(ROOT, record['source_commit'], forward['peer_commit']) and
+            same_runtime_source(ROOT, record['source_commit'], cache['producer_commit']) and
             record['peer_sha256'] == forward['peer']['binary_sha256'] and
             record['daemon_sha256'] == binary['binary_sha256'] and
             record.get('overlay_sha256') == binary.get('overlay_sha256'),

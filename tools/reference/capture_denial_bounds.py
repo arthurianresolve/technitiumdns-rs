@@ -24,7 +24,7 @@ from native_stock_build import audit
 from denial_corpus_fixture import Fixture, nsec, projection, rr
 from replay_native_stale_referral import require_isolated_namespace
 from replay_resolver_service import channel
-from runtime_source import capture_runtime_source
+from runtime_source import same_runtime_source
 
 
 def proof_sets(profile):
@@ -151,7 +151,7 @@ def capture(binary, output):
     build = audit(binary.parent)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require(build['binary_sha256'] == sha(binary.read_bytes()) and
-            build['runtime_source'] == capture_runtime_source(ROOT, commit), 'daemon build differs')
+            same_runtime_source(ROOT, build['source_commit'], commit), 'daemon build differs')
     inputs = sources()
     require(all(sha(subprocess.check_output(['git', 'show', commit + ':' + p], cwd=ROOT)) == digest
                 for p, digest in inputs.items()), 'capture sources differ from the committed harness')

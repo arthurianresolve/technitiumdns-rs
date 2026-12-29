@@ -10,6 +10,8 @@ SOURCE_PATHS = (
     'crates', 'vendor', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml',
     '.cargo', 'tools/reference/runtime_source.py',
 )
+LEGACY_SCHEMA = 1
+SCHEMA = 2
 # Keep the qualification policy committed and clean, but do not require new
 # daemon observations when this offline checker changes.
 VERIFICATION_PATHS = ('tools/reference/runtime_source.py',)
@@ -120,19 +122,18 @@ def validate_runtime_source(snapshot, root, commit, *, require_current=True):
     # Older, hash-pinned reports remain historical evidence only.
     if snapshot is None and not require_current:
         return
-    require(type(snapshot) is dict and snapshot.get('schema') == 1,
+    require(type(snapshot) is dict and type(snapshot.get('schema')) is int
+            and snapshot['schema'] in (LEGACY_SCHEMA, SCHEMA),
             'runtime source snapshot missing or unsupported')
-    require(snapshot == {'schema': 1, 'objects': objects(root, commit)},
+    if snapshot['schema'] == LEGACY_SCHEMA:
+        expected = {'schema': LEGACY_SCHEMA, 'objects': objects(root, commit)}
+    else:
+        expected = {'schema': SCHEMA, 'objects': runtime_objects(root, commit)}
+    require(snapshot == expected,
             'runtime source snapshot differs from its commit')
     if require_current:
-        current = objects(root, 'HEAD')
-        if snapshot['objects'] != current:
-            # Keep tests that substitute the source reader from silently
-            # weakening this guard; the exception applies only to real Git
-            # changes that leave production build inputs unchanged.
-            require(current == _objects(root, 'HEAD')
-                    and same_runtime_source(root, commit, 'HEAD'),
-                    'runtime source differs from current committed source')
+        require(same_runtime_source(root, commit, 'HEAD'),
+                'runtime source differs from current committed source')
         dirty = dirty_runtime_inputs(root)
         dirty_verification = dirty_verification_inputs(root)
         ignored_config = subprocess.check_output(
@@ -145,6 +146,10 @@ def validate_runtime_source(snapshot, root, commit, *, require_current=True):
 
 
 def capture_runtime_source(root: Path, commit: str):
-    snapshot = {'schema': 1, 'objects': objects(root, commit)}
+    """Capture the path-level manifest of daemon build inputs at ``commit``."""
+    # Bind only files selected by Cargo for the daemon. A full vendor or crate
+    # tree hash changes when standalone benches, examples, or tests are added,
+    # even though those files cannot affect this build.
+    snapshot = {'schema': SCHEMA, 'objects': runtime_objects(root, commit)}
     validate_runtime_source(snapshot, root, commit)
     return snapshot

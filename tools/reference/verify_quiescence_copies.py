@@ -12,7 +12,7 @@ import argparse
 
 from compare_policy_lists import require
 from quiescence_copies import CURRENT, ROOT, bindings, sha, sources
-from runtime_source import validate_runtime_source
+from runtime_source import same_runtime_source, validate_runtime_source
 
 
 REPORT = CURRENT / 'quiescence-copies.json'
@@ -53,7 +53,7 @@ def validate(report, *, cohort=CURRENT, require_current=True):
     mapping, build, ordinary, symbol = bindings(cohort)
     require(report['build_source_commit'] == build['source_commit'] and report['symbol'] == symbol and
             report['binary_sha256'] == dict(instrumented=build['binary_sha256'], ordinary=ordinary['binary_sha256']) and
-            report['runtime_source'] == build['runtime_source'] and
+            same_runtime_source(ROOT, report['capture_commit'], build['source_commit']) and
             report['inventory_sha256'] == sha(cohort / 'inventory.json.gz') and
             report['mapping_sha256'] == sha(cohort / 'mapping-dispositions.json') and
             report['ordinary_record_sha256'] == sha(cohort / 'multi-interface-udp.json'),
