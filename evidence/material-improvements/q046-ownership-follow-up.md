@@ -1,5 +1,17 @@
 # Q046 ownership follow-up
 
+## Candidate refresh after DoH body diagnostics at `d6285f09`
+
+The new resolver/backend error classification made the retained `7581a177`
+pair stale. Its three reports are [archived](q046-before-d6285f09/README.md).
+Two fresh locked offline Rust 1.99.1 captures match the retained original
+observations across all 13 mapped fields, including configured UDP/DoT,
+iterative rejoin, silent warm reads and same-stream DoT reuse. The comparator
+rejects 43 candidate and 14 original controls. [Qualification](../s05/doh-body-diagnostics-d6285f09.json)
+retains the initial freshness rejection and corrected run. Q046 revision 23,
+independent owner-accounting review, remaining owners, MC/DC and S01 acceptance
+remain open. This rerun does not add original DoH resource counterparts.
+
 The [native socket ownership extension](Q046-NATIVE-SOCKETS.md) records the
 current schema-4 pair at `2254d3c6`: 13 original field mappings, 42 native-owner
 checkpoints, 43 candidate and 14 original controls. Its verifier passes at

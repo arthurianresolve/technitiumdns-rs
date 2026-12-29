@@ -1,6 +1,19 @@
 # Requalification checkpoint
 
+The [DoH body-read diagnostic correction](../s05/doh-fin-comparison-d6285f09/README.md)
+at `d6285f09` matches the frozen original EDE 0/13 pair in eight new Rust
+processes, with zero diagnostic differences. The earlier missing-EDE findings
+remain archived. All 75 DoH schedules and 1,292 workspace tests pass, with
+16 ignores; Rust 1.99.1 locked offline build, formatting and Clippy pass.
+Two fresh Q046 captures requalify 13 mapped fields and reject 43 controls.
+Q033/Q046, original native/H1/reset/trust counterparts, remaining lifecycle
+work, load, MC/DC, independent review and slice acceptance remain open.
+
 ## MI-003 pinned-original active FIN at `74dd6c9e`
+Aggregate `verify_evidence.py` still stops at the archived forwarder-trials
+runtime fingerprint. That campaign and later aggregate checks require
+requalification; the focused Rust/FIN/Q046 passes do not establish green CI.
+
 
 After merging remote `9b5702f0`, [FIN snapshot replay at `2a8b6f64`](replay-2a8b6f64-fin.json)
 passes with the stricter runtime-freshness policy. All 98 affected Python tests

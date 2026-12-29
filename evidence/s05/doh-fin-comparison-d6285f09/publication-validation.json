@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "source_commit": "d6285f096deed03bd5d58d86c864927bc9e4a7a4",
+  "python_tests": [
+    {
+      "test": "test_compare_doh_fin.py",
+      "passed": 8,
+      "log_sha256": "ed327b7dd4cc5aa38d179734c97fbdf4b6e19ac968717f9ad3cb163a59ec9246"
+    },
+    {
+      "test": "test_compare_doh_reuse.py",
+      "passed": 4,
+      "log_sha256": "a10fceef079a255b981b7c5c4e352ae257d983e178e61b963b698b436295a1b6"
+    },
+    {
+      "test": "test_compare_q046_resource_reporting.py",
+      "passed": 19,
+      "log_sha256": "3a23405a755a7d6d9ad22267d1635b62fbc421d698b4ebf041393d18ba32585f"
+    },
+    {
+      "test": "test_evidence_freshness.py",
+      "passed": 29,
+      "log_sha256": "57c861f16de6fa18d5cf02b4298ccad03802a5d689c3be01ce24111cfa053f4f"
+    },
+    {
+      "test": "test_replay_campaigns.py",
+      "passed": 10,
+      "log_sha256": "08e59812036c93699350ecd9aa0c66e82cec63bd5c59d7435573dfc19b755901"
+    },
+    {
+      "test": "test_runtime_source.py",
+      "passed": 8,
+      "log_sha256": "0174027c3d0b2d96cd0e9a704b08a7590541c1e03659150428b4dd7ee93dc2c0"
+    },
+    {
+      "test": "test_verify_doh_fin_comparison.py",
+      "passed": 5,
+      "log_sha256": "48bd0518b1556d4389c7840f1a9d6431d790f9a389d904e8845914d1697321b1"
+    },
+    {
+      "test": "test_verify_policy_decisions.py",
+      "passed": 3,
+      "log_sha256": "13a823618cc4a6deec0bbb2d479343cc5e1ec39c1a8a1ccf15ee56a9e6aae25c"
+    },
+    {
+      "test": "test_verify_q046_current.py",
+      "passed": 19,
+      "log_sha256": "87afcd54f04fcf2907127b89467450cecad8f4a58287a770496a9491f081fc2c"
+    }
+  ],
+  "total_python_tests_passed": 105,
+  "other_checks": [
+    "strict paired FIN replay: zero diagnostic differences",
+    "current Q046 comparison: 13 fields, 43 candidate and 14 original controls",
+    "migration plan --base 9b181db5",
+    "API consistency; no upstream API review"
+  ],
+  "aggregate_verifier": {
+    "command": [
+      "python",
+      "-B",
+      "tools/reference/verify_evidence.py"
+    ],
+    "exit_code": 1,
+    "log_sha256": "b84717c3eaf6421702dd9e78e9739538ea87cb89a5151b20c67b75925c600efa",
+    "first_failure": "verify_forwarder_trials.validate_build rejected the archived build runtime source fingerprint",
+    "meaning": "Aggregate verification remains incomplete. Requalify the forwarder-trials campaign and account for later checks; passing Rust and focused comparisons do not supply a green aggregate CI result."
+  },
+  "review": "Implementing agent checked normalized synthetic evidence; independent compatibility and slice acceptance review remain pending."
+}

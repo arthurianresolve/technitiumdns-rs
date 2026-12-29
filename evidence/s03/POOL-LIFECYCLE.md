@@ -341,3 +341,11 @@ verifies answer/work/ownership behavior across TLS 1.2/1.3, with measured zero
 peer owners after exit. All eight Rust FIN failures omit the original EDE 0/13,
 which remains an open compatibility finding. This does not supply original
 native-route counterparts or change the native unpooled retry policy.
+
+The [body-read diagnostic correction at `d6285f09`](../s05/doh-fin-comparison-d6285f09/README.md)
+retains EDE 0/13 through managed and unpooled native failures and native failure
+cache hits. The unpooled H2 error variant retains its old connection-close
+predicate, transport classification and metric label. All 27 FIN profiles,
+75 DoH schedules and the full 1,292-test workspace pass. The explicit paired
+cohort has zero diagnostic differences; original native-route diagnostic
+counterparts and independent review remain open.

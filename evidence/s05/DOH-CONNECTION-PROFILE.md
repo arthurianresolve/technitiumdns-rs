@@ -701,3 +701,31 @@ Native-route FIN, reset and CA-reload original counterparts, other active-close
 and write boundaries, MI-009 client FIN, ECS/cross-view/native trust variants,
 load, MC/DC, independent review and acceptance remain open. Earlier campaign
 counts above describe their recorded revisions, not the current registry.
+
+
+## Corrected response-body failure diagnostics
+
+The [new paired cohort](doh-fin-comparison-d6285f09/README.md) fixes the missing
+EDE finding recorded at `74dd6c9e`. At regression commit `4b6030c2`, explicit
+and unpooled native FIN each failed the expected EDE 0/13 assertion. At
+`d6285f09`, eight fresh Rust processes match the unchanged frozen originals:
+72 replies, 48 POSTs, 12 FIN commands, 24 silent warm reads and **zero diagnostic
+differences**. This is a compatibility correction, not a new deviation.
+
+A typed HTTP body-read marker preserves the source error without exposing it
+to the client. One resolver helper renders the original's EDE pair for explicit
+and native paths, including native failure-cache hits. The vendored H2 body
+variant preserves the existing close/retry classification and metric label.
+The phase guard rejects unmarked errors, spoofed text and deadline failures.
+All 27 FIN profiles retain their prior send/ownership rules; 75 DoH schedules
+and 1,292 workspace tests pass, with zero failures and 16 ignores. Formatting,
+locked offline Rust 1.99.1 builds and Clippy pass. These are new executions,
+recorded in [qualification](doh-body-diagnostics-d6285f09.json).
+
+The runtime change initially invalidated Q046. Two fresh resource captures now
+match all 13 mapped fields and reject 43 controls; the old pair is archived.
+Q033 revision 33 and Q046 revision 23 stay open. The measured explicit FIN
+diagnostic omission is corrected, while original native/H1/reset/trust
+counterparts, other boundaries, matched load, MC/DC, independent review and
+slice acceptance remain open. The historical mismatch records above are
+preserved at their original revisions.

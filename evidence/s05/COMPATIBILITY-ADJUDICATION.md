@@ -509,11 +509,24 @@ source bindings. Earlier `c0f66df` observations remain scoped to those binaries.
 
 The [paired explicit-route comparison](doh-fin-comparison-74dd6c9e/README.md)
 freezes four originals before eight candidate captures at `74dd6c9e`.
-`S05-FORWARD-003` / Q033 has an unadjudicated diagnostic difference: the
+At that revision, `S05-FORWARD-003` / Q033 had a diagnostic difference: the
 original returns EDE 0 (content-copy exception) and EDE 13 (held question) on
 FIN during an incomplete HTTP body; both Rust modes omit EDE. Answer, upstream
 work, cache and shutdown ownership assertions pass separately. This finding
 also supports `S05-FAILURE-001`; it is not part of the existing sequential
-`S05-DOH-REUSE` connection-count exception. Intended diagnostics, any production
-fix and regression, candidate comparison and independent review remain open.
+`S05-DOH-REUSE` connection-count exception. At that point, diagnostics, a production
+fix and regression, candidate comparison and independent review remained open.
 Native-route FIN, reset and trust original counterparts are still missing.
+
+
+### Correction at `d6285f09`
+
+The [new paired cohort](doh-fin-comparison-d6285f09/README.md) matches the same
+four frozen original records in eight new candidate processes. EDE 0/13 now
+matches exactly, and the comparator reports zero diagnostic differences.
+Pinned failing regressions at `4b6030c2` and corrected results at `d6285f09`
+are linked in [qualification](doh-body-diagnostics-d6285f09.json). This corrects
+the measured explicit-route omission; it does not approve the independent
+`S05-DOH-REUSE` connection-count exception. Native-route diagnostic regressions
+pass, but their original counterparts, H1/reset/trust original counterparts,
+independent review, MC/DC and slice acceptance remain open. Q033 remains open.
