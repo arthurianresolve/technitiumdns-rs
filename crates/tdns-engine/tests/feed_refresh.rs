@@ -1,5 +1,8 @@
 mod support;
 
+#[path = "feed_refresh/configuration.rs"]
+mod configuration;
+
 use std::io;
 use std::path::PathBuf;
 use std::process::Command;
