@@ -13,7 +13,7 @@ from compare_policy_lists import require
 import evidence_parent as parent
 import forwarding_index_case as case
 import native_stock_build as stock
-from runtime_source import validate_runtime_source
+from runtime_source import SUPPORTED_SCHEMAS, validate_runtime_source
 
 ROOT = case.ROOT
 SELF = 'tools/reference/forwarding_index_evidence.py'
@@ -58,7 +58,8 @@ def source_manifest(commit, paths, *, current=False):
 def validate_build(record, *, current=True):
     require(type(current) is bool, 'forwarding-index qualification mode must be boolean')
     require(type(record) is dict and type(record['runtime_source']) is dict and
-            type(record['runtime_source'].get('schema')) is int and record['runtime_source']['schema'] in (1, 2) and
+            type(record['runtime_source'].get('schema')) is int and
+            record['runtime_source']['schema'] in SUPPORTED_SCHEMAS and
             type(record['schema']) is int and record['schema'] == 1 and
             record['approval'] == 'pending independent review' and
             record['cargo_args'] == stock.CARGO_ARGS and record['environment'] == stock.BUILD_ENV and

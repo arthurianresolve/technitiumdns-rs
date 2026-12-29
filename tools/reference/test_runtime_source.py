@@ -5,13 +5,17 @@ import subprocess
 import tempfile
 import unittest
 
+from runtime_qualification import qualify_runtime_source
 from runtime_source import (
     capture_runtime_source,
     dirty_runtime_inputs,
     dirty_verification_inputs,
+    is_runtime_input,
+    NON_RUNTIME_TEST_MODULES,
     objects,
     runtime_changes,
     runtime_objects,
+    runtime_objects_v2,
     same_runtime_source,
     validate_runtime_source,
 )
@@ -65,11 +69,16 @@ class RuntimeSourceTests(unittest.TestCase):
         validate_runtime_source(self.snapshot, self.root, revision)
 
     def test_non_runtime_targets_and_artifacts_do_not_require_recapture(self):
+        benchmark = 'vendor/hickory-resolver/benches/recursor.rs'
         paths = (
             'crates/resolver/tests/answer.rs',
             'crates/resolver/examples/probe.rs',
             'vendor/proto/benches/encode.rs',
-            'vendor/hickory-resolver/benches/recursor.rs',
+            benchmark,
+            'crates/tdns-resolver/src/pool/tests.rs',
+            'crates/tdns-resolver/src/pool/tests/background.rs',
+            'vendor/hickory-net/src/dnssec/handle_tests.rs',
+            'vendor/hickory-proto/src/serialize/binary/bin_tests.rs',
             'vendor/proto/target/debug/generated.rlib',
             'vendor/proto/Cargo.lock',
             'crates/resolver/default-test.profraw',
@@ -82,13 +91,35 @@ class RuntimeSourceTests(unittest.TestCase):
         current = self.git('rev-parse', 'HEAD').strip()
 
         self.assertEqual(self.snapshot, capture_runtime_source(self.root, current))
+        qualify_runtime_source(self.snapshot, self.root, self.revision)
+        self.assertFalse(is_runtime_input(benchmark))
+        self.assertNotIn(benchmark, runtime_objects(self.root, current))
+        self.assertNotEqual(runtime_objects_v2(self.root, self.revision),
+                            runtime_objects_v2(self.root, current))
         self.assertEqual(runtime_objects(self.root, self.revision),
                          runtime_objects(self.root, current))
         self.assertTrue(same_runtime_source(self.root, self.revision, current))
         self.assertEqual(runtime_changes(self.root, self.revision, current), [])
         validate_runtime_source(self.snapshot, self.root, self.revision)
         legacy = {'schema': 1, 'objects': objects(self.root, self.revision)}
-        validate_runtime_source(legacy, self.root, self.revision, require_current=False)
+        validate_runtime_source(legacy, self.root, self.revision)
+        qualify_runtime_source(legacy, self.root, self.revision)
+        schema_two = {'schema': 2, 'objects': runtime_objects_v2(self.root, self.revision)}
+        self.assertNotIn(benchmark, schema_two['objects'])
+        validate_runtime_source(schema_two, self.root, self.revision)
+        qualify_runtime_source(schema_two, self.root, self.revision)
+
+    def test_only_reviewed_test_modules_are_excluded(self):
+        for path in NON_RUNTIME_TEST_MODULES:
+            with self.subTest(path=path):
+                self.assertFalse(is_runtime_input(path))
+
+        for path in (
+            'crates/tdns-resolver/src/pool.rs',
+            'crates/tdns-resolver/src/unreviewed_tests.rs',
+        ):
+            with self.subTest(path=path):
+                self.assertTrue(is_runtime_input(path))
 
     def test_working_and_ignored_test_changes_are_ignored_but_runtime_changes_are_not(self):
         test = self.root / 'crates/resolver/tests/answer.rs'
