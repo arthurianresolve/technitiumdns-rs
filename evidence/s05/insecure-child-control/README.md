@@ -1,5 +1,13 @@
 # Independent insecure-child completion control
 
+The [descriptor-reporting replay](2cb17e64-report.json.gz) used this
+[stock build](2cb17e64-build.json). Eight fresh daemons verified 40
+resolver replies, 40 local controls and 104 peer exchanges. These cases
+exercise ordinary child completion. Bare recursive-peer referrals
+remain a separate finding.
+
+## Before descriptor reporting
+
 The [post-admission control](444c2cfe-report.json.gz) shares the
 [audited build](../denial-corpus-7212323b/build.json) with the
 [signed comparisons](../signed-original-444c2cfe/README.md). Eight new

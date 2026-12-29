@@ -1,5 +1,13 @@
 # Complementary Q040 ordinary-path observations
 
+The [descriptor-reporting replay](2cb17e64-report.json.gz) at `2cb17e64`
+verified 52 processes, 142 replies, 142 local controls and 442 peer
+exchanges. All 14 iteration controls repeated. Bare referrals, truncated
+UDP answers and signature fanout still require review. The seven scope
+gaps remain open.
+
+## Before descriptor reporting
+
 The [post-admission replay](444c2cfe-report.json.gz) used the
 [stock daemon](../denial-corpus-7212323b/build.json) from `7212323b`.
 It repeated all 26 questions in both orders and the 14 iteration controls.

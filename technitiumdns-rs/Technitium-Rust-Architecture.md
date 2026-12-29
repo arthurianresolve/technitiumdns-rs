@@ -287,7 +287,7 @@ when inputs change.
 **Forwarding and authority.** The [integrated forwarding replay at `444c2cfe`](../evidence/s05/integrated-forwarder-444c2cfe/README.md)
 passed 62 release tests on the same runtime as the [signed comparisons](../evidence/s05/signed-original-444c2cfe/README.md).
 The integrated schedules checked 94 authority controls and 512 signed ECS replies.
-The separate [live authority replay at `1029825c`](../evidence/s06/authority-handoff/README.md)
+The separate [live authority replay at `2cb17e64`](../evidence/s06/authority-handoff/README.md)
 verified 212 processes, 192 routes, 960 referral replies and four lifecycle trials.
 The [retry replay](../evidence/s05/waiter-retry-deadlines-6952ac57/README.md)
 matched 56 reply hashes and retained 18 upstream DO differences. Review
