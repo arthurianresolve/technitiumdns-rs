@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from committed_sources import source_blobs
+from rust_source_projection import SourceScopeError, normalize_rust, rust_symbols
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -108,11 +109,51 @@ SCOPED_PATHS = frozenset(
         "crates/tdnsd/src/forwarding.rs",
     }
 )
-TEST_MODULE_PATHS = frozenset({"crates/tdns-resolver/src/backend/udp.rs"})
 
-
-class SourceScopeError(ValueError):
-    """The Q046 source scope is malformed or no longer current."""
+# The integration capture builds these libraries and the daemon without
+# cfg(test). Its own test binary and peer are observers, so never project
+# their modules away. Require the reviewed top-level declarations in order.
+INLINE_TEST_MODULES = {
+    "crates/tdns-authority/src/lib.rs": ("tests",),
+    "crates/tdns-cache/src/ecs_cache.rs": ("tests",),
+    "crates/tdns-cache/src/lib.rs": ("tests",),
+    "crates/tdns-config/src/connection_pool.rs": ("tests",),
+    "crates/tdns-policy/src/forwarding/index.rs": ("tests",),
+    "crates/tdns-resolver/src/backend.rs": ("ecs_tests", "do_tests", "iterative_negative_tests"),
+    "crates/tdns-resolver/src/backend/child.rs": ("tests",),
+    "crates/tdns-resolver/src/backend/diagnostics.rs": ("tests",),
+    "crates/tdns-resolver/src/backend/encrypted.rs": ("tests",),
+    "crates/tdns-resolver/src/backend/udp.rs": ("tests",),
+    "crates/tdns-resolver/src/config.rs": ("tests",),
+    "crates/tdns-resolver/src/counters.rs": ("tests",),
+    "crates/tdns-resolver/src/forwarder_resources.rs": ("tests",),
+    "crates/tdns-resolver/src/lib.rs": ("invalid_response_cache_tests",),
+    "crates/tdns-resolver/src/native_sockets.rs": ("tests",),
+    "crates/tdns-transport/src/tls.rs": ("tests",),
+    "crates/tdnsd/src/dns.rs": ("tests",),
+    "crates/tdnsd/src/forwarding.rs": ("tests",),
+    "crates/tdnsd/src/main.rs": ("tests",),
+    "vendor/hickory-net/src/error.rs": ("tests",),
+    "vendor/hickory-net/src/tcp/tcp_client_stream.rs": ("tests",),
+    "vendor/hickory-net/src/tcp/tcp_stream.rs": ("tests",),
+    "vendor/hickory-net/src/udp/udp_stream.rs": ("tests",),
+    "vendor/hickory-net/src/xfer/dns_multiplexer.rs": ("test",),
+    "vendor/hickory-net/src/xfer/mod.rs": ("tests",),
+    "vendor/hickory-resolver/src/cache.rs": ("tests",),
+    "vendor/hickory-resolver/src/name_server_pool.rs": ("tests",),
+    "vendor/hickory-resolver/src/recursor/handle.rs": ("tests",),
+}
+EXTERNAL_TEST_MODULES = {
+    "crates/tdns-resolver/src/native.rs": ("ecs_tests", "do_tests"),
+    "crates/tdns-resolver/src/pool.rs": ("tests",),
+    "crates/tdns-transport/src/admission.rs": ("tests",),
+    "crates/tdns-transport/src/connection_pool.rs": ("tests",),
+    "crates/tdns-transport/src/lib.rs": ("early_data",),
+    "vendor/hickory-net/src/tcp/mod.rs": ("tests",),
+    "vendor/hickory-net/src/udp/mod.rs": ("tests",),
+    "vendor/hickory-resolver/src/lib.rs": ("tests",),
+    "vendor/hickory-resolver/src/recursor/mod.rs": ("tests",),
+}
 
 
 def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -166,79 +207,61 @@ def _exclude_regions(path: str, source: str) -> str:
     return "".join(projected)
 
 
-# Consume strings and character literals before looking for comments inside
-# them. A lifetime such as 'a has no closing quote and stays ordinary source.
-_RUST_PART = re.compile(
-    r'(?P<gap>[ \t\r\n]+|//[^\n]*)'
-    r'|(?P<block>/\*)'
-    r'|\b[bc]?r(?P<hashes>#*)"'
-    r"""|'(?:[^'\\\n]|\\.)'"""
-    r'|"(?:[^"\\]|\\.)*"'
-    r'|(?P<unclosed>")',
-    re.DOTALL,
+_CLOSE = {"(": ")", "[": "]", "{": "}"}
+_INLINE_TEST_MODULE = re.compile(
+    r'#\[cfg\(test\)\]\s*'
+    r'(?:#\[cfg\(feature = "tokio"\)\]\s*)?'
+    r'mod\s+([a-zA-Z_][a-zA-Z_0-9]*)\s*\{'
 )
-_BLOCK_DELIMITER = re.compile(r"/\*|\*/")
-
-
-def _block_end(path: str, source: str, start: int) -> int:
-    depth = 1
-    for delimiter in _BLOCK_DELIMITER.finditer(source, start):
-        depth += 1 if delimiter[0] == "/*" else -1
-        if depth == 0:
-            return delimiter.end()
-    raise SourceScopeError(f"unterminated Rust block comment in {path}")
-
-
-_TEST_MODULE = re.compile(
-    r"(?m)^[ \t]*#\[cfg\(test\)\][ \t]*\r?\n"
-    r"[ \t]*mod[ \t]+tests[ \t]*\{"
+_EXTERNAL_TEST_MODULE = re.compile(
+    r'#\[cfg\(test\)\]\s*'
+    r'(?:#\[allow\(clippy::print_stdout\)\]\s*)?'
+    r'(?:#\[path\s*=\s*"[a-zA-Z_0-9./-]+\.rs"\]\s*)?'
+    r'mod\s+([a-zA-Z_][a-zA-Z_0-9]*)\s*;'
 )
 
 
-def _rust_block_end(path: str, source: str, start: int) -> int:
-    """Find a Rust block's end while ignoring braces in comments and literals."""
-    depth = 0
-    pos = start
-    while pos < len(source):
-        match = _RUST_PART.search(source, pos)
-        plain_end = match.start() if match else len(source)
-        for index in range(pos, plain_end):
-            if source[index] == "{":
-                depth += 1
-            elif source[index] == "}":
-                depth -= 1
-                if depth == 0:
-                    return index + 1
-                if depth < 0:
-                    raise SourceScopeError(f"unbalanced Rust block in {path}")
+def _exclude_test_modules(path: str, source: str) -> str:
+    """Omit reviewed top-level unit test bodies and external test wiring."""
+    external = path in EXTERNAL_TEST_MODULES
+    pattern = _EXTERNAL_TEST_MODULE if external else _INLINE_TEST_MODULE
+    expected = EXTERNAL_TEST_MODULES[path] if external else INLINE_TEST_MODULES[path]
+    parts: list[str] = []
+    found: list[str] = []
+    stack: list[str] = []
+    in_tests = False
+    start = header_end = 0
+    for pos, symbol in rust_symbols(path, source):
+        if pos < header_end:
+            continue
+        if symbol == "#":
+            # A matching attribute inside a macro argument is arbitrary input.
+            if not stack and (module := pattern.match(source, pos)):
+                found.append(module[1])
+                header_end = module.end()
+                if external:
+                    parts.append(source[start:pos])
+                    start = header_end
+                    continue
+                parts.append(source[start:header_end])
+                stack.append("}")
+                in_tests = True
+        elif symbol in _CLOSE:
+            stack.append(_CLOSE[symbol])
+        elif not stack or stack.pop() != symbol:
+            raise SourceScopeError(f"unbalanced Rust delimiters in {path}")
+        elif in_tests and not stack:
+            start = pos
+            in_tests = False
 
-        if match is None:
-            break
-        pos = match.end()
-        if match["block"]:
-            pos = _block_end(path, source, pos)
-        elif match["hashes"] is not None:
-            terminator = '"' + match["hashes"]
-            end = source.find(terminator, pos)
-            if end < 0:
-                raise SourceScopeError(f"unterminated Rust raw string in {path}")
-            pos = end + len(terminator)
-        elif match["unclosed"]:
-            raise SourceScopeError(f"unterminated Rust string in {path}")
-
-    raise SourceScopeError(f"unterminated Rust item in {path}")
-
-
-def _exclude_test_module(path: str, source: str) -> str:
-    """Remove one test-only module from the runtime-source projection."""
-    matches = list(_TEST_MODULE.finditer(source))
-    if len(matches) != 1:
+    if stack:
+        raise SourceScopeError(f"unterminated Rust item in {path}")
+    if tuple(found) != expected:
         raise SourceScopeError(
-            f"expected one #[cfg(test)] mod tests in {path}, found {len(matches)}"
+            f"Q046 #[cfg(test)] modules changed in {path}: expected {expected}, found {found}"
         )
-    match = matches[0]
-    end = _rust_block_end(path, source, match.end() - 1)
-    return source[:match.start()] + source[end:]
+    parts.append(source[start:])
+    return "".join(parts)
 
 
 def project_source(path: str, content: bytes) -> bytes:
@@ -249,36 +272,12 @@ def project_source(path: str, content: bytes) -> bytes:
         source = content.decode("utf-8")
     except UnicodeDecodeError as error:
         raise SourceScopeError(f"{path} is not UTF-8") from error
-    if path in TEST_MODULE_PATHS:
-        source = _exclude_test_module(path, source)
     if path in SCOPED_PATHS:
         source = _exclude_regions(path, source)
-
-    parts: list[str] = []
-    pos = 0
-    while match := _RUST_PART.search(source, pos):
-        if pos < match.start():
-            parts.append(source[pos:match.start()])
-        pos = match.end()
-        if match["gap"] or match["block"]:
-            if match["block"]:
-                pos = _block_end(path, source, pos)
-            # A comment separates tokens just like whitespace. Dropping it
-            # entirely could make e.g. a/**/b indistinguishable from ab.
-            if parts and parts[-1] != " ":
-                parts.append(" ")
-            continue
-        if match["hashes"] is not None:
-            terminator = '"' + match["hashes"]
-            end = source.find(terminator, pos)
-            if end < 0:
-                raise SourceScopeError(f"unterminated Rust raw string in {path}")
-            pos = end + len(terminator)
-        if match["unclosed"]:
-            raise SourceScopeError(f"unterminated Rust string in {path}")
-        parts.append(source[match.start():pos])
-    parts.append(source[pos:])
-    return "".join(parts).rstrip(" ").encode("utf-8")
+    source = normalize_rust(path, source)
+    if path in INLINE_TEST_MODULES or path in EXTERNAL_TEST_MODULES:
+        source = _exclude_test_modules(path, source)
+    return source.encode("utf-8")
 
 
 def _working_file(root: Path, path: str) -> bytes:
