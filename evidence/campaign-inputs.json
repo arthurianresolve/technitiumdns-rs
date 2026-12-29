@@ -263,7 +263,7 @@
         "S05-STALE-ZERO-DENIAL",
         "S05-ECS-001"
       ],
-      "baseline": "fa527be69acbeed3efd46636ce60e132a45dc58b",
+      "baseline": "80de2b528583bff3f29e8d80c6c6ad080e759dc9",
       "inputs": [
         "crates",
         "vendor",
@@ -1014,7 +1014,7 @@
       "cases": [
         "S05-VALIDATION-002"
       ],
-      "baseline": "fa527be69acbeed3efd46636ce60e132a45dc58b",
+      "baseline": "80de2b528583bff3f29e8d80c6c6ad080e759dc9",
       "inputs": [
         "crates",
         "vendor",
@@ -1045,7 +1045,7 @@
       "cases": [
         "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral"
       ],
-      "baseline": "fa527be69acbeed3efd46636ce60e132a45dc58b",
+      "baseline": "80de2b528583bff3f29e8d80c6c6ad080e759dc9",
       "inputs": [
         "crates",
         "vendor",
