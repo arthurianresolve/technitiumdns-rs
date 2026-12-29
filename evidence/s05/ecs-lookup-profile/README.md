@@ -7,18 +7,21 @@ performance.
 
 ## Workload and result
 
-The benchmark uses 1, 4, 16 and 64 isolated policy views. Each view retains 1,
-2, 4, 16 or 64 IPv4 ECS scopes under one cache key. Every timed lookup selects
-the final inserted `/24` scope, forcing the linear selector to scan all scopes
+The benchmark covers 1, 4, 16 and 64 isolated policy views for both IPv4 and
+IPv6. Each view retains 1, 2, 4, 16 or 64 ECS scopes under one cache key. IPv4
+uses `/24` scopes and IPv6 uses `/64` scopes. Every timed lookup selects the
+final inserted scope, forcing the linear selector to scan every eligible scope
 for that key. The metric includes namespace lookup and ECS scope selection.
-Each combination has two warmups and seven timed samples, repeated in two
-serialized fresh processes using the same release binary.
+Each combination has two warmups and seven timed samples. Two serialized fresh
+processes use the same release binary and reverse the family order to expose
+family-order effects.
 
-Across all view counts, one-scope process medians range from 70.0 to 93.1 ns
-per lookup. At 64 scopes they range from 491.2 to 585.2 ns. These are
-descriptive results from one shared virtual machine. Scheduling noise is
-visible, and the measurements do not establish production cardinality,
-traffic distribution, throughput or tail latency.
+Across view counts, IPv4 one-scope process medians ranged from 65.7 to 106.5
+ns per lookup and its 64-scope medians from 389.0 to 413.1 ns. IPv6 one-scope
+medians ranged from 71.1 to 72.9 ns; its 64-scope medians ranged from 708.5 to
+748.0 ns. The single 106.5 ns IPv4 one-scope median shows the shared VM's
+scheduling noise. These synthetic results do not establish production
+cardinality, traffic distribution, throughput or tail latency.
 
 The current decision is to keep the scanner and not add an index from this
 profile. Before reconsidering, measure representative integrated-daemon
@@ -32,12 +35,12 @@ isolation in that comparison.
 The standalone benchmark lives under `tools/perf`, outside the runtime crate
 source tree used by behavioral evidence. The profile binds the cache runtime
 files, `tdns-cache` manifest, workspace lockfile and benchmark source by
-SHA-256. Runtime source matched both the
-recorded base commit `fdd32ac80033c0c577e4ea55132ce4fa28a5ea0d` and the
-requalified candidate tree. Both process records use the same release binary
-digest. Raw CSV and stderr are retained beside [`report.json`](report.json).
-The report records the compiler, host, command, workload plan and explicit
-limitations.
+SHA-256. Runtime source matched recorded base commit
+`ef05b317b83eb185060a85f9219937ccd4c1b8d2`. Both process records use the same
+release binary digest. Raw CSV, stderr and build logs are retained in the
+capture directory named by [`report.json`](report.json). The recorder writes a
+fresh capture directory and atomically publishes the report only after both
+processes validate.
 
 ## Requalification
 
@@ -45,25 +48,13 @@ From the repository root, validate source bindings, raw artifacts, CSV/JSON
 agreement, dimensions, sample medians, build inputs and the recorded run plan:
 
 ```sh
+python3 -B tools/perf/record_ecs_lookup_profile.py
 python3 -B tools/perf/verify_ecs_lookup_profile.py
+python3 -B -m unittest discover -s tools/perf -p 'test_record_ecs_lookup_profile.py'
 python3 -B -m unittest discover -s tools/perf -p 'test_verify_ecs_lookup_profile.py'
 ```
 
-To collect another baseline, build the library and standalone harness with
-the pinned toolchain, then run it twice, serially, in fresh processes. Keep
-the generated files outside Git until a new report has been reviewed:
-
-```sh
-mkdir -p .reference/perf
-record=$(mktemp -d .reference/perf/ecs-lookup.XXXXXX)
-cargo +1.99.1 build --release --locked --offline -p tdns-cache
-rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/ecs_lookup.rs \
-  -L dependency=target/release/deps \
-  --extern tdns_cache=target/release/libtdns_cache.rlib \
-  -o target/release/ecs-lookup-profile
-target/release/ecs-lookup-profile > "$record/run-a.csv" 2> "$record/run-a.stderr"
-target/release/ecs-lookup-profile > "$record/run-b.csv" 2> "$record/run-b.stderr"
-```
-
-Do not mix new records with these observations; create a new report after
-updating its source and artifact hashes.
+The recorder builds once with Rust 1.99.1 and runs the same artifact twice in
+fresh processes, retaining stdout and stderr separately. Keep every changed
+runtime source, workload and output digest bound to the report. A changed
+workload is a new profile and must not be mixed with these observations.

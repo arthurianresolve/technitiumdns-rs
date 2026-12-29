@@ -1,39 +1,39 @@
 {
-  "schema": 1,
+  "schema": 2,
   "case_id": "S05-ECS-001",
   "material_improvement": "MI-028",
   "scope": "synthetic current-implementation microbenchmark; ECS cache lookup only",
-  "base_commit": "fdd32ac80033c0c577e4ea55132ce4fa28a5ea0d",
-  "candidate_state": "benchmark-only example and evidence run from a dirty worktree; resolver/cache source, Cargo manifest and Cargo.lock match the published base commit",
-  "dirty_worktree_scope": {
-    "runtime_source_clean": true,
-    "benchmark_source": "tools/perf/ecs_lookup.rs",
-    "unrelated_dirty_paths_present": true,
-    "note": "The benchmark does not include unrelated documentation or reference-checker edits; all workload and runtime source inputs are hash-bound below."
-  },
+  "base_commit": "ef05b317b83eb185060a85f9219937ccd4c1b8d2",
+  "candidate_state": "dual-stack benchmark and evidence run against the committed cache runtime",
   "runtime_source_sha256": {
     "crates/tdns-cache/src/lib.rs": "53bf684330719108fc8fe2fc04ed012fc41740fba4dab67ef2dff6dda3b89170",
     "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb"
   },
   "host": {
-    "os": "Debian GNU/Linux 13 (trixie)",
+    "os": "Linux-6.12.122+deb13-cloud-amd64-x86_64-with-glibc2.41",
     "kernel": "6.12.122+deb13-cloud-amd64",
     "architecture": "x86_64",
     "cpu": "AMD Ryzen 7 5800U with Radeon Graphics",
     "visible_cpus": 8,
-    "virtualization": "KVM",
+    "virtualization": "kvm",
     "frequency_governor": "unavailable in guest",
     "energy_policy": "unavailable in guest",
     "background_load": "not independently controlled or recorded"
   },
   "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
   "build": {
-    "command": "cargo +1.99.1 build --release --locked --offline -p tdns-cache && rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/ecs_lookup.rs -L dependency=target/release/deps --extern tdns_cache=target/release/libtdns_cache.rlib -o target/release/ecs-lookup-profile",
-    "profile": "optimized release: Cargo --release and standalone rustc -O",
+    "command": "cargo +1.99.1 build --release -p tdns-cache --locked --offline && rustc +1.99.1 --edition 2024 -O -D warnings tools/perf/ecs_lookup.rs -L dependency=target/release/deps --extern tdns_cache=target/release/libtdns_cache.rlib -o target/release/ecs-lookup-profile",
+    "exit_code": 0,
+    "execution_command": "target/release/ecs-lookup-profile",
+    "profile": "optimized release profile",
+    "stdout": "evidence/s05/ecs-lookup-profile/capture-ef05b317-r1xsh19b/build.stdout",
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr": "evidence/s05/ecs-lookup-profile/capture-ef05b317-r1xsh19b/build.stderr",
+    "stderr_sha256": "90c8a1a69c0155761cff4bfe0e61bbee007961d2b96729d2127c2e0c291489dd",
     "lockfile_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
     "benchmark_source": {
       "path": "tools/perf/ecs_lookup.rs",
-      "sha256": "3f3dcc796418e076c0a41b54d2b1c6c69ce810298571a87f6a4116442499137f"
+      "sha256": "4db45a715e2052e4d2aa13d6562a2561abad222e7e0767ab2a4f85786c2631f3"
     },
     "manifest": {
       "path": "crates/tdns-cache/Cargo.toml",
@@ -45,10 +45,14 @@
     },
     "artifact": {
       "path": "target/release/ecs-lookup-profile",
-      "sha256": "046ced4e8be577844aed7f58bc3a32fe768ac093612b096d7e9f2f07490f97e9"
+      "sha256": "f734c09f49df61afb6ebd6acd482b78b8b514beebe98f062a4015001eefa5052"
     }
   },
   "method": {
+    "address_families": [
+      "ipv4",
+      "ipv6"
+    ],
     "view_counts": [
       1,
       4,
@@ -70,985 +74,2071 @@
       "run-a",
       "run-b"
     ],
+    "family_order_by_run": {
+      "run-a": [
+        "ipv4",
+        "ipv6"
+      ],
+      "run-b": [
+        "ipv6",
+        "ipv4"
+      ]
+    },
     "execution": "serialized fresh processes; no candidate implementation was compared",
-    "query": "each iteration cycles through isolated policy-view keys and selects a client in the final /24 scope",
-    "correctness": "every timed lookup must select the final retained /24 entry for the selected policy view; the timed loop validates its checksum after each sample",
+    "query": "each iteration cycles through isolated policy-view keys and selects a client in the final family-specific ECS prefix",
+    "correctness": "every timed lookup must select the final retained scope for the selected policy view and address family; each sample validates its checksum",
     "metric": "wall-clock nanoseconds per ScopedCache::lookup; includes namespace HashMap lookup and linear ECS-scope scan",
     "instrumentation": "std::time::Instant; no profiler or allocation counter"
   },
   "runs": {
     "run-a": {
-      "raw_csv": "evidence/s05/ecs-lookup-profile/run-a.csv",
-      "raw_csv_sha256": "8a01d20d594ae0c7d1d3e6f08a9d003f2a2e0118e243b5cafd841994056ceca7",
-      "stderr": "evidence/s05/ecs-lookup-profile/run-a.stderr",
+      "command": [
+        "target/release/ecs-lookup-profile"
+      ],
+      "family_order": [
+        "ipv4",
+        "ipv6"
+      ],
+      "raw_csv": "evidence/s05/ecs-lookup-profile/capture-ef05b317-r1xsh19b/run-a.csv",
+      "raw_csv_sha256": "f8da8509ca6b15ed56ca20562ca093e39ff1ad3a1cf87ce000490cde7ce267cb",
+      "stderr": "evidence/s05/ecs-lookup-profile/capture-ef05b317-r1xsh19b/run-a.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "native_exit_code": 0,
-      "binary_sha256": "046ced4e8be577844aed7f58bc3a32fe768ac093612b096d7e9f2f07490f97e9",
+      "binary_sha256": "f734c09f49df61afb6ebd6acd482b78b8b514beebe98f062a4015001eefa5052",
       "workloads": [
         {
+          "family": "ipv4",
           "views": 1,
           "scopes_per_view": 1,
           "entries": 1,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            69.423,
-            69.571,
-            69.587,
-            70.022,
-            70.137,
-            70.293,
-            79.8
+            91.538,
+            96.398,
+            106.344,
+            106.46,
+            109.403,
+            109.76,
+            112.684
           ],
-          "median_ns_per_lookup": 70.022
+          "median_ns_per_lookup": 106.46
         },
         {
+          "family": "ipv4",
           "views": 1,
           "scopes_per_view": 2,
           "entries": 2,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            77.502,
-            77.853,
-            77.872,
-            79.728,
-            80.796,
-            80.934,
-            81.281
+            92.62,
+            96.36,
+            100.145,
+            104.348,
+            107.201,
+            108.175,
+            109.004
           ],
-          "median_ns_per_lookup": 79.728
+          "median_ns_per_lookup": 104.348
         },
         {
+          "family": "ipv4",
           "views": 1,
           "scopes_per_view": 4,
           "entries": 4,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            89.508,
-            89.744,
-            89.883,
-            89.924,
-            90.033,
-            90.277,
-            92.131
+            80.736,
+            82.387,
+            82.389,
+            85.154,
+            88.163,
+            91.21,
+            94.563
           ],
-          "median_ns_per_lookup": 89.924
+          "median_ns_per_lookup": 85.154
         },
         {
+          "family": "ipv4",
           "views": 1,
           "scopes_per_view": 16,
           "entries": 16,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            160.787,
-            161.776,
-            165.951,
-            171.005,
-            171.556,
-            172.844,
-            174.069
+            139.16,
+            139.316,
+            139.369,
+            139.369,
+            139.606,
+            139.774,
+            139.843
           ],
-          "median_ns_per_lookup": 171.005
+          "median_ns_per_lookup": 139.369
         },
         {
+          "family": "ipv4",
           "views": 1,
           "scopes_per_view": 64,
           "entries": 64,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            515.248,
-            515.269,
-            519.106,
-            525.501,
-            540.919,
-            556.366,
-            556.42
+            392.459,
+            392.515,
+            393.327,
+            394.018,
+            394.669,
+            396.479,
+            405.371
           ],
-          "median_ns_per_lookup": 525.501
+          "median_ns_per_lookup": 394.018
         },
         {
+          "family": "ipv4",
           "views": 4,
           "scopes_per_view": 1,
           "entries": 4,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            74.392,
-            74.631,
-            75.724,
-            80.101,
-            87.13,
-            91.022,
-            91.258
+            67.888,
+            68.014,
+            68.018,
+            68.023,
+            68.043,
+            68.052,
+            68.095
           ],
-          "median_ns_per_lookup": 80.101
+          "median_ns_per_lookup": 68.023
         },
         {
+          "family": "ipv4",
           "views": 4,
           "scopes_per_view": 2,
           "entries": 8,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            83.016,
-            91.648,
-            97.413,
-            97.467,
-            98.489,
-            98.702,
-            99.345
+            71.283,
+            71.504,
+            71.539,
+            71.63,
+            71.72,
+            72.004,
+            72.158
           ],
-          "median_ns_per_lookup": 97.467
+          "median_ns_per_lookup": 71.63
         },
         {
+          "family": "ipv4",
           "views": 4,
           "scopes_per_view": 4,
           "entries": 16,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            101.996,
-            105.97,
-            107.358,
-            107.996,
-            113.665,
-            114.152,
-            114.594
+            82.373,
+            82.433,
+            82.513,
+            82.887,
+            83.646,
+            84.708,
+            84.979
           ],
-          "median_ns_per_lookup": 107.996
+          "median_ns_per_lookup": 82.887
         },
         {
+          "family": "ipv4",
           "views": 4,
           "scopes_per_view": 16,
           "entries": 64,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            169.901,
-            169.984,
-            171.07,
-            193.998,
-            197.704,
-            204.566,
-            205.308
+            142.275,
+            142.521,
+            142.733,
+            142.908,
+            143.615,
+            143.632,
+            144.987
           ],
-          "median_ns_per_lookup": 193.998
+          "median_ns_per_lookup": 142.908
         },
         {
+          "family": "ipv4",
           "views": 4,
           "scopes_per_view": 64,
           "entries": 256,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            481.812,
-            488.0,
-            489.643,
-            519.335,
-            520.981,
-            529.37,
-            573.269
+            393.832,
+            393.973,
+            394.562,
+            396.408,
+            397.457,
+            400.039,
+            400.905
           ],
-          "median_ns_per_lookup": 519.335
+          "median_ns_per_lookup": 396.408
         },
         {
+          "family": "ipv4",
           "views": 16,
           "scopes_per_view": 1,
           "entries": 16,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            79.589,
-            79.786,
-            79.955,
-            80.135,
-            80.294,
-            80.451,
-            80.494
+            65.732,
+            65.854,
+            65.951,
+            65.977,
+            66.056,
+            66.11,
+            66.281
           ],
-          "median_ns_per_lookup": 80.135
+          "median_ns_per_lookup": 65.977
         },
         {
+          "family": "ipv4",
           "views": 16,
           "scopes_per_view": 2,
           "entries": 32,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            82.905,
-            82.963,
-            83.188,
-            83.318,
-            83.621,
-            87.862,
-            88.833
+            71.413,
+            71.421,
+            71.465,
+            71.661,
+            71.692,
+            71.741,
+            71.831
           ],
-          "median_ns_per_lookup": 83.318
+          "median_ns_per_lookup": 71.661
         },
         {
+          "family": "ipv4",
           "views": 16,
           "scopes_per_view": 4,
           "entries": 64,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            94.341,
-            95.066,
-            95.392,
-            95.483,
-            96.126,
-            96.23,
-            96.402
+            81.734,
+            81.936,
+            81.996,
+            82.067,
+            82.142,
+            82.293,
+            82.411
           ],
-          "median_ns_per_lookup": 95.483
+          "median_ns_per_lookup": 82.067
         },
         {
+          "family": "ipv4",
           "views": 16,
           "scopes_per_view": 16,
           "entries": 256,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            183.604,
-            200.841,
-            202.512,
-            202.527,
-            206.259,
-            211.43,
-            213.517
+            142.631,
+            142.985,
+            143.169,
+            143.193,
+            143.233,
+            143.534,
+            144.091
           ],
-          "median_ns_per_lookup": 202.527
+          "median_ns_per_lookup": 143.193
         },
         {
+          "family": "ipv4",
           "views": 16,
           "scopes_per_view": 64,
           "entries": 1024,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            490.996,
-            491.03,
-            495.318,
-            495.389,
-            496.03,
-            500.077,
-            577.036
+            399.955,
+            400.067,
+            400.669,
+            400.762,
+            401.26,
+            408.714,
+            408.759
           ],
-          "median_ns_per_lookup": 495.389
+          "median_ns_per_lookup": 400.762
         },
         {
+          "family": "ipv4",
           "views": 64,
           "scopes_per_view": 1,
           "entries": 64,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            87.234,
-            89.332,
-            89.915,
-            92.275,
-            92.484,
-            94.048,
-            112.153
+            66.212,
+            66.274,
+            66.277,
+            66.353,
+            66.393,
+            66.464,
+            66.607
           ],
-          "median_ns_per_lookup": 92.275
+          "median_ns_per_lookup": 66.353
         },
         {
+          "family": "ipv4",
           "views": 64,
           "scopes_per_view": 2,
           "entries": 128,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            82.964,
-            85.141,
-            85.724,
-            87.259,
-            89.626,
-            89.87,
-            89.874
+            71.926,
+            71.983,
+            71.993,
+            72.068,
+            72.084,
+            72.209,
+            72.29
           ],
-          "median_ns_per_lookup": 87.259
+          "median_ns_per_lookup": 72.068
         },
         {
+          "family": "ipv4",
           "views": 64,
           "scopes_per_view": 4,
           "entries": 256,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            94.655,
-            95.862,
-            96.782,
-            97.887,
-            99.431,
-            101.369,
-            105.454
+            83.049,
+            83.174,
+            83.194,
+            83.423,
+            83.632,
+            83.655,
+            83.75
           ],
-          "median_ns_per_lookup": 97.887
+          "median_ns_per_lookup": 83.423
         },
         {
+          "family": "ipv4",
           "views": 64,
           "scopes_per_view": 16,
           "entries": 1024,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            187.58,
-            188.778,
-            190.574,
-            190.6,
-            191.296,
-            200.984,
-            201.41
+            145.885,
+            146.216,
+            146.223,
+            146.28,
+            147.085,
+            147.337,
+            151.027
           ],
-          "median_ns_per_lookup": 190.6
+          "median_ns_per_lookup": 146.28
         },
         {
+          "family": "ipv4",
           "views": 64,
           "scopes_per_view": 64,
           "entries": 4096,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            541.787,
-            554.978,
-            576.661,
-            585.187,
-            586.506,
-            822.743,
-            864.655
+            411.022,
+            411.597,
+            412.854,
+            413.051,
+            414.264,
+            414.338,
+            414.385
           ],
-          "median_ns_per_lookup": 585.187
+          "median_ns_per_lookup": 413.051
+        },
+        {
+          "family": "ipv6",
+          "views": 1,
+          "scopes_per_view": 1,
+          "entries": 1,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            72.087,
+            72.228,
+            72.407,
+            72.45,
+            72.607,
+            72.619,
+            72.752
+          ],
+          "median_ns_per_lookup": 72.45
+        },
+        {
+          "family": "ipv6",
+          "views": 1,
+          "scopes_per_view": 2,
+          "entries": 2,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            82.115,
+            82.143,
+            82.293,
+            82.349,
+            82.541,
+            82.954,
+            83.63
+          ],
+          "median_ns_per_lookup": 82.349
+        },
+        {
+          "family": "ipv6",
+          "views": 1,
+          "scopes_per_view": 4,
+          "entries": 4,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            102.482,
+            102.513,
+            102.913,
+            102.993,
+            103.08,
+            104.517,
+            105.341
+          ],
+          "median_ns_per_lookup": 102.993
+        },
+        {
+          "family": "ipv6",
+          "views": 1,
+          "scopes_per_view": 16,
+          "entries": 16,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            220.808,
+            222.345,
+            222.392,
+            223.498,
+            223.875,
+            226.863,
+            227.139
+          ],
+          "median_ns_per_lookup": 223.498
+        },
+        {
+          "family": "ipv6",
+          "views": 1,
+          "scopes_per_view": 64,
+          "entries": 64,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            706.57,
+            706.673,
+            708.405,
+            708.501,
+            708.898,
+            709.342,
+            710.627
+          ],
+          "median_ns_per_lookup": 708.501
+        },
+        {
+          "family": "ipv6",
+          "views": 4,
+          "scopes_per_view": 1,
+          "entries": 4,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            70.85,
+            71.027,
+            71.138,
+            71.196,
+            71.299,
+            71.481,
+            71.546
+          ],
+          "median_ns_per_lookup": 71.196
+        },
+        {
+          "family": "ipv6",
+          "views": 4,
+          "scopes_per_view": 2,
+          "entries": 8,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            80.788,
+            80.836,
+            81.047,
+            81.089,
+            81.455,
+            81.584,
+            81.652
+          ],
+          "median_ns_per_lookup": 81.089
+        },
+        {
+          "family": "ipv6",
+          "views": 4,
+          "scopes_per_view": 4,
+          "entries": 16,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            100.501,
+            101.031,
+            101.121,
+            101.133,
+            101.561,
+            101.616,
+            102.08
+          ],
+          "median_ns_per_lookup": 101.133
+        },
+        {
+          "family": "ipv6",
+          "views": 4,
+          "scopes_per_view": 16,
+          "entries": 64,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            219.631,
+            219.803,
+            219.957,
+            220.573,
+            220.983,
+            221.502,
+            222.459
+          ],
+          "median_ns_per_lookup": 220.573
+        },
+        {
+          "family": "ipv6",
+          "views": 4,
+          "scopes_per_view": 64,
+          "entries": 256,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            708.004,
+            709.229,
+            709.334,
+            709.722,
+            709.753,
+            711.186,
+            711.709
+          ],
+          "median_ns_per_lookup": 709.722
+        },
+        {
+          "family": "ipv6",
+          "views": 16,
+          "scopes_per_view": 1,
+          "entries": 16,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            70.623,
+            71.688,
+            72.438,
+            72.792,
+            72.84,
+            72.842,
+            73.202
+          ],
+          "median_ns_per_lookup": 72.792
+        },
+        {
+          "family": "ipv6",
+          "views": 16,
+          "scopes_per_view": 2,
+          "entries": 32,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            81.068,
+            81.116,
+            81.126,
+            81.267,
+            81.408,
+            81.439,
+            83.359
+          ],
+          "median_ns_per_lookup": 81.267
+        },
+        {
+          "family": "ipv6",
+          "views": 16,
+          "scopes_per_view": 4,
+          "entries": 64,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            100.557,
+            100.679,
+            100.736,
+            100.816,
+            100.885,
+            100.954,
+            100.962
+          ],
+          "median_ns_per_lookup": 100.816
+        },
+        {
+          "family": "ipv6",
+          "views": 16,
+          "scopes_per_view": 16,
+          "entries": 256,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            223.371,
+            223.484,
+            223.634,
+            223.703,
+            223.706,
+            226.711,
+            229.114
+          ],
+          "median_ns_per_lookup": 223.703
+        },
+        {
+          "family": "ipv6",
+          "views": 16,
+          "scopes_per_view": 64,
+          "entries": 1024,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            712.825,
+            713.144,
+            713.98,
+            716.13,
+            719.933,
+            732.678,
+            733.627
+          ],
+          "median_ns_per_lookup": 716.13
+        },
+        {
+          "family": "ipv6",
+          "views": 64,
+          "scopes_per_view": 1,
+          "entries": 64,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            72.207,
+            72.379,
+            72.487,
+            72.497,
+            72.531,
+            72.779,
+            72.804
+          ],
+          "median_ns_per_lookup": 72.497
+        },
+        {
+          "family": "ipv6",
+          "views": 64,
+          "scopes_per_view": 2,
+          "entries": 128,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            82.698,
+            82.706,
+            82.749,
+            82.939,
+            82.994,
+            83.014,
+            84.387
+          ],
+          "median_ns_per_lookup": 82.939
+        },
+        {
+          "family": "ipv6",
+          "views": 64,
+          "scopes_per_view": 4,
+          "entries": 256,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            103.352,
+            103.366,
+            103.704,
+            103.83,
+            103.938,
+            104.003,
+            104.254
+          ],
+          "median_ns_per_lookup": 103.83
+        },
+        {
+          "family": "ipv6",
+          "views": 64,
+          "scopes_per_view": 16,
+          "entries": 1024,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            226.313,
+            226.467,
+            226.626,
+            226.83,
+            227.891,
+            228.22,
+            230.221
+          ],
+          "median_ns_per_lookup": 226.83
+        },
+        {
+          "family": "ipv6",
+          "views": 64,
+          "scopes_per_view": 64,
+          "entries": 4096,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            727.698,
+            728.856,
+            729.488,
+            743.303,
+            747.571,
+            750.662,
+            757.218
+          ],
+          "median_ns_per_lookup": 743.303
         }
       ]
     },
     "run-b": {
-      "raw_csv": "evidence/s05/ecs-lookup-profile/run-b.csv",
-      "raw_csv_sha256": "f67d0d14385db5a3ffd478b5802682402bdb30fbb1cd1fe3dcc165a2ba11a790",
-      "stderr": "evidence/s05/ecs-lookup-profile/run-b.stderr",
+      "command": [
+        "target/release/ecs-lookup-profile",
+        "--reverse-families"
+      ],
+      "family_order": [
+        "ipv6",
+        "ipv4"
+      ],
+      "raw_csv": "evidence/s05/ecs-lookup-profile/capture-ef05b317-r1xsh19b/run-b.csv",
+      "raw_csv_sha256": "d3a42781f898c153eb504d9e6ae2c2e7cf2a57952a446d7060f6636523f65e8c",
+      "stderr": "evidence/s05/ecs-lookup-profile/capture-ef05b317-r1xsh19b/run-b.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "native_exit_code": 0,
-      "binary_sha256": "046ced4e8be577844aed7f58bc3a32fe768ac093612b096d7e9f2f07490f97e9",
+      "binary_sha256": "f734c09f49df61afb6ebd6acd482b78b8b514beebe98f062a4015001eefa5052",
       "workloads": [
         {
+          "family": "ipv6",
           "views": 1,
           "scopes_per_view": 1,
           "entries": 1,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            78.82,
-            78.862,
-            78.897,
-            79.093,
-            79.258,
-            79.945,
-            80.077
+            71.431,
+            71.643,
+            72.477,
+            72.866,
+            72.926,
+            73.504,
+            77.401
           ],
-          "median_ns_per_lookup": 79.093
+          "median_ns_per_lookup": 72.866
         },
         {
+          "family": "ipv6",
           "views": 1,
           "scopes_per_view": 2,
           "entries": 2,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            85.923,
-            85.93,
-            86.1,
-            86.153,
-            86.164,
-            86.191,
-            86.397
+            80.578,
+            80.814,
+            80.856,
+            80.887,
+            80.91,
+            80.959,
+            81.29
           ],
-          "median_ns_per_lookup": 86.153
+          "median_ns_per_lookup": 80.887
         },
         {
+          "family": "ipv6",
           "views": 1,
           "scopes_per_view": 4,
           "entries": 4,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            101.075,
-            107.266,
-            108.595,
-            109.193,
-            109.945,
-            110.982,
-            116.162
+            100.613,
+            100.685,
+            100.737,
+            100.821,
+            100.87,
+            100.917,
+            101.176
           ],
-          "median_ns_per_lookup": 109.193
+          "median_ns_per_lookup": 100.821
         },
         {
+          "family": "ipv6",
           "views": 1,
           "scopes_per_view": 16,
           "entries": 16,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            167.63,
-            184.925,
-            198.28,
-            198.571,
-            200.98,
-            203.127,
-            203.342
+            221.918,
+            222.298,
+            222.591,
+            222.704,
+            222.956,
+            223.213,
+            230.921
           ],
-          "median_ns_per_lookup": 198.571
+          "median_ns_per_lookup": 222.704
         },
         {
+          "family": "ipv6",
           "views": 1,
           "scopes_per_view": 64,
           "entries": 64,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            452.493,
-            455.82,
-            458.477,
-            491.246,
-            491.699,
-            509.468,
-            552.944
+            711.744,
+            713.406,
+            713.752,
+            715.176,
+            715.432,
+            716.327,
+            720.029
           ],
-          "median_ns_per_lookup": 491.246
+          "median_ns_per_lookup": 715.176
         },
         {
+          "family": "ipv6",
           "views": 4,
           "scopes_per_view": 1,
           "entries": 4,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            79.776,
-            82.544,
-            91.334,
-            93.079,
-            95.28,
-            95.522,
-            95.59
+            71.21,
+            71.31,
+            71.526,
+            71.597,
+            71.913,
+            72.176,
+            72.424
           ],
-          "median_ns_per_lookup": 93.079
+          "median_ns_per_lookup": 71.597
         },
         {
+          "family": "ipv6",
           "views": 4,
           "scopes_per_view": 2,
           "entries": 8,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            85.836,
-            85.939,
-            86.232,
-            86.238,
-            86.318,
-            86.619,
-            87.487
+            80.563,
+            80.597,
+            80.753,
+            80.788,
+            80.867,
+            81.024,
+            81.082
           ],
-          "median_ns_per_lookup": 86.238
+          "median_ns_per_lookup": 80.788
         },
         {
+          "family": "ipv6",
           "views": 4,
           "scopes_per_view": 4,
           "entries": 16,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            96.383,
-            96.962,
-            97.033,
-            97.161,
-            97.187,
-            97.55,
-            97.921
+            101.084,
+            101.202,
+            101.377,
+            101.558,
+            101.681,
+            101.766,
+            103.824
           ],
-          "median_ns_per_lookup": 97.161
+          "median_ns_per_lookup": 101.558
         },
         {
+          "family": "ipv6",
           "views": 4,
           "scopes_per_view": 16,
           "entries": 64,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            165.494,
-            166.12,
-            166.59,
-            166.747,
-            168.11,
-            168.641,
-            171.876
+            226.472,
+            229.315,
+            229.324,
+            229.882,
+            230.216,
+            231.777,
+            231.963
           ],
-          "median_ns_per_lookup": 166.747
+          "median_ns_per_lookup": 229.882
         },
         {
+          "family": "ipv6",
           "views": 4,
           "scopes_per_view": 64,
           "entries": 256,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            454.169,
-            462.642,
-            463.276,
-            494.223,
-            557.505,
-            563.48,
-            587.799
+            717.043,
+            717.467,
+            718.238,
+            720.358,
+            726.896,
+            729.831,
+            733.126
           ],
-          "median_ns_per_lookup": 494.223
+          "median_ns_per_lookup": 720.358
         },
         {
+          "family": "ipv6",
           "views": 16,
           "scopes_per_view": 1,
           "entries": 16,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            74.682,
-            74.763,
-            75.218,
-            75.275,
-            75.411,
-            75.412,
-            75.746
+            70.964,
+            71.017,
+            71.079,
+            71.103,
+            71.185,
+            71.244,
+            71.244
           ],
-          "median_ns_per_lookup": 75.275
+          "median_ns_per_lookup": 71.103
         },
         {
+          "family": "ipv6",
           "views": 16,
           "scopes_per_view": 2,
           "entries": 32,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            82.242,
-            85.215,
-            86.479,
-            86.926,
-            87.912,
-            88.144,
-            88.658
+            80.9,
+            80.938,
+            80.956,
+            81.04,
+            81.081,
+            81.237,
+            82.504
           ],
-          "median_ns_per_lookup": 86.926
+          "median_ns_per_lookup": 81.04
         },
         {
+          "family": "ipv6",
           "views": 16,
           "scopes_per_view": 4,
           "entries": 64,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            99.991,
-            100.116,
-            101.322,
-            104.82,
-            107.947,
-            111.241,
-            112.885
+            101.077,
+            101.085,
+            101.167,
+            101.178,
+            101.228,
+            101.413,
+            101.765
           ],
-          "median_ns_per_lookup": 104.82
+          "median_ns_per_lookup": 101.178
         },
         {
+          "family": "ipv6",
           "views": 16,
           "scopes_per_view": 16,
           "entries": 256,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            164.458,
-            169.928,
-            170.081,
-            191.711,
-            192.205,
-            192.908,
-            196.487
+            224.638,
+            224.654,
+            225.009,
+            225.779,
+            225.829,
+            225.873,
+            226.608
           ],
-          "median_ns_per_lookup": 191.711
+          "median_ns_per_lookup": 225.779
         },
         {
+          "family": "ipv6",
           "views": 16,
           "scopes_per_view": 64,
           "entries": 1024,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            468.155,
-            475.649,
-            494.452,
-            497.507,
-            512.495,
-            601.989,
-            740.823
+            727.64,
+            740.567,
+            744.445,
+            747.964,
+            827.37,
+            1101.169,
+            1313.437
           ],
-          "median_ns_per_lookup": 497.507
+          "median_ns_per_lookup": 747.964
         },
         {
+          "family": "ipv6",
           "views": 64,
           "scopes_per_view": 1,
           "entries": 64,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            69.749,
-            71.686,
-            74.067,
-            74.452,
-            78.592,
-            80.478,
-            81.049
+            69.311,
+            69.57,
+            71.564,
+            71.97,
+            71.988,
+            72.146,
+            72.398
           ],
-          "median_ns_per_lookup": 74.452
+          "median_ns_per_lookup": 71.97
         },
         {
+          "family": "ipv6",
           "views": 64,
           "scopes_per_view": 2,
           "entries": 128,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            76.389,
-            78.754,
-            79.852,
-            80.436,
-            80.505,
-            82.455,
-            83.437
+            80.728,
+            80.981,
+            81.398,
+            82.145,
+            83.047,
+            83.747,
+            83.915
           ],
-          "median_ns_per_lookup": 80.436
+          "median_ns_per_lookup": 82.145
         },
         {
+          "family": "ipv6",
           "views": 64,
           "scopes_per_view": 4,
           "entries": 256,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            87.836,
-            88.273,
-            89.715,
-            91.343,
-            91.72,
-            93.999,
-            95.056
+            99.945,
+            99.97,
+            100.112,
+            100.494,
+            100.52,
+            100.807,
+            101.158
           ],
-          "median_ns_per_lookup": 91.343
+          "median_ns_per_lookup": 100.494
         },
         {
+          "family": "ipv6",
           "views": 64,
           "scopes_per_view": 16,
           "entries": 1024,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            153.876,
-            155.647,
-            157.59,
-            157.642,
-            162.548,
-            177.922,
-            185.001
+            227.991,
+            228.233,
+            228.372,
+            229.441,
+            231.002,
+            231.825,
+            233.479
           ],
-          "median_ns_per_lookup": 157.642
+          "median_ns_per_lookup": 229.441
         },
         {
+          "family": "ipv6",
           "views": 64,
           "scopes_per_view": 64,
           "entries": 4096,
           "iterations": 500000,
           "sample_count": 7,
           "sample_ns_per_lookup": [
-            480.463,
-            489.794,
-            496.514,
-            503.13,
-            513.357,
-            523.383,
-            526.355
+            741.02,
+            741.163,
+            741.69,
+            741.759,
+            742.074,
+            746.891,
+            754.056
           ],
-          "median_ns_per_lookup": 503.13
+          "median_ns_per_lookup": 741.759
+        },
+        {
+          "family": "ipv4",
+          "views": 1,
+          "scopes_per_view": 1,
+          "entries": 1,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            65.571,
+            65.621,
+            65.694,
+            65.734,
+            65.741,
+            65.791,
+            65.928
+          ],
+          "median_ns_per_lookup": 65.734
+        },
+        {
+          "family": "ipv4",
+          "views": 1,
+          "scopes_per_view": 2,
+          "entries": 2,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            70.749,
+            70.85,
+            70.87,
+            70.87,
+            71.021,
+            71.035,
+            71.044
+          ],
+          "median_ns_per_lookup": 70.87
+        },
+        {
+          "family": "ipv4",
+          "views": 1,
+          "scopes_per_view": 4,
+          "entries": 4,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            80.481,
+            80.495,
+            80.592,
+            80.605,
+            80.672,
+            80.775,
+            81.122
+          ],
+          "median_ns_per_lookup": 80.605
+        },
+        {
+          "family": "ipv4",
+          "views": 1,
+          "scopes_per_view": 16,
+          "entries": 16,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            139.553,
+            139.67,
+            139.706,
+            140.308,
+            140.395,
+            140.866,
+            141.829
+          ],
+          "median_ns_per_lookup": 140.308
+        },
+        {
+          "family": "ipv4",
+          "views": 1,
+          "scopes_per_view": 64,
+          "entries": 64,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            388.153,
+            388.431,
+            388.58,
+            389.003,
+            390.978,
+            391.172,
+            393.597
+          ],
+          "median_ns_per_lookup": 389.003
+        },
+        {
+          "family": "ipv4",
+          "views": 4,
+          "scopes_per_view": 1,
+          "entries": 4,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            65.755,
+            65.796,
+            66.646,
+            67.483,
+            67.534,
+            67.664,
+            68.401
+          ],
+          "median_ns_per_lookup": 67.483
+        },
+        {
+          "family": "ipv4",
+          "views": 4,
+          "scopes_per_view": 2,
+          "entries": 8,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            73.531,
+            73.627,
+            73.733,
+            74.001,
+            74.078,
+            74.309,
+            74.507
+          ],
+          "median_ns_per_lookup": 74.001
+        },
+        {
+          "family": "ipv4",
+          "views": 4,
+          "scopes_per_view": 4,
+          "entries": 16,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            83.137,
+            83.166,
+            83.179,
+            83.286,
+            83.53,
+            83.542,
+            83.628
+          ],
+          "median_ns_per_lookup": 83.286
+        },
+        {
+          "family": "ipv4",
+          "views": 4,
+          "scopes_per_view": 16,
+          "entries": 64,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            139.833,
+            140.193,
+            140.27,
+            140.689,
+            141.558,
+            141.989,
+            142.488
+          ],
+          "median_ns_per_lookup": 140.689
+        },
+        {
+          "family": "ipv4",
+          "views": 4,
+          "scopes_per_view": 64,
+          "entries": 256,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            391.192,
+            391.343,
+            391.545,
+            393.555,
+            404.556,
+            408.184,
+            415.022
+          ],
+          "median_ns_per_lookup": 393.555
+        },
+        {
+          "family": "ipv4",
+          "views": 16,
+          "scopes_per_view": 1,
+          "entries": 16,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            65.566,
+            65.608,
+            65.829,
+            65.903,
+            66.054,
+            66.1,
+            66.263
+          ],
+          "median_ns_per_lookup": 65.903
+        },
+        {
+          "family": "ipv4",
+          "views": 16,
+          "scopes_per_view": 2,
+          "entries": 32,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            71.057,
+            71.101,
+            71.122,
+            71.153,
+            71.188,
+            71.406,
+            71.512
+          ],
+          "median_ns_per_lookup": 71.153
+        },
+        {
+          "family": "ipv4",
+          "views": 16,
+          "scopes_per_view": 4,
+          "entries": 64,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            82.718,
+            83.374,
+            83.394,
+            83.507,
+            83.573,
+            83.811,
+            84.406
+          ],
+          "median_ns_per_lookup": 83.507
+        },
+        {
+          "family": "ipv4",
+          "views": 16,
+          "scopes_per_view": 16,
+          "entries": 256,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            150.572,
+            150.69,
+            153.883,
+            154.738,
+            154.833,
+            158.792,
+            158.934
+          ],
+          "median_ns_per_lookup": 154.738
+        },
+        {
+          "family": "ipv4",
+          "views": 16,
+          "scopes_per_view": 64,
+          "entries": 1024,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            393.193,
+            393.766,
+            393.95,
+            394.214,
+            395.444,
+            397.761,
+            398.54
+          ],
+          "median_ns_per_lookup": 394.214
+        },
+        {
+          "family": "ipv4",
+          "views": 64,
+          "scopes_per_view": 1,
+          "entries": 64,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            65.864,
+            65.938,
+            65.979,
+            66.075,
+            66.294,
+            66.394,
+            66.508
+          ],
+          "median_ns_per_lookup": 66.075
+        },
+        {
+          "family": "ipv4",
+          "views": 64,
+          "scopes_per_view": 2,
+          "entries": 128,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            71.307,
+            71.341,
+            71.389,
+            71.484,
+            71.495,
+            71.839,
+            72.206
+          ],
+          "median_ns_per_lookup": 71.484
+        },
+        {
+          "family": "ipv4",
+          "views": 64,
+          "scopes_per_view": 4,
+          "entries": 256,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            81.24,
+            81.541,
+            81.615,
+            81.668,
+            81.71,
+            81.933,
+            81.967
+          ],
+          "median_ns_per_lookup": 81.668
+        },
+        {
+          "family": "ipv4",
+          "views": 64,
+          "scopes_per_view": 16,
+          "entries": 1024,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            144.121,
+            144.301,
+            145.06,
+            146.599,
+            146.972,
+            147.097,
+            148.479
+          ],
+          "median_ns_per_lookup": 146.599
+        },
+        {
+          "family": "ipv4",
+          "views": 64,
+          "scopes_per_view": 64,
+          "entries": 4096,
+          "iterations": 500000,
+          "sample_count": 7,
+          "sample_ns_per_lookup": [
+            407.449,
+            408.614,
+            408.772,
+            409.232,
+            409.805,
+            410.691,
+            412.595
+          ],
+          "median_ns_per_lookup": 409.232
         }
       ]
     }
   },
   "summary": [
     {
+      "family": "ipv4",
       "views": 1,
       "scopes_per_view": 1,
       "total_entries": 1,
       "process_medians_ns_per_lookup": [
-        70.022,
-        79.093
+        106.46,
+        65.734
       ],
       "process_median_range_ns_per_lookup": [
-        70.022,
-        79.093
+        65.734,
+        106.46
       ]
     },
     {
+      "family": "ipv4",
       "views": 1,
       "scopes_per_view": 2,
       "total_entries": 2,
       "process_medians_ns_per_lookup": [
-        79.728,
-        86.153
+        104.348,
+        70.87
       ],
       "process_median_range_ns_per_lookup": [
-        79.728,
-        86.153
+        70.87,
+        104.348
       ]
     },
     {
+      "family": "ipv4",
       "views": 1,
       "scopes_per_view": 4,
       "total_entries": 4,
       "process_medians_ns_per_lookup": [
-        89.924,
-        109.193
+        85.154,
+        80.605
       ],
       "process_median_range_ns_per_lookup": [
-        89.924,
-        109.193
+        80.605,
+        85.154
       ]
     },
     {
+      "family": "ipv4",
       "views": 1,
       "scopes_per_view": 16,
       "total_entries": 16,
       "process_medians_ns_per_lookup": [
-        171.005,
-        198.571
+        139.369,
+        140.308
       ],
       "process_median_range_ns_per_lookup": [
-        171.005,
-        198.571
+        139.369,
+        140.308
       ]
     },
     {
+      "family": "ipv4",
       "views": 1,
       "scopes_per_view": 64,
       "total_entries": 64,
       "process_medians_ns_per_lookup": [
-        525.501,
-        491.246
+        394.018,
+        389.003
       ],
       "process_median_range_ns_per_lookup": [
-        491.246,
-        525.501
+        389.003,
+        394.018
       ]
     },
     {
+      "family": "ipv4",
       "views": 4,
       "scopes_per_view": 1,
       "total_entries": 4,
       "process_medians_ns_per_lookup": [
-        80.101,
-        93.079
+        68.023,
+        67.483
       ],
       "process_median_range_ns_per_lookup": [
-        80.101,
-        93.079
+        67.483,
+        68.023
       ]
     },
     {
+      "family": "ipv4",
       "views": 4,
       "scopes_per_view": 2,
       "total_entries": 8,
       "process_medians_ns_per_lookup": [
-        97.467,
-        86.238
+        71.63,
+        74.001
       ],
       "process_median_range_ns_per_lookup": [
-        86.238,
-        97.467
+        71.63,
+        74.001
       ]
     },
     {
+      "family": "ipv4",
       "views": 4,
       "scopes_per_view": 4,
       "total_entries": 16,
       "process_medians_ns_per_lookup": [
-        107.996,
-        97.161
+        82.887,
+        83.286
       ],
       "process_median_range_ns_per_lookup": [
-        97.161,
-        107.996
+        82.887,
+        83.286
       ]
     },
     {
+      "family": "ipv4",
       "views": 4,
       "scopes_per_view": 16,
       "total_entries": 64,
       "process_medians_ns_per_lookup": [
-        193.998,
-        166.747
+        142.908,
+        140.689
       ],
       "process_median_range_ns_per_lookup": [
-        166.747,
-        193.998
+        140.689,
+        142.908
       ]
     },
     {
+      "family": "ipv4",
       "views": 4,
       "scopes_per_view": 64,
       "total_entries": 256,
       "process_medians_ns_per_lookup": [
-        519.335,
-        494.223
+        396.408,
+        393.555
       ],
       "process_median_range_ns_per_lookup": [
-        494.223,
-        519.335
+        393.555,
+        396.408
       ]
     },
     {
+      "family": "ipv4",
       "views": 16,
       "scopes_per_view": 1,
       "total_entries": 16,
       "process_medians_ns_per_lookup": [
-        80.135,
-        75.275
+        65.977,
+        65.903
       ],
       "process_median_range_ns_per_lookup": [
-        75.275,
-        80.135
+        65.903,
+        65.977
       ]
     },
     {
+      "family": "ipv4",
       "views": 16,
       "scopes_per_view": 2,
       "total_entries": 32,
       "process_medians_ns_per_lookup": [
-        83.318,
-        86.926
+        71.661,
+        71.153
       ],
       "process_median_range_ns_per_lookup": [
-        83.318,
-        86.926
+        71.153,
+        71.661
       ]
     },
     {
+      "family": "ipv4",
       "views": 16,
       "scopes_per_view": 4,
       "total_entries": 64,
       "process_medians_ns_per_lookup": [
-        95.483,
-        104.82
+        82.067,
+        83.507
       ],
       "process_median_range_ns_per_lookup": [
-        95.483,
-        104.82
+        82.067,
+        83.507
       ]
     },
     {
+      "family": "ipv4",
       "views": 16,
       "scopes_per_view": 16,
       "total_entries": 256,
       "process_medians_ns_per_lookup": [
-        202.527,
-        191.711
+        143.193,
+        154.738
       ],
       "process_median_range_ns_per_lookup": [
-        191.711,
-        202.527
+        143.193,
+        154.738
       ]
     },
     {
+      "family": "ipv4",
       "views": 16,
       "scopes_per_view": 64,
       "total_entries": 1024,
       "process_medians_ns_per_lookup": [
-        495.389,
-        497.507
+        400.762,
+        394.214
       ],
       "process_median_range_ns_per_lookup": [
-        495.389,
-        497.507
+        394.214,
+        400.762
       ]
     },
     {
+      "family": "ipv4",
       "views": 64,
       "scopes_per_view": 1,
       "total_entries": 64,
       "process_medians_ns_per_lookup": [
-        92.275,
-        74.452
+        66.353,
+        66.075
       ],
       "process_median_range_ns_per_lookup": [
-        74.452,
-        92.275
+        66.075,
+        66.353
       ]
     },
     {
+      "family": "ipv4",
       "views": 64,
       "scopes_per_view": 2,
       "total_entries": 128,
       "process_medians_ns_per_lookup": [
-        87.259,
-        80.436
+        72.068,
+        71.484
       ],
       "process_median_range_ns_per_lookup": [
-        80.436,
-        87.259
+        71.484,
+        72.068
       ]
     },
     {
+      "family": "ipv4",
       "views": 64,
       "scopes_per_view": 4,
       "total_entries": 256,
       "process_medians_ns_per_lookup": [
-        97.887,
-        91.343
+        83.423,
+        81.668
       ],
       "process_median_range_ns_per_lookup": [
-        91.343,
-        97.887
+        81.668,
+        83.423
       ]
     },
     {
+      "family": "ipv4",
       "views": 64,
       "scopes_per_view": 16,
       "total_entries": 1024,
       "process_medians_ns_per_lookup": [
-        190.6,
-        157.642
+        146.28,
+        146.599
       ],
       "process_median_range_ns_per_lookup": [
-        157.642,
-        190.6
+        146.28,
+        146.599
       ]
     },
     {
+      "family": "ipv4",
       "views": 64,
       "scopes_per_view": 64,
       "total_entries": 4096,
       "process_medians_ns_per_lookup": [
-        585.187,
-        503.13
+        413.051,
+        409.232
       ],
       "process_median_range_ns_per_lookup": [
-        503.13,
-        585.187
+        409.232,
+        413.051
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 1,
+      "scopes_per_view": 1,
+      "total_entries": 1,
+      "process_medians_ns_per_lookup": [
+        72.45,
+        72.866
+      ],
+      "process_median_range_ns_per_lookup": [
+        72.45,
+        72.866
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 1,
+      "scopes_per_view": 2,
+      "total_entries": 2,
+      "process_medians_ns_per_lookup": [
+        82.349,
+        80.887
+      ],
+      "process_median_range_ns_per_lookup": [
+        80.887,
+        82.349
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 1,
+      "scopes_per_view": 4,
+      "total_entries": 4,
+      "process_medians_ns_per_lookup": [
+        102.993,
+        100.821
+      ],
+      "process_median_range_ns_per_lookup": [
+        100.821,
+        102.993
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 1,
+      "scopes_per_view": 16,
+      "total_entries": 16,
+      "process_medians_ns_per_lookup": [
+        223.498,
+        222.704
+      ],
+      "process_median_range_ns_per_lookup": [
+        222.704,
+        223.498
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 1,
+      "scopes_per_view": 64,
+      "total_entries": 64,
+      "process_medians_ns_per_lookup": [
+        708.501,
+        715.176
+      ],
+      "process_median_range_ns_per_lookup": [
+        708.501,
+        715.176
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 4,
+      "scopes_per_view": 1,
+      "total_entries": 4,
+      "process_medians_ns_per_lookup": [
+        71.196,
+        71.597
+      ],
+      "process_median_range_ns_per_lookup": [
+        71.196,
+        71.597
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 4,
+      "scopes_per_view": 2,
+      "total_entries": 8,
+      "process_medians_ns_per_lookup": [
+        81.089,
+        80.788
+      ],
+      "process_median_range_ns_per_lookup": [
+        80.788,
+        81.089
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 4,
+      "scopes_per_view": 4,
+      "total_entries": 16,
+      "process_medians_ns_per_lookup": [
+        101.133,
+        101.558
+      ],
+      "process_median_range_ns_per_lookup": [
+        101.133,
+        101.558
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 4,
+      "scopes_per_view": 16,
+      "total_entries": 64,
+      "process_medians_ns_per_lookup": [
+        220.573,
+        229.882
+      ],
+      "process_median_range_ns_per_lookup": [
+        220.573,
+        229.882
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 4,
+      "scopes_per_view": 64,
+      "total_entries": 256,
+      "process_medians_ns_per_lookup": [
+        709.722,
+        720.358
+      ],
+      "process_median_range_ns_per_lookup": [
+        709.722,
+        720.358
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 16,
+      "scopes_per_view": 1,
+      "total_entries": 16,
+      "process_medians_ns_per_lookup": [
+        72.792,
+        71.103
+      ],
+      "process_median_range_ns_per_lookup": [
+        71.103,
+        72.792
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 16,
+      "scopes_per_view": 2,
+      "total_entries": 32,
+      "process_medians_ns_per_lookup": [
+        81.267,
+        81.04
+      ],
+      "process_median_range_ns_per_lookup": [
+        81.04,
+        81.267
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 16,
+      "scopes_per_view": 4,
+      "total_entries": 64,
+      "process_medians_ns_per_lookup": [
+        100.816,
+        101.178
+      ],
+      "process_median_range_ns_per_lookup": [
+        100.816,
+        101.178
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 16,
+      "scopes_per_view": 16,
+      "total_entries": 256,
+      "process_medians_ns_per_lookup": [
+        223.703,
+        225.779
+      ],
+      "process_median_range_ns_per_lookup": [
+        223.703,
+        225.779
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 16,
+      "scopes_per_view": 64,
+      "total_entries": 1024,
+      "process_medians_ns_per_lookup": [
+        716.13,
+        747.964
+      ],
+      "process_median_range_ns_per_lookup": [
+        716.13,
+        747.964
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 64,
+      "scopes_per_view": 1,
+      "total_entries": 64,
+      "process_medians_ns_per_lookup": [
+        72.497,
+        71.97
+      ],
+      "process_median_range_ns_per_lookup": [
+        71.97,
+        72.497
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 64,
+      "scopes_per_view": 2,
+      "total_entries": 128,
+      "process_medians_ns_per_lookup": [
+        82.939,
+        82.145
+      ],
+      "process_median_range_ns_per_lookup": [
+        82.145,
+        82.939
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 64,
+      "scopes_per_view": 4,
+      "total_entries": 256,
+      "process_medians_ns_per_lookup": [
+        103.83,
+        100.494
+      ],
+      "process_median_range_ns_per_lookup": [
+        100.494,
+        103.83
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 64,
+      "scopes_per_view": 16,
+      "total_entries": 1024,
+      "process_medians_ns_per_lookup": [
+        226.83,
+        229.441
+      ],
+      "process_median_range_ns_per_lookup": [
+        226.83,
+        229.441
+      ]
+    },
+    {
+      "family": "ipv6",
+      "views": 64,
+      "scopes_per_view": 64,
+      "total_entries": 4096,
+      "process_medians_ns_per_lookup": [
+        743.303,
+        741.759
+      ],
+      "process_median_range_ns_per_lookup": [
+        741.759,
+        743.303
       ]
     }
   ],
   "interpretation": {
-    "observed": "Lookup cost rises with scopes retained under each query/view key. The 1-to-64 view dimension does not have a clean monotonic cost by itself; it increases total entries and the active working set.",
-    "decision": "Do not add a prefix index from this evidence. The host shows substantial run-to-run and sample-level scheduling noise, and the synthetic workload does not establish production scope cardinality or query mix.",
+    "observed": "Cost by family follows retained scopes per key more strongly than view count in this synthetic workload; family results remain separate.",
+    "decision": "Do not add a prefix index from this evidence. The shared VM is noisy, and the synthetic workload does not establish production scope cardinality or query mix.",
     "limitations": [
-      "No benchmark-only prefix-index candidate or equivalent insertion/expiry/churn cost was measured.",
+      "No benchmark-only prefix-index candidate or equivalent insertion, expiry, churn or memory cost was measured.",
       "No workload-derived distributions for scopes per key, view count, query rate or cache churn are available.",
-      "The VM does not expose CPU governor or energy policy; system load was not controlled.",
+      "The VM does not expose a complete CPU power policy and background load was not controlled.",
       "No production throughput, tail-latency, memory-saving or performance-improvement claim is made."
     ],
-    "next_evidence": "Profile a representative synthetic multi-view cache workload from the integrated S05 daemon, including per-key scope cardinality and hit distribution. Compare any proposed index against this baseline with paired runtime and memory measurements before changing production storage."
-  }
+    "next_evidence": "Use representative daemon distributions and compare the current selector with an isolated prefix-index candidate only if the measured lookup cost is operationally material."
+  },
+  "recorded_at_utc": "2026-12-29T10:16:41.842480+00:00"
 }

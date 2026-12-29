@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "candidate": "6a1f06a307b6928eae95b81a7fe72e412a16da01",
+  "campaigns": [
+    {
+      "id": "q042-shared-host-performance-history",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ]
+}
