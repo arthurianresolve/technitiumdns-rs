@@ -8,26 +8,11 @@ import sys
 import tempfile
 
 from compare_policy_lists import require
+from q046_source_scope import check_source_freshness
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_PATHS = (
-    "Cargo.toml",
-    "Cargo.lock",
-    "rust-toolchain.toml",
-    "crates",
-    "vendor",
-    "tools/reference/capture_q046_candidate_resource.sh",
-    "tools/reference/compare_q046_resource_reporting.py",
-    "tools/reference/compare_original_resource_reporting.py",
-    "tools/reference/verify_q046_current.py",
-    "evidence/material-improvements/original-resource-input.json",
-)
 FOLDER = ROOT / "evidence/material-improvements"
-
-
-def git(*args: str) -> str:
-    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
 def verify(root: Path = ROOT) -> dict:
@@ -44,17 +29,7 @@ def verify(root: Path = ROOT) -> dict:
     source_commit = expected["candidate_source_commit"]
     require(len(source_commit) == 40 and all(c in "0123456789abcdef" for c in source_commit),
             "Q046 candidate source commit is malformed")
-    require(subprocess.run(
-        ["git", "merge-base", "--is-ancestor", source_commit, "HEAD"], cwd=root,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
-    ).returncode == 0, "Q046 candidate source commit is not an ancestor of HEAD")
-    require(subprocess.run(
-        ["git", "diff", "--quiet", source_commit, "HEAD", "--", *SOURCE_PATHS], cwd=root,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
-    ).returncode == 0, "Q046 runtime or observer inputs changed after the candidate capture")
-    dirty = git("status", "--porcelain", "--untracked-files=all", "--", *SOURCE_PATHS)
-    ignored = git("ls-files", "--others", "--ignored", "--exclude-standard", "--", ".cargo")
-    require(not dirty and not ignored, "Q046 runtime or observer inputs are dirty or privately overridden")
+    check_source_freshness(root, source_commit)
 
     with tempfile.TemporaryDirectory(prefix="tdns-q046-verify-") as temporary:
         output = Path(temporary)

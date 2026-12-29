@@ -78,6 +78,29 @@ this separate scope. Inactive native mode stays unavailable. The new gauges
 are candidate-only observations: the pinned original does not expose an
 equivalent native socket-ownership sample.
 
+## Current-source input boundary
+
+`tools/reference/q046_source_scope.py` is the canonical source list used by
+both the capture script and verifier. It fingerprints literal build manifests,
+the lockfile and toolchain, Q046's report owners and exercised route plumbing,
+the iterative Hickory UDP/recursor owners, the Q046 test and peer, and its
+capture, comparison and original-input files. It no longer fingerprints all of
+`crates/` or `vendor/`.
+
+The recorded Q046 schedule uses one configured target and does not enable
+adaptive target health. Accordingly, unrelated health and multi-target tests
+are outside this resource-counter comparison. The source projection omits
+only tagged multi-target cap and error-only rejection regions in the two
+shared route files; it still checks their remaining resource and route code.
+Marker counts are validated, so a moved or missing boundary fails closed.
+Regression controls prove that health and cap-only edits stay fresh while a
+native resource-owner edit invalidates the pair. Changes to any listed build,
+observer or measured owner input still require current-source requalification.
+
+This boundary describes the one-target resource observations in Q046. It does
+not qualify multi-target behavior, close the remaining ownership gaps, or
+replace independent review.
+
 ## Current capture at `fe9cc279`
 
 The current-source pair contains two isolated captures at

@@ -4,21 +4,9 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 source_commit=$(git rev-parse HEAD)
-source_paths=(
-    Cargo.toml Cargo.lock rust-toolchain.toml crates vendor
-    tools/reference/capture_q046_candidate_resource.sh
-    tools/reference/compare_q046_resource_reporting.py
-    tools/reference/compare_original_resource_reporting.py
-    tools/reference/verify_q046_current.py
-    evidence/material-improvements/original-resource-input.json
-)
 check_source() {
-    test "$(git rev-parse HEAD)" = "$source_commit"
-    git ls-files --error-unmatch -- "${source_paths[@]}" >/dev/null
-    test -z "$(git status --porcelain -- "${source_paths[@]}")" || {
-        printf 'Commit the Q046 inputs before collecting evidence.\n' >&2
-        exit 2
-    }
+    python3 -B tools/reference/q046_source_scope.py \
+        --source-commit "$source_commit" --expected-head "$source_commit"
 }
 check_source
 export TDNS_Q046_RUSTC TDNS_Q046_TARGET

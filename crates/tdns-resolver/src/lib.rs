@@ -38,6 +38,7 @@ pub use health::HealthSettings;
 pub mod native;
 pub use native::{ForwarderNames, ResourceMonitor, ResourceSnapshot, Service, Setup};
 
+// Q046-SCOPE-EXCLUDE-BEGIN multi-target-mask-cap
 /// Maximum same-priority targets per lookup while adaptive health uses a
 /// fixed-width delayed-target mask.
 pub const MAX_MULTI_TARGETS: usize = u64::BITS as usize;
@@ -47,6 +48,7 @@ fn target_delay_bit(index: usize) -> Option<u64> {
         .ok()
         .and_then(|shift| 1_u64.checked_shl(shift))
 }
+// Q046-SCOPE-EXCLUDE-END multi-target-mask-cap
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct QuestionKey {
@@ -361,9 +363,11 @@ pub async fn resolve_first_success(
     if candidates.is_empty() {
         return Err(ResolveError::InvalidPeer);
     }
+    // Q046-SCOPE-EXCLUDE-BEGIN multi-target-mask-cap
     if candidates.len() > MAX_MULTI_TARGETS {
         return Err(ResolveError::InvalidLimits);
     }
+    // Q046-SCOPE-EXCLUDE-END multi-target-mask-cap
     if !request.is_request()
         || !request.is_standard_query()
         || !request.recursion_desired()
@@ -608,9 +612,11 @@ async fn resolve_multi_direct(
     deadline: Instant,
     route_cache_only: bool,
 ) -> Result<Datagram, ResolveError> {
+    // Q046-SCOPE-EXCLUDE-BEGIN multi-target-mask-cap
     if candidates.is_empty() || candidates.len() > MAX_MULTI_TARGETS {
         return Err(ResolveError::InvalidLimits);
     }
+    // Q046-SCOPE-EXCLUDE-END multi-target-mask-cap
     let udp_payload = candidates[0].0.limits.udp_payload;
     // Attribute one route response to its coordinator. Candidate forwarders
     // may have separate monitors when this public API is used directly.
@@ -622,17 +628,21 @@ async fn resolve_multi_direct(
         health::schedule(&candidates, &observations, Instant::now(), deadline);
     let mut observations = observations.into_iter();
     for (index, (peer, namespace)) in candidates.into_iter().enumerate() {
+        // Q046-SCOPE-EXCLUDE-BEGIN multi-target-mask-cap
         let Some(target_bit) = target_delay_bit(index) else {
             tasks.abort_all();
             return Err(ResolveError::InvalidLimits);
         };
+        // Q046-SCOPE-EXCLUDE-END multi-target-mask-cap
         let query = request.clone();
         let observation = observations.next().flatten();
         let selection = Arc::clone(&winner);
         tasks.spawn(async move {
+            // Q046-SCOPE-EXCLUDE-BEGIN multi-target-mask-cap
             if delayed & target_bit != 0 {
                 sleep_until(retry_at).await;
             }
+            // Q046-SCOPE-EXCLUDE-END multi-target-mask-cap
             let admission = peer.admit_work()?;
             peer.resolve_inner(
                 &query,

@@ -2,12 +2,132 @@ import unittest
 
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 
 from verify_q046_current import FOLDER, verify
+from q046_source_scope import (
+    ROOT,
+    SOURCE_PATHS,
+    SCOPED_PATHS,
+    SourceScopeError,
+    check_source_freshness,
+    project_source,
+)
+
+
+def git(root: Path, *args: str) -> str:
+    result = subprocess.run(
+        ["git", *args], cwd=root, text=True, capture_output=True, check=True
+    )
+    return result.stdout.strip()
+
+
+def source_fixture(root: Path) -> str:
+    excluded = "".join(
+        "// Q046-SCOPE-EXCLUDE-BEGIN multi-target-mask-cap\n"
+        f"target cap v{index}\n"
+        "// Q046-SCOPE-EXCLUDE-END multi-target-mask-cap\n"
+        for index in range(5)
+    )
+    files = {
+        "crates/tdns-resolver/src/lib.rs": (
+            "owner-before\n" + excluded + "owner-after\n"
+        ),
+        "crates/tdnsd/src/forwarding.rs": (
+            "forwarding-before\n"
+            "// Q046-SCOPE-EXCLUDE-BEGIN multi-target-config-cap\n"
+            "target cap v1\n"
+            "// Q046-SCOPE-EXCLUDE-END multi-target-config-cap\n"
+            "valid route path\n"
+            "// Q046-SCOPE-EXCLUDE-BEGIN multi-target-config-cap\n"
+            "target count v1\n"
+            "// Q046-SCOPE-EXCLUDE-END multi-target-config-cap\n"
+            "// Q046-SCOPE-EXCLUDE-BEGIN error-only-config-rejection\n"
+            "invalid config error v1\n"
+            "// Q046-SCOPE-EXCLUDE-END error-only-config-rejection\n"
+            "forwarding-after\n"
+        ),
+        "crates/tdns-resolver/src/pool.rs": "resource owner v1\n",
+        "crates/tdns-resolver/src/health.rs": "unmeasured health v1\n",
+    }
+    for path, content in files.items():
+        full_path = root / path
+        full_path.parent.mkdir(parents=True, exist_ok=True)
+        full_path.write_text(content)
+    git(root, "init", "-q")
+    git(root, "config", "user.name", "Q046 scope test")
+    git(root, "config", "user.email", "q046-scope@example.invalid")
+    git(root, "add", "--", *files)
+    git(root, "commit", "-qm", "Initial Q046 scope fixture")
+    return git(root, "rev-parse", "HEAD")
 
 
 class CurrentQ046VerificationTests(unittest.TestCase):
+    def test_scope_is_literal_and_keeps_resource_owners(self):
+        self.assertNotIn("crates", SOURCE_PATHS)
+        self.assertNotIn("vendor", SOURCE_PATHS)
+        self.assertNotIn("crates/tdns-resolver/src/health.rs", SOURCE_PATHS)
+        self.assertIn("crates/tdns-resolver/src/pool.rs", SOURCE_PATHS)
+        self.assertIn("crates/tdns-resolver/src/native_sockets.rs", SOURCE_PATHS)
+        self.assertIn("crates/tdnsd/src/main.rs", SOURCE_PATHS)
+        self.assertEqual(
+            SCOPED_PATHS,
+            {
+                "crates/tdns-resolver/src/lib.rs",
+                "crates/tdnsd/src/forwarding.rs",
+            },
+        )
+        for path in SCOPED_PATHS:
+            self.assertNotIn(
+                b"Q046-SCOPE-EXCLUDE",
+                project_source(path, (ROOT / path).read_bytes()),
+            )
+
+    def test_unrelated_health_and_excluded_target_cap_edits_do_not_stale(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_commit = source_fixture(root)
+            health = root / "crates/tdns-resolver/src/health.rs"
+            health.write_text("unrelated health change\n")
+            lib = root / "crates/tdns-resolver/src/lib.rs"
+            lib.write_text(
+                lib.read_text().replace("target cap v0", "target cap edited")
+            )
+            forwarding = root / "crates/tdnsd/src/forwarding.rs"
+            forwarding.write_text(
+                forwarding.read_text()
+                .replace("target cap v1", "target cap edited")
+                .replace("target count v1", "target count edited")
+                .replace("invalid config error v1", "invalid config error edited")
+            )
+            check_source_freshness(
+                root,
+                source_commit,
+                paths=(
+                    "crates/tdns-resolver/src/lib.rs",
+                    "crates/tdnsd/src/forwarding.rs",
+                    "crates/tdns-resolver/src/pool.rs",
+                ),
+            )
+
+    def test_resource_owner_edits_still_stale(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_commit = source_fixture(root)
+            pool = root / "crates/tdns-resolver/src/pool.rs"
+            pool.write_text("resource owner changed\n")
+            with self.assertRaisesRegex(SourceScopeError, "pool.rs"):
+                check_source_freshness(
+                    root,
+                    source_commit,
+                    paths=(
+                        "crates/tdns-resolver/src/lib.rs",
+                        "crates/tdnsd/src/forwarding.rs",
+                        "crates/tdns-resolver/src/pool.rs",
+                    ),
+                )
+
     def test_legacy_schema_cannot_omit_current_native_socket_obligations(self):
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
         comparison["schema"] = "q046-resource-comparison-v3"
