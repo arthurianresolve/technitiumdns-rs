@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 NATIVE_REPLAYS = 'a22f2952edbb036d06abe523e3c56061b4827815'
-NATIVE_ROUTE_PAIRS = NATIVE_CACHE = TRANSPORT_HARNESSES = COMPANIONS = DOH_FIN = NATIVE_REPLAYS
+NATIVE_ROUTE_PAIRS = NATIVE_CACHE = TRANSPORT_HARNESSES = COMPANIONS = NATIVE_REPLAYS
 # Archived controls still use the descriptor-reporting tree.
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
 REQUALIFIED = DESCRIPTOR_REPORTING
@@ -43,6 +43,11 @@ def checkout(commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
                         'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
+    elif commit == DOH_FIN:
+        subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
+                        'tools/reference', 'evidence/s00/review-2026-12-15', 'evidence/s04/feed-status',
+                        'evidence/s05/doh-fin-comparison-4d5426ec', 'evidence/s05/doh-fin-comparison-ca372bd6'],
+                       cwd=root, check=True, capture_output=True)
     elif commit != ROUTES:
         # Only the broad ECS tests need the large route and view matrices.
         patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
