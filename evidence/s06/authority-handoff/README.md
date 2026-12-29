@@ -1,11 +1,11 @@
 # Live S05/S06 handoff
 
-The [post-reload replay](1029825c-report.json.gz) at `1029825c` verified 212 processes,
+The [post-admission replay](7212323b-report.json.gz) at `7212323b` verified 212 processes,
 192 routes, 960 referral replies and four lifecycle trials. Local authority
 publication exercises a different path from changing a recursive route or
 trust anchor in place. The latter two controls remain open under Q040.
 
-The [previous replay](0ffdc971-report.json.gz) covers the earlier runtime.
+The [post-reload replay](1029825c-report.json.gz) and [prior replay](0ffdc971-report.json.gz) retain their original source checks.
 
 ## Earlier stock replay
 

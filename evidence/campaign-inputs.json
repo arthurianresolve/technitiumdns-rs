@@ -57,7 +57,9 @@
         "evidence/s05/native-waiter-lifecycle-6d33d34d/inputs.json",
         "evidence/s05/native-waiter-lifecycle-6d33d34d/report.json",
         "evidence/s05/native-waiter-lifecycle-1029825c/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-1029825c/report.json"
+        "evidence/s05/native-waiter-lifecycle-1029825c/report.json",
+        "evidence/s05/native-waiter-lifecycle-7212323b/report.json",
+        "evidence/s05/native-waiter-lifecycle-7212323b/inputs.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py"
     },
@@ -87,7 +89,8 @@
         "evidence/s05/resolver-positive-ede-reference.json",
         "evidence/s05/admission-cache-68dc24e0/report.json",
         "evidence/s05/admission-cache-0ffdc971/report.json",
-        "evidence/s05/admission-cache-1029825c/report.json"
+        "evidence/s05/admission-cache-1029825c/report.json",
+        "evidence/s05/admission-cache-7212323b/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py"
     },
@@ -124,7 +127,9 @@
         "evidence/s06/native-integration-1ae0e49c/report.json",
         "evidence/s05/waiter-deadlines-fc809037/report.json",
         "evidence/s06/native-integration-1029825c/report.json",
-        "evidence/s05/waiter-deadlines-1029825c/report.json"
+        "evidence/s05/waiter-deadlines-1029825c/report.json",
+        "evidence/s06/native-integration-6952ac57/report.json",
+        "evidence/s05/waiter-deadlines-7212323b/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py"
     },
@@ -193,7 +198,9 @@
         "evidence/s05/waiter-deadlines-pool-refresh/report.json",
         "evidence/s05/waiter-deadlines/report.json",
         "evidence/s05/waiter-deadlines-1029825c/report.json",
-        "evidence/s05/waiter-deadlines-1029825c/inputs.json"
+        "evidence/s05/waiter-deadlines-1029825c/inputs.json",
+        "evidence/s05/waiter-deadlines-7212323b/report.json",
+        "evidence/s05/waiter-deadlines-7212323b/inputs.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py"
     },
@@ -383,7 +390,8 @@
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-26504c2d",
-        "evidence/s03/current-refresh-1029825c"
+        "evidence/s03/current-refresh-1029825c",
+        "evidence/s03/current-refresh-7212323b"
       ],
       "checker": "tools/reference/verify_s03_refresh_inventory.py"
     },
@@ -406,7 +414,8 @@
         "tools/decision-coverage",
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
-        "evidence/s03/current-refresh-1029825c"
+        "evidence/s03/current-refresh-1029825c",
+        "evidence/s03/current-refresh-7212323b"
       ],
       "checker": "tools/reference/s03_mapping_dispositions.py"
     },
@@ -430,7 +439,8 @@
         "tools/transport/multi_interface_udp.py",
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
-        "evidence/s03/current-refresh-1029825c"
+        "evidence/s03/current-refresh-1029825c",
+        "evidence/s03/current-refresh-7212323b"
       ],
       "checker": "tools/reference/verify_s03_client_admission_cli.py"
     },
@@ -454,7 +464,8 @@
         "tools/transport/multi_interface_udp.py",
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
-        "evidence/s03/current-refresh-1029825c"
+        "evidence/s03/current-refresh-1029825c",
+        "evidence/s03/current-refresh-7212323b"
       ],
       "checker": "tools/reference/verify_s03_listener_socket.py"
     },
@@ -479,7 +490,8 @@
         "evidence/s03/release-occurrences-8c8778e.json",
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
-        "evidence/s03/current-refresh-1029825c"
+        "evidence/s03/current-refresh-1029825c",
+        "evidence/s03/current-refresh-7212323b"
       ],
       "checker": "tools/reference/verify_s03_http_physical.py"
     },
@@ -583,7 +595,10 @@
         "evidence/s05/waiter-retry-deadlines-6d33d34d/report.json",
         "evidence/s05/waiter-retry-deadlines-e4534fe5/report.json",
         "evidence/s05/waiter-retry-deadlines-e4534fe5/inputs.json",
-        "evidence/s05/waiter-deadlines-1029825c/report.json"
+        "evidence/s05/waiter-deadlines-1029825c/report.json",
+        "evidence/s05/waiter-retry-deadlines-6952ac57/report.json",
+        "evidence/s05/waiter-retry-deadlines-6952ac57/inputs.json",
+        "evidence/s05/waiter-deadlines-7212323b/report.json"
       ],
       "checker": "tools/reference/verify_waiter_retry_deadlines.py"
     },
@@ -641,7 +656,10 @@
         "evidence/s05/waiter-deadlines-fc809037/report.json",
         "evidence/s05/doq-views-1029825c/inputs.json",
         "evidence/s05/doq-views-1029825c/report.json",
-        "evidence/s05/waiter-deadlines-1029825c/report.json"
+        "evidence/s05/waiter-deadlines-1029825c/report.json",
+        "evidence/s05/doq-views-6952ac57/inputs.json",
+        "evidence/s05/doq-views-6952ac57/report.json",
+        "evidence/s05/waiter-deadlines-7212323b/report.json"
       ],
       "checker": "tools/reference/doq_views_evidence.py"
     },
@@ -710,7 +728,11 @@
         "evidence/s05/cache-maintenance-1029825c/inputs.json",
         "evidence/s05/cache-maintenance-1029825c/report.json",
         "evidence/s05/waiter-deadlines-1029825c/report.json",
-        "evidence/s05/native-waiter-lifecycle-1029825c/report.json"
+        "evidence/s05/native-waiter-lifecycle-1029825c/report.json",
+        "evidence/s05/cache-maintenance-6952ac57/inputs.json",
+        "evidence/s05/cache-maintenance-6952ac57/report.json",
+        "evidence/s05/waiter-deadlines-7212323b/report.json",
+        "evidence/s05/native-waiter-lifecycle-7212323b/report.json"
       ],
       "checker": "tools/reference/cache_maintenance_evidence.py"
     },
@@ -866,7 +888,9 @@
         "evidence/s03/release-harness-current-0ffdc971/a.json",
         "evidence/s03/release-harness-current-0ffdc971/b.json",
         "evidence/s03/release-harness-current-1029825c/a.json",
-        "evidence/s03/release-harness-current-1029825c/b.json"
+        "evidence/s03/release-harness-current-1029825c/b.json",
+        "evidence/s03/release-harness-current-6952ac57/a.json",
+        "evidence/s03/release-harness-current-6952ac57/b.json"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
     },
@@ -894,7 +918,9 @@
         "evidence/s03/receive-harness-0ffdc971/a.json",
         "evidence/s03/receive-harness-0ffdc971/b.json",
         "evidence/s03/receive-harness-1029825c/a.json",
-        "evidence/s03/receive-harness-1029825c/b.json"
+        "evidence/s03/receive-harness-1029825c/b.json",
+        "evidence/s03/receive-harness-6952ac57/a.json",
+        "evidence/s03/receive-harness-6952ac57/b.json"
       ],
       "checker": "tools/reference/verify_s03_receive_harness.py"
     },
@@ -924,7 +950,9 @@
         "evidence/s03/listener-tls-current-0ffdc971/a.json",
         "evidence/s03/listener-tls-current-0ffdc971/b.json",
         "evidence/s03/listener-tls-current-1029825c/a.json",
-        "evidence/s03/listener-tls-current-1029825c/b.json"
+        "evidence/s03/listener-tls-current-1029825c/b.json",
+        "evidence/s03/listener-tls-current-6952ac57/a.json",
+        "evidence/s03/listener-tls-current-6952ac57/b.json"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
     },
@@ -956,7 +984,8 @@
         "evidence/s05/resolver-stale-referral-inputs.json",
         "evidence/s05/resolver-stale-referral-reference.json",
         "evidence/s06/authority-handoff/0ffdc971-report.json.gz",
-        "evidence/s06/authority-handoff/1029825c-report.json.gz"
+        "evidence/s06/authority-handoff/1029825c-report.json.gz",
+        "evidence/s06/authority-handoff/7212323b-report.json.gz"
       ],
       "checker": "tools/reference/verify_authority_handoff.py"
     },
@@ -1042,7 +1071,8 @@
         "tools/decision-coverage",
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
-        "evidence/s03/current-refresh-1029825c"
+        "evidence/s03/current-refresh-1029825c",
+        "evidence/s03/current-refresh-7212323b"
       ],
       "checker": "tools/reference/verify_quiescence_copies.py"
     },
@@ -1159,7 +1189,9 @@
         "tools/transport/test_udp_followup.py",
         "tools/transport/evaluate_udp_replies.py",
         "tools/transport/verify_udp_replies.py",
-        ".github/workflows/verify.yml"
+        ".github/workflows/verify.yml",
+        "evidence/s15/q042-22f5589d",
+        "evidence/s15/q042-7212323b"
       ],
       "checker": "tools/perf/verify_performance_campaign.py"
     },
@@ -1274,6 +1306,58 @@
         "evidence/s05/adaptive-health-regressions-1029825c.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
+    },
+    {
+      "id": "s05-native-route-pairs",
+      "slice": "S05",
+      "cases": [
+        "S05-ECS-001",
+        "S05-NEG-MINIMIZED-001"
+      ],
+      "baseline": "7212323b4e05c1e5013dd3c360d8ef0a9288646c",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/resolver-spike",
+        "tools/reference/runtime_source.py",
+        "tools/reference/verify_native_route_pairs.py",
+        "tools/reference/test_native_route_pairs.py",
+        "tools/reference/capture_native_route_pairs.sh",
+        "tools/reference/check_iterative_nxdomain.py",
+        "tools/reference/replay_iterative_nxdomain.py",
+        "tools/reference/reviewed_evidence.py",
+        "tools/reference/replay_native_stale_referral.py",
+        "evidence/s05/native-route-pairs-7212323b",
+        "tools/reference/capture_native_ecs_cap_zero.sh",
+        "tools/reference/replay_native_ecs_cap_zero.py",
+        "tools/reference/replay_native_ecs_private.py",
+        "tools/reference/replay_resolver_service.py",
+        "tools/reference/compare_resolver_ecs_cap_zero_explicit.py",
+        "tools/reference/compare_resolver_ecs_cap_zero_no_client.py",
+        "tools/reference/compare_resolver_ecs_private.py",
+        "tools/reference/compare_resolver_ecs_cap_wire.py",
+        "tools/reference/compare_resolver_ecs_wire.py",
+        "tools/reference/compare_resolver_ecs.py",
+        "tools/reference/compare_policy_lists.py",
+        "tools/reference/policy_report_wire.py",
+        "evidence/s05/resolver-ecs-cap-zero-no-client-inputs.json",
+        "evidence/s05/resolver-ecs-cap-zero-no-client-reference.json",
+        "evidence/s05/resolver-ecs-cap-zero-explicit-inputs.json",
+        "evidence/s05/resolver-ecs-cap-zero-explicit-reference.json",
+        "evidence/s00/review-2026-12-15/reproduction.json",
+        "evidence/s04/core-wire-reference.json",
+        "tools/reference/replay_iterative_unsolicited_ecs.py",
+        "tools/reference/capture_native_iterative_ecs.sh",
+        "tools/reference/check_iterative_ecs_candidate.py",
+        "tools/reference/replay_daemon_dnssec.py",
+        "evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json",
+        "evidence/s05/resolver-iterative-unsolicited-ecs-reference.json"
+      ],
+      "checker": "tools/reference/verify_native_route_pairs.py"
     }
   ]
 }

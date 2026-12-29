@@ -1,0 +1,3055 @@
+{
+  "schema": 1,
+  "case": "S03-HTTP-PHYSICAL-001",
+  "symbol": "_RNvNtCscbZ4quBpkJY_14tdns_transport3doh17validate_dns_size",
+  "peers": {
+    "h2": "4.3.0",
+    "aioquic": "1.3.0"
+  },
+  "build_source_commit": "7212323b4e05c1e5013dd3c360d8ef0a9288646c",
+  "mapping_sha256": "23021683445fafdec33b0402f18543be1d14ed4c5662b3e1826a0975ee7622ac",
+  "sources": {
+    "tools/decision-coverage/s03_matrix.py": "b4938112ce2e1d247bfb56522f85e6e75376dadb9cf7f36692b78174f5d70268",
+    "tools/reference/s03_stimuli.py": "d1d47e35ebcdee5de0ab32e992bca97c4322a79d25f1176a37c42e0de3d97a99",
+    "evidence/s03/release-occurrences-8c8778e.json": "4699678c1db82f970cf4704de1826723dcd2b76e46ef5b36a03037769cb33f72",
+    "tools/decision-coverage/s03_daemon_loopback_policy.py": "d02bedb1709e3ef4165395efdb2698a238fade803e72928823e23265b6a545ff",
+    "tools/decision-coverage/s03_quic_peer.py": "53ae571aeeb47cfda131b8d5f961e135f65f65b069708369e5315f43f0451c8d",
+    "tools/decision-coverage/s03_streams.py": "ecb292054a844ba71f21a741cce05d63bd82f6a6d21da1a05b212c91f8487f2c",
+    "tools/reference/s03_stream_stimuli.py": "9a9960584ec12aadb515cf792405aafca12628a7cb67f085622d3a40477ceba3",
+    "tools/decision-coverage/s03_http.py": "d8a620636ad5cda1f4b7796fa1df8fa6eaf26b894439156dde767fffc1f92ad6",
+    "tools/reference/s03_http_cases.py": "5cc44b0d345a1bfd371f501fa490a5dc76e7f6441283fac55f3f8a3944690374",
+    "tools/decision-coverage/s03_http_physical.py": "e5ce745e0815b873bd91581f09e487a5d8474166c6e2efd37fa3588e09188b6f",
+    "tools/reference/s03_physical_profile.py": "299a66b76fe5793c045557ae7460dc950d9c4f0ebd82fc0fd52d94d1e9c51432",
+    "tools/decision-coverage/s03_listener_socket.py": "d92a74fe3382fb2bdb7a4edec367f4ab5e42179063fc4ecea9d465fb1336caa7",
+    "tools/transport/multi_interface_udp.py": "064e85fa8369b0d6a096f278d82a3555db262d19c2e2753dca99358bfe05da9e",
+    "tools/reference/s03_cohort.py": "7d49ba883a2ac6d4ba7e94cf0c60e7655f0546fcb0e8cbb505cd56c26a49f5b9"
+  },
+  "binary_sha256": {
+    "ordinary": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5",
+    "instrumented": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+  },
+  "pairs": [
+    {
+      "record": 7052,
+      "branch": 0,
+      "cases": [
+        "get-short",
+        "get-minimum"
+      ]
+    },
+    {
+      "record": 7052,
+      "branch": 1,
+      "cases": [
+        "get-maximum",
+        "decoded-limit"
+      ]
+    },
+    {
+      "record": 5074,
+      "branch": 0,
+      "cases": [
+        "post-short",
+        "post-minimum"
+      ]
+    }
+  ],
+  "open_blocks": [
+    {
+      "record": 5074,
+      "branch": 1,
+      "missing": "true"
+    }
+  ],
+  "review": "pending independent observer, mapping and source review",
+  "accepted_pair_credit": 0,
+  "namespace": "net:[4026532768]",
+  "parent_namespace": "net:[4026531840]",
+  "certificate_sha256": "17e243c0bc139ee726cefdde9afec8a6cac29f3760ade302550d2a5a27fff8bd",
+  "observations": [
+    {
+      "repeat": 0,
+      "case": "h2/get-short",
+      "role": "ordinary",
+      "process": {
+        "pid": 898091,
+        "start_ticks": 2667023,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h2/get-short",
+      "role": "instrumented",
+      "process": {
+        "pid": 898124,
+        "start_ticks": 2667040,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            1,
+            0
+          ],
+          "branches": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "5785254865d565e96ddcaf2ec4d804a18d9ee673587bc0310789438694c8dd2f",
+      "archive_sha256": "d7c308b44b81c9b26d933c48d9b46d62fada6e7259e908284dbdeb9cc8d0a9f1"
+    },
+    {
+      "repeat": 0,
+      "case": "h2/get-minimum",
+      "role": "ordinary",
+      "process": {
+        "pid": 898234,
+        "start_ticks": 2667085,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h2/get-minimum",
+      "role": "instrumented",
+      "process": {
+        "pid": 898263,
+        "start_ticks": 2667096,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "5ddb8d7d39d1c43c9729e6956f9b100861f2b1d34e7b2d71612302ef509377d1",
+      "archive_sha256": "be77ab6e31f2b4ff4c4840340a2e215f9f3db179e80b6688940a9fcfd0b29ba0"
+    },
+    {
+      "repeat": 0,
+      "case": "h2/get-maximum",
+      "role": "ordinary",
+      "process": {
+        "pid": 898356,
+        "start_ticks": 2667130,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h2/get-maximum",
+      "role": "instrumented",
+      "process": {
+        "pid": 898383,
+        "start_ticks": 2667141,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "7ae64a426c781d0f0af3ea527cc306bb55ba6c26c6a7b8d0437c0a061471445e",
+      "archive_sha256": "cfa08168e76291baa8bff7a9f4953ec1bf41264f80db115979447f31d8116a05"
+    },
+    {
+      "repeat": 0,
+      "case": "h2/decoded-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 898481,
+        "start_ticks": 2667177,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h2/decoded-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 898512,
+        "start_ticks": 2667189,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            1
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "33e84f620a7d7fcd6230ad517bfa579234ec8f0059b1d4d47e8dd689527735d9",
+      "archive_sha256": "dc41f309cd596ed965b70eae560a18d5956c7fc076bb86523ccb852e587d1539"
+    },
+    {
+      "repeat": 0,
+      "case": "h2/post-short",
+      "role": "ordinary",
+      "process": {
+        "pid": 898601,
+        "start_ticks": 2667223,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h2/post-short",
+      "role": "instrumented",
+      "process": {
+        "pid": 898630,
+        "start_ticks": 2667234,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            1,
+            0
+          ],
+          "branches": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "183a6c0da9077e54982b3301971757d276b92dffe52e686e300008c92c6e2ea7",
+      "archive_sha256": "9055adcca148739f2116de733026cc5e2858fbacb1e4eac9737d28915889b04a"
+    },
+    {
+      "repeat": 0,
+      "case": "h2/post-minimum",
+      "role": "ordinary",
+      "process": {
+        "pid": 898720,
+        "start_ticks": 2667272,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h2/post-minimum",
+      "role": "instrumented",
+      "process": {
+        "pid": 898748,
+        "start_ticks": 2667284,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "d895cd3b005097d8692d6989399e1ec36890eb29ddcb72d573bfc278b078a33e",
+      "archive_sha256": "755d62b60e3126f34b9580c6e9260dfabaecaf181aa465a945326748d443e61f"
+    },
+    {
+      "repeat": 0,
+      "case": "h2/post-maximum",
+      "role": "ordinary",
+      "process": {
+        "pid": 898857,
+        "start_ticks": 2667328,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h2/post-maximum",
+      "role": "instrumented",
+      "process": {
+        "pid": 898894,
+        "start_ticks": 2667340,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "4b6e78886da06c300ee0650b1ac79a69add98acd10828d55de0e2463be70bdc9",
+      "archive_sha256": "f59222f9c1214b33247eacfbdf1388815525575b34f8212766de86bd9d7e7c9f"
+    },
+    {
+      "repeat": 0,
+      "case": "h2/post-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 899005,
+        "start_ticks": 2667375,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h2/post-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 899041,
+        "start_ticks": 2667387,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "c30815b57fab14c02ee5b3ba74cc42bfa98cfe2d3497292bfffc34dd43c01a62",
+      "archive_sha256": "a915b9529d6a1011c4589880f5497d2d7c1bdf979cf0154c516daa67c112af2d"
+    },
+    {
+      "repeat": 0,
+      "case": "h2/declared-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 899144,
+        "start_ticks": 2667424,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h2/declared-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 899185,
+        "start_ticks": 2667436,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            1
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "122884c5c6453fe9fd15a829fdb99008119628db1a60785641f4d1255224e7a9",
+      "archive_sha256": "e96129d908c9fe125473310eb39bfc571efbeb8eab7f8d342f748039cd83416b"
+    },
+    {
+      "repeat": 0,
+      "case": "h3/get-short",
+      "role": "ordinary",
+      "process": {
+        "pid": 899293,
+        "start_ticks": 2667478,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h3/get-short",
+      "role": "instrumented",
+      "process": {
+        "pid": 899546,
+        "start_ticks": 2667582,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            1,
+            0
+          ],
+          "branches": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "5fa012cf51fa41f77a1fa9e3c0ade045602d6695f32e8135df02b97f440d3f1b",
+      "archive_sha256": "161d5285adeef44ec6693e6d7d30a0569a566b649dc481b07b22a363646347c8"
+    },
+    {
+      "repeat": 0,
+      "case": "h3/get-minimum",
+      "role": "ordinary",
+      "process": {
+        "pid": 899789,
+        "start_ticks": 2667697,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h3/get-minimum",
+      "role": "instrumented",
+      "process": {
+        "pid": 899904,
+        "start_ticks": 2667769,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "53e366bd3712163c3c99701ebe975e27bd6b5bbfab203de35b60e8662a3675ef",
+      "archive_sha256": "611091cf1ba6dc3ce34958b53ebbb7766576769a5d292b892736ac92f31ce5d8"
+    },
+    {
+      "repeat": 0,
+      "case": "h3/get-maximum",
+      "role": "ordinary",
+      "process": {
+        "pid": 900028,
+        "start_ticks": 2667865,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h3/get-maximum",
+      "role": "instrumented",
+      "process": {
+        "pid": 900148,
+        "start_ticks": 2667941,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "ffa7d34351486120a7489c045ea5e0a301558446c3b26a37527e910b56ef86e4",
+      "archive_sha256": "9c6679d9ecc8b8d15c875e2d80ad747b2fe527eb77340959132d921a56badcfd"
+    },
+    {
+      "repeat": 0,
+      "case": "h3/decoded-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 900365,
+        "start_ticks": 2668035,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h3/decoded-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 900500,
+        "start_ticks": 2668083,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            1
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "674b85d14caff34095ef1b75451c2717947aaece84b8d130cabe4b7fd657ef5e",
+      "archive_sha256": "1f6f1abe85afab5cbf479f456e704c1fe0f12604bae242ca6400688b9d5b5c48"
+    },
+    {
+      "repeat": 0,
+      "case": "h3/post-short",
+      "role": "ordinary",
+      "process": {
+        "pid": 900745,
+        "start_ticks": 2668162,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h3/post-short",
+      "role": "instrumented",
+      "process": {
+        "pid": 900882,
+        "start_ticks": 2668215,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            1,
+            0
+          ],
+          "branches": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "77678ee6b84ab1b962a29d26a1ffc746f931804f9c7ce5f0499ae02f7c4ee0fa",
+      "archive_sha256": "7bc4e5d9c1045ac45263239613374ffdafeacbfbdb46a01a2eb221ccc7c5c4ae"
+    },
+    {
+      "repeat": 0,
+      "case": "h3/post-minimum",
+      "role": "ordinary",
+      "process": {
+        "pid": 901170,
+        "start_ticks": 2668306,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h3/post-minimum",
+      "role": "instrumented",
+      "process": {
+        "pid": 901276,
+        "start_ticks": 2668346,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "e46e7d8d626019032b76cb717c06c21bae4cccffd5104cee500d468175fe9c28",
+      "archive_sha256": "ec41fedf3e3482a69318ef0edd3c6df86b2ce8753498989ce32234c40774d0de"
+    },
+    {
+      "repeat": 0,
+      "case": "h3/post-maximum",
+      "role": "ordinary",
+      "process": {
+        "pid": 901447,
+        "start_ticks": 2668413,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h3/post-maximum",
+      "role": "instrumented",
+      "process": {
+        "pid": 901561,
+        "start_ticks": 2668457,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "98e66fc08bf110dd879bcd75729780113a996043e03ac3a0409e291f23df789f",
+      "archive_sha256": "2fb31166175b7b09470fb09f272b17a02e5fbd55af0f4dc238c8c776049201ce"
+    },
+    {
+      "repeat": 0,
+      "case": "h3/post-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 901709,
+        "start_ticks": 2668518,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h3/post-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 901821,
+        "start_ticks": 2668559,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "4258d4562207b308bcc06d12807694f033c2c5d44ce551fc118ee7342c87d044",
+      "archive_sha256": "3019bbef2473ff5bbb3584a34ed7e4366dd8f1c1b80ed24a627d1527838a7661"
+    },
+    {
+      "repeat": 0,
+      "case": "h3/declared-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 902020,
+        "start_ticks": 2668637,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 0,
+      "case": "h3/declared-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 902152,
+        "start_ticks": 2668684,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            1
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "e1983a298ce01fa109d07132710e67a7169b0bf21d88ac0078d2b11831d1c935",
+      "archive_sha256": "84d8ffdc159992114c208238e1298604224b8a5eb7b34fa34471b7bca319306e"
+    },
+    {
+      "repeat": 1,
+      "case": "h2/get-short",
+      "role": "ordinary",
+      "process": {
+        "pid": 902453,
+        "start_ticks": 2668755,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h2/get-short",
+      "role": "instrumented",
+      "process": {
+        "pid": 902504,
+        "start_ticks": 2668766,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            1,
+            0
+          ],
+          "branches": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "8e40796620b753cd734b7658cb045424dc2be9efac867d85b94b371ad6542e19",
+      "archive_sha256": "28b3041f5e857bf68fb760218878b0fe9e67eacaf2a6b97820b49ca70eddff19"
+    },
+    {
+      "repeat": 1,
+      "case": "h2/get-minimum",
+      "role": "ordinary",
+      "process": {
+        "pid": 902638,
+        "start_ticks": 2668801,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h2/get-minimum",
+      "role": "instrumented",
+      "process": {
+        "pid": 902692,
+        "start_ticks": 2668812,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "8c8dd7b8457649836f192c1ebed5f70d2ac43f1ad60a8e4ad90db54024103ce2",
+      "archive_sha256": "91a3eb6bf6e255460e7017bb6e08d2f7c81437dbfdab5991001d7ff633b33a71"
+    },
+    {
+      "repeat": 1,
+      "case": "h2/get-maximum",
+      "role": "ordinary",
+      "process": {
+        "pid": 902815,
+        "start_ticks": 2668849,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h2/get-maximum",
+      "role": "instrumented",
+      "process": {
+        "pid": 902861,
+        "start_ticks": 2668860,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "7c47d1e84179b3eaec91e80938bf341cb6a2f87a9807f7e5bd4c47229f648a33",
+      "archive_sha256": "552ebd445a4cca2119842ed0b04f001a20caa41e5e01819710d661a6b2ab1ae0"
+    },
+    {
+      "repeat": 1,
+      "case": "h2/decoded-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 902997,
+        "start_ticks": 2668904,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h2/decoded-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 903027,
+        "start_ticks": 2668917,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            1
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "6ba92d6cbf0dc74a70e4e3b56ba6c59c1512ec98a31cec384b40152876d1d55c",
+      "archive_sha256": "25e954d0f4502befc3d135eb3ee75bdb033aec2df24590a419bf21b4775adcaa"
+    },
+    {
+      "repeat": 1,
+      "case": "h2/post-short",
+      "role": "ordinary",
+      "process": {
+        "pid": 903180,
+        "start_ticks": 2668956,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h2/post-short",
+      "role": "instrumented",
+      "process": {
+        "pid": 903229,
+        "start_ticks": 2668968,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            1,
+            0
+          ],
+          "branches": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "95609e15dd1be2a682f15ba6a4a2c659c02c2fc0187bd96dcc3e9a52f6411de4",
+      "archive_sha256": "20b2a471a53f5badfd90a252cabf5437166a49c82e9e5c7c01deb5f8e5bd4ef5"
+    },
+    {
+      "repeat": 1,
+      "case": "h2/post-minimum",
+      "role": "ordinary",
+      "process": {
+        "pid": 903377,
+        "start_ticks": 2669004,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h2/post-minimum",
+      "role": "instrumented",
+      "process": {
+        "pid": 903443,
+        "start_ticks": 2669016,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "5b92ee61aaf31a4e3850d442b333d81d8627e0255b5a28bb668ad899d9d5102e",
+      "archive_sha256": "4c2ee3296e00df65bc8f1dc4c266901afc6e7c734d686ec4d5201e0ce5e44445"
+    },
+    {
+      "repeat": 1,
+      "case": "h2/post-maximum",
+      "role": "ordinary",
+      "process": {
+        "pid": 903553,
+        "start_ticks": 2669051,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h2/post-maximum",
+      "role": "instrumented",
+      "process": {
+        "pid": 903588,
+        "start_ticks": 2669062,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "6ee7380e6c72c0a9e68c59bb28c441a8197ee0a8b18e10c60b2ec7361e57169e",
+      "archive_sha256": "95e43fe10788fe98542ea5f79e1302dc11c30cb95d1a0c8e65041cbd7349bc32"
+    },
+    {
+      "repeat": 1,
+      "case": "h2/post-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 903705,
+        "start_ticks": 2669101,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h2/post-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 903749,
+        "start_ticks": 2669113,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "84b85b09f155314641dd73da4aa866af2087c338724d257699c00fb5b249ab9b",
+      "archive_sha256": "fbb35d0069df2b0f074f8724c12df08177517382601b1212ca1213af57e67054"
+    },
+    {
+      "repeat": 1,
+      "case": "h2/declared-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 903859,
+        "start_ticks": 2669150,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h2/declared-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 903891,
+        "start_ticks": 2669162,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            1
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "af39eb8a53be07f140f1d6efcadbf9d0bccdbd7e92384ef90f49dda13d402026",
+      "archive_sha256": "fce8bd6ba0e5494b77c8d230883243688c15278e48fb723ad123ead8a636d3ba"
+    },
+    {
+      "repeat": 1,
+      "case": "h3/get-short",
+      "role": "ordinary",
+      "process": {
+        "pid": 904018,
+        "start_ticks": 2669196,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h3/get-short",
+      "role": "instrumented",
+      "process": {
+        "pid": 904172,
+        "start_ticks": 2669239,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            1,
+            0
+          ],
+          "branches": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "e3f77373c0299fe1b7b314a678d8ecbf3b21fbaa0f763bd1a9cf32af5a398dc2",
+      "archive_sha256": "dbb5d918f4fe5620fe8f0f414c8e836869c41c9142e0f1905577c8c5fadb5c5a"
+    },
+    {
+      "repeat": 1,
+      "case": "h3/get-minimum",
+      "role": "ordinary",
+      "process": {
+        "pid": 904392,
+        "start_ticks": 2669307,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h3/get-minimum",
+      "role": "instrumented",
+      "process": {
+        "pid": 904561,
+        "start_ticks": 2669365,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "7533c5181bf3e2228d3d21bd5f6b8510750fae37e0d81b513c5703c27cf81a70",
+      "archive_sha256": "64c9717de72892d60b773e842ee88b16754459a74415cf2bfe568a67d85b46a8"
+    },
+    {
+      "repeat": 1,
+      "case": "h3/get-maximum",
+      "role": "ordinary",
+      "process": {
+        "pid": 904841,
+        "start_ticks": 2669447,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h3/get-maximum",
+      "role": "instrumented",
+      "process": {
+        "pid": 904939,
+        "start_ticks": 2669491,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "9e71c0168922f08767587468a999face1af10f017c2a785e5cdd25f6521434f2",
+      "archive_sha256": "6e8fc5a21d75643bb44f87c691bb50c899f0b700d172014c6af069283d6db524"
+    },
+    {
+      "repeat": 1,
+      "case": "h3/decoded-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 905089,
+        "start_ticks": 2669599,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h3/decoded-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 905211,
+        "start_ticks": 2669659,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            1
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "110786cf2c091c79365069186854e7f864d9e228a3e4a26398066cbeb0eea6ca",
+      "archive_sha256": "8802fca90a82d203d57ede3b732e55714c8fb04e9a32af72b43b76005fa53b82"
+    },
+    {
+      "repeat": 1,
+      "case": "h3/post-short",
+      "role": "ordinary",
+      "process": {
+        "pid": 905455,
+        "start_ticks": 2669743,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h3/post-short",
+      "role": "instrumented",
+      "process": {
+        "pid": 905585,
+        "start_ticks": 2669789,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 400,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            1,
+            0
+          ],
+          "branches": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "eb9fd3fe8d012c85e07328c9e05a6d88b2fadd56b6018cd7a00ddb0b0aaaeffa",
+      "archive_sha256": "657cb7f172db6e09c8d9e59f023a4af4e8274b6841deee7e9ae80c3c40f28b8e"
+    },
+    {
+      "repeat": 1,
+      "case": "h3/post-minimum",
+      "role": "ordinary",
+      "process": {
+        "pid": 905765,
+        "start_ticks": 2669851,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h3/post-minimum",
+      "role": "instrumented",
+      "process": {
+        "pid": 905813,
+        "start_ticks": 2669902,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "a8702ba69eeb12dcbd344a9e75c08fb6f5c76805a7a93c0508dcee968c6f0b5c",
+      "archive_sha256": "97f003d176155ecf605d5c6933d327c1d08fd92d30a07d716100eda38ed5e7dd"
+    },
+    {
+      "repeat": 1,
+      "case": "h3/post-maximum",
+      "role": "ordinary",
+      "process": {
+        "pid": 905847,
+        "start_ticks": 2669960,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h3/post-maximum",
+      "role": "instrumented",
+      "process": {
+        "pid": 905880,
+        "start_ticks": 2670005,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "12",
+          "content-type": "application/dns-message"
+        },
+        "body": "530181010000000000000000"
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            1,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "c0c606dcf4fbfbcd9fe1f45c0b340a5539f9f14be40805d078aef50781b9aba2",
+      "archive_sha256": "6d5bf4d590d54f751b85f627dab1655e3526a58631555af8ee2f5fa95547c903"
+    },
+    {
+      "repeat": 1,
+      "case": "h3/post-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 905927,
+        "start_ticks": 2670077,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h3/post-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 905944,
+        "start_ticks": 2670118,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "9f131ffdba91459914606367ee46eaa5af0d9f2090e150c7ce6831ba70fd3936",
+      "archive_sha256": "c0ed2f4a1f2c130a67db4b55291b1dbf8a3f186e55571bcc995147226a1cd8c4"
+    },
+    {
+      "repeat": 1,
+      "case": "h3/declared-limit",
+      "role": "ordinary",
+      "process": {
+        "pid": 906038,
+        "start_ticks": 2670187,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "6f5d4ef431b1c93850c83a1b4166004be69514a6ec2dc92c9ca8d09203cdf0b5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0
+    },
+    {
+      "repeat": 1,
+      "case": "h3/declared-limit",
+      "role": "instrumented",
+      "process": {
+        "pid": 906110,
+        "start_ticks": 2670230,
+        "namespace": "net:[4026532768]",
+        "binary_sha256": "5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5"
+      },
+      "authority_sha256": "fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4",
+      "outcome": {
+        "status": 413,
+        "headers": {
+          "cache-control": "no-store",
+          "content-length": "0"
+        },
+        "body": ""
+      },
+      "native_exit": 0,
+      "blocks": [
+        {
+          "physical_record": 5074,
+          "counters": [
+            0,
+            0,
+            0
+          ],
+          "branches": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "physical_record": 7052,
+          "counters": [
+            1,
+            0,
+            1
+          ],
+          "branches": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "raw_sha256": "ac3e102581546faa92d40c15d6ee180a70bc3660a975ea386b73166c1f79dd46",
+      "archive_sha256": "d383d4ea422de37465c20602570e8bc06b55ba59f81dcefe2cfb7cd0d5d7ffb1"
+    }
+  ]
+}

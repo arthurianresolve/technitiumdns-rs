@@ -16,9 +16,12 @@ ARCHIVE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
 PRE_RELOAD = ROOT / 'evidence/s06/authority-handoff/0ffdc971-report.json.gz'
 PRE_RELOAD_SHA = 'd4d115f2ef1e052eba55b096f03200b7be9b00f65566f500aa1212adccc1572d'
 PRE_RELOAD_CAPTURE = '0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee'
-REPORT = ROOT / 'evidence/s06/authority-handoff/1029825c-report.json.gz'
-REPORT_SHA = 'c5da4a0d117d63b6d217c28393b84a6c0468504a9dc07bc1be7cbab62175f070'
-CAPTURE = '1029825ca24d30e259478778b705466b249deb31'
+PRE_ADMISSION = ROOT / 'evidence/s06/authority-handoff/1029825c-report.json.gz'
+PRE_ADMISSION_SHA = 'c5da4a0d117d63b6d217c28393b84a6c0468504a9dc07bc1be7cbab62175f070'
+PRE_ADMISSION_CAPTURE = '1029825ca24d30e259478778b705466b249deb31'
+REPORT = ROOT / 'evidence/s06/authority-handoff/7212323b-report.json.gz'
+REPORT_SHA = '2a531802f7ed7d3d90d6e44511f8b541c96a08825f03c13dc25f7532140a13ad'
+CAPTURE = '7212323b4e05c1e5013dd3c360d8ef0a9288646c'
 SECOND = 10**9
 ZERO = ('stale_responses', 'prefetch_started', 'refresh_started', 'worker_failures', 'refresh_failures',
         'worker_queue_full', 'waiter_limit', 'background_limit', 'prefetch_limit', 'refresh_limit')
@@ -212,6 +215,7 @@ def validate(record, *, require_current=True, archive_commit=None):
 def verify(*, require_current=True):
     validate(pinned(ARCHIVE, ARCHIVE_SHA), require_current=False, archive_commit=ARCHIVE_CAPTURE)
     validate(pinned(PRE_RELOAD, PRE_RELOAD_SHA), require_current=False, archive_commit=PRE_RELOAD_CAPTURE)
+    validate(pinned(PRE_ADMISSION, PRE_ADMISSION_SHA), require_current=False, archive_commit=PRE_ADMISSION_CAPTURE)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
