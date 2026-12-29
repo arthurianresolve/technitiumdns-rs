@@ -6,10 +6,11 @@ with separate parent and child signers. The signed synthetic authority gives
 exercises the ordinary resolver validator; it does not enable RFC 8198 proof
 reuse.
 
-The added stable regression IDs are
-`S05-VALIDATION-002/R8198-DS-CUT/child-apex-signer` and
-`S05-VALIDATION-002/R8198-DS-CUT/mixed-parent-child-signer`. Their expected
-results follow the parent-side DS proof rule: a child-signed apex denial cannot
+These are signed NSEC3 variations of the stable
+`S05-VALIDATION-002/R8198-DS-CUT/child-apex-no-ds` and
+`S05-VALIDATION-002/R8198-DS-CUT/mixed-parent-child` cases in the
+[independent corpus](../RFC8198-REVIEW-CORPUS.json). Their expected results
+follow the parent-side DS proof rule: a child-signed apex denial cannot
 establish parent-side DS absence, and proof roles must not combine across
 signer zones.
 
