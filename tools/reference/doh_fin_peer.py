@@ -38,7 +38,8 @@ class Request:
 
 
 class Peer:
-    def __init__(self, directory, protocol):
+    def __init__(self, directory, protocol, *, dnssec_ok=False):
+        self.dnssec_ok = dnssec_ok
         self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self.context.minimum_version = self.context.maximum_version = getattr(ssl.TLSVersion, protocol)
         self.context.load_cert_chain(directory / 'leaf.pem', directory / 'leaf.key')
@@ -150,11 +151,12 @@ class Peer:
                         query = dns.message.from_wire(wire)
                         assert len(query.question) == 1 and query.question[0].rdtype == 1
                         assert query.question[0].rdclass == 1 and query.flags == dns.flags.RD
-                        assert not query.ednsflags & dns.flags.DO
+                        dnssec_ok = bool(query.ednsflags & dns.flags.DO)
+                        assert self.dnssec_ok is None or dnssec_ok is self.dnssec_ok
                         name = query.question[0].name.to_text()
                         assert name in {'prime.fin.example.', 'held.fin.example.', 'recovery.fin.example.'}
                         self.requests.append(dict(connection=ordinal, name=name, id=query.id, remote=remote[0],
-                                                  flags=query.flags, dnssec_ok=False, udp_payload=query.payload,
+                                                  flags=query.flags, dnssec_ok=dnssec_ok, udp_payload=query.payload,
                                                   edns=query.edns, question_type=query.question[0].rdtype,
                                                   question_class=query.question[0].rdclass,
                                                   method=head[':method'], path=head[':path'],
@@ -194,8 +196,8 @@ class Peer:
 
 
 @contextmanager
-def peer(directory, protocol):
-    instance = Peer(directory, protocol)
+def peer(directory, protocol, *, dnssec_ok=False):
+    instance = Peer(directory, protocol, dnssec_ok=dnssec_ok)
     worker = threading.Thread(target=instance.serve, daemon=True)
     worker.start()
     try:

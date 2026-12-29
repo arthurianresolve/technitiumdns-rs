@@ -4491,10 +4491,7 @@ pq_mtl_a2292be = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-a2292be.jso
 pq_mtl_9cb17b4 = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-9cb17b4.json',
     '1f77e4b17c7b18be5d0cafe1ab91f2827271f3de4fb79cbfba912aa51f85b7ad',
     '9cb17b4d85a7fd7295bd040dd8ad86eb0cb5fb1f', require_current=False)
-previous_pre_accounting_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-c1ee97d.json',
-    'd599d142057b788fe0d2e19ccfcd99d3fd338282a4b8bf14cf9d8c1f2897dcb6',
-    'c1ee97d7c64fa59f0283b5e81ceeb27aa713f012', require_current=False)
-pq_mtl_latest = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-a3d859a.json',
+previous_pq_mtl_latest = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-a3d859a.json',
     'dde811247804de35da6e7a8c0d87df56e3f29bd3f2b40ab6fed1f4c9bf30b358',
     'a3d859a752b1707331e077768235030eb246d8b8', require_current=False)
 integrated_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-726bd27.json',
