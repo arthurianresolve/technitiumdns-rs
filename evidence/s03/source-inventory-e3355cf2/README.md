@@ -24,3 +24,10 @@ python3 -B tools/reference/verify_s03_refresh_inventory.py \
 
 Raw build artifacts, profiles and the parser remain outside Git. Independent
 source, tool, mapping and observer review and slice acceptance remain open.
+
+After merging the schema-3 qualification policy, the inventory was derived
+again from the same retained build and raw observations. Fifteen controls and
+raw reconstruction passed again. The build remains at `e3355cf2` with its
+original schema-2 snapshot. [The earlier derivation](inventory-pre-schema3.json.gz)
+is preserved. This is an offline policy replay, not an additional build or
+behavior execution.

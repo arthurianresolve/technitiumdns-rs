@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "candidate": "4975924f359a17d10cf192eac8f63b05e3afd4e6",
+  "merged_remote": "0a545acc",
+  "forwarder_build_and_capture_source": "e3355cf207087c6e3f070ff54825e56e391a475f",
+  "runtime_objects_unchanged": true,
+  "snapshot_replay": {
+    "schema": 1,
+    "candidate": "4975924f359a17d10cf192eac8f63b05e3afd4e6",
+    "campaigns": [
+      {
+        "id": "integrated-forwarder",
+        "inputs": "requalification_required",
+        "result": "passed"
+      },
+      {
+        "id": "s05-doh-fin-explicit-comparison",
+        "inputs": "requalification_required",
+        "result": "passed"
+      }
+    ]
+  },
+  "replay_report_sha256": "85439ba998feb21589717c7a7591678dec029ca70201f0c2be436764fff86ce2",
+  "python_tests_passed": 46,
+  "unit_log_sha256": "a98bdbbdf3d3a61574684723389fe6db31f01c7205304f5d1f3efdec6a7ddda4",
+  "verification_change": "Recorded verifier digest remains bound to its producer. The committed clean current verifier validates historical schema 1 and 2 snapshots. Exact producer/current workload, Rust test and fixture hashes remain mandatory.",
+  "publication_attempt": {
+    "candidate": "de010b1f0885c0a57bba711ba89dbf4accea72d2",
+    "result": "Push rejected because remote dev advanced to 0a545acc; merged and replayed before retry."
+  },
+  "s03_policy_replay": "../s03/source-inventory-e3355cf2/execution.json",
+  "freshness": {
+    "campaigns": 31,
+    "unchanged_inputs": 2,
+    "requalification_required": 29
+  },
+  "aggregate": "Q046 and forwarding pass; the registered S03 inventory still rejects stale runtime source.",
+  "remaining": "Full S03 cohort and remaining campaign requalification, independent review, lifecycle/original counterparts, load, MC/DC and slice acceptance remain open."
+}

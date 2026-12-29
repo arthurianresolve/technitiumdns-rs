@@ -396,7 +396,7 @@
         "S05-STALE-ZERO-DENIAL",
         "S05-ECS-001"
       ],
-      "baseline": "7f301dd320feb67e9dcd4db910b027f370cdb0e2",
+      "baseline": "4975924f359a17d10cf192eac8f63b05e3afd4e6",
       "inputs": [
         "crates",
         "vendor",
@@ -2267,7 +2267,7 @@
         "S05-FAILURE-001",
         "S03-POOL-LIFECYCLE-001"
       ],
-      "baseline": "7f301dd320feb67e9dcd4db910b027f370cdb0e2",
+      "baseline": "4975924f359a17d10cf192eac8f63b05e3afd4e6",
       "inputs": [
         "crates",
         "vendor",

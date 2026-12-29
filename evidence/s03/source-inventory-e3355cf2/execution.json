@@ -43,5 +43,16 @@
     "128 counterless functions remain unmeasured rather than measured zero.",
     "No performance claim; optional instrumentation was built alongside functional forwarding verification.",
     "Independent source, mapping, observer and acceptance review remains pending."
-  ]
+  ],
+  "qualification_policy_replay": {
+    "merged_remote": "0a545acc",
+    "method": "Re-derived from the identical retained build and raw observations under schema-3 qualification policy; the schema-2 build snapshot and original producer commit remain unchanged. No new daemon build or behavior execution claimed.",
+    "controls_rejected": 15,
+    "raw_reconstruction": "passed",
+    "previous_inventory": "inventory-pre-schema3.json.gz",
+    "log_sha256": {
+      "inventory-schema3-collector.log": "0772ef494cdd737ea4963cd6a85b7d7e9134007f31ada500a945490cdc908c6b",
+      "inventory-schema3-verifier.log": "d6e424661fbf492a7113b180f71bca49c7bf40a76c2616928ea66a103fb2752a"
+    }
+  }
 }

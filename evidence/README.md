@@ -32,6 +32,13 @@ test executions across two batches and the passing current Q046 comparison.
 Only these two campaign baselines advance: **two unchanged input sets and 29
 requiring requalification out of 31**. Q046 revision 24 remains open.
 
+[Schema-3 integration replay at `4975924f`](material-improvements/replay-4975924f-forwarder-fin.json)
+passes both scoped campaigns after merging remote `0a545acc`. Its
+[record](material-improvements/replay-4975924f-forwarder-fin-execution.json)
+retains the rejected earlier push, 46 rerun checker tests and the policy-only
+S03 re-derivation. The original build/capture identities remain unchanged;
+the two tested baselines advance again.
+
 Aggregate `verify_evidence.py` passes forwarding and next rejects stale S03
 refresh-inventory source bindings. Other campaigns, independent review, MC/DC
 and slice acceptance remain open; the aggregate gate has not passed.
