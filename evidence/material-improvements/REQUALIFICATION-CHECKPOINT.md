@@ -107,6 +107,18 @@ and qualification failures, not measured response mismatches.
 
 Committed-input freshness at `006b7133` remains 28 of 29 campaigns requiring
 requalification, with one unchanged.
+## MI-029 byte-pressure scan boundary at `5ca9deca`
+The [candidate regression](../s05/cache-maintenance-boundary-5ca9deca.md)
+repeats byte-pressure admission with an expired answer at every FIFO position
+from 0 through 16. Positions 0–15 are reclaimed within the bounded scan;
+position 16 takes the verified FIFO fallback. Each run checks expiry/FIFO
+counters, the byte ceiling, order consistency and exact retained charge.
+The Rust 1.99.1 resolver library suite passed 163 tests with one ignored;
+the daemon forwarding integration suite passed 62 tests. Formatting and
+resolver/daemon all-target Clippy passed. These candidate tests do not provide
+new original-server comparison, performance, MC/DC or independent-review
+credit. Committed-input freshness at `5ca9deca` remains 28 of 29 campaigns
+requiring requalification and one unchanged; no baseline advanced.
 
 ## Earlier replay at `5e86237f`
 

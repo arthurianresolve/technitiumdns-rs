@@ -213,7 +213,7 @@ Each task links to its evidence and detailed next check in the [comparative matr
 | `MI-026` | [Oversized diagnostics](Technitium-Comparative-Matrix.md#mi-026) | `S05-FORWARD-002`<br>`S05-MULTI-EDE-BOUND` | Reverse peer order at and around the message limit. |
 | `MI-027` | [SOA ownership](Technitium-Comparative-Matrix.md#mi-027) | `S05-STALE-001`<br>`S05-NEG-ADMISSION` | Repeat competing negative publications on other routes. |
 | `MI-028` | [ECS lookup cost](Technitium-Comparative-Matrix.md#mi-028) | `S05-ECS-001` | Profile multi-view workloads before adopting a prefix index. |
-| `MI-029` | [Expired entry reclamation](Technitium-Comparative-Matrix.md#mi-029) | `S05-CACHE-MAINTENANCE-001`<br>`S05-NATIVE-EXPIRED-EVICTION` | Move the expired entry across the 16-position scan limit. |
+| `MI-029` | [Expired entry reclamation](Technitium-Comparative-Matrix.md#mi-029) | `S05-CACHE-MAINTENANCE-001`<br>`S05-NATIVE-EXPIRED-EVICTION` | [Candidate byte-pressure sweep](../evidence/s05/cache-maintenance-boundary-5ca9deca.md) covers every expired position 0–16 and validates exact expiry/FIFO counters, ordering and charge accounting. Production pressure, longer soak, cost/memory measurements, MC/DC and independent review remain open; no campaign baseline advanced. |
 | `MI-030` | [Hot answers](Technitium-Comparative-Matrix.md#mi-030) | `S05-CACHE-ADMISSION-001` | Measure churn and contention before changing FIFO. |
 | `MI-031` | [Stale TTL](Technitium-Comparative-Matrix.md#mi-031) | `S05-STALE-REPLY-TTL`<br>`Q027` | Review the default, upper bound and downstream recovery. |
 | `MI-032` | [Signature expiry](Technitium-Comparative-Matrix.md#mi-032) | `S05-STALE-001`<br>`S05-STALE-002` | Repeat outage and reconfiguration with a downstream cache. |
