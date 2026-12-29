@@ -3881,32 +3881,35 @@ print('S05 original shared one worker across different unknown EDNS options and 
 multi_option_candidate_path = s05 / 'resolver-multi-target-option-sharing-candidate.json'
 verify_group(ROOT, [multi_option_candidate_path], 'f4b5ac2e013fa2d46840a33851b011efe9a0e93059daa0f0ae753c21cc74a599',
              'S05 historical multi-target distinct EDNS option sharing regression')
-multi_option_candidate_path = s05 / 'resolver-multi-target-option-sharing-candidate-502ece5a.json'
-verify_group(ROOT, [multi_option_candidate_path], 'c7d30905642b68d61e1146fcb18dc3f3ec215cf28bde68de67606f207b3d59bf',
-             'S05 current multi-target distinct EDNS option sharing regression')
-multi_option_candidate = json.loads(multi_option_candidate_path.read_bytes())
-require(multi_option_candidate['schema'] == 'technitiumdns-rs.s05-sharing-option-candidate.v1'
-        and multi_option_candidate['case_id'] == multi_option_inputs['case_id']
-        and multi_option_candidate['route_case_id'] == multi_option_inputs['route_case_id']
-        and multi_option_candidate['scenario'] == multi_option_inputs['scenario']
-        and multi_option_candidate['result'] == 'passed'
-        and multi_option_candidate['toolchain'] == 'Rust 1.99.1'
-        and multi_option_candidate['command'] == (
-            'cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config '
-            's05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate '
-            '-- --exact --test-threads=1')
-        and multi_option_candidate['reference_input_sha256'] == hashlib.sha256(multi_option_input_bytes).hexdigest()
-        and multi_option_candidate['reference_report_sha256'] == hashlib.sha256(multi_option_report_path.read_bytes()).hexdigest()
-        and multi_option_candidate['observed_candidate_contract'] == {
-            'client_unknown_options': [[65001, '01'], [65002, '02']],
-            'queries_per_peer': 2,
-            'upstream_options_preserved': True,
-            'first_client': {'rcode': 'SERVFAIL', 'ede_code': 0},
-            'second_client': {'id_offset': 1, 'rcode': 'NOERROR', 'answer': '192.0.2.62'},
-            'additional_peer_queries_after_release': 0,
-        }, 'S05 candidate EDNS option sharing regression differs')
-validate_runtime_source(multi_option_candidate['runtime_source'], ROOT,
-                        multi_option_candidate['source_commit'])
+for revision, digest, current in (
+        ('502ece5a', 'c7d30905642b68d61e1146fcb18dc3f3ec215cf28bde68de67606f207b3d59bf', False),
+        ('current-0901609b', '0846a9fa31dc637c101703124931383e52d9b185c9f8b543897fa2be11adfd6b', True)):
+    multi_option_candidate_path = s05 / f'resolver-multi-target-option-sharing-candidate-{revision}.json'
+    verify_group(ROOT, [multi_option_candidate_path], digest,
+                 f'S05 multi-target distinct EDNS option sharing regression at {revision}')
+    multi_option_candidate = json.loads(multi_option_candidate_path.read_bytes())
+    require(multi_option_candidate['schema'] == 'technitiumdns-rs.s05-sharing-option-candidate.v1'
+            and multi_option_candidate['case_id'] == multi_option_inputs['case_id']
+            and multi_option_candidate['route_case_id'] == multi_option_inputs['route_case_id']
+            and multi_option_candidate['scenario'] == multi_option_inputs['scenario']
+            and multi_option_candidate['result'] == 'passed'
+            and multi_option_candidate['toolchain'] == 'Rust 1.99.1'
+            and multi_option_candidate['command'] == (
+                'cargo +1.99.1 test --locked --offline -p tdnsd --test forwarding_config '
+                's05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate '
+                '-- --exact --test-threads=1')
+            and multi_option_candidate['reference_input_sha256'] == hashlib.sha256(multi_option_input_bytes).hexdigest()
+            and multi_option_candidate['reference_report_sha256'] == hashlib.sha256(multi_option_report_path.read_bytes()).hexdigest()
+            and multi_option_candidate['observed_candidate_contract'] == {
+                'client_unknown_options': [[65001, '01'], [65002, '02']],
+                'queries_per_peer': 2,
+                'upstream_options_preserved': True,
+                'first_client': {'rcode': 'SERVFAIL', 'ede_code': 0},
+                'second_client': {'id_offset': 1, 'rcode': 'NOERROR', 'answer': '192.0.2.62'},
+                'additional_peer_queries_after_release': 0,
+            }, 'S05 candidate EDNS option sharing regression differs')
+    validate_runtime_source(multi_option_candidate['runtime_source'], ROOT,
+                            multi_option_candidate['source_commit'], require_current=current)
 print('S05 Rust candidate kept distinct EDNS options and answers on separate multi-target workers.')
 
 doh_input_path = s05 / 'resolver-doh-forwarding-inputs.json'
