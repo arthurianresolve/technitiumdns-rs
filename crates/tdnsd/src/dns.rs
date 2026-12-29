@@ -25,6 +25,7 @@ use tokio::net::{TcpListener, UdpSocket};
 use tokio::signal::unix::{Signal, SignalKind, signal};
 use tokio::sync::{Mutex, watch};
 use tokio::task::JoinSet;
+use tokio::time::Instant;
 use zeroize::Zeroizing;
 
 use crate::blocking::ActivePolicy;
@@ -32,6 +33,13 @@ use crate::forwarding::{Peer, Prepared, TargetKey};
 use crate::wait_for_shutdown;
 
 pub(crate) const CLIENT_UDP_PAYLOAD: u16 = 1232;
+const SHARED_WAITER_RESPONSE_MARGIN: Duration = Duration::from_millis(250);
+
+fn shared_wait_deadline(deadline: Instant, now: Instant) -> Instant {
+    let remaining = deadline.saturating_duration_since(now);
+    let reserve = (remaining / 4).min(SHARED_WAITER_RESPONSE_MARGIN);
+    deadline.checked_sub(reserve).unwrap_or(deadline)
+}
 
 #[derive(Default)]
 pub(crate) struct Config {
@@ -547,13 +555,18 @@ impl ConfiguredResolver {
             first: (forwarder, namespace),
             mut rest,
         } = selected;
+        let deadline = if request.eligible_unsigned_a_cache_query() {
+            shared_wait_deadline(ingress.deadline, Instant::now())
+        } else {
+            ingress.deadline
+        };
         if rest.is_empty() {
             forwarder
-                .resolve(request, ingress.peer.ip(), namespace, ingress.deadline)
+                .resolve(request, ingress.peer.ip(), namespace, deadline)
                 .await
         } else {
             rest.insert(0, (forwarder, namespace));
-            resolve_first_success(rest, request, ingress.peer.ip(), ingress.deadline).await
+            resolve_first_success(rest, request, ingress.peer.ip(), deadline).await
         }
     }
 }
@@ -1094,7 +1107,7 @@ mod tests {
     use hickory_proto::rr::{Name, RData, Record, RecordType};
     use tdns_policy::forwarding::{ForwardTarget, ForwardTransport};
     use tdns_transport::Transport;
-    use tokio::time::{Instant, timeout};
+    use tokio::time::timeout;
 
     #[cfg(feature = "dnscrypt")]
     #[test]
@@ -1137,6 +1150,25 @@ mod tests {
             transport: Transport::Udp,
             deadline: Instant::now() + deadline,
         }
+    }
+
+    #[test]
+    fn s05_sharing_001_shared_wait_reserves_reply_time_before_ingress_deadline() {
+        let now = Instant::now();
+        let full = now + Duration::from_secs(10);
+        assert_eq!(
+            full - shared_wait_deadline(full, now),
+            Duration::from_millis(250)
+        );
+
+        let short = now + Duration::from_millis(100);
+        assert_eq!(
+            short - shared_wait_deadline(short, now),
+            Duration::from_millis(25)
+        );
+
+        let elapsed = now - Duration::from_millis(1);
+        assert_eq!(shared_wait_deadline(elapsed, now), elapsed);
     }
 
     fn selected_udp_resolver(peer: SocketAddr) -> (Arc<ConfiguredResolver>, PeerForwarder) {

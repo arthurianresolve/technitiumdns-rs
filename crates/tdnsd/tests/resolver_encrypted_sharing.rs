@@ -6,6 +6,15 @@ use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
+/// A one-second shared wait reserves 250 ms for listener reply processing.
+fn assert_one_second_shared_deadline(started: Instant) {
+    let elapsed_ms = started.elapsed().as_millis();
+    assert!(
+        (600..=1300).contains(&elapsed_ms),
+        "one-second encrypted shared wait completed at {elapsed_ms} ms"
+    );
+}
+
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use hickory_proto::op::{Edns, Message, MessageType, OpCode, Query, ResponseCode};
 use hickory_proto::rr::rdata::A;
@@ -111,7 +120,7 @@ fn s05_sharing_001_udp_timeout_preserves_joined_dot_caller() {
         std::str::from_utf8(&ede[2..]).unwrap(),
         expected["first"]["ede"][0]["text"]
     );
-    assert!((800..=1800).contains(&first_at.elapsed().as_millis()));
+    assert_one_second_shared_deadline(first_at);
     peer.set_read_timeout(Some(Duration::from_millis(
         inputs["observation_ms"].as_u64().unwrap(),
     )))
@@ -409,7 +418,7 @@ fn s05_sharing_001_udp_timeout_preserves_joined_doh2_caller() {
         std::str::from_utf8(&ede[2..]).unwrap(),
         expected["first"]["ede"][0]["text"]
     );
-    assert!((800..=1800).contains(&first_at.elapsed().as_millis()));
+    assert_one_second_shared_deadline(first_at);
     peer.set_read_timeout(Some(Duration::from_millis(
         inputs["observation_ms"].as_u64().unwrap(),
     )))

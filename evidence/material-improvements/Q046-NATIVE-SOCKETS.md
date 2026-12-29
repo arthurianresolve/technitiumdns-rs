@@ -97,19 +97,21 @@ The full registry freshness check still marks 28 of 29 campaigns for
 requalification and one unchanged. No full current-source campaign replay is
 recorded.
 
-## Current capture at `f78dac80`
+## Current capture at `6cc28344`
 
 The current-source [schema-4 pair](candidate-resource-comparison.json) was
-replayed after correcting the iterative deadline comparison. Both fresh
+replayed after the shared-waiter response-margin change. Both fresh
 captures use Rust 1.99.1 in separate network namespaces and bind to
-`f78dac808c9992153685e9c7464c2db4d34877e9`. The iterative lifecycle sets both
+`6cc283447127ea5260a43e8682a8f5dde43d3a25`. The iterative lifecycle sets both
 the resolver client limit and DNS listener request timeout to 10,000 ms,
 matching the pinned original's recorded client window. It holds the terminal
 flight for 3,200 ms before release, receives the same UDP reply as the
 original, and performs no post-release or warm-hit peer work.
 
-Both production defaults now match that client window: `client_ms=10,000`,
-`worker_ms=12,000`, and the DNS listener request timeout is 10,000 ms.
+The candidate defaults are `client_ms=10,000`, `worker_ms=12,000`, and a
+10,000 ms DNS listener request timeout. The original listener and resolver
+defaults were not captured, so this does not establish production
+default-value parity.
 
 The [current-source verifier](../../tools/reference/verify_q046_current.py)
 passes with 13 mapped fields, 42 native-owner checkpoints, 43 candidate

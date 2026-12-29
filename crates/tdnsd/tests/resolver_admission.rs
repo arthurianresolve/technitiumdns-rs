@@ -98,6 +98,15 @@ fn start_with_stale(
     (daemon, listener)
 }
 
+/// A one-second shared wait reserves 250 ms for listener reply processing.
+fn assert_one_second_shared_deadline(started: Instant) {
+    let elapsed_ms = started.elapsed().as_millis();
+    assert!(
+        (600..=1300).contains(&elapsed_ms),
+        "one-second shared wait completed at {elapsed_ms} ms"
+    );
+}
+
 #[test]
 fn s05_admission_001_daemon_one_active_fifty_queued_drop_and_recover() {
     let inputs: serde_json::Value = serde_json::from_str(include_str!(
@@ -442,7 +451,7 @@ fn s05_admission_001_daemon_udp_and_tcp_waiters_use_one_second_deadlines() {
     let (size, _) = first.recv_from(&mut buffer).unwrap();
     let first_reply = Message::from_vec(&buffer[..size]).unwrap();
     assert_waiting_reply(&first_reply, 24201, &expected["duplicate"]);
-    assert!((800..=1800).contains(&first_at.elapsed().as_millis()));
+    assert_one_second_shared_deadline(first_at);
     let (size, _) = duplicate.recv_from(&mut buffer).unwrap();
     let duplicate_reply = Message::from_vec(&buffer[..size]).unwrap();
     assert_waiting_reply(
@@ -450,7 +459,7 @@ fn s05_admission_001_daemon_udp_and_tcp_waiters_use_one_second_deadlines() {
         expected["duplicate"]["id"].as_u64().unwrap() as u16,
         &expected["duplicate"],
     );
-    assert!((800..=1800).contains(&duplicate_at.elapsed().as_millis()));
+    assert_one_second_shared_deadline(duplicate_at);
     let mut prefix = [0; 2];
     tcp.read_exact(&mut prefix).unwrap();
     let mut frame = vec![0; usize::from(u16::from_be_bytes(prefix))];
@@ -461,7 +470,7 @@ fn s05_admission_001_daemon_udp_and_tcp_waiters_use_one_second_deadlines() {
         expected["tcp_duplicate"]["id"].as_u64().unwrap() as u16,
         &expected["tcp_duplicate"],
     );
-    assert!((800..=1800).contains(&tcp_at.elapsed().as_millis()));
+    assert_one_second_shared_deadline(tcp_at);
     peer.set_read_timeout(Some(Duration::from_millis(50)))
         .unwrap();
     assert!(
@@ -558,14 +567,14 @@ fn replay_all_expired(inputs_json: &str, reference_json: &str) {
         inputs["first_id"].as_u64().unwrap() as u16,
         &expected["first"],
     );
-    assert!((800..=1800).contains(&first_at.elapsed().as_millis()));
+    assert_one_second_shared_deadline(first_at);
     let (size, _) = second.recv_from(&mut buffer).unwrap();
     assert_waiting_reply(
         &Message::from_vec(&buffer[..size]).unwrap(),
         query.metadata.id,
         &expected["second"],
     );
-    assert!((800..=1800).contains(&second_at.elapsed().as_millis()));
+    assert_one_second_shared_deadline(second_at);
     peer.set_read_timeout(Some(Duration::from_millis(
         inputs["observation_ms"].as_u64().unwrap(),
     )))
