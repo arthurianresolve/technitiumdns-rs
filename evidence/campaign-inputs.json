@@ -75,7 +75,9 @@
         "evidence/s05/native-waiter-lifecycle-989de08f/inputs.json",
         "evidence/s05/native-waiter-lifecycle-989de08f/report.json",
         "evidence/s05/native-waiter-lifecycle-7664bbfc/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-7664bbfc/report.json"
+        "evidence/s05/native-waiter-lifecycle-7664bbfc/report.json",
+        "evidence/s05/native-waiter-lifecycle-6e772bdb/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-6e772bdb/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py",
       "exclude_inputs": [
@@ -328,7 +330,9 @@
         "evidence/s05/waiter-deadlines-989de08f/inputs.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
         "evidence/s05/waiter-deadlines-7664bbfc/inputs.json",
-        "evidence/s05/waiter-deadlines-7664bbfc/report.json"
+        "evidence/s05/waiter-deadlines-7664bbfc/report.json",
+        "evidence/s05/waiter-deadlines-6e772bdb/inputs.json",
+        "evidence/s05/waiter-deadlines-6e772bdb/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py",
       "exclude_inputs": [
