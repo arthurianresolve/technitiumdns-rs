@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COHORTS = (
     ('7212323b4e05c1e5013dd3c360d8ef0a9288646c', 'a21404b87cb7db47159998e920461038f62c62642db73e346d3a8a4cf48a0b79'),
     ('2cb17e64e096a7cadcf64464a522f754b55de076', '591f1fbbbd4018dfa62092139efb22d30de09bac1e748b82eb4dd7f56e9c453d'),
+    ('c1ee97d7c64fa59f0283b5e81ceeb27aa713f012', '9f8af110416b374d4dd0757085bf80419a368df4ecba8999091b724e6f23d691'),
 )
 PAIRS = ('cap-zero', 'iterative-ecs', 'iterative-nxdomain')
 

@@ -35,10 +35,26 @@ for part in a b; do
     cp "$report" "$out/cap-zero-$part.json"
     run_isolated tools/reference/replay_iterative_unsolicited_ecs.py \
         "$work/iterative" "$peer" "$outer" "$out/iterative-ecs-$part.json"
-    run_isolated tools/reference/replay_iterative_nxdomain.py \
-        "$work/iterative" "$peer" "$outer" --output "$out/iterative-nxdomain-$part.json"
     sha256sum --check "$work/executables"
 done
+# Linux can recycle a namespace inode as soon as the last process exits.
+# Run both denial passes together so their namespace identities stay distinct.
+denial_pids=()
+for part in a b; do
+    run_isolated tools/reference/replay_iterative_nxdomain.py \
+        "$work/iterative" "$peer" "$outer" --output "$out/iterative-nxdomain-$part.json" \
+        > "$work/iterative-nxdomain-$part.log" 2>&1 &
+    denial_pids+=("$!")
+done
+failed=0
+for pid in "${denial_pids[@]}"; do
+    wait "$pid" || failed=1
+done
+if ((failed)); then
+    cat "$work"/iterative-nxdomain-*.log >&2
+    exit 1
+fi
+sha256sum --check "$work/executables"
 check_checkout
 python3 -B - "$out" "$commit" <<'PY'
 from pathlib import Path
