@@ -60,7 +60,7 @@ struct QuestionKey {
     peer: SocketAddr,
     protocol: PeerProtocol,
     tls: Option<TlsKey>,
-    route: Option<Box<MultiFlightKey>>,
+    route: Option<Arc<MultiFlightKey>>,
 }
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -209,7 +209,7 @@ struct FlightKey {
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 enum InvalidResponseKey {
     Single(FlightKey),
-    Multi(MultiFlightKey),
+    Multi(Arc<MultiFlightKey>),
 }
 
 // Keep invalid peer replies out of the answer cache while suppressing repeat
@@ -247,21 +247,15 @@ impl InvalidResponseCache {
         byte_limit: usize,
     ) {
         let payload = match &key {
+            // The map and eviction queue each own a single-peer query. For a
+            // multi-peer query they retain two handles to one route allocation.
             InvalidResponseKey::Single(single) => {
-                single.query.len() + single.tls.as_ref().map_or(0, TlsKey::dynamic_bytes)
+                2 * (single.query.len() + single.tls.as_ref().map_or(0, TlsKey::dynamic_bytes))
             }
-            InvalidResponseKey::Multi(multi) => {
-                multi.query.len()
-                    + multi.targets.len() * std::mem::size_of::<MultiTargetKey>()
-                    + multi
-                        .targets
-                        .iter()
-                        .filter_map(|target| target.tls.as_ref())
-                        .map(TlsKey::dynamic_bytes)
-                        .sum::<usize>()
-            }
+            InvalidResponseKey::Multi(multi) => multi.retained_bytes(),
         };
-        let charge = 2 * (std::mem::size_of::<InvalidResponseKey>() + payload)
+        let charge = 2 * std::mem::size_of::<InvalidResponseKey>()
+            + payload
             + std::mem::size_of::<(Instant, usize)>();
         if charge > byte_limit {
             return;
@@ -306,15 +300,30 @@ struct MultiTargetKey {
     tls: Option<TlsKey>,
 }
 
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+#[derive(Debug, Eq, Hash, PartialEq)]
 struct MultiFlightKey {
     targets: Vec<MultiTargetKey>,
     query: Vec<u8>,
 }
 
+impl MultiFlightKey {
+    fn retained_bytes(&self) -> usize {
+        let allocation = std::mem::size_of::<Self>() + 2 * std::mem::size_of::<usize>();
+        self.targets
+            .iter()
+            .fold(allocation + self.query.len(), |bytes, target| {
+                bytes
+                    + std::mem::size_of::<MultiTargetKey>()
+                    + target.tls.as_ref().map_or(0, TlsKey::dynamic_bytes)
+            })
+    }
+}
+
+type MultiFlights = Arc<Mutex<HashMap<Arc<MultiFlightKey>, Arc<Flight>>>>;
+
 struct Flight {
     original_request: Datagram,
-    result: watch::Sender<Option<Result<Datagram, ResolveError>>>,
+    result: watch::Sender<Option<Result<Arc<Datagram>, ResolveError>>>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -353,7 +362,7 @@ pub struct PeerForwarder {
     cache: Arc<Mutex<AnswerCache>>,
     invalid_responses: Arc<Mutex<InvalidResponseCache>>,
     flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
-    multi_flights: Arc<Mutex<HashMap<MultiFlightKey, Arc<Flight>>>>,
+    multi_flights: MultiFlights,
 }
 
 /// Retained name for the original explicit UDP constructor.
@@ -413,6 +422,7 @@ pub async fn resolve_first_success(
                 client_ip,
                 deadline,
                 key,
+                Some(cache_key),
                 requested_at,
             )
             .await;
@@ -430,8 +440,16 @@ pub async fn resolve_first_success(
             }
         }
         let key = multi_flight_key(&candidates, request)?;
-        return resolve_multi_shared(candidates, request, client_ip, deadline, key, requested_at)
-            .await;
+        return resolve_multi_shared(
+            candidates,
+            request,
+            client_ip,
+            deadline,
+            key,
+            None,
+            requested_at,
+        )
+        .await;
     }
     let _client_waiter = tdns_transport::acquire_client_waiter().map_err(|_| ResolveError::Busy)?;
     let _waiter = Arc::clone(&candidates[0].0.waiters)
@@ -443,25 +461,25 @@ pub async fn resolve_first_success(
 fn multi_flight_key(
     candidates: &[(PeerForwarder, Namespace)],
     request: &Datagram,
-) -> Result<MultiFlightKey, ResolveError> {
+) -> Result<Arc<MultiFlightKey>, ResolveError> {
     let query = request.unsigned_a_sharing_key_at_limit(candidates[0].0.limits.udp_payload)?;
-    Ok(MultiFlightKey {
+    Ok(Arc::new(MultiFlightKey {
         targets: candidates
             .iter()
             .map(|(peer, namespace)| peer.target_key(*namespace))
             .collect(),
         query,
-    })
+    }))
 }
 
 fn multi_cache_key(
     first: &PeerForwarder,
     namespace: Namespace,
     request: &Datagram,
-    route: &MultiFlightKey,
+    route: &Arc<MultiFlightKey>,
 ) -> Result<CacheKey<QuestionKey>, ResolveError> {
     let mut key = first.cache_key(request, namespace)?;
-    key.question.route = Some(Box::new(route.clone()));
+    key.question.route = Some(Arc::clone(route));
     Ok(key)
 }
 
@@ -470,20 +488,17 @@ async fn resolve_multi_shared(
     request: &Datagram,
     client_ip: IpAddr,
     deadline: Instant,
-    key: MultiFlightKey,
+    key: Arc<MultiFlightKey>,
+    cache_key: Option<CacheKey<QuestionKey>>,
     requested_at: Instant,
 ) -> Result<Datagram, ResolveError> {
     let first = candidates[0].0.clone();
-    let first_namespace = candidates[0].1;
     let _client_waiter = tdns_transport::acquire_client_waiter().map_err(|_| ResolveError::Busy)?;
     let _waiter = Arc::clone(&first.waiters)
         .try_acquire_owned()
         .map_err(|_| ResolveError::Busy)?;
-    let route_cache_only = first.stale.is_some();
-    let cache_key = multi_cache_key(&first, first_namespace, request, &key)?;
-    let worker = first.clone();
     let flights = Arc::clone(&first.multi_flights);
-    let invalid_key = InvalidResponseKey::Multi(key.clone());
+    let invalid_key = InvalidResponseKey::Multi(Arc::clone(&key));
     if timeout_at(deadline, first.invalid_responses.lock())
         .await
         .map_err(|_| ResolveError::TimedOut)?
@@ -506,25 +521,23 @@ async fn resolve_multi_shared(
                 original_request: request.clone(),
                 result,
             });
-            active.insert(key.clone(), Arc::clone(&flight));
+            active.insert(Arc::clone(&key), Arc::clone(&flight));
             let this_flight = Arc::clone(&flight);
-            let original = request.clone();
-            let worker_flights = Arc::clone(&flights);
-            let worker_key = key.clone();
+            let worker = first.clone();
             let worker_cache_key = cache_key.clone();
-            let worker_invalid_key = invalid_key.clone();
             tokio::spawn(async move {
+                let original = &this_flight.original_request;
                 let answer = resolve_multi_direct(
                     candidates,
-                    &original,
+                    original,
                     client_ip,
                     Instant::now() + Duration::from_secs(4),
-                    route_cache_only,
+                    worker_cache_key.is_some(),
                 )
                 .await;
                 if matches!(&answer, Err(ResolveError::InvalidResponse)) {
                     worker.invalid_responses.lock().await.remember(
-                        worker_invalid_key,
+                        invalid_key,
                         Instant::now(),
                         worker
                             .limits
@@ -540,27 +553,27 @@ async fn resolve_multi_shared(
                             .min(MAX_INVALID_RESPONSE_BYTES),
                     );
                 }
-                if route_cache_only {
+                if let Some(cache_key) = worker_cache_key {
                     worker
-                        .record_multi_refresh(&worker_cache_key, &original, client_ip, &answer)
+                        .record_multi_refresh(&cache_key, original, client_ip, &answer)
                         .await;
                 }
-                this_flight.result.send_replace(Some(answer));
-                let mut active = worker_flights.lock().await;
+                this_flight.result.send_replace(Some(answer.map(Arc::new)));
+                let mut active = worker.multi_flights.lock().await;
                 if active
-                    .get(&worker_key)
+                    .get(&key)
                     .is_some_and(|current| Arc::ptr_eq(current, &this_flight))
                 {
-                    active.remove(&worker_key);
+                    active.remove(&key);
                 }
             });
             flight
         }
     };
     let mut receiver = flight.result.subscribe();
-    let stale_due = first.stale.map(|policy| {
+    let stale_due = first.stale.zip(cache_key.as_ref()).map(|(policy, key)| {
         let remaining = deadline.saturating_duration_since(requested_at);
-        requested_at + policy.wait.min(remaining / 2)
+        (requested_at + policy.wait.min(remaining / 2), key)
     });
     let mut stale_checked = false;
     loop {
@@ -569,10 +582,10 @@ async fn resolve_multi_shared(
         }
         let answer = { receiver.borrow().clone() };
         if let Some(answer) = answer {
-            if route_cache_only
-                && refresh_failed(&answer, request)
+            if let Some(cache_key) = &cache_key
+                && refresh_failed(answer.as_deref(), request)
                 && let Some((stale, _)) = first
-                    .multi_stale_answer(&cache_key, request, client_ip, deadline)
+                    .multi_stale_answer(cache_key, request, client_ip, deadline)
                     .await?
             {
                 return Ok(stale);
@@ -587,7 +600,7 @@ async fn resolve_multi_shared(
                     .ok_or(ResolveError::InvalidResponse)
             });
         }
-        if let Some(due) = stale_due
+        if let Some((due, cache_key)) = stale_due
             && !stale_checked
         {
             tokio::select! {
@@ -599,7 +612,7 @@ async fn resolve_multi_shared(
                 _ = sleep_until(due) => {
                     stale_checked = true;
                     if let Some((stale, _)) = first
-                        .multi_stale_answer(&cache_key, request, client_ip, deadline)
+                        .multi_stale_answer(cache_key, request, client_ip, deadline)
                         .await?
                     {
                         return Ok(stale);
@@ -1318,28 +1331,12 @@ impl PeerForwarder {
                     let Some(route) = key.question.route.as_ref() else {
                         return;
                     };
-                    let target_bytes = route.targets.iter().fold(0usize, |total, target| {
-                        total
-                            .saturating_add(std::mem::size_of::<MultiTargetKey>())
-                            .saturating_add(target.tls.as_ref().map_or(0, |tls| {
-                                tls.name.len() + tls.uri.as_ref().map_or(0, String::len)
-                            }))
-                    });
                     let bytes = query_bytes
                         .len()
                         .saturating_add(response_bytes.len())
-                        .saturating_add(route.query.len())
-                        .saturating_add(target_bytes)
-                        .saturating_add(std::mem::size_of::<MultiFlightKey>())
+                        .saturating_add(route.retained_bytes())
                         .saturating_add(key.question.name.len())
-                        .saturating_add(key.question.tls.as_ref().map_or(0, |tls| tls.name.len()))
-                        .saturating_add(
-                            key.question
-                                .tls
-                                .as_ref()
-                                .and_then(|tls| tls.uri.as_ref())
-                                .map_or(0, String::len),
-                        )
+                        .saturating_add(key.question.tls.as_ref().map_or(0, TlsKey::dynamic_bytes))
                         .saturating_add(CachedReply::ENTRY_BYTES)
                         .saturating_add(std::mem::size_of::<CacheKey<QuestionKey>>());
                     let address = request
@@ -1444,13 +1441,13 @@ impl PeerForwarder {
                 });
                 flights.insert(key.clone(), Arc::clone(&flight));
                 let worker = self.clone();
-                let original = request.clone();
                 let this_flight = Arc::clone(&flight);
                 tokio::spawn(async move {
+                    let original = &this_flight.original_request;
                     let worker_deadline = Instant::now() + Duration::from_secs(4);
                     let answer = worker
                         .resolve_inner(
-                            &original,
+                            original,
                             client_ip,
                             namespace,
                             worker_deadline,
@@ -1465,7 +1462,7 @@ impl PeerForwarder {
                         .await;
                     if matches!(&answer, Err(ResolveError::InvalidResponse)) {
                         worker.invalid_responses.lock().await.remember(
-                            InvalidResponseKey::Single(key.clone()),
+                            invalid_key,
                             Instant::now(),
                             worker
                                 .limits
@@ -1481,12 +1478,12 @@ impl PeerForwarder {
                                 .min(MAX_INVALID_RESPONSE_BYTES),
                         );
                     }
-                    if refresh_failed(&answer, &original) {
+                    if refresh_failed(answer.as_ref(), original) {
                         worker
-                            .record_refresh_failure(&original, client_ip, namespace)
+                            .record_refresh_failure(original, client_ip, namespace)
                             .await;
                     }
-                    this_flight.result.send_replace(Some(answer));
+                    this_flight.result.send_replace(Some(answer.map(Arc::new)));
                     let mut flights = worker.flights.lock().await;
                     if flights
                         .get(&key)
@@ -1511,7 +1508,7 @@ impl PeerForwarder {
             }
             let answer = { receiver.borrow().clone() };
             if let Some(answer) = answer {
-                if refresh_failed(&answer, request)
+                if refresh_failed(answer.as_deref(), request)
                     && let Some((stale, _)) = self
                         .stale_answer(request, client_ip, namespace, deadline)
                         .await?
@@ -2150,7 +2147,7 @@ fn validate_peer(peer: SocketAddr) -> Result<(), ResolveError> {
     }
 }
 
-fn refresh_failed(answer: &Result<Datagram, ResolveError>, request: &Datagram) -> bool {
+fn refresh_failed(answer: Result<&Datagram, &ResolveError>, request: &Datagram) -> bool {
     match answer {
         Err(_) => true,
         Ok(response) => !response.definitive_unsigned_refresh(request),
