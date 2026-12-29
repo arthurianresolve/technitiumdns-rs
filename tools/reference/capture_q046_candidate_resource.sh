@@ -4,21 +4,9 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
 source_commit=$(git rev-parse HEAD)
-source_paths=(
-    Cargo.toml Cargo.lock rust-toolchain.toml crates vendor
-    tools/reference/capture_q046_candidate_resource.sh
-    tools/reference/compare_q046_resource_reporting.py
-    tools/reference/compare_original_resource_reporting.py
-    tools/reference/verify_q046_current.py
-    evidence/material-improvements/original-resource-input.json
-)
 check_source() {
-    test "$(git rev-parse HEAD)" = "$source_commit"
-    git ls-files --error-unmatch -- "${source_paths[@]}" >/dev/null
-    test -z "$(git status --porcelain -- "${source_paths[@]}")" || {
-        printf 'Commit the Q046 inputs before collecting evidence.\n' >&2
-        exit 2
-    }
+    python3 -B tools/reference/q046_source_scope.py \
+        --source-commit "$source_commit" --expected-head "$source_commit"
 }
 check_source
 export TDNS_Q046_RUSTC TDNS_Q046_TARGET
@@ -31,11 +19,31 @@ record=$(mktemp -d "$root/.reference/q046-candidate-runs/run.XXXXXX")
 evidence_dir="$root/evidence/material-improvements"
 printf 'Candidate Q046 resource capture directory: %s\n' "$record"
 
+namespace_holder_files=()
+cleanup_namespace_holders() {
+    local holder_file holder_pid
+    for holder_file in "${namespace_holder_files[@]}"; do
+        if [[ -r "$holder_file" ]]; then
+            read -r holder_pid < "$holder_file" || continue
+            if [[ "$holder_pid" =~ ^[0-9]+$ ]]; then
+                kill "$holder_pid" 2>/dev/null || true
+            fi
+            rm -f -- "$holder_file"
+        fi
+    done
+}
+trap cleanup_namespace_holders EXIT
+
 for capture in a b; do
+    holder_file="$record/netns-holder-$capture.pid"
+    namespace_holder_files+=("$holder_file")
     TDNS_Q046_CAPTURE_PATH="$record/candidate-$capture.json" \
         TDNS_Q046_SOURCE_COMMIT="$source_commit" \
+        TDNS_Q046_NAMESPACE_HOLDER_PATH="$holder_file" \
         unshare --user --map-root-user --net -- sh -ec '
             ip link set lo up
+            sleep 300 &
+            printf "%s\n" "$!" > "$TDNS_Q046_NAMESPACE_HOLDER_PATH"
             exec "$@"
         ' q046-capture env TDNS_Q046_INCLUDE_ITERATIVE=1 cargo +1.99.1 test --locked -p tdnsd --test q046_resource_comparison \
             q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedule \

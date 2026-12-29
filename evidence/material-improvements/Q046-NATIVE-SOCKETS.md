@@ -8,7 +8,7 @@ an older comparison schema cannot satisfy the current verifier.
 
 ## Recapture after live DoH lifecycle regressions
 
-Two fresh isolated captures at `a8413e1b216d5e7ceaaeaad50c0ed4e04705b25d`
+A historical pair of fresh isolated captures at `a8413e1b216d5e7ceaaeaad50c0ed4e04705b25d`
 qualify the tree containing the [live DoH pool regressions](../s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close).
 The source change first caused the retained current-source verifier to reject
 its older binding. Running `capture_q046_candidate_resource.sh` twice in new
@@ -16,7 +16,7 @@ network namespaces restored the current-source comparison without changing
 the original observations or assertions. Both captures retain 13 original
 field mappings and 42 owner checkpoints, with 43 candidate and 14 original
 controls rejected. All 19 comparator and both current-source verifier tests
-pass. The paired reports name this exact committed source.
+pass. The historical paired reports in commit `78fcf87e` name this exact committed source. The current publications below bind to `2254d3c6` under the merged source-scope checker.
 
 The same candidate passed all 1,209 default workspace tests with zero failures
 and 16 ignored checks, the locked offline workspace build, all-target Clippy
@@ -97,10 +97,47 @@ this separate scope. Inactive native mode stays unavailable. The new gauges
 are candidate-only observations: the pinned original does not expose an
 equivalent native socket-ownership sample.
 
-## Current capture at `fe9cc279`
+## Current-source input boundary
 
-This is a historical capture description. The latest paired publications are
-identified in the [DoH follow-up recapture](#recapture-after-live-doh-lifecycle-regressions).
+`tools/reference/q046_source_scope.py` is the canonical source list used by
+both the capture script and verifier. It fingerprints literal build manifests,
+the lockfile and toolchain, Q046's report owners and exercised route plumbing,
+the iterative Hickory UDP/recursor owners, the Q046 test and peer, and its
+capture, comparison and original-input files. It no longer fingerprints all of
+`crates/` or `vendor/`.
+
+The recorded Q046 schedule uses one configured target and does not enable
+adaptive target health. Accordingly, unrelated health and multi-target tests
+are outside this resource-counter comparison. The source projection omits
+only tagged multi-target cap and error-only rejection regions in the two
+shared route files; it still checks their remaining resource and route code.
+Marker counts are validated, so a moved or missing boundary fails closed.
+Regression controls prove that health and cap-only edits stay fresh while a
+native resource-owner edit invalidates the pair. Changes to any listed build,
+observer or measured owner input still require current-source requalification.
+
+This boundary describes the one-target resource observations in Q046. It does
+not qualify multi-target behavior, close the remaining ownership gaps, or
+replace independent review.
+
+## Current capture at `2254d3c6`
+
+The current schema-4 pair binds two isolated Rust 1.99.1 captures to
+`2254d3c60c6ce16c9a50c41b43dafe9b88799bd3`. Both candidate runs used daemon
+SHA-256 `7c55588f87c1efba1f49219a4d0ce1aef570d50c23d7454c3dae9e4ed7abcd31`
+and distinct network namespaces `net:[4026532658]` and `net:[4026532713]`.
+The iterative lifecycle retains the 10,000 ms resolver and listener deadlines,
+holds the terminal flight for 3,200 ms, and matches the original rejoin wire.
+
+The scoped [current-source verifier](../../tools/reference/verify_q046_current.py)
+passes with 13 mapped fields, 42 native-owner checkpoints, 43 candidate and
+14 original negative controls rejected. The paired capture script ran the
+Q046 lifecycle test twice; the verifier and comparator regression suite passed
+all 24 tests. Independent review remains pending. Original production defaults,
+equivalent original socket-owner gauges, the remaining transport/cache owners,
+decision coverage and S01 acceptance remain open.
+
+## Current capture at `fe9cc279`
 
 The current-source pair contains two isolated captures at
 `fe9cc279f83ccf99614829983c29434b2e86c685`, using Rust 1.99.1 and separate
@@ -119,12 +156,9 @@ The full registry freshness check still marks 28 of 29 campaigns for
 requalification and one unchanged. No full current-source campaign replay is
 recorded.
 
-## Current capture at `9b8eed2e`
+## Previous capture at `9b8eed2e`
 
-This is a historical capture description. The latest paired publications are
-identified in the [DoH follow-up recapture](#recapture-after-live-doh-lifecycle-regressions).
-
-The current-source [schema-4 pair](candidate-resource-comparison.json) was
+The previous schema-4 pair was
 recaptured after the MI-067 mask-safety correction and remote/dev evidence
 reconciliation. Both isolated Rust 1.99.1 captures bind to
 `9b8eed2ef896d4eb7ba1dcda2b283bb16185418d`; both used daemon SHA-256
@@ -134,13 +168,10 @@ to the pinned original's observed 10,000 ms window, holds the terminal flight
 for 3,200 ms, matches the original rejoin wire, and observes no post-release
 or warm-hit peer work.
 
-The [current-source verifier](../../tools/reference/verify_q046_current.py)
-passes with 13 mapped fields, 42 native-owner checkpoints, 43 candidate and
-14 original negative controls rejected. The five candidate bootstrap queries
-and candidate-only warm read remain separate from original parity. Original
-production defaults, equivalent original owner gauges, remaining transport
-and cache owners, measured decision coverage, independent review and S01
-acceptance remain open.
+The pair had 13 mapped fields, 42 native-owner checkpoints, and 43 candidate
+plus 14 original negative controls rejected. Its source binding is superseded
+by the scoped current pair at `2254d3c6`; the bootstrap and warm-read limits
+recorded here remain open.
 
 ## Historical capture at `6cc28344`
 
@@ -177,7 +208,7 @@ recovered 37.3 GiB.
 
 The later MI-067 mask-safety correction changes `crates/tdns-resolver` and
 `crates/tdnsd`, so this pair is valid only for its recorded `6cc28344` source.
-The current pair at `9b8eed2e` above supersedes its source binding.
+The scoped current pair at `2254d3c6` supersedes its source binding.
 
 ## Open qualification
 

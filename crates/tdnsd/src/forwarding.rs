@@ -10,7 +10,10 @@ use http::Uri;
 use sha2::{Digest, Sha256};
 use tdns_config::forwarding::{ForwardingConfig, MAX_CONFIG_BYTES, Protocol};
 use tdns_policy::forwarding::{ForwardTarget, ForwardTransport, ForwardingPolicy};
-use tdns_resolver::{MAX_MULTI_TARGETS, PeerProtocol};
+use tdns_resolver::PeerProtocol;
+// Q046-SCOPE-EXCLUDE-BEGIN multi-target-config-cap
+use tdns_resolver::MAX_MULTI_TARGETS;
+// Q046-SCOPE-EXCLUDE-END multi-target-config-cap
 use tdns_transport::{DoqTrust, TlsTrust};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -82,11 +85,13 @@ impl Prepared {
                     if count == 0 {
                         continue;
                     }
+                    // Q046-SCOPE-EXCLUDE-BEGIN multi-target-config-cap
                     if count > MAX_MULTI_TARGETS {
                         return Err(invalid(format!(
                             "route exceeds {MAX_MULTI_TARGETS} configured forward targets"
                         )));
                     }
+                    // Q046-SCOPE-EXCLUDE-END multi-target-config-cap
                     for &index in &rule.forwarders {
                         let forwarder = &config.forwarders[index];
                         if forwarder.validate_dnssec && !forwarder.addresses.is_empty() {
@@ -346,9 +351,11 @@ fn parse_peer(endpoint: &str, default_port: u16) -> io::Result<SocketAddr> {
     Ok(address)
 }
 
+// Q046-SCOPE-EXCLUDE-BEGIN error-only-config-rejection
 fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
 }
+// Q046-SCOPE-EXCLUDE-END error-only-config-rejection
 
 #[cfg(test)]
 mod tests {

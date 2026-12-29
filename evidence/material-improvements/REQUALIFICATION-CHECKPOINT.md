@@ -13,9 +13,10 @@ binds these results to source, binaries, lockfile, toolchain and log digests.
 
 The source-tree change invalidated the previous Q046 binding. Two fresh
 isolated [Q046 captures](Q046-NATIVE-SOCKETS.md#recapture-after-live-doh-lifecycle-regressions)
-restore that separate qualification: 13 field mappings, 42 owner checkpoints,
-43 candidate and 14 original controls. All 19 comparator and two verifier
-tests pass. No registered campaign baseline advances; 28 of 29 still require
+restored qualification at the recorded `a8413e1b` revision: 13 field mappings,
+42 owner checkpoints, 43 candidate and 14 original controls. All 19 comparator
+and two verifier tests passed there. The current publications use the later
+`2254d3c6` scoped-source pair described below. No registered campaign baseline advances; 28 of 29 still require
 requalification. Original DoH connection counts, daemon cancellation/reload
 races, matched-load evidence, independent review and acceptance remain open.
 
@@ -36,18 +37,21 @@ differences and independent review remain open. Historical reports and original
 expectations remain intact. No registered campaign baseline advances; the
 separate campaign provenance rejections below remain outstanding.
 
-## Q046 recapture after MI-067 mask safety
+## Current Q046 pair with scoped source freshness
 
-The current [schema-4 Q046 pair](Q046-NATIVE-SOCKETS.md#current-capture-at-9b8eed2e)
+The current [schema-4 Q046 pair](Q046-NATIVE-SOCKETS.md#current-capture-at-2254d3c6)
 binds two isolated Rust 1.99.1 captures to
-`9b8eed2ef896d4eb7ba1dcda2b283bb16185418d`. Both resolver and listener
+`2254d3c60c6ce16c9a50c41b43dafe9b88799bd3`. Both resolver and listener
 deadlines match the original's recorded 10,000 ms window; the terminal flight
-is held for 3,200 ms and the original rejoin wire matches. At `c2d4fbab`, the
-current-source verifier passes with 13 mapped fields, 42 native-owner
-checkpoints, and 43 candidate plus 14 original controls rejected. Changes
-after the capture did not alter the Rust runtime or Q046 verifier inputs.
+is held for 3,200 ms and the original rejoin wire matches. The scoped verifier
+passes with 13 mapped fields, 42 native-owner checkpoints, and 43 candidate
+plus 14 original controls rejected. Its source guard excludes unrelated
+health and the tagged multi-target cap paths outside Q046's one-target
+schedule, while changes to listed runtime owners, build inputs and observers
+still invalidate the pair. Both captures used distinct network namespaces.
 Bootstrap requests, warm-read work, original production defaults, other
-transports and cache owners remain outside parity.
+transports and cache owners remain outside parity. Independent review and S01
+acceptance remain open.
 
 The full registered replay at `5e86237f` predates MI-067's mask-safety source
 change. Its four passing campaign records therefore need replay on the
@@ -143,7 +147,7 @@ new reports preserve successful independent execution and the original
 expectations. Seven route-checker tests and all twelve admission/cache
 checker tests passed against their source-bound fixture snapshots; the
 cache tests completed in 201.551 seconds after relocating their private
-The pair supplied at that checkpoint was bound to `6cc28344` and was current for the `c804cb28` merge. The mask-safety correction later changed resolver and daemon source; the current-source pair is now at `9b8eed2e`. No registry baseline was advanced for the superseded report.
+The pair supplied at that checkpoint was bound to `6cc28344` and was current for the `c804cb28` merge. The mask-safety correction later changed resolver and daemon source; the scoped current-source pair is now at `2254d3c6`. No registry baseline was advanced for the superseded report.
 
 
 After merging `origin/dev` at `2afd3329`, the local candidate is

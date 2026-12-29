@@ -11,10 +11,11 @@ which reports still apply to the checked-out runtime.
 The [MI-003 live DoH pool trials](s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close)
 at `a8413e1b` passed all 40 cancellation/idle-close trials across 20 independent
 test executions. The same candidate passed 1,209 default workspace tests,
-workspace build, all-target Clippy and formatting. Two fresh
-[Q046 captures](material-improvements/Q046-NATIVE-SOCKETS.md#recapture-after-live-doh-lifecycle-regressions)
-restore its current-source qualification with the existing 13 mappings,
-42 owner checkpoints and 43 candidate plus 14 original rejection controls.
+workspace build, all-target Clippy and formatting. The two
+[historical Q046 repeats](material-improvements/Q046-NATIVE-SOCKETS.md#recapture-after-live-doh-lifecycle-regressions)
+at that revision passed with 13 mappings, 42 owner checkpoints and 43 candidate
+plus 14 original rejection controls. The merged current Q046 publications use
+the later [scoped-source pair at `2254d3c6`](material-improvements/Q046-NATIVE-SOCKETS.md#current-capture-at-2254d3c6).
 Registered campaign baselines and independent review remain separate.
 
 The [native follow-up refresh at `c2d4fbab`](s05/native-source-c2d4fbab/README.md)
