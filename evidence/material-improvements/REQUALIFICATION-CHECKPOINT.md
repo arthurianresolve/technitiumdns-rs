@@ -1,5 +1,34 @@
 # Requalification checkpoint
 
+## Q046 schema seven at `66f007e0`
+
+The [clean replay](replay-66f007e0.json) passed all 27 selected campaigns
+with three workers. Reproduce at that commit with
+`python3 -B tools/reference/replay_campaigns.py --snapshot --jobs 3`
+and one `--only` argument per recorded ID. Only those baselines advance.
+The shared-host performance check verifies historical results. Deployment
+qualification, both UDP campaigns and the S05 follow-up group remain open.
+
+- [Integrated forwarding](../s05/integrated-forwarder-bc8be5d9/README.md)
+  passed after [Verify 52577088030](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52577088030)
+  rejected the earlier runtime. Captures used `bc8be5d9` and its
+  runtime-equivalent descendant `eae66e9d` for dependent comparisons.
+  Early deadline and authority preparations lacked frozen files in sparse
+  checkouts. Restoring those files allowed the original-first trials to run.
+  A route comparison rejected paths outside its checkout and then passed
+  from the published paths.
+- The [caller](../s05/waiter-deadlines-bc8be5d9/report.json) and
+  [retry](../s05/waiter-retry-deadlines-eae66e9d/report.json) runs matched
+  32 and 56 client reply hashes. Ten and 18 upstream DO-bit differences
+  still need review. The [FIN comparison](../s05/doh-fin-comparison-bc8be5d9/README.md)
+  matched all 72 replies and the recorded shutdown diagnostics.
+- The [inventory](../s03/current-refresh-bc8be5d9/summary.json) records
+  3,450 compiled occurrences and 128 counterless functions. Raw audits
+  reconstructed ten CLI, 12 listener, 36 HTTP and four ECS profiles.
+  The [feed observations](../s04/feed-status/decisions-bc8be5d9.json)
+  cover two nine-case runs. Independent review remains open. These runs
+  grant no MC/DC, deployment or slice acceptance credit.
+
 ## Schema-six replay at `1a0084a3`
 
 The [clean snapshot replay](replay-1a0084a3.json) passed all 15 selected
