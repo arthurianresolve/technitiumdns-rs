@@ -22,6 +22,9 @@ HELD = {"two_callers": 2, "after_first_disconnect": 2, "after_both_disconnect": 
 ITERATIVE_HELD = {"two_callers": 2, "after_first_disconnect": 2,
                   "after_both_disconnect": 2, "after_rejoin": 3}
 DEADLINE = {"two_deadline_callers": 2, "survivor_waiting_after_deadline": 1, "after_rejoin": 2}
+# Keep a single observer join interval as the upper bound on scheduling delay.
+ITERATIVE_RELEASE_MS = 3_200
+ITERATIVE_JOIN_MS = 100
 NATIVE = "native_resource_budget"
 FORWARDER = "forwarder_resource_budget"
 
@@ -301,7 +304,7 @@ def validate_samples(route: str, samples: dict, require_sockets: bool = False,
             for phase, lines in samples.items()}
 
 
-def validate_iterative_deadline(candidate: dict, original: dict) -> None:
+def validate_iterative_deadline(candidate: dict, original: dict, *, bounded_release: bool = False) -> None:
     """Require both candidate deadlines to match the pinned window."""
     original_ms = original.get("client_timeout_ms")
     candidate_ms = candidate.get("client_timeout_ms")
@@ -309,8 +312,12 @@ def validate_iterative_deadline(candidate: dict, original: dict) -> None:
     release_after_ms = candidate.get("release_after_ms")
     if original_ms != 10_000 or candidate_ms != original_ms or listener_ms != original_ms:
         fail("iterative resolver and listener deadlines do not match the pinned 10,000 ms original")
-    if type(release_after_ms) is not int or release_after_ms < 3_200:
-        fail("iterative held flight was released before the former 2,900 ms deadline")
+    if type(release_after_ms) is not int or release_after_ms < ITERATIVE_RELEASE_MS:
+        fail("iterative release missed the 3,200 ms minimum beyond the former 2,900 ms deadline")
+    if bounded_release:
+        expect(candidate, "iterative", join_observation_ms=ITERATIVE_JOIN_MS)
+        if release_after_ms >= ITERATIVE_RELEASE_MS + ITERATIVE_JOIN_MS:
+            fail("iterative release was delayed by at least one 100 ms join interval")
 
 
 def validate_candidate(capture: dict, original: dict) -> dict:
@@ -361,7 +368,7 @@ def validate_candidate(capture: dict, original: dict) -> dict:
         peer_queries = iterative.get("peer_queries_before_release")
         if type(peer_queries) is not int or peer_queries != bootstrap_queries + 1:
             fail("iterative peer request count omits bootstrap or held terminal work")
-        validate_iterative_deadline(iterative, original_iterative)
+        validate_iterative_deadline(iterative, original_iterative, bounded_release=extended_hickory)
         expect(iterative, "iterative", client_timeout_ms=original_iterative["client_timeout_ms"],
                join_observation_ms=original_iterative["join_observation_ms"],
                cancel_observation_ms=original_iterative["cancel_observation_ms"],
@@ -391,10 +398,14 @@ def validate_candidate(capture: dict, original: dict) -> dict:
 
 
 def stable_projection(capture: dict) -> dict:
-    """Exclude process identity and sampled RSS. Retain all other report fields."""
+    """Compare build, lifecycle and ownership after checking each trial's sampled values."""
     projected = copy.deepcopy(capture)
     del projected["capture_process_id"]
     projected.pop("network_namespace", None)
+    if projected["schema"] == "q046-candidate-resource-capture-v6":
+        # validate_candidate independently bounds both clocks before this comparison.
+        # Preserve the measured durations in each raw report and the paired summary.
+        del projected["iterative"]["release_after_ms"]
     routes = (*ROUTES, *(("iterative",) if "iterative" in projected else ()), "deadline_rejoin")
     for route in routes:
         for lines in projected[route]["samples"].values():
@@ -530,6 +541,10 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
         reject("Hickory cache entries exceed capacity", mutate_hickory(
             "iterative", "after_peer_release", "name_server_cache_entries", 65))
         if capture.get("schema") == "q046-candidate-resource-capture-v6":
+            reject("iterative release before the 3,200 ms target",
+                   lambda c: c["iterative"].update(release_after_ms=ITERATIVE_RELEASE_MS - 1))
+            reject("iterative release delayed by a full join interval",
+                   lambda c: c["iterative"].update(release_after_ms=ITERATIVE_RELEASE_MS + ITERATIVE_JOIN_MS))
             reject("missing ordinary Hickory cache field", remove_hickory_field)
             for description, route, phase, key, value in (
                 ("missing UDP fallback owner", "native_udp", "two_callers", "ordinary_resolver_instances", 1),
@@ -743,6 +758,12 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
         }
         if first["schema"].endswith("v6"):
             result["candidate_only_field_mapping"] = hickory_field_mapping(first, second)
+            lifecycles["iterative"]["release_after_ms"] = {
+                "target": ITERATIVE_RELEASE_MS,
+                "exclusive_upper_bound": ITERATIVE_RELEASE_MS + ITERATIVE_JOIN_MS,
+                "a": first["iterative"]["release_after_ms"],
+                "b": second["iterative"]["release_after_ms"],
+            }
             result["scope"].append(
                 "The candidate-only Hickory record covers iterative Recursors and ordinary Resolver owners. Response-cache counts are approximate. RRset validation, MTL ladder, name-server, and connection occupancy use nonblocking samples; a busy owner registry or cache lock is unavailable, never zero. The record reports no response-cache byte charges or equivalent Technitium owner gauges.")
         else:

@@ -270,6 +270,19 @@ class IterativeDeadlineTests(unittest.TestCase):
             {"client_timeout_ms": 10_000},
         )
 
+    def test_release_timing_must_stay_inside_one_join_interval(self):
+        candidate = {"client_timeout_ms": 10_000, "dns_request_timeout_ms": 10_000,
+                     "join_observation_ms": 100}
+        original = {"client_timeout_ms": 10_000}
+        for elapsed in (3_200, 3_203, 3_299):
+            with self.subTest(elapsed=elapsed):
+                validate_iterative_deadline(dict(candidate, release_after_ms=elapsed), original,
+                                            bounded_release=True)
+        for elapsed in (3_199, 3_300, 10_000, True, None):
+            with self.subTest(elapsed=elapsed), self.assertRaises(EvidenceError):
+                validate_iterative_deadline(dict(candidate, release_after_ms=elapsed), original,
+                                            bounded_release=True)
+
     def test_short_candidate_deadline_is_rejected(self):
         with self.assertRaisesRegex(EvidenceError, "10,000 ms original"):
             validate_iterative_deadline(
