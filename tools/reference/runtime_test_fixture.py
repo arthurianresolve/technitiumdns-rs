@@ -19,7 +19,9 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
+# The default-cache, padding and plain-retry fixtures predate the integrated replay.
 FORWARDER = '52284a60c1bd4c27cfd12381459fc1c01e9eb54f'
+INTEGRATED_FORWARDER = 'f1c3b0ee0ed10ccfedf14e8645522bac8d5c1259'
 REQUALIFIED = '1ae6ab125883d1b923ab629630c26153454cf03d'
 COMPANIONS = '1ae6ab125883d1b923ab629630c26153454cf03d'
 

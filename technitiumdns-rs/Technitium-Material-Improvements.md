@@ -32,7 +32,7 @@ Complete the S05/S06 integrated review before advancing to S07. Candidate regres
 
 ## Campaign freshness
 
-The [UDP admission fix](../evidence/s15/UDP-ADMISSION-RECHECK.md) changed the inputs of 25 previously current campaigns. With S05 follow-ups and Q042 deployment already open, 27 of 28 now require requalification. The earlier measurements below remain scoped to their recorded revisions.
+The [UDP admission fix](../evidence/s15/UDP-ADMISSION-RECHECK.md) changed the inputs of 25 previously current campaigns. With S05 follow-ups and Q042 deployment already open, 27 of 28 needed requalification. The [forwarder](../evidence/s05/integrated-forwarder-444c2cfe/README.md), [denial handoff and insecure-child control](../evidence/s05/signed-original-444c2cfe/README.md) passed again. The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) tracks the remaining 24 campaigns. The earlier measurements below remain scoped to their recorded revisions.
 
 The [positive DNAME correction](../evidence/s05/dname-resolution/README.md) at `6f3bb89a` passes its before/after regression. The [denial handoff](../evidence/s05/denial-handoff/README.md) was repeated at `a0ed595b` after the TTL, SIEVE and filtering changes, alongside a new [independent insecure-child completion control](../evidence/s05/insecure-child-control/README.md). Eight child-control daemons verify 40 resolver replies, 40 authority controls and 104 physical exchanges, including checked/CD isolation and three invalid-proof controls. That build has 1,149 passing tests and 16 explicit ignores; 80 focused evidence and observer tests pass. Further DNAME variants, bare-referral disposition, original comparisons, independent review and acceptance remain open.
 

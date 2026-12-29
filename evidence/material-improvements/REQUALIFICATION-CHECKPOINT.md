@@ -3,11 +3,21 @@
 ## Current replay
 
 The [UDP admission correction](../s15/UDP-ADMISSION-RECHECK.md) at
-`e3326582` changes the inputs of 25 campaigns that were current at
-`22f5589d`. **27 of 28 campaigns require requalification.** Only
-`s05-adaptive-health-regressions` retains unchanged inputs. S05 follow-ups
-and Q042 deployment qualification were already open. The registry preserves
-the previous baselines. A stale input does not establish a behavioral failure.
+`e3326582` changed the inputs of 25 campaigns that were current at
+`22f5589d`. With the two existing gaps, 27 of 28 needed requalification.
+The [integrated forwarder](../s05/integrated-forwarder-444c2cfe/README.md),
+[denial handoff](../s05/denial-handoff/README.md) and
+[insecure-child control](../s05/insecure-child-control/README.md) passed
+again. Adaptive health retained unchanged inputs. **24 of 28 campaigns
+still require requalification.**
+
+The [nine signed comparisons](../s05/signed-original-444c2cfe/README.md)
+used producer `444c2cfe` and the `7212323b` stock build. All nine passed. The original waiter
+lifecycle also passed. The other 33 of 43 S05 checks stopped at runtime
+identity checks before comparing behavior. The full verifier passed
+Q046, Q045 and integrated forwarding, then stopped at the historical
+[S03 inventory](../s03/current-refresh-1029825c/README.md). These results
+leave independent review and deployment qualification open.
 
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
 for the affected files and checker for each campaign. The separate

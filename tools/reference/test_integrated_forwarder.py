@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import REQUALIFIED, recorded_runtime
+from runtime_test_fixture import INTEGRATED_FORWARDER, recorded_runtime
 import runtime_source
 import verify_integrated_forwarder as integrated
 import verify_forwarder_trials as trials
@@ -14,7 +14,7 @@ import verify_forwarder_trials as trials
 class IntegratedForwarderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(REQUALIFIED, 'verify_forwarder_trials',
+        cls.enterClassContext(recorded_runtime(INTEGRATED_FORWARDER, 'verify_forwarder_trials',
                                                'verify_s05_gap_evidence', 'check_signed_ecs_overlap',
                                                'replay_native_ecs_zero_denial'))
         cls.build = integrated.read('build.json')
