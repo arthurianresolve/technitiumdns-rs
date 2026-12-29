@@ -13,9 +13,12 @@ from runtime_source import objects
 ARCHIVE = ROOT / 'evidence/s06/authority-handoff/report.json.gz'
 ARCHIVE_SHA = '503266afef6b2e1edb188b17891232519aa35db68c4c2b891ed22840bc357c49'
 ARCHIVE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
-REPORT = ROOT / 'evidence/s06/authority-handoff/0ffdc971-report.json.gz'
-REPORT_SHA = 'd4d115f2ef1e052eba55b096f03200b7be9b00f65566f500aa1212adccc1572d'
-CAPTURE = '0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee'
+PRE_RELOAD = ROOT / 'evidence/s06/authority-handoff/0ffdc971-report.json.gz'
+PRE_RELOAD_SHA = 'd4d115f2ef1e052eba55b096f03200b7be9b00f65566f500aa1212adccc1572d'
+PRE_RELOAD_CAPTURE = '0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee'
+REPORT = ROOT / 'evidence/s06/authority-handoff/1029825c-report.json.gz'
+REPORT_SHA = 'c5da4a0d117d63b6d217c28393b84a6c0468504a9dc07bc1be7cbab62175f070'
+CAPTURE = '1029825ca24d30e259478778b705466b249deb31'
 SECOND = 10**9
 ZERO = ('stale_responses', 'prefetch_started', 'refresh_started', 'worker_failures', 'refresh_failures',
         'worker_queue_full', 'waiter_limit', 'background_limit', 'prefetch_limit', 'refresh_limit')
@@ -164,15 +167,15 @@ def check_route(row, profile):
                 'recovery did not isolate retry expiry')
 
 
-def validate(record, *, require_current=True, archived=False):
+def validate(record, *, require_current=True, archive_commit=None):
     """Bind authority replies and reload trials to the daemon that produced them.
 
     Archived runs preserve the earlier routing observations. Only the current
     cohort can qualify a candidate, and its runtime inputs must still match."""
-    require(not archived or not require_current, 'archived authority handoff cannot qualify current source')
+    require(archive_commit is None or not require_current, 'archived authority handoff cannot qualify current source')
     equal(record['schema'], 1, 'handoff schema differs')
     equal(record['role'], 'authority', 'handoff role differs')
-    require(record['source_commit'] == (ARCHIVE_CAPTURE if archived else CAPTURE), 'handoff producing commit differs')
+    require(record['source_commit'] == (archive_commit if archive_commit is not None else CAPTURE), 'handoff producing commit differs')
     qualify_runtime_source(record['build']['runtime_source'], ROOT, record['build']['source_commit'],
                            require_current=require_current)
     validate_build(record['build'], require_current=require_current)
@@ -207,7 +210,8 @@ def validate(record, *, require_current=True, archived=False):
 
 
 def verify(*, require_current=True):
-    validate(pinned(ARCHIVE, ARCHIVE_SHA), require_current=False, archived=True)
+    validate(pinned(ARCHIVE, ARCHIVE_SHA), require_current=False, archive_commit=ARCHIVE_CAPTURE)
+    validate(pinned(PRE_RELOAD, PRE_RELOAD_SHA), require_current=False, archive_commit=PRE_RELOAD_CAPTURE)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

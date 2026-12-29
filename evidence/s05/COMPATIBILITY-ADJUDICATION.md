@@ -1,12 +1,11 @@
 # S05 compatibility deviation adjudication queue
 
-The [forwarding replay at `0ffdc971`](integrated-forwarder-0ffdc971/README.md)
-passed 62 release tests and all 43 [S05 follow-ups](../../tools/reference/verify_s05_followups.py)
-passed on that runtime. After forwarding reload, the integrated verifier
-stopped at the forwarder. Only the original waiter lifecycle passed the
-separate follow-up run. The other 42 checks rejected older runtime inputs
-before comparing behavior. See the [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
-and the [Q040 controls](denial-handoff/README.md) for the recorded scope.
+The [post-reload replay](integrated-forwarder-1029825c/README.md) passed
+62 release tests and verified all five build roles. The [follow-up
+suite](../../tools/reference/verify_s05_followups.py) remains open.
+The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+separates stale comparisons from observed differences. All 43 checks
+previously passed together at `0ffdc971`.
 
 **S05 is open. All 92 deviations await independent review. None are approved.**
 

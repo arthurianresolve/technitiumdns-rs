@@ -1,5 +1,11 @@
 # Complementary Q040 ordinary-path observations
 
+The [post-reload replay](1029825c-report.json.gz) repeated the schedule
+below on `1029825c`. The updated checker verifies the archived cohorts
+separately. The three recorded differences and seven scope gaps remain open.
+
+## Earlier capture at `36937aa4`
+
 The [replay at `36937aa4`](36937aa4-report.json.gz) repeated the 26 questions
 in both orders with 52 processes, 142 resolver replies, 142 local authority
 controls and 442 upstream exchanges. Fourteen additional isolated processes

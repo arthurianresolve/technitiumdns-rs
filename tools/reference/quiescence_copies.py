@@ -222,7 +222,7 @@ def capture(work, instrumented, ordinary, cohort=CURRENT):
     require(digests == {role: sha(binary) for role, binary in binaries.items()} and sources(commit) == inputs,
             'quiescence capture inputs changed')
     from verify_quiescence_copies import validate
-    report['physical_records'] = validate(report, cohort=cohort, require_current=False)['physical_records']
+    report['physical_records'] = validate(report, cohort=cohort, require_current=False)['reconciled_copies']
     (work / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     return report
 

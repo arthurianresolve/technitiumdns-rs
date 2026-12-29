@@ -24,12 +24,14 @@ PRE_Q046 = evidence.ROOT / 'evidence/s05/forwarding-index-1024c3eb'
 PRE_Q046_SHA = 'f996a27d40fb17ee6ec541e65ac7e69004ebfea374c57fc1cb9d84a01b7c9a7d'
 PRE_SHUTDOWN = evidence.ROOT / 'evidence/s05/forwarding-index-68dc24e0'
 PRE_SHUTDOWN_SHA = '59d9dd1c167b4446b1f625bbfddded731c26002b73042c66d12876cb9652be7b'
-FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-1ae0e49c'
+PRE_RELOAD = evidence.ROOT / 'evidence/s05/forwarding-index-1ae0e49c'
+PRE_RELOAD_SHA = 'd688377dee7b6580602372afbdceb8217aebbf213a758dbd13b7095f3ca53a02'
+FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-1029825c'
 PREVIOUS_SHA = '42e90a1e5266ed5c126a7bdfeab6de77956e489b97d92079eb56a61ea281ead4'
 ACCOUNTING_SHA = '18003df1637c2eb6b1555e5efe3bd5207ef9d464c0a5fbbfedf9fe7712ca792c'
 MATERIAL_SHA = 'cfd05f16d93a44911e252928f8773fa88e739ee4a1eeeceef59a76216f2e5b37'
 REFRESHED_SHA = '4b88b05c4e1ab9bcd6bd11204e4405ad7710728951870220b156c1c29ab2ac0a'
-GROUP_SHA = 'd688377dee7b6580602372afbdceb8217aebbf213a758dbd13b7095f3ca53a02'
+GROUP_SHA = 'e11275f19da1dd722b1dc8f840fd57f67564d738e73aeaea906bd58d7c0496d1'
 
 
 def verify():
@@ -39,7 +41,7 @@ def verify():
             (PRE_RESOURCE, PRE_RESOURCE_SHA),
             (PRE_TTL, PRE_TTL_SHA),
             (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_Q046, PRE_Q046_SHA),
-            (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA)):
+            (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA), (PRE_RELOAD, PRE_RELOAD_SHA)):
         report = folder / 'report.json'
         verify_group(evidence.ROOT, [folder / 'inputs.json', report], digest, folder.name)
         require(evidence.validate(json.loads(report.read_bytes()), current=False) == 10,

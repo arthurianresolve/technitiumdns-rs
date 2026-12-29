@@ -27,6 +27,11 @@ class QuiescenceCopiesTests(unittest.TestCase):
         self.assertEqual(result['accepted_pairs'], 0)
         self.assertFalse(result['complete_predicate_coverage'])
 
+    def test_capture_recovers_records_from_unlabelled_trials(self):
+        report = copy.deepcopy(self.report)
+        expected = report.pop("physical_records")
+        self.assertEqual(validate(report, require_current=False)["reconciled_copies"], expected)
+
     def test_swapped_blocks(self):
         self.reject(lambda r: r['rows'][1]['copies'].reverse())
 

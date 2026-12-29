@@ -4,7 +4,7 @@ from fractions import Fraction
 from statistics import median
 
 from verify_performance_campaign import require
-from q042_profile import reference_phase
+from q042_profile import observed_phase
 
 
 def check_phase(row, workload, phase, limits, accounting):
@@ -67,15 +67,16 @@ def summarize(plan, results):
                                    lost=row['lost'], loss_by_stage=row['loss_by_stage'], nic_drops=row['nic_drops']))
             if row['loss_by_stage']['observer'] > accounting['maximum_observer_loss']:
                 failures.append(f'{label} observer loss')
+            cpus = len(plan['inputs']['target_hardware']['cpu_affinity'])
+            observed = observed_phase(row, name, phase['seconds'], cpus, limits.get('cache_entries'), label)
+            observations.append(dict(label=label, **observed))
             if reference:
-                cpus = len(plan['inputs']['target_hardware']['cpu_affinity'])
-                observed = reference_phase(row, name, phase['seconds'], cpus, limits['cache_entries'], label)
-                observations.append(dict(label=label, **observed))
                 if row['nic_drops'] and name in ('low', 'target', 'recovery'):
                     failures.append(f'{label} NIC drops')
                 if parity and role == 'baseline':
                     continue  # An upstream limit miss cannot approve or disqualify the candidate.
-                if name in ('low', 'target', 'recovery') and observed['cpu_percent'] > limits['max_cpu_percent']:
+                if name in ('low', 'target', 'recovery') and (
+                        100 * row['cpu_ns'] > limits['max_cpu_percent'] * cpus * phase['seconds'] * 10**9):
                     failures.append(f'{label} CPU')
                 if workload.startswith('warm-') and name in ('low', 'recovery') and sample['p99'] > limits['max_p99_us']:
                     failures.append(f'{label} p99')

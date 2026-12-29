@@ -41,7 +41,7 @@ SOURCES = (
 )
 REPORT = CURRENT / 'ecs-maximum-copies.json'
 SYMBOL_SUFFIX = 'Pool11ecs_maximum'
-PHYSICAL_RECORDS = (4890, 5593)
+PHYSICAL_RECORDS = (5014, 5717)
 PEER = ('127.0.0.11', 53011)
 SPEC = dict(name='ecs-cap-zero-explicit.lab.example.com', answer='192.0.2.83', ttl=60,
             udp_limit=1232, first_id=32420, max_source=24, observation_ms=80)
@@ -169,7 +169,7 @@ def collect(work, instrumented, ordinary):
                   symbol=symbol, physical_records=list(PHYSICAL_RECORDS),
                   binary_sha256=dict(instrumented=sha(instrumented), ordinary=sha(ordinary)),
                   cases=CASES, repeat_count=2, observations=[], pair_credit=0,
-                  measured_zero_scope='record 5593 had zero counters in the four isolated ECS-family profiles; '
+                  measured_zero_scope='record 5717 had zero counters in the four isolated ECS-family profiles; '
                   'this is not a global exclusion or a complete call-site attribution',
                   review_status='candidate physical attribution only; independent source, mapping and observer review pending')
     identity_rows = []
@@ -249,7 +249,7 @@ def validate(report):
             report['physical_records'] == list(PHYSICAL_RECORDS) and report['cases'] == CASES and
             report['repeat_count'] == 2 and report['pair_credit'] == 0 and
             report['review_status'] == 'candidate physical attribution only; independent source, mapping and observer review pending' and
-            report['measured_zero_scope'] == 'record 5593 had zero counters in the four isolated ECS-family profiles; '
+            report['measured_zero_scope'] == 'record 5717 had zero counters in the four isolated ECS-family profiles; '
             'this is not a global exclusion or a complete call-site attribution',
             'ECS physical scope, identity or review status differs')
     validate_runtime_source(report['runtime_source'], ROOT, capture_commit)

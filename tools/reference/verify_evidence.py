@@ -281,8 +281,7 @@ print(verify_s03_http_physical(), 'HTTP physical candidates verified. POST upper
 print(verify_s03_release_harness(), 'Current-source egress/TLS harness candidates verified; independent review remains open.')
 print(verify_s03_receive_harness(), 'Current-source UDP receive harness candidates verified; independent review remains open.')
 print(verify_s03_listener_tls_harness(), 'Current-source DoT handshake replay sites mapped; independent review remains open.')
-for checker in ('check_udp_reply_evidence.py', 'verify_udp_queue.py', 'verify_udp_adaptive.py', 'verify_udp_waitone.py'):
-    subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport' / checker)], check=True)
+subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/verify_udp_history.py')], check=True)
 udp_folder = ROOT/'evidence/s03/multi-interface-udp'
 for report in (udp_folder/'report.json', udp_folder/'report-after-doq-lifecycle.json',
                udp_folder/'report-after-client-admission.json', s03_ordinary):

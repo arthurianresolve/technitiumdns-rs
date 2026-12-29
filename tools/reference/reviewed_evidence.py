@@ -204,6 +204,8 @@ def verify_s04_policy(root, paths):
                  'be3ced8ac0a3c642697cb3df6e5e034c333f89e64773a0bb0736de2dde8a27dd', 'S04 saved policy refresh')
     verify_group(root, sorted((root / 'evidence/s04/policy-1ae0e49c').glob('*.json')),
                  '57aa6c6dea070f6e13edd8eb9797501c2a6d8471a3ae5b2e1b1586a1c1678bd9', 'S04 policy at 1ae0e49c')
+    verify_group(root, sorted((root / 'evidence/s04/policy-1029825c').glob('*.json')),
+                 '59694c59fd5583ed153929fa57b95a80e833104aecbae8e3e09d2d58735a94c9', 'S04 policy at 1029825c')
     verify_policy_decisions(root, paths)
 
 
@@ -222,8 +224,10 @@ def verify_s04_refresh(root, paths):
                  'b7e95ea2694bbe25622f8deb1f372b6f8684cfe814c92c7072debccea2cd9535', 'S04 feed before Q046')
     previous = folder / 'decisions-68dc24e0.json'
     verify_group(root, [previous], 'de96151e95687e19aeb08dd84fb2b2ea7147ac3c56a46ec3cb7cd0cf91f10123', 'S04 feed refresh')
-    current = folder / 'decisions-0ffdc971.json'
-    verify_group(root, [current], 'bd3b5f2f27eadb1cbe3a710cd230a24d536a013f83fa2c6df34bad7db55006e4', 'S04 feed at 0ffdc971')
+    pre_reload = folder / 'decisions-0ffdc971.json'
+    verify_group(root, [pre_reload], 'bd3b5f2f27eadb1cbe3a710cd230a24d536a013f83fa2c6df34bad7db55006e4', 'S04 feed at 0ffdc971')
+    current = folder / 'decisions-1029825c.json'
+    verify_group(root, [current], 'a3708262be39efbef03a6aa3079e9d432d38d75f2866a352abe3fabac4dd7751', 'S04 feed at 1029825c')
     validate_current_feed(root, json.loads(current.read_bytes()))
 
 

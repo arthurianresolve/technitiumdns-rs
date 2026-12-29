@@ -1,0 +1,212 @@
+{
+  "schema": "technitiumdns-rs.s03-release-profile-pairs.v2",
+  "runtime_commit": "1029825ca24d30e259478778b705466b249deb31",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "630283384b4a69d366fdd610f478ec455335da69",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "crate_tree": "630283384b4a69d366fdd610f478ec455335da69",
+  "source_sites": [
+    {
+      "id": "S03-EGRESS.deadline.C1",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 443,
+      "column": 8,
+      "function": "connect_before"
+    },
+    {
+      "id": "S03-TLS-POLICY.provider.C1",
+      "path": "crates/tdns-transport/src/crypto.rs",
+      "line": 18,
+      "column": 8,
+      "function": "aws_lc_provider"
+    },
+    {
+      "id": "S03-TLS-POLICY.version.C1",
+      "path": "crates/tdns-transport/src/egress.rs",
+      "line": 99,
+      "column": 29,
+      "function": "from_pem_with_alpn"
+    },
+    {
+      "id": "S03-TLS-POLICY.digest.C1",
+      "path": "crates/tdns-transport/src/crypto.rs",
+      "line": 29,
+      "column": 8,
+      "function": "trust_digest"
+    }
+  ],
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition",
+    "profile": "release",
+    "target": "x86_64-unknown-linux-gnu",
+    "binary_sha256": "c70b0b0529256d1924e36b4b12cd8cf28af2d83e160520057444ea8375723126",
+    "build_log_sha256": "d0b6a717d3991c84a74e5ee8952f7394ec998a4e2a653ba0cf93bdb7d77dcc90",
+    "harness_lock_sha256": "0b9cb3f868b60bdd3e39fd97765400e594e10301eb6c38b35e4a0a4452aef4df",
+    "certificate_sha256": "5c4470b52ab266ce132a6e6b1085732d31f40b03b0daf6f91bdd7c68fe696ff4"
+  },
+  "inputs": {
+    "tools/decision-coverage/s03_release_cases.rs": "6699f6fd3d2a14b6e885afe45b8132833f779f1e3716403f64b3aff3a0bb6875",
+    "tools/decision-coverage/s03_tls12_peer.py": "86f6f19597f119f0dcfb70e113df1bddd7a5ca24ce51262e5f4b25f9019ea74f",
+    "crates/tdns-transport/src/egress.rs": "8cd27c98717af8fefc25bd3a9605acadfbcc949d5ff46a24c3e9aa2b2cb4824e",
+    "crates/tdns-transport/src/crypto.rs": "c31d3cce888503aed411ac418b9c9e8ca7909250017cc78fe3e8952a78dc3570",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "tools/decision-coverage/s03_release_cases.py": "a6e4c73d93dadfb4d96264f8527c32a3ce7937d61e3a6fd5f9b94e62ca0cbccb"
+  },
+  "observations": [
+    {
+      "case": "S03-EGRESS-DEADLINE-001",
+      "application": "pass",
+      "application_output": "S03-EGRESS-DEADLINE-001 connected 127.0.0.1:54099",
+      "peer_observation": null,
+      "binary_sha256": "c70b0b0529256d1924e36b4b12cd8cf28af2d83e160520057444ea8375723126",
+      "profile_sha256": "e2456e058e223d6bfd928ab1ffe59a8010e3041158da1d6785b6b10ef5e87ec2",
+      "stdout_sha256": "612cc3f56db143ccaab8744d0603f5290c87f7591685a33f30f7504d16305fbf",
+      "export_sha256": "f8eaba9d025335c667bd46d869cacc53dada5310b2e3fc04b85e127b4d06c7ee",
+      "sites": {
+        "S03-EGRESS.deadline.C1": {
+          "compiled_occurrence": "_RNCINvNtCs0bDMGBBv2WY_14tdns_transport6egress14connect_beforeNtNtNtNtCsc7FLm7rSohR_5tokio3net3tcp6stream9TcpStreamNCNCNvMs_B4_NtB4_15OutboundSources15connect_tcp_for00E0Csi5Cca8z4xlg_17s03_release_cases",
+          "true_count": 0,
+          "false_count": 1
+        }
+      }
+    },
+    {
+      "case": "S03-EGRESS-DEADLINE-002",
+      "application": "pass",
+      "application_output": "S03-EGRESS-DEADLINE-002 timeout no-connection 127.0.0.1:54099",
+      "peer_observation": null,
+      "binary_sha256": "c70b0b0529256d1924e36b4b12cd8cf28af2d83e160520057444ea8375723126",
+      "profile_sha256": "b3e545a86a42a18e52ce6adc1c4391269d3b19ae413f59f68ce7cec571a8d6cf",
+      "stdout_sha256": "1ed0a86a848de387c3b4e4ea231a16c6c797a82e62e226632b668c09fd7c555f",
+      "export_sha256": "00b1e10ffc6084c370924e2aec498180b6cfb0dca751ee757e9245e1b3303b4b",
+      "sites": {
+        "S03-EGRESS.deadline.C1": {
+          "compiled_occurrence": "_RNCINvNtCs0bDMGBBv2WY_14tdns_transport6egress14connect_beforeNtNtNtNtCsc7FLm7rSohR_5tokio3net3tcp6stream9TcpStreamNCNCNvMs_B4_NtB4_15OutboundSources15connect_tcp_for00E0Csi5Cca8z4xlg_17s03_release_cases",
+          "true_count": 1,
+          "false_count": 0
+        }
+      }
+    },
+    {
+      "case": "S03-TLS-POLICY-001",
+      "application": "pass",
+      "application_output": "S03-TLS-POLICY-001 accepted-tls12 accepted-classical13 digest 5c4470b52ab266ce132a6e6b1085732d31f40b03b0daf6f91bdd7c68fe696ff4",
+      "peer_observation": "tls12 accepted TLSv1.2 dot\nclassical13 accepted TLSv1.3 dot",
+      "binary_sha256": "c70b0b0529256d1924e36b4b12cd8cf28af2d83e160520057444ea8375723126",
+      "profile_sha256": "306aa7c036f6443471aa97c47775b56cd86579bd90b01c52d489b50779953999",
+      "stdout_sha256": "e213526a4a8dccd083be3fcc7d223737e41730d2d52b5cbed04c1e111f45096a",
+      "export_sha256": "2ed601a38bbf1445ee6897ef8d6592b7ac387e5ab36b52200358e9fab9ba7269",
+      "sites": {
+        "S03-TLS-POLICY.provider.C1": {
+          "compiled_occurrence": "_RNvNtCs0bDMGBBv2WY_14tdns_transport6crypto15aws_lc_provider",
+          "true_count": 0,
+          "false_count": 1
+        },
+        "S03-TLS-POLICY.version.C1": {
+          "compiled_occurrence": "_RNvMNtCs0bDMGBBv2WY_14tdns_transport6egressNtB2_8TlsTrust18from_pem_with_alpn",
+          "true_count": 0,
+          "false_count": 1
+        },
+        "S03-TLS-POLICY.digest.C1": {
+          "compiled_occurrence": "_RNvNtCs0bDMGBBv2WY_14tdns_transport6crypto12trust_digest",
+          "true_count": 0,
+          "false_count": 1
+        }
+      }
+    },
+    {
+      "case": "S03-TLS-POLICY-002",
+      "application": "pass",
+      "application_output": "S03-TLS-POLICY-002 rejected-tls12 rejected-classical13 digest 44f37eef6d1264981e4bf1a6e52e9829c4049667ed018e687004237c5a3e319b",
+      "peer_observation": "tls12 rejected incompatible handshake\nclassical13 rejected incompatible handshake",
+      "binary_sha256": "c70b0b0529256d1924e36b4b12cd8cf28af2d83e160520057444ea8375723126",
+      "profile_sha256": "3977154b850ddf0c706919093da71007ec92f291b500a32e5d8af2631bf23107",
+      "stdout_sha256": "486250a9e02ec7e57c3100269103eda78712f11dfdfc942a3a39a411320ba50a",
+      "export_sha256": "570b5363782433e958d3396e3c144813d72a5f4b5eb939eca8a4e29a55af9f2f",
+      "sites": {
+        "S03-TLS-POLICY.provider.C1": {
+          "compiled_occurrence": "_RNvNtCs0bDMGBBv2WY_14tdns_transport6crypto15aws_lc_provider",
+          "true_count": 1,
+          "false_count": 0
+        },
+        "S03-TLS-POLICY.version.C1": {
+          "compiled_occurrence": "_RNvMNtCs0bDMGBBv2WY_14tdns_transport6egressNtB2_8TlsTrust18from_pem_with_alpn",
+          "true_count": 1,
+          "false_count": 0
+        },
+        "S03-TLS-POLICY.digest.C1": {
+          "compiled_occurrence": "_RNvNtCs0bDMGBBv2WY_14tdns_transport6crypto12trust_digest",
+          "true_count": 1,
+          "false_count": 0
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "id": "S03-EGRESS.deadline.C1",
+      "cases": [
+        "S03-EGRESS-DEADLINE-001",
+        "S03-EGRESS-DEADLINE-002"
+      ],
+      "compiled_occurrence": "_RNCINvNtCs0bDMGBBv2WY_14tdns_transport6egress14connect_beforeNtNtNtNtCsc7FLm7rSohR_5tokio3net3tcp6stream9TcpStreamNCNCNvMs_B4_NtB4_15OutboundSources15connect_tcp_for00E0Csi5Cca8z4xlg_17s03_release_cases",
+      "verdict": "eligible release-profile harness pair; independent review pending"
+    },
+    {
+      "id": "S03-TLS-POLICY.provider.C1",
+      "cases": [
+        "S03-TLS-POLICY-001",
+        "S03-TLS-POLICY-002"
+      ],
+      "compiled_occurrence": "_RNvNtCs0bDMGBBv2WY_14tdns_transport6crypto15aws_lc_provider",
+      "verdict": "eligible release-profile harness pair; independent review pending"
+    },
+    {
+      "id": "S03-TLS-POLICY.version.C1",
+      "cases": [
+        "S03-TLS-POLICY-001",
+        "S03-TLS-POLICY-002"
+      ],
+      "compiled_occurrence": "_RNvMNtCs0bDMGBBv2WY_14tdns_transport6egressNtB2_8TlsTrust18from_pem_with_alpn",
+      "verdict": "eligible release-profile harness pair; independent review pending"
+    },
+    {
+      "id": "S03-TLS-POLICY.digest.C1",
+      "cases": [
+        "S03-TLS-POLICY-001",
+        "S03-TLS-POLICY-002"
+      ],
+      "compiled_occurrence": "_RNvNtCs0bDMGBBv2WY_14tdns_transport6crypto12trust_digest",
+      "verdict": "eligible release-profile harness pair; independent review pending"
+    }
+  ],
+  "controls_rejected": [
+    "wrong binary",
+    "same case",
+    "reused profile",
+    "wrong occurrence",
+    "lost outcome",
+    "failed application",
+    "merged cases"
+  ],
+  "scope_limit": "Separate release-profile harness binary; not tdnsd release coverage or a complete S03 denominator.",
+  "review_status": "pending independent review"
+}

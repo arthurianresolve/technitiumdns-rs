@@ -71,7 +71,7 @@ generation. This combines the [stale](resolver-stale-reference.json) and
 [sharing](resolver-sharing-reference.json) observations as a Rust integration
 control. It is not a new original capture.
 
-The [caller deadline replay at `9600a22b`](waiter-deadlines-9600a22b/README.md)
+The [caller deadline replay at `1029825c`](waiter-deadlines-1029825c/report.json)
 repeated all four UDP/TCP combinations after the forwarding reload refactor.
 All 32 paired replies matched byte for byte with zero TTL difference. The
 first caller expired while the later caller remained attached to the worker.
@@ -79,7 +79,7 @@ Ten upstream DO-bit differences still need review. The [earlier replay](waiter-d
 and [pre-reload matrix](waiter-deadlines-fc809037/report.json) remain
 historical controls.
 
-The [retry and library replay](waiter-retry-deadlines-6d33d34d/README.md)
+The [retry and library replay](waiter-retry-deadlines-e4534fe5/README.md)
 matched 56 paired reply hashes and checked 2,128 library state snapshots.
 The retry run recorded 18 upstream DO-bit differences. Q025 and Q026
 remain open.

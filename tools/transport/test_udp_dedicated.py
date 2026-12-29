@@ -3,7 +3,12 @@
 import json
 import unittest
 
+from test_udp_history import use_adapter_archive
 from verify_udp_waitone import TRIALS, ROOT, combined, original, polling, summarize, validate
+
+
+def setUpModule():
+    use_adapter_archive()
 
 
 class DedicatedReceiver(unittest.TestCase):

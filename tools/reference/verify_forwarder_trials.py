@@ -27,13 +27,15 @@ PRE_SIEVE_FOLDER = S05 / 'integrated-forwarder-68dc24e0'
 PRE_SIEVE_SHA = '583cd2ddc241f60d25f11b40b8ce8d103e90eb55fe39234b1f9fc18b91fd4da5'
 PRE_EDNS_FOLDER = S05 / 'integrated-forwarder-7d5d2f89'
 PRE_SHUTDOWN_FOLDER = S05 / 'integrated-forwarder-68857437'
-FOLDER = S05 / 'integrated-forwarder-0ffdc971'
+PRE_RELOAD_FOLDER = S05 / 'integrated-forwarder-0ffdc971'
+FOLDER = S05 / 'integrated-forwarder-1029825c'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
 PRE_EDNS_SHA = 'cd7b713b9e459f093e70f9a2c84f89cef7c1709d5b4356c012ee84f48edcf484'
 PRE_SHUTDOWN_SHA = 'c1cac62297663124cda5b19d332ec192b60d2410417aebfd2658cf6b3c8f542f'
-INTEGRATED_SHA = '4c6a1a7f0396c37164ea32339d5e47663f01a0b40ce249f3605cf72a624c8fd7'
+PRE_RELOAD_SHA = '4c6a1a7f0396c37164ea32339d5e47663f01a0b40ce249f3605cf72a624c8fd7'
+INTEGRATED_SHA = '0717f9a13c50ac06af273dcdce2800dda294d68a42482e8b00229bf1025ce661'
 PRE_EXPIRY_SHA = '5e49893bfec9cc19d31fd4f3fd312c210dc3d0dd6b51e22742502b434416e34f'
 PRE_TTL_SHA = '5048d05bac49adfd58ff5defd792eed75293fe9017de23c403acb6a0b18506b4'
 STALE_FIX_SHA = 'cc6dc2daaf95e5b95d46bfd50daaeb49c72a305dbe20f1467d852b0a35b51d3b'
@@ -147,7 +149,8 @@ def verify():
                            (STALE_FIX_FOLDER, STALE_FIX_SHA), (PRE_TTL_FOLDER, PRE_TTL_SHA),
                            (PRE_EXPIRY_FOLDER, PRE_EXPIRY_SHA), (PRE_Q046_FOLDER, PRE_Q046_SHA),
                            (PRE_SIEVE_FOLDER, PRE_SIEVE_SHA), (PRE_EDNS_FOLDER, PRE_EDNS_SHA),
-                           (PRE_SHUTDOWN_FOLDER, PRE_SHUTDOWN_SHA)):
+                           (PRE_SHUTDOWN_FOLDER, PRE_SHUTDOWN_SHA),
+                           (PRE_RELOAD_FOLDER, PRE_RELOAD_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit'):

@@ -2,35 +2,45 @@
 
 ## Current replay
 
-With the three waiter baselines set to `52912b8c`, committed and
-working-tree checks agree on **4 of 28 campaigns with unchanged inputs**.
-The other 24 require requalification. At `ed621192` only caller deadlines
-and the shared-host Q042 diagnostic had unchanged inputs.
+The post-reload candidate uses Rust runtime `1029825c`. **26 of 28 campaigns**
+have unchanged inputs after replay. This includes 25 individually verified
+campaigns and one historical performance diagnostic. The S05 follow-up
+campaign and Q042 target qualification remain open. Fresh inputs do not
+grant independent review, slice acceptance or release coverage.
 
-The [caller deadline run](../s05/waiter-deadlines-9600a22b/README.md)
-verified 32 processes. The [retry and library runs](../s05/waiter-retry-deadlines-6d33d34d/README.md)
-verified another 56 and 26 respectively. All three verifiers checked
-their archived reports separately. The [DNSCrypt release replay](../dnscrypt/REVIEW.md#decision-replay-at-6d33d34d)
-reproduced both profiles outside the registry.
+| Scope | Results and remaining work |
+|---|---|
+| [Forwarding](../s05/integrated-forwarder-1029825c/README.md) | All 62 locked release tests passed. Five build roles covered 162 processes, 94 live authority controls, 512 signed ECS replies, 256 selections and 16 denial publications. |
+| [Waiters](../s05/waiter-retry-deadlines-e4534fe5/README.md) and [startup index](../s05/forwarding-index-1029825c/README.md) | All 32 caller and 56 retry reply hashes matched. Ten and 18 upstream DO differences respectively await review. The library used 26 processes and the index used ten gated candidate runs. |
+| [Cache](../s05/cache-state-1029825c/report.json) and [routing](../s06/native-integration-1029825c/report.json) | Thirteen cache-state schedules, eight admission runs, eight maintenance processes, eight DoQ daemons, 38 routing processes and 14 adaptive-health regressions passed their checks. |
+| [Authority](../s06/authority-handoff/README.md) and [denials](../s05/denial-handoff/README.md) | The authority replay verified 212 processes. The denial handoff used 52 processes plus 14 iteration controls and eight separate insecure-child daemons. Three differences and seven scope gaps remain. |
+| [Transport](../s03/current-refresh-1029825c/README.md) and [policy](../s04/policy-1029825c/README.md) | The inventory, physical copies, process controls and three harnesses were rebuilt. The policy replay covers 32 cases and 18 feed trials. The [UDP comparison](../s03/udp-boundaries/requalification-1029825c/README.md) retains 29 unsigned differences. |
+| [Q046](q046-ownership-follow-up.md#current-candidate-replay-at-1029825c) | Outside the 28 campaigns, two fresh captures matched all 13 mapped fields. The original measurements remain pinned separately to `68857437`. |
 
-The [Q042 loopback
-series](../s15/q042-fd337d68/README.md) verified 65,070 replies each
-before forwarding reload, after reload and after the refactor. The
-[Q046 resource pair](q046-ownership-follow-up.md#current-candidate-replay-at-9600a22b)
-is checked separately from the registry.
+Commit `e4534fe5` added the parent reports required by companion collectors.
+Their receipts identify that producer separately from the identical
+`1029825c` runtime. Earlier checkouts, an interrupted test build, an
+incomplete retry run, ungated index attempts and a failed quiescence report
+write supply no observations to the passing series. The linked reports
+describe the reruns. Private captures remain outside Git.
 
-The forwarding reload changed the runtime after the `0ffdc971` replay.
-The full offline comparison stops at the integrated forwarder because
-its archived source differs. The quiescence comparison also rejected the
-source change. Of 43 S05 follow-ups, only the original waiter lifecycle
-passed at `4e603328`, `7468c77d` and `52912b8c`. The other 42 rejected the runtime
-change before comparing behavior. Fresh runs against the chosen release
-source are required. The 62 passing forwarding configuration tests and
-four passing reload tests do not replace the integrated daemon captures.
+The [S05 follow-up suite](../../tools/reference/verify_s05_followups.py)
+passed four checks on this candidate. The original waiter lifecycle,
+authority handoff, denial handoff and insecure-child control passed.
+The other 39 rejected earlier runtime bindings before comparing behavior.
+All 43 previously passed at `0ffdc971`. Reproduce the complete list with
+`python3 -B tools/reference/verify_s05_followups.py`.
 
-At `0ffdc971`, 25 campaigns passed their individual checks. All 43 checks
-in the additional S05 campaign passed, and the shared-host Q042 campaign
-passed as a diagnostic. The Q042 target-host campaign remains unqualified.
+The [Q042 loopback history](../s15/q042-fd337d68/README.md) verifies
+195,210 replies, plus two separate 4,000-reply warm-cache series. The
+[adapter replay](../../tools/transport/verify_udp_history.py) uses the
+exact pre-comment source and checks the new file digest separately.
+No adapter timings were transferred to the current daemon. The
+[version 2 preflight](../../tools/perf/Q042.md) requires a frozen plan
+identifier, actual configuration and workload files, and 72 independent
+exports for either comparison level. The dedicated reference trial has
+not run. Deployment hardware, external traffic generation and service
+limits remain undecided. All six target input groups remain missing.
 
 Use `python3 -B tools/reference/evidence_freshness.py --committed-only`
 to compare inputs with the [recorded baselines](../campaign-inputs.json).

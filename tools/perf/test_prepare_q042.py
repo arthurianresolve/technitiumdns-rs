@@ -8,7 +8,23 @@ import tempfile
 import unittest
 
 import prepare_q042 as q
+import q042_profile as profile
 import record_environment as recorder
+
+
+def export_run(case, folder, plan, run, rows):
+    """Write three independently shaped inputs for one scheduled run."""
+    for origin, fields in profile.EXPORT_FIELDS.items():
+        observations = []
+        for row in rows:
+            keys = ['workload', 'phase', *fields]
+            if origin == 'host' and row['phase'] == 'recovery':
+                keys.extend(['recovery_ms', 'post_load_lookup', 'cleanup_complete'])
+            observations.append({k: row[k] for k in keys})
+        name = f"{run['pair']:02}-{run['role']}-{origin}.json"
+        tool = dict(host=run['daemon_sha256'], generator='1' * 64, observer='2' * 64)[origin]
+        case.save(folder / name, dict(run, origin=origin, rows=observations,
+                  plan_id=plan['plan_id'], tool_sha256=tool))
 
 
 class PreflightTests(unittest.TestCase):
@@ -28,8 +44,10 @@ class PreflightTests(unittest.TestCase):
             service_limits=dict(low_qps=10, target_qps=100, overload_qps=150, min_goodput_qps=95,
                                 max_loss_ppm=0, max_p99_us=2000, max_cpu_ns_per_reply=100000,
                                 max_rss_bytes=10000000, max_recovery_ms=5000),
-            workload_sha256='3' * 64, configuration_sha256='4' * 64,
         )
+        for label in ('configuration', 'workload'):
+            (self.folder / label).write_text(label)
+            self.settings[label + '_sha256'] = recorder.digest_file(self.folder / label)
         self.save('inputs.json', self.settings)
         for role, revision in [('baseline', 'a'), ('candidate', 'b')]:
             binary = self.folder / role
@@ -57,9 +75,14 @@ class PreflightTests(unittest.TestCase):
         self.save(role + '.json', record)
 
     def cli(self, operation, status=0):
-        result = subprocess.run([sys.executable, '-B', q.__file__, operation, str(self.folder)],
+        args = [sys.executable, '-B', q.__file__, operation, str(self.folder)]
+        if operation in ('check', 'assemble', 'summarize'):
+            args.extend(['--plan-id', self.plan_id])
+        result = subprocess.run(args,
                                 capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode, status, result.stderr)
+        if operation == 'freeze' and not result.returncode:
+            self.plan_id = json.loads(result.stdout)['plan_id']
         return result
 
     def test_blank_inputs_are_private_and_cannot_start_a_run(self):
@@ -157,19 +180,75 @@ class PreflightTests(unittest.TestCase):
                                loss_by_stage=dict(listener=sent-received, observer=0, other=0, unknown=0),
                                p99_us=1050 if candidate else 1000, rss_bytes=1000000,
                                cpu_ns=received * (1050 if candidate else 1000))
-                    if workload.startswith('warm-'):
-                        row['peer_delta'] = 0
+                    row.update(peer_delta=int(workload in ('cold-distinct', 'mixed')),
+                               latency_histogram_us=[[row['p99_us'], received]], cache_entries=100,
+                               generator_drops=0, observer_queries=sent)
                     if name == 'recovery':
-                        row.update(recovery_ms=5000, post_load_lookup=True)
+                        row.update(recovery_ms=5000, post_load_lookup=True, cleanup_complete=True)
                     rows.append(row)
             runs.append(dict(scheduled, rows=rows))
         return plan, dict(plan_id=plan['plan_id'], runs=runs)
 
-    def test_exact_five_percent_boundaries_and_no_credit(self):
+    def export(self, plan, results):
+        folder = self.folder / 'exports'
+        folder.mkdir()
+        for run, scheduled in zip(results['runs'], plan['runs'], strict=True):
+            export_run(self, folder, plan, scheduled, run['rows'])
+
+    def test_summary_alone_cannot_substitute_for_independent_exports(self):
         plan, results = self.rehearsal()
         self.cli('freeze')
         self.save('results.json', results)
-        report = json.loads(self.cli('summarize').stdout)
+        self.assertIn('generator.json', self.cli('summarize', 2).stderr)
+        self.export(plan, results)
+        self.assertIn('independent exports changed', self.cli('summarize', 2).stderr)
+        self.cli('assemble', 2)  # Cannot overwrite the existing record.
+
+    def test_frozen_deployment_rechecks_local_inputs_and_plan_identity(self):
+        self.cli('freeze')
+        self.plan_id = '0' * 64
+        self.assertIn('independent frozen plan ID', self.cli('check', 2).stderr)
+        for label in ('configuration', 'workload'):
+            with self.subTest(label=label):
+                (self.folder / label).write_text('changed')
+                self.assertIn(label + ' differs', self.cli('check', 2).stderr)
+                (self.folder / label).write_text(label)
+
+    def test_deployment_rejects_incomplete_or_inconsistent_measurements(self):
+        plan, results = self.rehearsal()
+        for field, value in (('observer_queries', 99), ('generator_drops', 1),
+                             ('latency_histogram_us', [[1000, 99]]), ('peer_delta', 1),
+                             ('cpu_ns', 20_000_000_001), ('cache_entries', False)):
+            changed = json.loads(json.dumps(results))
+            changed['runs'][0]['rows'][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                q.summarize(plan, changed)
+        results['runs'][0]['rows'][4]['cleanup_complete'] = False
+        with self.assertRaisesRegex(ValueError, 'cleanup'):
+            q.summarize(plan, results)
+
+    def test_only_scheduled_regular_exports_are_accepted(self):
+        plan, results = self.rehearsal()
+        self.export(plan, results)
+        folder = self.folder / 'exports'
+        scheduled = folder / '01-baseline-observer.json'
+        extra = folder / '13-baseline-observer.json'
+        extra.write_bytes(scheduled.read_bytes())
+        with self.assertRaisesRegex(ValueError, 'unexpected files'):
+            q.profile.assemble(self.folder, plan, q.decode)
+        scheduled.unlink()
+        scheduled.symlink_to(extra)
+        with self.assertRaisesRegex(ValueError, 'regular export'):
+            q.profile.assemble(self.folder, plan, q.decode)
+
+    def test_exact_five_percent_boundaries_and_no_credit(self):
+        plan, results = self.rehearsal()
+        self.cli('freeze')
+        self.export(plan, results)
+        assembled = self.cli('assemble')
+        self.assertEqual(self.cli('summarize').stdout, assembled.stdout)
+        report = json.loads(assembled.stdout)
+        self.assertEqual(len(report['observations']), 720)
         self.assertEqual(report['threshold_failures'], [])
         self.assertEqual(report['target_qualification_credit'], 0)
         self.assertEqual(report['target_host_campaign'], 'unqualified')
@@ -181,12 +260,13 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(len(plan['runs']), 24)
 
     def test_extra_loss_in_one_pair_cannot_hide_behind_median_gain(self):
-        _, results = self.rehearsal()
+        plan, results = self.rehearsal()
         row = results['runs'][1]['rows'][3]
-        row.update(received=2999, matched=2999, lost=1501)
+        row.update(received=2999, matched=2999, lost=1501, latency_histogram_us=[[1050, 2999]])
         row['loss_by_stage']['listener'] = 1501
         self.cli('freeze')
-        self.save('results.json', results)
+        self.export(plan, results)
+        self.cli('assemble', 1)
         report = json.loads(self.cli('summarize', 1).stdout)
         self.assertEqual(report['threshold_failures'], ['pair 1 local-authority/overload additional loss'])
 
@@ -233,11 +313,11 @@ class PreflightTests(unittest.TestCase):
         plan, results = self.rehearsal()
         for run in results['runs']:
             if run['role'] == 'candidate':
-                run['rows'][1].update(p99_us=1051, cpu_ns=1051 * 300)
-                run['rows'][3].update(received=3149, matched=3149, lost=1351)
+                run['rows'][1].update(p99_us=1051, cpu_ns=1051 * 300, latency_histogram_us=[[1051, 300]])
+                run['rows'][3].update(received=3149, matched=3149, lost=1351, latency_histogram_us=[[1050, 3149]])
                 run['rows'][3]['loss_by_stage']['listener'] = 1351
         results['runs'][0]['rows'][2].update(received=5600, matched=5600, lost=400,
-                                            cpu_ns=5600 * 100001, p99_us=2001, rss_bytes=10000001)
+                                            cpu_ns=5600 * 100001, p99_us=2001, rss_bytes=10000001, latency_histogram_us=[[2001, 5600]])
         results['runs'][0]['rows'][2]['loss_by_stage']['listener'] = 400
         results['runs'][0]['rows'][4].update(recovery_ms=5001)
         failures = q.summarize(plan, results)['threshold_failures']
