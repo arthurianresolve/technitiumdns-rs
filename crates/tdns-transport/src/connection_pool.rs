@@ -19,10 +19,11 @@ const MAX_CONNECTIONS: usize = 256;
 
 /// Aggregate connection capacity, including connection attempts and idle sockets.
 ///
-/// An instance sets a fixed process-local ceiling of 256 reservations and keeps
-/// at most 256 endpoint policies registered. All transport pool clones that
-/// receive the same [`UpstreamBudget`] share that endpoint's capacity. Snapshot
-/// values describe this manager only; unrelated sockets are outside its scope.
+/// Each manager caps its aggregate reservations at 256 and keeps at most 256
+/// endpoint policies registered. Separate managers have independent aggregate
+/// limits. Transport pools that share an [`UpstreamBudget`] also share that
+/// endpoint's capacity. Snapshot values describe this manager only; unrelated
+/// sockets are outside its scope.
 pub struct ConnectionBudget {
     upstreams: Mutex<VecDeque<Arc<UpstreamBudget>>>,
     total: Arc<Semaphore>,

@@ -297,9 +297,9 @@ impl ClientAdmission {
 }
 
 /// Derived from a kernel peer by connection admission, never from SNI, HTTP
-/// authority, query names or ECS. A scope carries no resource reservation itself.
-/// It can reserve additional streams for the same peer while the connection's
-/// permit is held.
+/// authority, query names or ECS. A scope carries peer identity only; it does
+/// not own a connection reservation. Clones can outlive the permit they came
+/// from, and each stream reservation is still checked against the stream limits.
 #[derive(Clone)]
 pub struct ClientScope {
     inner: Arc<Inner>,
@@ -372,7 +372,7 @@ impl ClientPermit {
     /// Run an operation with this permit's client scope installed for its future.
     ///
     /// The permit remains owned by the caller and is released when that permit
-    /// is dropped.
+    /// is dropped. Tasks spawned by the operation do not inherit this scope.
     pub async fn with_scope<F: Future>(&self, operation: F) -> F::Output {
         CLIENT.scope(self.scope.clone(), operation).await
     }
