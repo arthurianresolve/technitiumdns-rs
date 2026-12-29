@@ -33,7 +33,7 @@ pub use connection_pool::{
 pub use counters::{TransportCounters, TransportEvent, record_malformed_dns, transport_counters};
 pub use crypto::TlsKeyExchangePolicy;
 pub use doh::{serve_doh2, serve_doh2_with_admission};
-pub use doh_client::exchange_doh;
+pub use doh_client::{exchange_doh, is_doh_body_error};
 pub use doh_pool::{DohEndpoint, DohPool};
 pub use doq_client::{DoqEndpoint, DoqPool, DoqTrust, exchange_doq};
 pub use dot_pool::{DotEndpoint, DotPool};

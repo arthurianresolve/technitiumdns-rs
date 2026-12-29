@@ -16,6 +16,9 @@ use crate::{OutboundSources, TlsTrust};
 
 mod writes;
 use writes::{PostStream, Receipt};
+mod body_error;
+use body_error::BodyError;
+pub use body_error::is_doh_body_error;
 
 const DNS_MEDIA_TYPE: &str = "application/dns-message";
 const MAX_DNS_MESSAGE: usize = u16::MAX as usize;
@@ -150,7 +153,7 @@ impl H2Connection {
             .await
             .map_err(|elapsed| self.receipt.timeout(id, elapsed))?
         {
-            let chunk = chunk.map_err(io::Error::other)?;
+            let chunk = chunk.map_err(|error| io::Error::other(BodyError::H2(error)))?;
             append_wire(&mut wire, &chunk)?;
             response_body
                 .flow_control()
@@ -218,7 +221,7 @@ pub(super) async fn exchange_h1_with_permit(
             .await
             .map_err(|elapsed| receipt.timeout(1, elapsed))?
         {
-            let frame = frame.map_err(io::Error::other)?;
+            let frame = frame.map_err(|error| io::Error::other(BodyError::H1(error)))?;
             if let Ok(data) = frame.into_data() {
                 append_wire(&mut wire, &data)?;
             }

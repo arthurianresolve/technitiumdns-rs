@@ -27,6 +27,7 @@ pub(super) enum Failure {
     Busy,
     Deadline,
     Upstream,
+    DohBody,
     PeerServFail(SocketAddr),
     PeerTimeout,
     Bogus,
@@ -694,6 +695,14 @@ pub(super) fn render(
                     Some((0, "Waiting for resolver. Please try again.".to_string()))
                 }
                 Failure::Bogus => Some((6, String::new())),
+                Failure::DohBody => {
+                    let question = format!("{} {} IN", q.name().to_ascii(), q.query_type());
+                    options.extend(
+                        crate::doh_body_failure_ede(&question)
+                            .map(|data| EdnsOption::Unknown(15, data)),
+                    );
+                    None
+                }
                 Failure::PeerServFail(peer) => {
                     let question = format!("{} {} IN", q.name().to_ascii(), q.query_type());
                     options.push(extended_error(

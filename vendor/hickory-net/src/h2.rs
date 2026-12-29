@@ -340,7 +340,12 @@ async fn send(
         .map_err(|e| NetError::from(format!("bad headers received: {e}")))?;
 
     // read the response body
-    let response_bytes = fetch_body(response_stream.body_mut(), content_length).await?;
+    let response_bytes = fetch_body(response_stream.body_mut(), content_length)
+        .await
+        .map_err(|error| match error {
+            NetError::H2(error) => NetError::H2Body(error),
+            other => other,
+        })?;
 
     // Was it a successful request?
     if !response_stream.status().is_success() {

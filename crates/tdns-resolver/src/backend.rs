@@ -1246,6 +1246,8 @@ fn translate(
             Err(peer.map_or(Failure::Upstream, Failure::PeerServFail))
         }
         NetError::Timeout if peer.is_some() => Err(Failure::PeerTimeout),
+        NetError::H2Body(_) => Err(Failure::DohBody),
+        NetError::Io(error) if tdns_transport::is_doh_body_error(&error) => Err(Failure::DohBody),
         _ => Err(Failure::Upstream),
     }
 }

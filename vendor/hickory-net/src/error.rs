@@ -68,6 +68,12 @@ pub enum NetError {
     #[cfg(feature = "__https")]
     H2(Arc<h2::Error>),
 
+    /// An HTTP/2 response body failed after its headers were received.
+    /// Keep the underlying connection classification for the existing retry policy.
+    #[error("H2 response body error: {0}")]
+    #[cfg(feature = "__https")]
+    H2Body(Arc<h2::Error>),
+
     /// An HTTP/3 related error
     #[error("H3 error: {0}")]
     #[cfg(feature = "__h3")]
@@ -227,7 +233,7 @@ impl NetError {
             #[cfg(any(feature = "__https", feature = "__h3"))]
             Self::Http { .. } => true,
             #[cfg(feature = "__https")]
-            Self::H2(_) => true,
+            Self::H2(_) | Self::H2Body(_) => true,
             #[cfg(feature = "__h3")]
             Self::H3(_) => true,
             #[cfg(any(feature = "__https", feature = "__h3"))]
@@ -287,7 +293,7 @@ impl NetError {
     pub fn is_connection_closed(&self) -> bool {
         match self {
             #[cfg(feature = "__https")]
-            Self::H2(err) => {
+            Self::H2(err) | Self::H2Body(err) => {
                 err.is_io() || err.is_go_away() || err.reason() == Some(h2::Reason::REFUSED_STREAM)
             }
             #[cfg(feature = "__h3")]
@@ -332,7 +338,7 @@ impl NetError {
             #[cfg(any(feature = "__https", feature = "__h3"))]
             Self::Http { .. } => "http",
             #[cfg(feature = "__https")]
-            Self::H2(_) => "http2",
+            Self::H2(_) | Self::H2Body(_) => "http2",
             #[cfg(feature = "__h3")]
             Self::H3(_) => "http3",
             #[cfg(any(feature = "__https", feature = "__h3"))]

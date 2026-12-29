@@ -12,11 +12,12 @@ use tdns_cache::{CacheLimits, Namespace};
 use tdns_engine::blocking::{AdvancedPolicy, CoreFeedPolicy};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve, ResolveOutcome};
 use tdns_resolver::{
-    ForwarderLimits, PeerForwarder, PeerProtocol, ResolveError, StalePolicy, resolve_first_success,
+    ForwarderLimits, PeerForwarder, PeerProtocol, ResolveError, StalePolicy, doh_body_failure_ede,
+    resolve_first_success,
 };
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, OutboundSources, ProxyRule, ProxyTrust, QuicListener,
-    QuicProtocol, TlsIdentity, TlsTrust, bind_dns, is_tls_certificate_error,
+    QuicProtocol, TlsIdentity, TlsTrust, bind_dns, is_doh_body_error, is_tls_certificate_error,
     serve_doh2_with_admission, serve_dot_with_admission, serve_proxy_tcp, serve_proxy_udp,
     serve_tcp, serve_udp,
 };
@@ -599,6 +600,19 @@ impl Resolve for ConfiguredResolver {
                     23,
                     "Upstream TLS certificate rejected",
                 ))
+            }
+            Err(ResolveError::Io(error)) if is_doh_body_error(&error) => {
+                let Some((name, class, kind)) = request.single_question() else {
+                    return ResolveOutcome::Failure;
+                };
+                let question = format!("{} {kind} {class}", name.to_ascii());
+                let mut reply = request.reply(ResponseCode::ServFail, true, CLIENT_UDP_PAYLOAD);
+                for data in doh_body_failure_ede(&question) {
+                    if reply.append_response_ede(&data).is_err() {
+                        return ResolveOutcome::Failure;
+                    }
+                }
+                ResolveOutcome::Answer(reply)
             }
             Err(_) => ResolveOutcome::Failure,
         }

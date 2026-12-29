@@ -35,6 +35,8 @@ pub use forwarder_resources::{ForwarderResourceMonitor, ForwarderResourceSnapsho
 pub mod dnssec;
 mod health;
 pub use health::HealthSettings;
+mod doh_diagnostics;
+pub use doh_diagnostics::doh_body_failure_ede;
 pub mod native;
 pub use native::{ForwarderNames, ResourceMonitor, ResourceSnapshot, Service, Setup};
 

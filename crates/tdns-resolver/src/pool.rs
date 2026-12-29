@@ -464,7 +464,12 @@ impl State {
                 self.remove(key);
                 self.remember_failure(key, Failure::Bogus, limits);
             }
-            Err(reason @ (Failure::Upstream | Failure::PeerServFail(_) | Failure::PeerTimeout)) => {
+            Err(
+                reason @ (Failure::Upstream
+                | Failure::DohBody
+                | Failure::PeerServFail(_)
+                | Failure::PeerTimeout),
+            ) => {
                 // A DO=0 caller can reuse an entry fetched with DO=1. Apply
                 // retry state to that same exact entry, without widening a
                 // failed ECS request to other prefixes covered by its answer.
