@@ -109,7 +109,10 @@ Run only from a clean committed candidate tree. By default the scanner source
 is `HEAD^`; use `--baseline` to name another reviewed scanner commit.
 
 ```sh
-python3 -B tools/perf/ecs_scope_index_profile.py --record
+python3 -B tools/perf/ecs_scope_index_profile.py --record \
+  --folder .reference/ecs-hybrid-rerun
+python3 -B tools/perf/ecs_scope_index_profile.py \
+  --folder .reference/ecs-hybrid-rerun
 python3 -B tools/perf/ecs_scope_index_profile.py
 ```
 
