@@ -107,7 +107,8 @@
         "evidence/s05/admission-cache-d91aae8d/report.json",
         "evidence/s05/admission-cache-f698fba4/report.json",
         "evidence/s05/admission-cache-material-refresh/report.json",
-        "evidence/s05/admission-cache-c1ee97d7/report.json"
+        "evidence/s05/admission-cache-c1ee97d7/report.json",
+        "evidence/s05/admission-cache-27f3905a/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py"
     },
@@ -1257,7 +1258,8 @@
         "evidence/s05/resolver-ecs-v6-cap-wire-reference.json",
         "evidence/s05/resolver-views-inputs.json",
         "evidence/s05/resolver-views-reference.json",
-        "evidence/s05/cache-state-c1ee97d7/report.json"
+        "evidence/s05/cache-state-c1ee97d7/report.json",
+        "evidence/s05/cache-state-27f3905a/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py"
     },
@@ -1794,7 +1796,8 @@
         "evidence/s05/adaptive-health-regressions-a6c4c725.json",
         "evidence/s05/adaptive-health-regressions-458cdc94.json",
         "evidence/s05/adaptive-health-regressions-47a34919.json",
-        "evidence/s05/adaptive-health-regressions-c05032b7.json"
+        "evidence/s05/adaptive-health-regressions-c05032b7.json",
+        "evidence/s05/adaptive-health-regressions-c2b04fd5.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },

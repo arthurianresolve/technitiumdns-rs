@@ -2,6 +2,28 @@
 
 ## Current replay
 
+The [deadline-default reconciliation](DEADLINE-DEFAULTS-F78DAC80.md) at
+`c2b04fd5` supersedes the earlier current-source claims below. Fresh locked
+offline runs passed [six reload](../s05/forwarding-reload-current-c2b04fd5.json),
+[fourteen health](../s05/adaptive-health-regressions-c2b04fd5.json) and
+[one distinct-EDNS sharing](../s05/resolver-multi-target-option-sharing-candidate-current-c2b04fd5.json)
+regressions. All 89 tests in the complete forwarding, process and transport
+counter binaries passed at the runtime-equivalent merge `c2c355bd`.
+Two fresh Q046 captures at `c2b04fd5` retain 13 mapped fields and reject
+43 candidate plus 14 original controls. All 19 comparator tests passed.
+The health pointer selects the measured repeat; no campaign baseline is
+advanced by these local results. At `c2b04fd5`, input freshness reports
+28 campaigns requiring requalification and one unchanged.
+
+Hosted Verify run `52466724590` stopped before Rust checks because the
+registry omitted the two retained `27f3905a` cache reports. Both omissions
+reproduced locally, and adding their paths restored all 22 freshness tests.
+The failure is retained as a registry defect, not runtime-test evidence.
+Fresh route, cache and DNSCrypt capture runs are in progress at `c2b04fd5`;
+their observations must pass audit before any current pointer advances.
+
+Earlier checkpoints retain the tested revision and historical scope:
+
 At `c05032b7`, fresh locked offline Rust 1.99.1 runs passed all 21 focused
 forwarding regressions: [six reload](../s05/forwarding-reload-current-c05032b7.json),
 [fourteen health](../s05/adaptive-health-regressions-c05032b7.json), and
