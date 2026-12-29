@@ -1,9 +1,8 @@
 # MI-028 synthetic ECS lookup profile
 
 This profile measures the existing `ScopedCache::lookup` path for
-`S05-ECS-001` and `MI-028`. It is a baseline for deciding whether to build an
-indexed candidate; it is not evidence that an index would improve daemon
-performance.
+`S05-ECS-001` and `MI-028`. The later [sorted-prefix trial](../ecs-prefix-trial/README.md)
+compares both implementations under a separate workload.
 
 ## Workload and result
 
@@ -23,12 +22,9 @@ medians ranged from 71.1 to 72.9 ns; its 64-scope medians ranged from 708.5 to
 scheduling noise. These synthetic results do not establish production
 cardinality, traffic distribution, throughput or tail latency.
 
-The current decision is to keep the scanner and not add an index from this
-profile. Before reconsidering, measure representative integrated-daemon
-scope cardinality and hit position, then compare a behavior-equivalent index
-against the scanner for lookup latency, memory, admission, expiration and
-churn. Preserve exact-source fallback, scope-zero behavior and per-view
-isolation in that comparison.
+Keep the scanner. The paired trial measures lookup, admission, expiry,
+replacement and scope-vector capacity for the observed synthetic overlap
+mix and disjoint sweeps. Representative daemon traffic remains unmeasured.
 
 ## Source and artifacts
 
