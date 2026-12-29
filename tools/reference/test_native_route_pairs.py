@@ -4,6 +4,7 @@ import copy
 import unittest
 from unittest.mock import patch
 
+from runtime_test_fixture import REQUALIFIED, recorded_runtime
 import verify_native_route_pairs as routes
 
 
@@ -36,4 +37,6 @@ class NativeRouteTests(unittest.TestCase):
                          [('first', False), ('second', True)])
 
     def test_pinned_observations(self):
-        self.assertTrue(routes.verify())
+        with recorded_runtime(REQUALIFIED, 'verify_native_route_pairs', 'replay_native_ecs_cap_zero',
+                              'check_iterative_ecs_candidate', 'check_iterative_nxdomain'):
+            self.assertTrue(routes.verify())

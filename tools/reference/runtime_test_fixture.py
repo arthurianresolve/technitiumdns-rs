@@ -22,8 +22,8 @@ CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 # The default-cache, padding and plain-retry fixtures predate the integrated replay.
 FORWARDER = '52284a60c1bd4c27cfd12381459fc1c01e9eb54f'
 INTEGRATED_FORWARDER = 'f1c3b0ee0ed10ccfedf14e8645522bac8d5c1259'
-REQUALIFIED = '1ae6ab125883d1b923ab629630c26153454cf03d'
-COMPANIONS = '1ae6ab125883d1b923ab629630c26153454cf03d'
+REQUALIFIED = 'd49d0bc5681f48ca3f26da84e7433f426545aedb'
+COMPANIONS = '84009b9d0fa0c8fddb46b1acf04b426e101ec765'
 
 
 @cache
