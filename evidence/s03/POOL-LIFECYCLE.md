@@ -301,3 +301,9 @@ ticket-disabled control distinguish resumed authentication from full handshakes.
 Both native socket and managed resource reports must be quiescent after the
 shutdown phase, alongside independent peer ownership. Active-request close and
 other transport-boundary permutations remain open.
+
+The [interrupted UDP observer correction](../s05/DOH-CONNECTION-PROFILE.md#interrupted-udp-observations)
+adds real-signal controls for the shared development fixture. EINTR retries use
+the remaining observation budget; an expired budget still checks queued data.
+The native and managed DoH schedules are included in its 580 passing test
+executions. This changes neither production pool ownership nor acceptance.

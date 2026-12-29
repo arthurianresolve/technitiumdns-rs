@@ -1,7 +1,8 @@
 # Pinned-original DoH connection comparison
 
-The [current candidate qualification at `95232e6b`](current-95232e6b/README.md)
+The [current candidate qualification at `9962a029`](current-9962a029/README.md)
 retains these original observations unchanged and refreshes the Rust runs.
+The [earlier `95232e6b` checkpoint](current-95232e6b/README.md) remains retained.
 The [earlier `d30a3e5b` checkpoint](current-d30a3e5b/README.md) remains retained.
 The [earlier `7581a177` checkpoint](current-7581a177/README.md) remains retained.
 The initial six-process comparison below binds `aaf22e8c`.
@@ -57,7 +58,7 @@ python3 -B tools/reference/capture_doh_reuse.py \
   --reference-root "$TDNS_REFERENCE_ROOT" --runner "$TDNS_DOH_RUNNER" \
   --daemon "$TDNS_DAEMON" --output "$TDNS_CAPTURE_OUT"
 python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison --archived
-python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison/current-95232e6b
+python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison/current-9962a029
 python3 -B -m unittest discover -s tools/reference -p test_compare_doh_reuse.py
 ```
 

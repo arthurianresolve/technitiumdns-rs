@@ -1,0 +1,408 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "support_cases": [
+    "S01-EVIDENCE-001",
+    "S01-RESOURCE-001"
+  ],
+  "source_commit": "9962a0293187dca0256e2af24849cd2f79c80203",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "d45ab69702e28b909a0566a403625060b33bec91",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    ".github/workflows/verify.yml": "2593a0784ee2ad6fa333b17c932128b010f8422f702590fab8ef80268db222c6",
+    "tools/run_workspace_tests.py": "7fda46d563cc2c73634e1e8b52bc7824227c1a278a4487187c0acd7f7a3a9db8",
+    "crates/tdnsd/tests/forwarding_config.rs": "dc8d6c0cc4a4ce72d8b9992095fe464b6180377c59a2cf5ce8bd96088cbf53a7",
+    "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "eb575542e66305d07b67dfba7571b0dfd57cebea32847ec08d3deb7eb5826f64",
+    "crates/tdnsd/tests/forwarding_config/doh_resumption.rs": "df34d298d1b8bef9955fbb581eea3f7161a0d0ba828136872ab3920cd5736dde",
+    "crates/tdnsd/tests/forwarding_config/doh_udp_observation.rs": "3801aef925d24ee4807d66dfcf34d325e7af31d0adf1983c9012a29bf15805b2",
+    "crates/tdnsd/tests/forwarding_config/doh_signal.py": "f4b0ac0ab6f558d610615fb39145acd14a29e673145f36711d15f32d17378fa4"
+  },
+  "scope": "Development fixture correction only: blocking UDP receives retry EINTR against one absolute deadline, inspect queued data at expiry, and restore the caller timeout. No production Rust behavior or frozen original expectation changed.",
+  "confirmed_reproduction": {
+    "source_commit": "b0c510371943f7fad7b8e8c2415bb16072f00dee",
+    "runtime_source": {
+      "schema": 1,
+      "objects": {
+        "crates": "028e696018df40ef69032f44a5281a0ca8b2026f",
+        "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+        "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+        "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+        "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+        ".cargo": null,
+        "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+      }
+    },
+    "artifacts_sha256": {
+      "test": "7e9f64ab989d00981d7a21f4aa5d23ad96c33243b8565dbb9ea4abe87efdef21",
+      "daemon": "3aeff103b22230dada89fa905d0c8236561532aca3141e964c79c803f68a346c"
+    },
+    "test": "doh_resumption::s05_forward_003_explicit_doh_resumes_after_incomplete_response_reset",
+    "processes": 5,
+    "passed_schedule_executions": 54,
+    "failed_schedule_executions": 1,
+    "first_failure": {
+      "process": 5,
+      "fixture_function": "doh_peer::failure",
+      "operation": "UdpSocket::recv_from",
+      "os_errno": 4,
+      "error_kind": "Interrupted",
+      "phase": "Receive the reset SERVFAIL"
+    },
+    "observation": "A real interrupted UDP read failed the old fixture. This observation is not a premature DNS answer.",
+    "log_sha256": "8a48f17f614a095bf7f287842121d2bc4d0f014083c34deb9090e6453799da3b",
+    "execution_record_sha256": "cc7a5b6a49575460e8d579f7cf92d3530122ef75e12567e75a6b68953a6899e3",
+    "build_scope": "Existing integration-test artifact and separately built default-feature daemon. The artifact identities are explicit; this is not the earlier fixed qualification daemon variant."
+  },
+  "historical_gap": {
+    "record": "doh-native-unpooled-95232e6b.json",
+    "sha256": "f38a7683f9a153a3d1e635ff4b87d542b3393fb85166bacfad52da5e00661578",
+    "source_commit": "60218123f4f02fd39cc0aa0364d619e23346dae8",
+    "observation": "The earlier no_reply assertion did not retain its UDP receive outcome. The new EINTR reproduction and correction cannot retrospectively classify that exact failure.",
+    "status": "Retain the observation gap and independent review; do not relabel it as proven product parity or a proven EINTR occurrence."
+  },
+  "observer_regressions": {
+    "platform": "Linux with procfs and Python 3 standard library; Python is already required by the MSRV CI workflow. No reference runtime, optional capture environment or additional Cargo dependency is used.",
+    "signal_witness": "The controller reads the receiver thread socket syscall argument from procfs, directs SIGUSR2 to that exact thread through tgkill, and waits for acknowledgement. Tokio signal reception is checked separately.",
+    "negative_window": {
+      "budget_ms": 250,
+      "signal_interval_ms": 20,
+      "max_signals": 20,
+      "required_signals_at_least": 2,
+      "assertion": "Return WouldBlock/TimedOut before the controller can supply the late packet; retries must not restart the budget"
+    },
+    "positive_control": {
+      "send_after_signal": 3,
+      "payload": "observed-reply",
+      "assertion": "Return the independently declared source and exact payload despite the interruptions"
+    },
+    "expiry_control": {
+      "budget_ms": 0,
+      "payload": "queued-reply",
+      "assertion": "Return the already queued packet, then observe WouldBlock once drained; do not manufacture a zero observation from an elapsed deadline"
+    },
+    "cleanup": "Previous socket timeout restored; signal-controller handshake and shutdown bounded by WAIT; controller process is reaped on success and failure."
+  },
+  "rejection_controls": [
+    {
+      "control": "one-shot",
+      "source_commit": "9962a0293187dca0256e2af24849cd2f79c80203",
+      "source_sha256": "2ffa7991c1e1b3054d06514374aa35c7f779d6fc0f5f9c10e2198e601631dd64",
+      "patch_sha256": "3707c8ee57bfcbaa5042eb3243f183ad4e360f85369713b37c1598c58ea32aae",
+      "command": [
+        "python3",
+        "-B",
+        "tools/run_workspace_tests.py",
+        "--",
+        "-p",
+        "tdnsd",
+        "--test",
+        "forwarding_config",
+        "real_signal_interruptions"
+      ],
+      "exit_code": 101,
+      "expected_observation": "Interrupted system call",
+      "log_sha256": "ef4836a270e0859947dd3bae0b25b17611b350939cf4862fe8b40944c2d79a50"
+    },
+    {
+      "control": "reset-budget",
+      "source_commit": "9962a0293187dca0256e2af24849cd2f79c80203",
+      "source_sha256": "a2532c099c2cfb9c22d2ba66cfa5942fa207b70810e38230898928e38044eaff",
+      "patch_sha256": "f5ccc6d89832004ee525397edf3daa33f8d720282da2e11f3de4455b59a406d2",
+      "command": [
+        "python3",
+        "-B",
+        "tools/run_workspace_tests.py",
+        "--",
+        "-p",
+        "tdnsd",
+        "--test",
+        "forwarding_config",
+        "udp_observer_keeps_deadline"
+      ],
+      "exit_code": 101,
+      "expected_observation": "negative observation returned Ok",
+      "log_sha256": "e76ab91fb686286e899c7059164f54b36d0cd3d28a27ab8926715f0b5ad41015"
+    }
+  ],
+  "post_control_restoration": {
+    "source_commit": "9962a0293187dca0256e2af24849cd2f79c80203",
+    "executable_sha256": {
+      "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+      "forwarding_config": "d9817acc3e7bf87b654d3a861114c3585444076af7e194df92fd212684fb8987"
+    },
+    "matches_fixed_artifacts": true,
+    "artifacts_sha256": "5b14260683cfbc910d0efcf0103fe8b493f746fa75cd0d0a63fe6835fbdc7f42",
+    "build_log_sha256": "12cf6c43250f19ddffa2b98e910a4c540db2a2d4da021da608f75fcb89989fa3"
+  },
+  "initial_development_control": {
+    "schema": 1,
+    "case": "S05-FORWARD-003",
+    "source_commit": "b0c510371943f7fad7b8e8c2415bb16072f00dee",
+    "source_sha256": {
+      "crates/tdnsd/tests/forwarding_config.rs": "dc8d6c0cc4a4ce72d8b9992095fe464b6180377c59a2cf5ce8bd96088cbf53a7",
+      "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "aeb7a921a5f4881f686796ed24160d1df60928d73f0a9d751c37720914697630",
+      "crates/tdnsd/tests/forwarding_config/doh_udp_observation.rs": "de36ba3da54763281df0324cd27833677ebfa657841bd38531beb88038a35521",
+      "crates/tdnsd/tests/forwarding_config/doh_signal.py": "f4b0ac0ab6f558d610615fb39145acd14a29e673145f36711d15f32d17378fa4"
+    },
+    "exit_code": 101,
+    "passed": 0,
+    "failed": 2,
+    "reason": "Both real-signal controls returned actual kernel EINTR using the previous one-shot receive policy.",
+    "log_sha256": "411f60ba686ed9ee69c663147b3823895416d217b29742e2056998e68261ff74",
+    "patch_sha256": "5f304e323459740346d63fabae255dc3326dfecf17505631a7be2bca705dfa6d",
+    "test_executable_sha256": "59c177372f5474d2faa76b48269e6570be673000fc704fe1da34cfc606da66eb",
+    "daemon_sha256": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab"
+  },
+  "initial_reset_budget_control": {
+    "schema": 1,
+    "case": "S05-FORWARD-003",
+    "control": "Retry EINTR with a fresh full SO_RCVTIMEO on every receive",
+    "source_sha256": "601b3d2a629ac574908996f11d7991419aba05243278012cea520853f2ee0ad1",
+    "exit_code": 101,
+    "log_sha256": "dd23f4a12678e8d379865465902b8ad834e82ee9191df6622468e0687a48b44d"
+  },
+  "fixed_artifact_verification": {
+    "source_commit": "9962a0293187dca0256e2af24849cd2f79c80203",
+    "build_command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "executable_sha256": {
+      "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+      "forwarding_config": "d9817acc3e7bf87b654d3a861114c3585444076af7e194df92fd212684fb8987"
+    },
+    "executions": [
+      {
+        "execution": 1,
+        "exit_code": 0
+      },
+      {
+        "execution": 2,
+        "exit_code": 0
+      },
+      {
+        "execution": 3,
+        "exit_code": 0
+      },
+      {
+        "execution": 4,
+        "exit_code": 0
+      },
+      {
+        "execution": 5,
+        "exit_code": 0
+      },
+      {
+        "execution": 6,
+        "exit_code": 0
+      },
+      {
+        "execution": 7,
+        "exit_code": 0
+      },
+      {
+        "execution": 8,
+        "exit_code": 0
+      },
+      {
+        "execution": 9,
+        "exit_code": 0
+      },
+      {
+        "execution": 10,
+        "exit_code": 0
+      },
+      {
+        "execution": 11,
+        "exit_code": 0
+      },
+      {
+        "execution": 12,
+        "exit_code": 0
+      },
+      {
+        "execution": 13,
+        "exit_code": 0
+      },
+      {
+        "execution": 14,
+        "exit_code": 0
+      },
+      {
+        "execution": 15,
+        "exit_code": 0
+      },
+      {
+        "execution": 16,
+        "exit_code": 0
+      },
+      {
+        "execution": 17,
+        "exit_code": 0
+      },
+      {
+        "execution": 18,
+        "exit_code": 0
+      },
+      {
+        "execution": 19,
+        "exit_code": 0
+      },
+      {
+        "execution": 20,
+        "exit_code": 0
+      }
+    ],
+    "test_filter": "doh_",
+    "tests": [
+      "doh_lifecycle::s05_forward_003_doh_daemon_detached_tcp_caller_keeps_shared_work",
+      "doh_lifecycle::s05_forward_003_doh_daemon_reconnects_after_peer_idle_close",
+      "doh_lifecycle::s05_forward_003_doh_daemon_reload_isolates_a_held_old_generation",
+      "doh_lifecycle::s05_forward_003_doh_daemon_reload_keeps_queued_work_after_caller_expiry",
+      "doh_raw_peer::s05_forward_003_data_witness_excludes_headers_and_control_frames",
+      "doh_raw_peer::s05_forward_003_settings_witness_requires_complete_non_ack_frame",
+      "doh_resumption::s05_forward_003_explicit_doh_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_explicit_doh_trust_reload_rejects_a_previously_resumed_identity",
+      "doh_resumption::s05_forward_003_explicit_doh_without_tickets_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_conditional_doh_resumes_and_preserves_failure_suppression",
+      "doh_resumption::s05_forward_003_native_default_doh_resumes_and_preserves_failure_suppression",
+      "doh_resumption::s05_forward_003_native_doh_without_tickets_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_named_doh_resumes_and_preserves_failure_suppression",
+      "doh_resumption::s05_forward_003_native_unpooled_conditional_doh_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_default_doh_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_doh_without_tickets_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_unpooled_named_doh_recovers_reset_and_idle_peer_close",
+      "doh_sessions::s05_forward_003_doh_reset_after_data_cannot_publish_without_end_stream",
+      "doh_sessions::s05_forward_003_doh_reset_after_headers_retires_session_without_sending_data",
+      "doh_sessions::s05_forward_003_doh_reset_after_post_is_not_replayed_automatically",
+      "doh_sessions::s05_forward_003_doh_reset_during_flow_controlled_post_retires_session",
+      "doh_sessions::s05_forward_003_doh_trust_reload_preserves_old_work_and_queues_reauthentication",
+      "doh_sessions::s05_forward_003_doh_trust_reload_reauthenticates_the_same_endpoint",
+      "doh_udp_observation::s05_forward_003_udp_observer_checks_queued_packet_at_zero_budget",
+      "doh_udp_observation::s05_forward_003_udp_observer_detects_a_reply_after_real_signal_interruptions",
+      "doh_udp_observation::s05_forward_003_udp_observer_keeps_deadline_across_real_signal_interruptions",
+      "s05_forward_002_doh_age_daemon_replays_pinned_reference",
+      "s05_forward_002_hostname_only_doh_deviation_rejects_before_readiness",
+      "s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view"
+    ],
+    "processes": 20,
+    "schedule_executions": 580,
+    "passed": 580,
+    "failed": 0,
+    "hashes_checked_after_each_process": true,
+    "log_sha256": "665b8831cd2ce00483efd572474033c6cb00d8da4946649c908452a3c55bedc7",
+    "artifact_manifest_sha256": "ff843ec66846e8764aa31489bc60b589fde2e21ebc09ab0b84a0b3c3da434319",
+    "build_log_sha256": "daf767e44b553eb67e5c0ce8679861f9e4a9dc106e9dd858f5bba7b9804c9e15"
+  },
+  "workspace_validation": {
+    "passed": 1238,
+    "failed": 0,
+    "ignored": 16,
+    "checks": [
+      {
+        "check": "fmt",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "build",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ],
+        "exit_code": 0,
+        "log_sha256": "4b395c9c76c7f7fb5221d30df7320c7a2387ff3842c426dbee6a59a54b5cffab"
+      },
+      {
+        "check": "clippy",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "clippy",
+          "--workspace",
+          "--all-targets",
+          "--locked",
+          "--offline",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log_sha256": "f12fa96def548dd992ce757511d6ab4a3e060862fe680f6a0c8ab7c8c3b3e19a"
+      },
+      {
+        "check": "workspace",
+        "command": [
+          "python3",
+          "-B",
+          "tools/run_workspace_tests.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "c23982b6df2043e30f84d75d62b020fbfeed743169b629cd309bfe4f52da3751"
+      }
+    ]
+  },
+  "build": {
+    "rustc_verbose": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "target": "x86_64-unknown-linux-gnu",
+    "features": "Default tdnsd features with dev-dependency unification for fixed integration tests; default workspace feature unification for the full suite. Standalone daemon captures are separate.",
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0"
+    },
+    "python": "Python 3.13.5"
+  },
+  "q046_current": {
+    "candidate_source_commit": "7581a1773fc849d702dc0bd6fc48d4a17cf4511c",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  },
+  "q046_scope_tests_passed": 6,
+  "q046_scope_tests_log_sha256": "fe086297734553c5de1e20ae2ef773266416fa361e19ae351408baa70df2eff1",
+  "freshness": {
+    "candidate": "9962a0293187dca0256e2af24849cd2f79c80203",
+    "campaign_status_counts": {
+      "requalification_required": 29
+    }
+  },
+  "disposition": "Confirmed EINTR handling defect corrected and rejected by two independent real-signal regression controls. No production DNS discrepancy found. The original unclassified no-reply observation, original reset/resumption counterparts, TLS 1.2, further active-close/trust variants, matched load, MC/DC, independent review and acceptance remain open."
+}

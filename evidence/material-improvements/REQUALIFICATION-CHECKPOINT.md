@@ -1,5 +1,44 @@
 # Requalification checkpoint
 
+## MI-003 interrupted UDP observer correction at `9962a029`
+
+A real [interrupted UDP receive](../s05/DOH-CONNECTION-PROFILE.md#interrupted-udp-observations)
+failed the explicit-route fixture at published source `b0c51037`. The shared
+fixture now retries EINTR within the original deadline, checks queued packets
+at expiry and restores the socket timeout. Positive and negative observations
+use the same bounded receive policy. Production daemon behavior is unchanged.
+
+Three Linux real-socket controls cover deadline preservation, positive reply
+detection after signals and queued data at zero budget. The one-shot policy
+fails both signal controls with EINTR. A timeout-resetting retry loop fails by
+accepting a late packet. The committed source and fixed-artifact hashes were
+restored after the rejection controls. The
+[execution record](../s05/doh-udp-observation-9962a029.json) pins those inputs,
+failures, corrections and artifact identities.
+
+All 29 DoH-focused tests passed twenty fixed-artifact processes (580 test
+executions). All 1,238 workspace tests passed, zero failed and sixteen were
+ignored. Locked/offline build, all-target Clippy and formatting passed on Rust
+1.99.1. Q046 and six scope tests pass. The
+[fresh count comparison](../s05/doh-reuse-original-comparison/current-9962a029/README.md)
+retains frozen originals and four new Rust captures: 48 matching replies,
+24 cold POSTs, zero warm POSTs and unchanged 1/4/2 connection counts. All
+24 comparator rejection controls pass.
+
+The original `60218123` no-reply failure lacked its receive outcome and remains
+unclassified; the confirmed EINTR correction does not retrospectively settle
+it. Original reset/resumption counterparts, transport/trust variants, matched
+load, MC/DC, independent review and acceptance remain open. No campaign baseline
+advances; all 29 input sets require requalification at this candidate.
+
+Publication reconciliation merged live `dev` at `628d9977` into `02d50dd0`.
+Its new runtime-source boundary test leaves the complete Rust runtime and DoH
+capture inputs unchanged from `9962a029`. All five runtime-source tests, the
+current DoH comparison and 24 rejection controls, Q046 and six scope tests, and
+migration-plan/API checks pass on the merge. Source and linked qualification
+digests match. The 580 test executions and 1,238 workspace tests remain bound
+to `9962a029`; no additional Rust run is claimed for this reconciliation.
+
 ## MI-003 unpooled native recovery at `95232e6b`
 
 Four [additional native HTTPS schedules](../s05/DOH-CONNECTION-PROFILE.md#unpooled-native-reset-and-idle-close)

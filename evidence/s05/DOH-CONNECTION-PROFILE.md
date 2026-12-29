@@ -434,7 +434,61 @@ as environment failures. These diagnostic runs used source contents matching
 committed qualification. The intermittent assertion remains an open reproduction
 gap; passing reruns do not establish its cause or a product fix.
 
+The [later interrupted-read correction](#interrupted-udp-observations) fixes a
+separately reproduced fixture defect while retaining that original outcome gap.
+
 The record also retains the initial fixture's incorrect assumptions about
 Hickory's retirement timing and cross-prefix report sampling. No campaign
 baseline advances; all 29 registered input sets require requalification at this
 candidate. Independent review and the remaining work above stay open.
+
+## Interrupted UDP observations
+
+At published source `b0c51037`, a diagnostic run failed the same explicit-route
+schedule while receiving its reset SERVFAIL. The socket returned OS error 4,
+`Interrupted`; this was not an observed premature DNS answer. The old fixture
+unwrapped positive reads and treated an interrupted no-reply read as an
+assertion failure. The [execution record](doh-udp-observation-9962a029.json)
+identifies that run's test/daemon artifacts separately from the earlier fixed
+qualification artifacts.
+
+`doh_peer::recv_for` now retries interrupted reads against one absolute
+deadline. Each blocking receive gets the remaining budget. At expiry, a final
+nonblocking receive checks for an already queued packet before a zero
+observation is possible. The helper restores the caller's socket timeout.
+Positive reply reads, SERVFAIL reads, 50 ms no-reply windows and positive UDP
+guard probes use it. Production daemon code and frozen original expectations
+are unchanged.
+
+Three Linux controls exercise the observer through actual sockets. Two use
+Python's standard-library `ctypes` and `tgkill` to direct SIGUSR2 to the receiving
+Rust thread after observing its socket syscall argument in procfs. They check
+Tokio's signal reception separately. One requires a declared 250 ms window to
+end during repeated interruptions; a receive policy that restarts its timeout
+instead accepts the controller's late packet. The positive control returns an
+exact payload and source after three signals. A third control checks an already
+queued packet with zero budget, then requires WouldBlock once drained. Socket
+timeouts are restored, and controller handshakes and shutdown are bounded.
+Python is already required by Linux MSRV CI; no additional Cargo dependency,
+reference runtime or optional capture environment is required.
+
+Against the committed controls, the old one-shot policy fails both real-signal
+cases with EINTR. A deliberately broken full-timeout retry policy fails the
+deadline case by accepting the late packet. The source and both fixed-artifact
+hashes were restored after these rejection controls. At `9962a029`, all 29
+DoH-focused tests passed twenty fixed-artifact processes: 580 test executions.
+All 1,238 workspace tests passed with zero failures and 16 ignored checks.
+Locked/offline build, all-target Clippy and formatting passed on Rust 1.99.1.
+Q046 and six scope tests pass. The
+[fresh sequential comparison](doh-reuse-original-comparison/current-9962a029/README.md)
+matches all 48 client replies, preserves 1/4/2 connection counts and passes all
+24 comparator rejection controls.
+
+This corrects the confirmed EINTR handling defect. The original `60218123`
+no-reply assertion did not retain its receive outcome, so its exact cause
+remains unclassified. Neither this correction nor passing reruns retroactively
+prove that it was EINTR or establish original/candidate parity. Original
+reset/resumption counterparts, TLS 1.2, further active-close/trust variants,
+matched load, MC/DC, independent review and acceptance remain open. No campaign
+baseline advances; all 29 registered input sets require requalification at this
+candidate.

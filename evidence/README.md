@@ -8,6 +8,17 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 UDP observer correction](s05/DOH-CONNECTION-PROFILE.md#interrupted-udp-observations)
+at `9962a029` fixes independently reproduced EINTR failures in the development
+fixture without extending observation deadlines. Three real-socket controls
+check interruption, late-packet rejection and queued data at expiry. All 580
+fixed-artifact DoH test executions and 1,238 workspace tests passed, with 16
+ignored. Build, all-target Clippy, formatting and Q046 checks pass. The
+[fresh count comparison](s05/doh-reuse-original-comparison/current-9962a029/README.md)
+retains frozen originals and counts of 1/4/2. The
+[execution record](s05/doh-udp-observation-9962a029.json) keeps the older
+unclassified receive outcome distinct. No campaign or slice acceptance advances.
+
 The [MI-003 unpooled native recovery qualification](s05/DOH-CONNECTION-PROFILE.md#unpooled-native-reset-and-idle-close)
 at `95232e6b` adds default/conditional/named route reset and idle-close schedules
 with independent native socket ownership checks. All eleven schedules passed
