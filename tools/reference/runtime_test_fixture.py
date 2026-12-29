@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 NATIVE_REPLAYS = 'a22f2952edbb036d06abe523e3c56061b4827815'
-TRANSPORT_HARNESSES = COMPANIONS = NATIVE_REPLAYS
+COMPANIONS = NATIVE_REPLAYS
+TRANSPORT_HARNESSES = '8d497f1b6358a4e8cd37eea201428994ac9f4d50'
 # Archived controls still use the descriptor-reporting tree.
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
 REQUALIFIED = DESCRIPTOR_REPORTING
@@ -61,8 +62,8 @@ def checkout(commit):
         patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
         if commit == TRANSPORT_INVENTORY:
             patterns.extend(['!/evidence/s05/', '!/evidence/s15/'])
-        if commit in (NATIVE_REPLAYS, NATIVE_CACHE):
-            # One source tree serves the paired transport, cache and routing checkers.
+        if commit in (NATIVE_REPLAYS, NATIVE_CACHE, TRANSPORT_HARNESSES):
+            # Limit each fixture to inputs for the paired transport, cache and routing checks.
             patterns.extend(['!/evidence/s15/', '!/evidence/s03/*/', '!/evidence/s05/*/',
                              '/evidence/s03/*-harness-*/', '/evidence/s03/listener-tls-current-*/',
                              '/evidence/s05/native-route-pairs-*/', '/evidence/s05/admission-cache-*/',
