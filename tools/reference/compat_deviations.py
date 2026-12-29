@@ -29,7 +29,12 @@ REQUIRED_S03 = frozenset({
     'S03-SOA-RDLENGTH', 'S03-PROXY-V1-UDP', 'S03-DOH-NO-STORE',
     'S03-UDP-LINK-LOCAL',
 })
-REQUIRED_DEVIATIONS = REQUIRED_S03 | REQUIRED_S05
+REQUIRED_S04 = frozenset({
+    'S04-FEED-STATUS', 'S04-FEED-CONFIG-GENERATION', 'S04-LAST-VALID',
+    'S04-COLD-RETRY', 'S04-REPORT-SOURCE', 'S04-POLICY-RA',
+    'S04-POLICY-FALLTHROUGH', 'S04-REGEX-REVISION', 'S04-FORWARD-LOOP',
+})
+REQUIRED_DEVIATIONS = REQUIRED_S03 | REQUIRED_S04 | REQUIRED_S05
 
 
 def check(root: Path, register: Path | None = None, required: frozenset[str] = REQUIRED_DEVIATIONS) -> int:
@@ -45,8 +50,8 @@ def check(root: Path, register: Path | None = None, required: frozenset[str] = R
     ids = [row['id'] for row in rows]
     if any(not identifier for identifier in ids) or len(set(ids)) != len(ids):
         raise ValueError('missing or duplicate compatibility deviation ID')
-    if not required.issubset(ids):
-        raise ValueError('required S05 compatibility deviation entry missing')
+    if missing := required.difference(ids):
+        raise ValueError(f"missing compatibility deviations: {', '.join(sorted(missing))}")
     for row in rows:
         identifier = row['id']
         if any(not row[field].strip() for field in COLUMNS):

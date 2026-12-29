@@ -55,30 +55,26 @@ Reopen on drift in either outcome, including a return to parity.
 
 ## Q022-CHECK-TIME
 
-**Open, unverified.** The S04 feed maintainer owns this assertion under
-`S04-LISTS-001`. The reference records an aggregate Core check time, file
-modification times and HTTP exchanges. The Rust cache unit test observes a
-clock supplied by the test. Neither live run reports a per-feed check clock.
-This assertion earns no comparison credit.
+**Pending independent scope review.** For `S04-LISTS-001`, compare each
+feed’s HTTP activity and quiet windows, the aggregate Core clock where
+available, and the resulting files, validators, active rules and replies.
+The [paired observations](CHECK-TIME.md) cover 42 windows and 57 exchanges
+per capture. A fresh pair at `c1ee97d7` reproduced those counts and rejected
+all four timing and process controls.
 
-A new [paired timing capture](CHECK-TIME.md) brackets each original feed's
-HTTP check activity and the restart quiet window. It adds per-feed external
-event times and confirms the frozen refresh baseline. It does not expose an
-internal per-feed check clock, so the assertion remains open.
+Core maintains one `BlockListLastUpdatedOn` value. Advanced Blocking keeps
+one `_blockListUrlLastUpdatedOn` value. Each list’s `LastModified` records a
+file or HTTP validator time. The internal per-feed check time is unavailable
+in both pinned paths and earns no parity credit. If a later revision exposes
+it, capture it before and after each refresh and restart, including failures.
 
-At the pinned revision, Core has a single `BlockListLastUpdatedOn` value.
-Advanced Blocking also keeps one `_blockListUrlLastUpdatedOn` value, while
-its list instances expose `LastModified`, which is a file or HTTP validator
-time. These source fields do not provide a per-feed check clock. This source
-inspection does not replace new reference observations of each feed's check
-activity and its timing. [Core aggregate field](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L1108-L1116) · [Advanced aggregate field](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L72-L102) · [Advanced list mtime](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1325-L1327)
+[Core aggregate field](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ZoneManagers/BlockListZoneManager.cs#L1108-L1116) · [Advanced aggregate field](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L72-L102) · [Advanced list mtime](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L1325-L1327)
 
-For closure, obtain direct per-feed check clocks before refresh, after
-publication or failure, and after restart on both backends. Distinguish
-an unavailable clock from an observed absence after restart. Repeat with
-independent reference processes, document the clock precision and reject a
-shifted timestamp outside that bound. If a backend exposes only aggregate
-time, keep the assertion open pending explicit scope review.
+The [Rust feed diagnostic](FEED-STATUS-CANDIDATE.md) tracks completed fetches
+separately from successful publication. Its independent review and the
+[Q047 management replay](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md#q047--feed-edits-during-refresh)
+remain open. The [deviation register](../../technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv)
+links each policy difference to its implementation and regression.
 
 ## Replay
 
