@@ -32,6 +32,20 @@ PAIRS = [(0, 'cold-304', 'warm-304'), (2, 'changed', 'unchanged'),
          (3, 'validator', 'unchanged'), (4, 'empty', 'changed')]
 
 
+def refresh_spans(source):
+    """Locate the five reviewed operands independently of LLVM and the report."""
+    lines = source.read_bytes().splitlines()
+    spans = []
+    for expression in (b'self.published.is_some()', b'bytes.len() > self.byte_limit',
+                       b'active.digest == digest', b'active.last_modified == last_modified',
+                       b'!feed.is_empty()'):
+        require(sum(line.count(expression) for line in lines) == 1, 'feed condition missing or ambiguous')
+        number, line = next((i, line) for i, line in enumerate(lines, 1) if expression in line)
+        column = line.index(expression) + 1
+        spans.append([number, column, number, column + len(expression)])
+    return spans
+
+
 def validate_current(root, report):
     from runtime_qualification import qualify_runtime_source
     from s03_cohort import INVENTORY, ROOT
@@ -39,8 +53,7 @@ def validate_current(root, report):
     inventory = json.loads(gzip.decompress((root / INVENTORY.relative_to(ROOT)).read_bytes()))
     build = inventory['build']
     qualify_runtime_source(build['runtime_source'], root, build['source_commit'])
-    spans = [[195, 30, 195, 54], [206, 12, 206, 41], [213, 29, 213, 52],
-             [214, 20, 214, 57], [220, 29, 220, 45]]
+    spans = refresh_spans(root / 'crates/tdns-policy/src/refresh.rs')
     _validate(root, report, build['binary_sha256'], spans)
     symbol = report['trials'][0]['cold']['occurrence']
     sites = [site for site in inventory['sites']
