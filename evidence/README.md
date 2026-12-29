@@ -16,6 +16,14 @@ reload and queued recovery. All 1,215 default workspace tests passed, with
 scoped source check still passes; registered campaign baselines and the
 pinned-original, race, load and independent-review gaps remain open.
 
+The [MI-029 byte-pressure expiry sweep](s05/cache-maintenance-boundary-5ca9deca.md)
+checks all 17 positions around the bounded scan. On merged `dev` at
+`889f6ffc`, the resolver library passed 163 tests with one ignored, the daemon
+forwarding integration binary passed 66 tests, formatting and all-target
+Clippy passed, and Q046's scoped pair verifier still passes. The committed
+campaign-input check remains 28 of 29 requiring requalification; these focused
+checks do not advance a campaign baseline.
+
 The [MI-003 live DoH pool trials](s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close)
 at `a8413e1b` passed all 40 cancellation/idle-close trials across 20 independent
 test executions. The same candidate passed 1,209 default workspace tests,

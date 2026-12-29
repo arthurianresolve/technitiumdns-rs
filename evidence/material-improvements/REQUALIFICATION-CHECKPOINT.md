@@ -139,6 +139,16 @@ resolver/daemon all-target Clippy passed. These candidate tests do not provide
 new original-server comparison, performance, MC/DC or independent-review
 credit. Committed-input freshness at `5ca9deca` remains 28 of 29 campaigns
 requiring requalification and one unchanged; no baseline advanced.
+## Combined current checks at `889f6ffc`
+The [MI-029 regression](../s05/cache-maintenance-boundary-5ca9deca.md) remains
+in the merged tree with the latest MI-003 DoH lifecycle tests. The locked
+Rust 1.99.1 resolver library suite passed 163 tests with one ignored, and the
+daemon forwarding integration binary passed 66 tests. Formatting, resolver
+and daemon all-target Clippy, and the scoped Q046 verifier passed. The Q046
+pair still reports 13 mappings, 42 ownership checkpoints, and 43 candidate
+plus 14 original controls rejected. `evidence_freshness.py --committed-only`
+reports 28 of 29 campaign inputs requiring requalification and one unchanged.
+No registered baseline advanced; this was not a full campaign replay.
 
 ## Earlier replay at `5e86237f`
 
