@@ -38,8 +38,9 @@ for the first case. It now matches all eight replies as decoded DNS messages,
 including the original question, flags, record order, TTLs and EDNS data.
 The candidate test observes one call to its injected complete-chain resolver
 on the recursive paths and zero calls on the direct-block path. The original
-forwarder socket counts measure work within the resolver. Candidate network
-counts, cache origins, response tags, and statistics remain open.
+forwarder socket counts measure work within the resolver. The refresh replay below
+measures physical upstream work for three Core policies. The other cases
+still need live cache and network observations.
 
 ## Cold and warm CNAME policy changes
 
@@ -67,8 +68,34 @@ original question and EDE text in the response identity. Each last read had
 57 seconds left after just over three seconds. Each daemon reported eight
 requests, one miss, seven cache hits, one foreground lookup, one upstream
 exchange attempt and zero stale responses. The controlled peer independently
-received one alias question per daemon. The pinned original asked all three
-names on a cold lookup. Its captures did not exercise the live refresh sequence.
+received one alias question per daemon. The [paired Technitium runs](cname-refresh-original.json)
+used the same chain, question IDs, rule contents and four-publication
+schedules in six fresh server processes. Both resolvers returned the same
+decoded responses on all 48 reads, including the observed TTL sequences.
+The [original probe](../../tools/reference/CnameRefresh/Program.cs) replaced
+the cached feed and invoked Core’s loader in the running server. The Rust
+daemon fetched the list over HTTP. This comparison covers policy after
+publication. It leaves network refresh and management transactions open.
+
+| Physical UDP questions at the controlled peer | Technitium | Rust |
+| --- | ---: | ---: |
+| Six cold reads | 18, one for each name in the chain | 6, one for the original alias |
+| 42 warm reads across policy changes | 0 | 0 |
+
+The peer offered the complete chain in both runs and answered suffix
+questions when requested. Each observation included a 50 ms quiet window.
+Technitium’s additional cold queries follow its question-specific zone cut.
+These counts establish a difference in upstream work on one route. They
+do not establish equivalent routing when a target crosses a policy boundary.
+
+The [comparator](../../tools/reference/compare_cname_refresh.py) at
+`0e42158b` checked the pinned S00 assemblies and rejected a substituted
+Core digest before startup. Seven offline controls rejected a reused
+process, changed assembly identity, stale publication, stale answer,
+expired TTL, missing cold question and extra warm question. A second
+six-process run at the same commit produced the same probe digest,
+answers, TTLs and peer work after excluding process IDs and elapsed times.
+Independent review remains open.
 
 For MI-057, each publication also ran two saved-policy checks with the known
 chain. All 24 default reports omitted names, group, feed ID and endpoints.
@@ -79,11 +106,15 @@ saved files independently of the daemon. An operator-facing live explanation,
 response tags, per-client statistics and Q028 review remain open for S08.
 
 With the [verification dependencies](../../tools/reference/requirements-verify.txt)
-installed, run the first command for offline verification. Use unused build
-and report paths for a new capture.
+installed, run the first two commands offline. The original capture uses
+the pinned .NET SDK and S00 build in `.reference` and creates its own
+network namespace. Use unused build and report paths for a new capture.
 
 ```sh
 python3 -B tools/reference/replay_cname_policy_refresh.py
+python3 -B tools/reference/compare_cname_refresh.py
+python3 -B tools/reference/compare_cname_refresh.py --capture .reference \
+  --report .reference/cname-original.json
 python3 -B tools/reference/native_stock_build.py .reference/cname-stock --target .reference/cname-target
 unshare -Urn python3 -B tools/reference/replay_cname_policy_refresh.py \
   --stock .reference/cname-stock --report .reference/cname-refresh.json

@@ -1,8 +1,9 @@
 # TLS first-flight policy dependency
 
-`S03-PQ-TLS-006` remains open. On 24 December 2026 the latest published rustls
-release is [0.23.49](https://github.com/rustls/rustls/releases/tag/v/0.23.49),
-the version already locked by this project. The installed crate records
+`S03-PQ-TLS-006` remains open. The [crates.io index](https://index.crates.io/ru/st/rustls)
+on 29 December 2026 still listed [0.23.49](https://github.com/rustls/rustls/releases/tag/v/0.23.49)
+as the latest stable release, matching the workspace lockfile. The newer
+`0.24.0-dev.4` is a prerelease. The installed crate records
 upstream commit `b2228364e2f5165f81be82d9d1e8f871a22cf190`.
 
 Its [server group selection](https://github.com/rustls/rustls/blob/b2228364e2f5165f81be82d9d1e8f871a22cf190/rustls/src/server/hs.rs#L646-L669)
@@ -18,7 +19,7 @@ Upstream main at
 has a [server `KeyExchangeSelector`](https://github.com/rustls/rustls/blob/e3b09eeb8ad93913901d20fca08884685a5b364f/rustls/src/server/config.rs)
 and `OfferedKxGroup::has_key_share`. Its [handshake path](https://github.com/rustls/rustls/blob/e3b09eeb8ad93913901d20fca08884685a5b364f/rustls/src/server/hs.rs)
 calls the configured selector after filtering usable offered groups. This is
-relevant upstream support, but it is not in the latest published release.
+relevant upstream support, but it is absent from the latest stable release.
 Availability was checked through the GitHub release list and exact source
 files; no upstream issue, message or pull request was created.
 

@@ -1,0 +1,781 @@
+{
+  "schema": 1,
+  "case": "S04-IMPACT-002",
+  "source_sha256": {
+    "tools/reference/compare_cname_refresh.py": "b1931409ba810191e4f7a2f33b5d66c734f84664e4bf6feb8ba08aa301b7b23f",
+    "tools/reference/CnameRefresh/Program.cs": "2945874692d4104459d70bfedc89f74bd5fe4bdff1b4021f3d20997f20c88a69",
+    "tools/reference/CnameRefresh/CnameRefresh.csproj": "90431862a0fa6400d8b93693f223637b1bb625960dbe9eac1bff266696358549",
+    "tools/reference/replay_cname_policy_refresh.py": "3a9d6b6b4dd345287878689146b6e2642a7677b221f88050add8e47deb3e051d",
+    "evidence/s04/cname-inputs.json": "fd3cafe3b28137fdbe3efc496885b69ef53ab00cada61b308575dca0ca515cd4",
+    "evidence/s04/cname-reference.json": "37c8c10081b17ca7f8347d072b07aedf935bf9236f1ca086e891ee9f2af71370",
+    "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e"
+  },
+  "sdk": "10.0.405",
+  "probe_sha256": "b4b196c4830bc0722b16163e02c5448ed2aa21a999067630d53919b73e27846f",
+  "assembly_control_rejected": true,
+  "dnspython": "2.9.2",
+  "runs": [
+    {
+      "process": {
+        "pid": 2592649,
+        "runtime": "10.0.16",
+        "culture": "en-US",
+        "assemblies": [
+          {
+            "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+          },
+          {
+            "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+          }
+        ]
+      },
+      "phases": [
+        {
+          "state": "no-block",
+          "feed_sha256": "5b9d1ad28e03b51e4128905651c9ae7fe1e4aa11a5c1c000016499a81023e6e6",
+          "reads": [
+            {
+              "id": 18000,
+              "peer_questions": [
+                "alias.lab.example.com.",
+                "middle.lab.example.com.",
+                "end.lab.example.com."
+              ],
+              "elapsed_ms": 135,
+              "answer_ttls": [
+                60,
+                60,
+                60
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            },
+            {
+              "id": 18001,
+              "peer_questions": [],
+              "elapsed_ms": 190,
+              "answer_ttls": [
+                60,
+                60,
+                60
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            }
+          ]
+        },
+        {
+          "state": "blocked-target",
+          "feed_sha256": "6b264e655786536f3fbd7df36c010b7ab2b7da6c7f9e6b14add6dbf196c40a85",
+          "reads": [
+            {
+              "id": 18002,
+              "peer_questions": [],
+              "elapsed_ms": 1007,
+              "answer_ttls": [
+                59,
+                59
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            },
+            {
+              "id": 18003,
+              "peer_questions": [],
+              "elapsed_ms": 1062,
+              "answer_ttls": [
+                59,
+                59
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            }
+          ]
+        },
+        {
+          "state": "blocked-intermediate",
+          "feed_sha256": "6425de9863eef54b173903ff779dd8b867e678fdc5ac40f413773a3a989b822e",
+          "reads": [
+            {
+              "id": 18004,
+              "peer_questions": [],
+              "elapsed_ms": 2013,
+              "answer_ttls": [
+                58
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            },
+            {
+              "id": 18005,
+              "peer_questions": [],
+              "elapsed_ms": 2066,
+              "answer_ttls": [
+                58
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            }
+          ]
+        },
+        {
+          "state": "no-block",
+          "feed_sha256": "5b9d1ad28e03b51e4128905651c9ae7fe1e4aa11a5c1c000016499a81023e6e6",
+          "reads": [
+            {
+              "id": 18006,
+              "peer_questions": [],
+              "elapsed_ms": 3004,
+              "answer_ttls": [
+                57,
+                57,
+                57
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            },
+            {
+              "id": 18007,
+              "peer_questions": [],
+              "elapsed_ms": 3057,
+              "answer_ttls": [
+                57,
+                57,
+                57
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "process": {
+        "pid": 2592722,
+        "runtime": "10.0.16",
+        "culture": "en-US",
+        "assemblies": [
+          {
+            "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+          },
+          {
+            "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+          }
+        ]
+      },
+      "phases": [
+        {
+          "state": "blocked-target",
+          "feed_sha256": "6b264e655786536f3fbd7df36c010b7ab2b7da6c7f9e6b14add6dbf196c40a85",
+          "reads": [
+            {
+              "id": 18000,
+              "peer_questions": [
+                "alias.lab.example.com.",
+                "middle.lab.example.com.",
+                "end.lab.example.com."
+              ],
+              "elapsed_ms": 332,
+              "answer_ttls": [
+                60,
+                60
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            },
+            {
+              "id": 18001,
+              "peer_questions": [],
+              "elapsed_ms": 400,
+              "answer_ttls": [
+                60,
+                60
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            }
+          ]
+        },
+        {
+          "state": "blocked-intermediate",
+          "feed_sha256": "6425de9863eef54b173903ff779dd8b867e678fdc5ac40f413773a3a989b822e",
+          "reads": [
+            {
+              "id": 18002,
+              "peer_questions": [],
+              "elapsed_ms": 1005,
+              "answer_ttls": [
+                59
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            },
+            {
+              "id": 18003,
+              "peer_questions": [],
+              "elapsed_ms": 1058,
+              "answer_ttls": [
+                59
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            }
+          ]
+        },
+        {
+          "state": "no-block",
+          "feed_sha256": "5b9d1ad28e03b51e4128905651c9ae7fe1e4aa11a5c1c000016499a81023e6e6",
+          "reads": [
+            {
+              "id": 18004,
+              "peer_questions": [],
+              "elapsed_ms": 2004,
+              "answer_ttls": [
+                58,
+                58,
+                58
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            },
+            {
+              "id": 18005,
+              "peer_questions": [],
+              "elapsed_ms": 2056,
+              "answer_ttls": [
+                58,
+                58,
+                58
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            }
+          ]
+        },
+        {
+          "state": "blocked-target",
+          "feed_sha256": "6b264e655786536f3fbd7df36c010b7ab2b7da6c7f9e6b14add6dbf196c40a85",
+          "reads": [
+            {
+              "id": 18006,
+              "peer_questions": [],
+              "elapsed_ms": 3003,
+              "answer_ttls": [
+                57,
+                57
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            },
+            {
+              "id": 18007,
+              "peer_questions": [],
+              "elapsed_ms": 3056,
+              "answer_ttls": [
+                57,
+                57
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "process": {
+        "pid": 2592810,
+        "runtime": "10.0.16",
+        "culture": "en-US",
+        "assemblies": [
+          {
+            "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+          },
+          {
+            "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+          }
+        ]
+      },
+      "phases": [
+        {
+          "state": "blocked-intermediate",
+          "feed_sha256": "6425de9863eef54b173903ff779dd8b867e678fdc5ac40f413773a3a989b822e",
+          "reads": [
+            {
+              "id": 18000,
+              "peer_questions": [
+                "alias.lab.example.com.",
+                "middle.lab.example.com.",
+                "end.lab.example.com."
+              ],
+              "elapsed_ms": 142,
+              "answer_ttls": [
+                60
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            },
+            {
+              "id": 18001,
+              "peer_questions": [],
+              "elapsed_ms": 198,
+              "answer_ttls": [
+                60
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            }
+          ]
+        },
+        {
+          "state": "no-block",
+          "feed_sha256": "5b9d1ad28e03b51e4128905651c9ae7fe1e4aa11a5c1c000016499a81023e6e6",
+          "reads": [
+            {
+              "id": 18002,
+              "peer_questions": [],
+              "elapsed_ms": 1004,
+              "answer_ttls": [
+                59,
+                59,
+                59
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            },
+            {
+              "id": 18003,
+              "peer_questions": [],
+              "elapsed_ms": 1056,
+              "answer_ttls": [
+                59,
+                59,
+                59
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            }
+          ]
+        },
+        {
+          "state": "blocked-target",
+          "feed_sha256": "6b264e655786536f3fbd7df36c010b7ab2b7da6c7f9e6b14add6dbf196c40a85",
+          "reads": [
+            {
+              "id": 18004,
+              "peer_questions": [],
+              "elapsed_ms": 2003,
+              "answer_ttls": [
+                58,
+                58
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            },
+            {
+              "id": 18005,
+              "peer_questions": [],
+              "elapsed_ms": 2056,
+              "answer_ttls": [
+                58,
+                58
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            }
+          ]
+        },
+        {
+          "state": "blocked-intermediate",
+          "feed_sha256": "6425de9863eef54b173903ff779dd8b867e678fdc5ac40f413773a3a989b822e",
+          "reads": [
+            {
+              "id": 18006,
+              "peer_questions": [],
+              "elapsed_ms": 3002,
+              "answer_ttls": [
+                57
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            },
+            {
+              "id": 18007,
+              "peer_questions": [],
+              "elapsed_ms": 3054,
+              "answer_ttls": [
+                57
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "process": {
+        "pid": 2592856,
+        "runtime": "10.0.16",
+        "culture": "en-US",
+        "assemblies": [
+          {
+            "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+          },
+          {
+            "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+          }
+        ]
+      },
+      "phases": [
+        {
+          "state": "no-block",
+          "feed_sha256": "5b9d1ad28e03b51e4128905651c9ae7fe1e4aa11a5c1c000016499a81023e6e6",
+          "reads": [
+            {
+              "id": 18000,
+              "peer_questions": [
+                "alias.lab.example.com.",
+                "middle.lab.example.com.",
+                "end.lab.example.com."
+              ],
+              "elapsed_ms": 129,
+              "answer_ttls": [
+                60,
+                60,
+                60
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            },
+            {
+              "id": 18001,
+              "peer_questions": [],
+              "elapsed_ms": 183,
+              "answer_ttls": [
+                60,
+                60,
+                60
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            }
+          ]
+        },
+        {
+          "state": "blocked-target",
+          "feed_sha256": "6b264e655786536f3fbd7df36c010b7ab2b7da6c7f9e6b14add6dbf196c40a85",
+          "reads": [
+            {
+              "id": 18002,
+              "peer_questions": [],
+              "elapsed_ms": 1007,
+              "answer_ttls": [
+                59,
+                59
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            },
+            {
+              "id": 18003,
+              "peer_questions": [],
+              "elapsed_ms": 1059,
+              "answer_ttls": [
+                59,
+                59
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            }
+          ]
+        },
+        {
+          "state": "blocked-intermediate",
+          "feed_sha256": "6425de9863eef54b173903ff779dd8b867e678fdc5ac40f413773a3a989b822e",
+          "reads": [
+            {
+              "id": 18004,
+              "peer_questions": [],
+              "elapsed_ms": 2003,
+              "answer_ttls": [
+                58
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            },
+            {
+              "id": 18005,
+              "peer_questions": [],
+              "elapsed_ms": 2055,
+              "answer_ttls": [
+                58
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            }
+          ]
+        },
+        {
+          "state": "no-block",
+          "feed_sha256": "5b9d1ad28e03b51e4128905651c9ae7fe1e4aa11a5c1c000016499a81023e6e6",
+          "reads": [
+            {
+              "id": 18006,
+              "peer_questions": [],
+              "elapsed_ms": 3002,
+              "answer_ttls": [
+                57,
+                57,
+                57
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            },
+            {
+              "id": 18007,
+              "peer_questions": [],
+              "elapsed_ms": 3055,
+              "answer_ttls": [
+                57,
+                57,
+                57
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "process": {
+        "pid": 2592926,
+        "runtime": "10.0.16",
+        "culture": "en-US",
+        "assemblies": [
+          {
+            "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+          },
+          {
+            "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+          }
+        ]
+      },
+      "phases": [
+        {
+          "state": "blocked-target",
+          "feed_sha256": "6b264e655786536f3fbd7df36c010b7ab2b7da6c7f9e6b14add6dbf196c40a85",
+          "reads": [
+            {
+              "id": 18000,
+              "peer_questions": [
+                "alias.lab.example.com.",
+                "middle.lab.example.com.",
+                "end.lab.example.com."
+              ],
+              "elapsed_ms": 134,
+              "answer_ttls": [
+                60,
+                60
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            },
+            {
+              "id": 18001,
+              "peer_questions": [],
+              "elapsed_ms": 190,
+              "answer_ttls": [
+                60,
+                60
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            }
+          ]
+        },
+        {
+          "state": "blocked-intermediate",
+          "feed_sha256": "6425de9863eef54b173903ff779dd8b867e678fdc5ac40f413773a3a989b822e",
+          "reads": [
+            {
+              "id": 18002,
+              "peer_questions": [],
+              "elapsed_ms": 1005,
+              "answer_ttls": [
+                59
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            },
+            {
+              "id": 18003,
+              "peer_questions": [],
+              "elapsed_ms": 1057,
+              "answer_ttls": [
+                59
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            }
+          ]
+        },
+        {
+          "state": "no-block",
+          "feed_sha256": "5b9d1ad28e03b51e4128905651c9ae7fe1e4aa11a5c1c000016499a81023e6e6",
+          "reads": [
+            {
+              "id": 18004,
+              "peer_questions": [],
+              "elapsed_ms": 2005,
+              "answer_ttls": [
+                58,
+                58,
+                58
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            },
+            {
+              "id": 18005,
+              "peer_questions": [],
+              "elapsed_ms": 2056,
+              "answer_ttls": [
+                58,
+                58,
+                58
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            }
+          ]
+        },
+        {
+          "state": "blocked-target",
+          "feed_sha256": "6b264e655786536f3fbd7df36c010b7ab2b7da6c7f9e6b14add6dbf196c40a85",
+          "reads": [
+            {
+              "id": 18006,
+              "peer_questions": [],
+              "elapsed_ms": 3002,
+              "answer_ttls": [
+                57,
+                57
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            },
+            {
+              "id": 18007,
+              "peer_questions": [],
+              "elapsed_ms": 3053,
+              "answer_ttls": [
+                57,
+                57
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "process": {
+        "pid": 2592976,
+        "runtime": "10.0.16",
+        "culture": "en-US",
+        "assemblies": [
+          {
+            "identity": "DnsServerCore, Version=15.6.2.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178"
+          },
+          {
+            "identity": "TechnitiumLibrary.Net, Version=15.2.1.0, Culture=neutral, PublicKeyToken=null",
+            "sha256": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f"
+          }
+        ]
+      },
+      "phases": [
+        {
+          "state": "blocked-intermediate",
+          "feed_sha256": "6425de9863eef54b173903ff779dd8b867e678fdc5ac40f413773a3a989b822e",
+          "reads": [
+            {
+              "id": 18000,
+              "peer_questions": [
+                "alias.lab.example.com.",
+                "middle.lab.example.com.",
+                "end.lab.example.com."
+              ],
+              "elapsed_ms": 135,
+              "answer_ttls": [
+                60
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            },
+            {
+              "id": 18001,
+              "peer_questions": [],
+              "elapsed_ms": 190,
+              "answer_ttls": [
+                60
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            }
+          ]
+        },
+        {
+          "state": "no-block",
+          "feed_sha256": "5b9d1ad28e03b51e4128905651c9ae7fe1e4aa11a5c1c000016499a81023e6e6",
+          "reads": [
+            {
+              "id": 18002,
+              "peer_questions": [],
+              "elapsed_ms": 1003,
+              "answer_ttls": [
+                59,
+                59,
+                59
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            },
+            {
+              "id": 18003,
+              "peer_questions": [],
+              "elapsed_ms": 1055,
+              "answer_ttls": [
+                59,
+                59,
+                59
+              ],
+              "response_identity": "4aec1ed856366c16027fd4ffb0f8c2368a17e92e3f6c620113a8649bee37c5fd"
+            }
+          ]
+        },
+        {
+          "state": "blocked-target",
+          "feed_sha256": "6b264e655786536f3fbd7df36c010b7ab2b7da6c7f9e6b14add6dbf196c40a85",
+          "reads": [
+            {
+              "id": 18004,
+              "peer_questions": [],
+              "elapsed_ms": 2005,
+              "answer_ttls": [
+                58,
+                58
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            },
+            {
+              "id": 18005,
+              "peer_questions": [],
+              "elapsed_ms": 2057,
+              "answer_ttls": [
+                58,
+                58
+              ],
+              "response_identity": "53c747aa53f572dbc648701f25b6c8e94894dcb8b79ad2aee03637934dd661e5"
+            }
+          ]
+        },
+        {
+          "state": "blocked-intermediate",
+          "feed_sha256": "6425de9863eef54b173903ff779dd8b867e678fdc5ac40f413773a3a989b822e",
+          "reads": [
+            {
+              "id": 18006,
+              "peer_questions": [],
+              "elapsed_ms": 3002,
+              "answer_ttls": [
+                57
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            },
+            {
+              "id": 18007,
+              "peer_questions": [],
+              "elapsed_ms": 3055,
+              "answer_ttls": [
+                57
+              ],
+              "response_identity": "5c1f7b153aa0eaaa1f6a1e55b3f76c15f1a1b1f74328282bd3847b6824b54308"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
