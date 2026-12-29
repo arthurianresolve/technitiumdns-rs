@@ -2520,7 +2520,8 @@
         "evidence/s04/core-wire-reference.json",
         "evidence/s03/udp-boundaries/requalification-c1ee97d7",
         "evidence/s03/udp-boundaries/requalification-d6f56980",
-        "evidence/s03/udp-boundaries/requalification-bc8be5d9"
+        "evidence/s03/udp-boundaries/requalification-bc8be5d9",
+        "evidence/s03/udp-boundaries/requalification-a9f2821c"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     },
