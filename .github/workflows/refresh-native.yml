@@ -44,8 +44,10 @@ jobs:
       - run: cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml
       - run: cargo +1.99.1 build --locked --offline -p tdnsd
       - name: Repeat native schedules and retain normalized publications
+        shell: bash
         run: bash tools/reference/refresh_native_pairs.sh native 2>&1 | tee .reference/native-source-refresh/native.log
       - if: success() || failure()
+        shell: bash
         run: |
           cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
           cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
@@ -58,6 +60,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: native-source-refresh-${{ github.sha }}
-          path: .reference/native-source-refresh/
+          path: |
+            .reference/native-source-refresh/
+            .reference/native-ecs-zero-boundary-runs/*/comparison.json
           include-hidden-files: true
           if-no-files-found: warn
