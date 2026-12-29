@@ -469,27 +469,33 @@ async fn s05_validation_002_ds_coverage_requires_a_complete_parent_proof() {
 
 #[tokio::test]
 async fn s05_validation_002_ds_opt_out_one_nsec3_can_fill_multiple_roles() {
-    // The H(w.example.) owner is the closest-encloser match. The synthetic
-    // interval wraps around the NSEC3 ring and covers H(x.w.example.), the
-    // next-closer name. One authenticated record can therefore fill both
-    // roles; a covering interval without the closest-encloser match is not a
-    // complete parent-side DS proof.
+    // For c.example. DS, H(example.) is the closest-encloser owner and
+    // H(c.example.) is the next-closer hash. This synthetic interval contains
+    // both names, so one authenticated record fills both proof roles.
+    let closest_encloser_hash = hash_label("example.").to_ascii_lowercase();
+    let next_closer_hash = hash_label("c.example.").to_ascii_lowercase();
+    let complete_data = NSEC3::try_new(
+        Nsec3HashAlgorithm::SHA1,
+        true,
+        12,
+        SALT.to_vec(),
+        vec![0x60; 20],
+        [RecordType::A],
+    )
+    .unwrap();
+    let complete_interval_end = complete_data
+        .next_hashed_owner_name_base32()
+        .unwrap()
+        .to_string()
+        .to_ascii_lowercase();
+    assert!(closest_encloser_hash < next_closer_hash);
+    assert!(next_closer_hash < complete_interval_end);
     let closest_and_next_closer = Record::from_rdata(
-        name(&format!("{}.example.", hash_label("w.example."))),
+        name(&format!("{closest_encloser_hash}.example.")),
         60,
-        RData::DNSSEC(DNSSECRData::NSEC3(
-            NSEC3::try_new(
-                Nsec3HashAlgorithm::SHA1,
-                true,
-                12,
-                SALT.to_vec(),
-                vec![0x60; 20],
-                [RecordType::A],
-            )
-            .unwrap(),
-        )),
+        RData::DNSSEC(DNSSECRData::NSEC3(complete_data)),
     );
-    let query = Query::query(name("a.c.x.w.example."), RecordType::DS);
+    let query = Query::query(name("c.example."), RecordType::DS);
     let complete = denial(
         query.clone(),
         ResponseCode::NoError,
@@ -518,9 +524,9 @@ async fn s05_validation_002_ds_opt_out_one_nsec3_can_fill_multiple_roles() {
         .unwrap()
         .to_string()
         .to_ascii_lowercase();
-    let next_closer_hash = hash_label("x.w.example.");
-    assert!(incomplete_owner < next_closer_hash);
-    assert!(next_closer_hash < incomplete_end);
+    let missing_cpe_next_closer_hash = hash_label("c.example.").to_ascii_lowercase();
+    assert!(incomplete_owner < missing_cpe_next_closer_hash);
+    assert!(missing_cpe_next_closer_hash < incomplete_end);
     let incomplete = Record::from_rdata(
         name(&format!("{incomplete_owner}.example.")),
         60,
