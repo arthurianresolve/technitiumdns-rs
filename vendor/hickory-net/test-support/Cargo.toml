@@ -4,6 +4,16 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.99.1"
 publish = false
+license = "MIT OR Apache-2.0"
 
 [dependencies]
 critical-section = { version = "1", features = ["std"] }
+bytes = "1"
+futures-util = { version = "0.3.5", default-features = false, features = ["std", "io"] }
+hickory-net = { path = "..", default-features = false, features = ["tokio"] }
+hickory-proto = { path = "../../hickory-proto", default-features = false, features = ["std"] }
+metrics = "0.24.1"
+metrics-util = { version = "0.20.0", default-features = false, features = ["debugging"] }
+tokio = { version = "1.36", features = ["net"] }
+tracing = { version = "0.1.30", default-features = false }
+tracing-subscriber = { version = "0.3.10", default-features = false, features = ["env-filter", "fmt", "std"] }
