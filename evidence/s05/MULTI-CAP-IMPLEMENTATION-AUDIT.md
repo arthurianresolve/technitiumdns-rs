@@ -47,6 +47,7 @@ rejection, and the 65-independent-rules control.
 All results below used locked Rust 1.99.1 and the current worktree:
 
 | Check | Result |
+| `python3 -B tools/run_workspace_tests.py --workspace --no-fail-fast` | 98 groups: 1,207 passed, 0 failed, 16 ignored on the Rust source and test tree committed as `970d5956`. |
 |---|---|
 | `cargo +1.99.1 fmt --all -- --check` | Passed |
 | `python3 -B tools/run_workspace_tests.py -- -p tdns-resolver --lib` | 163 passed, 1 ignored |
@@ -56,8 +57,10 @@ All results below used locked Rust 1.99.1 and the current worktree:
 | `cargo +1.99.1 clippy --locked --offline -p tdns-resolver -p tdnsd --all-targets -- -D warnings` | Passed |
 | `python3 -B tools/reference/test_compat_deviations.py` | 4 passed |
 
-The workspace Q046 pair was captured before these resolver changes and is
-stale for current-source qualification. The candidate must be recaptured
-against the implementation commit; campaign freshness must be checked again.
-No dedicated-host performance result or independent disposition approval is
+The Q046 pair was recaptured at `9b8eed2e` after these resolver changes. Its
+current-source verifier passes at `56bc0ed0` with 13 original mappings, 42
+ownership checkpoints, and 43 candidate plus 14 original controls rejected.
+The registered replay at `5e86237f` predates the mask-safety change; affected
+registered campaign inputs still require current-source replay. No
+dedicated-host performance result or independent disposition approval is
 claimed here.

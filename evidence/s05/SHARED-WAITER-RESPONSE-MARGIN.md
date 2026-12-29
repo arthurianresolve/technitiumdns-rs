@@ -51,11 +51,11 @@ python3 -B tools/run_workspace_tests.py -- -p tdnsd --test transport_counters
 These focused regressions were run against the code and test tree committed at
 `6cc283447127ea5260a43e8682a8f5dde43d3a25`.
 
-The later full locked Rust 1.99.1 workspace run at reconciled merge
-`c804cb28` passed using `python3 -B tools/run_workspace_tests.py --workspace
---no-fail-fast` (exit code 0). This supersedes the earlier local link failure
-from insufficient free disk space. The Rust production source tree in the
-merge is unchanged from the focused test revision.
+The full locked Rust 1.99.1 workspace run passed 1,207 tests, zero failures,
+and 16 ignored in 98 groups on the Rust source and test tree committed as
+`970d5956`. It used `python3 -B tools/run_workspace_tests.py --workspace
+--no-fail-fast` and supersedes the earlier local link failure from
+insufficient free disk space.
 
 ## Review still required
 

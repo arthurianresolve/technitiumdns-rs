@@ -97,7 +97,29 @@ The full registry freshness check still marks 28 of 29 campaigns for
 requalification and one unchanged. No full current-source campaign replay is
 recorded.
 
-## Current capture at `6cc28344`
+## Current capture at `9b8eed2e`
+
+The current-source [schema-4 pair](candidate-resource-comparison.json) was
+recaptured after the MI-067 mask-safety correction and remote/dev evidence
+reconciliation. Both isolated Rust 1.99.1 captures bind to
+`9b8eed2ef896d4eb7ba1dcda2b283bb16185418d`; both used daemon SHA-256
+`02e4d9873a15ba0a75d76d7567c40722da3bf8a8a1041ad2f5981abd99692a2f`.
+The iterative lifecycle sets the resolver client and DNS listener deadlines
+to the pinned original's observed 10,000 ms window, holds the terminal flight
+for 3,200 ms, matches the original rejoin wire, and observes no post-release
+or warm-hit peer work.
+
+The [current-source verifier](../../tools/reference/verify_q046_current.py)
+passes with 13 mapped fields, 42 native-owner checkpoints, 43 candidate and
+14 original negative controls rejected. The five candidate bootstrap queries
+and candidate-only warm read remain separate from original parity. Original
+production defaults, equivalent original owner gauges, remaining transport
+and cache owners, measured decision coverage, independent review and S01
+acceptance remain open.
+
+## Historical capture at `6cc28344`
+
+<a name="current-capture-at-6cc28344"></a>
 
 The current-source [schema-4 pair](candidate-resource-comparison.json) was
 replayed after the shared-waiter response-margin change. Both fresh
@@ -129,10 +151,8 @@ filesystem having only 583 MiB free; clearing generated Cargo artifacts
 recovered 37.3 GiB.
 
 The later MI-067 mask-safety correction changes `crates/tdns-resolver` and
-`crates/tdnsd`, so the pair below remains valid only for its recorded
-`6cc28344` source. A fresh schema-4 pair is required before claiming current
-Q046 source verification. Independent review, unmeasured transport and
-internal-cache ownership, MC/DC and S01 acceptance remain open.
+`crates/tdnsd`, so this pair is valid only for its recorded `6cc28344` source.
+The current pair at `9b8eed2e` above supersedes its source binding.
 
 ## Open qualification
 
