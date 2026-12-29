@@ -6,7 +6,7 @@ The current [schema-4 Q046 pair](Q046-NATIVE-SOCKETS.md#current-capture-at-9b8ee
 binds two isolated Rust 1.99.1 captures to
 `9b8eed2ef896d4eb7ba1dcda2b283bb16185418d`. Both resolver and listener
 deadlines match the original's recorded 10,000 ms window; the terminal flight
-is held for 3,200 ms and the original rejoin wire matches. At `56bc0ed0`, the
+is held for 3,200 ms and the original rejoin wire matches. At `c2d4fbab`, the
 current-source verifier passes with 13 mapped fields, 42 native-owner
 checkpoints, and 43 candidate plus 14 original controls rejected. Changes
 after the capture did not alter the Rust runtime or Q046 verifier inputs.
@@ -17,6 +17,19 @@ The full registered replay at `5e86237f` predates MI-067's mask-safety source
 change. Its four passing campaign records therefore need replay on the
 reconciled candidate before they can qualify the current source. Other stale
 campaign results and the six missing Q042 target-host inputs remain open.
+
+## Scoped registered replay at `c2d4fbab`
+
+The [selected replay report](replay-c2d4fbab.json) reran the four campaigns
+that passed at `5e86237f` but were invalidated by the later MI-067 source
+change. All four rejected their retained evidence on source fingerprints:
+`native-admission` and `cache-state` found stale producer manifests,
+`s05-adaptive-health-regressions` found a stale runtime binding, and
+`s05-native-route-pairs` found a changed committed resolver source hash.
+These are provenance rejections, not measured response mismatches. No
+campaign baseline advanced. Freshness remains 28 of 29 campaigns requiring
+requalification, with Q042 shared-host history unchanged and the six Q042
+target-host input groups still missing.
 
 ## Current replay
 

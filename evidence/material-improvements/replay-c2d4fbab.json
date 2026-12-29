@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "candidate": "c2d4fbab36a1d0e9e64350d1b5b96823ce65f2aa",
+  "campaigns": [
+    {
+      "id": "native-admission",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "cache-state",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "s05-adaptive-health-regressions",
+      "inputs": "requalification_required",
+      "result": "failed"
+    },
+    {
+      "id": "s05-native-route-pairs",
+      "inputs": "requalification_required",
+      "result": "failed"
+    }
+  ]
+}

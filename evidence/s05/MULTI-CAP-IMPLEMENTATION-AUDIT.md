@@ -58,9 +58,27 @@ All results below used locked Rust 1.99.1 and the current worktree:
 | `python3 -B tools/reference/test_compat_deviations.py` | 4 passed |
 
 The Q046 pair was recaptured at `9b8eed2e` after these resolver changes. Its
-current-source verifier passes at `56bc0ed0` with 13 original mappings, 42
+current-source verifier passes at `c2d4fbab` with 13 original mappings, 42
 ownership checkpoints, and 43 candidate plus 14 original controls rejected.
 The registered replay at `5e86237f` predates the mask-safety change; affected
 registered campaign inputs still require current-source replay. No
 dedicated-host performance result or independent disposition approval is
 claimed here.
+
+## Current-source requalification at `c2d4fbab`
+
+The Rust source is unchanged from the `929920d1` test tree through
+`c2d4fbab`. Fresh locked offline Rust 1.99.1 runs at `929920d1` passed:
+
+| Check | Result |
+|---|---|
+| `python3 -B tools/run_workspace_tests.py -- -p tdns-resolver --test multi_target` | 16 passed; includes direct rejection above the mask width. |
+| `python3 -B tools/run_workspace_tests.py -- -p tdns-resolver --test adaptive_forwarding` | 6 passed. |
+| `python3 -B tools/run_workspace_tests.py -- -p tdnsd --test forwarding_config` | 62 passed; includes 64-target fanout and 65-target pre-readiness rejection. |
+
+The [selected registry replay](../material-improvements/replay-c2d4fbab.json)
+then rejected all four previously passing source-bound campaign reports.
+Producer/runtime hashes are stale, so these results do not advance registered
+baselines or establish current-source original-server parity. Dedicated-host
+load, long-term cap disposition and independent compatibility review remain
+open.
