@@ -41,7 +41,11 @@ def timed_trial(output, index, label, prepare, run):
         except MissedWindow as error:
             folder = output / str(index)
             rejected = output / f'{index}-missed-{attempt}'
-            folder.rename(rejected)
+            if folder.exists():
+                folder.rename(rejected)
+            else:
+                # The reporting-off daemon has no per-trial working directory.
+                rejected.mkdir()
             details = dict(index=index, label=label, attempt=attempt, reason=str(error))
             (rejected / 'window.json').write_text(json.dumps(details) + '\n')
             print(f'{rejected.name} {label}: {error}', file=sys.stderr, flush=True)

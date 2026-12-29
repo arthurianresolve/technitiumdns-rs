@@ -2,6 +2,7 @@
 
 import argparse
 from dataclasses import replace
+from functools import partial
 import gzip
 import json
 from pathlib import Path
@@ -76,13 +77,11 @@ def trials(binary, output, start, order):
             yield trial(binary, profile, index, next(controls))
             continue
 
-        def run(fixture):
-            # Keep diagnostics in the same private layout as the reference host.
-            (output / str(index)).mkdir()
-            return trial(binary, profile, index, fixture)
+        def prepare(second, profile=profile):
+            return fixture_for(profile, now=second)
 
         row, _ = timed_trial(output, index, profile['kind'] + '/' + profile['value'],
-                             lambda second: fixture_for(profile, now=second), run)
+                             prepare, partial(trial, binary, profile, index))
         yield row
 
 

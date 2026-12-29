@@ -148,7 +148,11 @@ def trial(runner, output, index, item, data):
         cmd = ['taskset', '-c', str(min(os.sched_getaffinity(0))), dotnet, driver,
                os.environ['TDNS_STALE_PARENT_NETNS'], str(peer.getsockname()[1]), output / 'assemblies.json', group]
         client.connect(('127.0.0.1', 54058))
-        with subprocess.Popen(cmd, cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+        # The host must see the single CPU selected by taskset. An inherited
+        # .NET override would supersede that affinity and abort before startup.
+        env = os.environ.copy()
+        env.pop('DOTNET_PROCESSOR_COUNT', None)
+        with subprocess.Popen(cmd, cwd=folder, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
             try:
                 require(select.select([proc.stdout], [], [], 8)[0], 'reference startup timed out')
                 identity = json.loads(proc.stdout.readline())
