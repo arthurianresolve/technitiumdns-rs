@@ -89,6 +89,18 @@ pub struct RecursorCacheSnapshot {
     pub validated_response_entries: Option<u64>,
     /// Configured capacity of the DNSSEC-validated response cache.
     pub validated_response_capacity: u64,
+    /// Retained RRset validation results, or `None` if the cache lock was busy.
+    pub validation_cache_entries: Option<usize>,
+    /// Configured RRset validation-cache capacity.
+    pub validation_cache_capacity: usize,
+    /// Retained authenticated MTL ladders, or `None` if the cache lock was busy.
+    pub mtl_ladder_cache_entries: Option<usize>,
+    /// Bytes charged to retained authenticated MTL ladders.
+    pub mtl_ladder_cache_bytes: Option<usize>,
+    /// Configured MTL ladder entry capacity.
+    pub mtl_ladder_cache_entry_capacity: usize,
+    /// Configured MTL ladder byte capacity.
+    pub mtl_ladder_cache_byte_capacity: usize,
     /// Name-server pools retained by the recursor, or `None` if busy.
     pub name_server_entries: Option<usize>,
     /// Configured capacity of the name-server pool cache.
@@ -117,6 +129,14 @@ impl<P: ConnectionProvider> Recursor<P> {
                 );
                 snapshot.validated_response_capacity =
                     validating.validated_response_cache_capacity;
+                let validation = validating.handle.validation_cache_snapshot();
+                let ladder = validating.handle.mtl_ladder_cache_snapshot();
+                snapshot.validation_cache_entries = validation.entries;
+                snapshot.validation_cache_capacity = validation.capacity;
+                snapshot.mtl_ladder_cache_entries = ladder.entries;
+                snapshot.mtl_ladder_cache_bytes = ladder.retained_bytes;
+                snapshot.mtl_ladder_cache_entry_capacity = ladder.entry_capacity;
+                snapshot.mtl_ladder_cache_byte_capacity = ladder.byte_capacity;
                 snapshot
             }
         }

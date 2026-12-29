@@ -27,6 +27,7 @@ use crate::{net::dnssec::BOGUS_CACHE_TTL, proto::dnssec::DnssecSummary};
 pub struct ResponseCache {
     cache: Cache<Query, Entry>,
     ttl_config: Arc<TtlConfig>,
+    capacity: u64,
 }
 
 impl ResponseCache {
@@ -43,6 +44,7 @@ impl ResponseCache {
                 .expire_after(EntryExpiry)
                 .build(),
             ttl_config: Arc::new(ttl_config),
+            capacity,
         }
     }
 
@@ -206,6 +208,10 @@ impl ResponseCache {
     /// best-effort resource sample that must not change cache state.
     pub(crate) fn approximate_entry_count(&self) -> u64 {
         self.cache.entry_count()
+    }
+
+    pub(crate) fn capacity(&self) -> u64 {
+        self.capacity
     }
 
     /// Returns the approximate number of entries in the cache.

@@ -1098,7 +1098,12 @@ async fn s01_resource_001_native_monitor_reports_limits_cache_charge_and_failure
         "foreground_queue_allowance=3 foreground_flight_limit=4 worker_acquisition_waiters=0"
     ));
     assert!(report.contains("validation_reuse_routes=0 validation_reuse_entry_limit=0 validation_reuse_byte_limit=0 validation_reuse_entries=0 validation_reuse_reserved_bytes=0"));
-    assert!(report.contains("hickory_validation_cache=unavailable"));
+    // The unsigned UDP route retains its normal and plain EDNS fallback resolvers.
+    assert_eq!(snapshot.hickory_resolver_instances, Some(2), "{report}");
+    assert!(
+        report.contains("ordinary_resolver_instances=2"),
+        "unexpected ordinary resolver sample: {report}"
+    );
     assert!(report.contains("managed_connection_limit=256"));
     assert!(report.contains("managed_upstreams_registered=0"));
     assert!(report.contains("other_upstream_connections=unavailable"));

@@ -172,6 +172,12 @@ impl<P: ConnectionProvider> RecursorDnsHandle<P> {
             response_capacity: self.response_cache_capacity,
             validated_response_entries: Some(0),
             validated_response_capacity: 0,
+            validation_cache_entries: Some(0),
+            validation_cache_capacity: 0,
+            mtl_ladder_cache_entries: Some(0),
+            mtl_ladder_cache_bytes: Some(0),
+            mtl_ladder_cache_entry_capacity: 0,
+            mtl_ladder_cache_byte_capacity: 0,
             name_server_entries: self
                 .name_server_cache
                 .try_lock()

@@ -17,9 +17,11 @@ class NativeBudgetTests(unittest.TestCase):
             native_budget(busy, quiescent=True)
 
     def test_current_schema_and_single_sample_required(self):
-        line = 'native_resource_budget version=4 quiescent=true cache_entries=0'
-        self.assertEqual(native_budget([line], quiescent=True)['cache_entries'], '0')
-        for lines in ([], [line, line], [line.replace('version=4', 'version=3')],
+        for version in ('4', '5', '6'):
+            line = f'native_resource_budget version={version} quiescent=true cache_entries=0'
+            self.assertEqual(native_budget([line], quiescent=True)['cache_entries'], '0')
+        line = 'native_resource_budget version=6 quiescent=true cache_entries=0'
+        for lines in ([], [line, line], [line.replace('version=6', 'version=3')],
                       [line.replace('quiescent=true', '')], [line + ' version=4'], [line + ' malformed']):
             with self.subTest(lines=lines), self.assertRaises(ValueError):
                 native_budget(lines, quiescent=False)

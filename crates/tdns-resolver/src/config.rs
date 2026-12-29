@@ -536,6 +536,21 @@ mod tests {
         )
         .unwrap();
         let snapshot = setup.service.resource_monitor().snapshot();
+        assert_eq!(snapshot.hickory_resolver_instances, Some(2));
+        assert_eq!(snapshot.hickory_resolver_response_cache_capacity, Some(0));
+        assert_eq!(snapshot.hickory_resolver_validation_cache_entries, Some(0));
+        assert_eq!(
+            snapshot.hickory_resolver_validation_cache_capacity,
+            Some(1_048_576)
+        );
+        assert_eq!(
+            snapshot.hickory_resolver_mtl_ladder_cache_entry_capacity,
+            Some(64)
+        );
+        assert_eq!(
+            snapshot.hickory_resolver_mtl_ladder_cache_byte_capacity,
+            Some(1_048_576)
+        );
         assert_eq!(snapshot.validation_reuse_routes, 1);
         assert_eq!(snapshot.validation_reuse_entry_limit, 8);
         assert_eq!(snapshot.validation_reuse_byte_limit, 65536);
@@ -549,7 +564,7 @@ mod tests {
         assert!(report.contains("validation_reuse_byte_limit=65536"));
         assert!(report.contains("validation_reuse_entries=0"));
         assert!(report.contains("validation_reuse_reserved_bytes=0"));
-        assert!(report.contains("hickory_validation_cache=unavailable"));
+        assert!(report.contains("hickory_cache_ownership version=2 "));
     }
 
     #[tokio::test]

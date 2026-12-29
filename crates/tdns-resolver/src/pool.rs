@@ -712,6 +712,18 @@ pub struct ResourceSnapshot {
     pub hickory_validated_cache_entries: Option<u64>,
     /// Sum of configured DNSSEC-validated response-cache capacities.
     pub hickory_validated_cache_capacity: Option<u64>,
+    /// Retained Hickory RRset validation results, or `None` if any lock was busy.
+    pub hickory_validation_cache_entries: Option<usize>,
+    /// Sum of Hickory RRset validation-cache capacities.
+    pub hickory_validation_cache_capacity: Option<usize>,
+    /// Retained authenticated MTL ladders, or `None` if any cache lock was busy.
+    pub hickory_mtl_ladder_cache_entries: Option<usize>,
+    /// Bytes charged to retained authenticated MTL ladders.
+    pub hickory_mtl_ladder_cache_bytes: Option<usize>,
+    /// Sum of configured MTL ladder entry capacities.
+    pub hickory_mtl_ladder_cache_entry_capacity: Option<usize>,
+    /// Sum of configured MTL ladder byte capacities.
+    pub hickory_mtl_ladder_cache_byte_capacity: Option<usize>,
     /// Retained name-server pools, or `None` if any contributing lock was busy.
     pub hickory_name_server_cache_entries: Option<usize>,
     /// Sum of configured name-server pool cache capacities.
@@ -720,6 +732,24 @@ pub struct ResourceSnapshot {
     pub hickory_connection_cache_entries: Option<usize>,
     /// Sum of configured connection cache capacities.
     pub hickory_connection_cache_capacity: Option<usize>,
+    /// Number of ordinary Hickory Resolver owners, or `None` if an ECS registry was busy.
+    pub hickory_resolver_instances: Option<usize>,
+    /// Approximate ordinary Resolver response-cache entries.
+    pub hickory_resolver_response_cache_entries: Option<u64>,
+    /// Sum of ordinary Resolver response-cache capacities.
+    pub hickory_resolver_response_cache_capacity: Option<u64>,
+    /// Retained ordinary Resolver RRset validation results, or `None` if a cache lock was busy.
+    pub hickory_resolver_validation_cache_entries: Option<usize>,
+    /// Sum of ordinary Resolver RRset validation-cache capacities.
+    pub hickory_resolver_validation_cache_capacity: Option<usize>,
+    /// Retained ordinary Resolver authenticated MTL ladders, or `None` if a cache lock was busy.
+    pub hickory_resolver_mtl_ladder_cache_entries: Option<usize>,
+    /// Bytes charged to ordinary Resolver authenticated MTL ladders.
+    pub hickory_resolver_mtl_ladder_cache_bytes: Option<usize>,
+    /// Sum of ordinary Resolver MTL ladder entry capacities.
+    pub hickory_resolver_mtl_ladder_cache_entry_capacity: Option<usize>,
+    /// Sum of ordinary Resolver MTL ladder byte capacities.
+    pub hickory_resolver_mtl_ladder_cache_byte_capacity: Option<usize>,
 }
 
 impl ResourceSnapshot {
@@ -748,25 +778,46 @@ impl ResourceSnapshot {
             && self.failure_expiry_records.is_some()
             && self.validation_reuse_entries.is_some()
             && self.validation_reuse_reserved_bytes.is_some()
+            && self.hickory_response_cache_entries.is_some()
+            && self.hickory_response_cache_capacity.is_some()
+            && self.hickory_validated_cache_entries.is_some()
+            && self.hickory_validated_cache_capacity.is_some()
+            && self.hickory_validation_cache_entries.is_some()
+            && self.hickory_validation_cache_capacity.is_some()
+            && self.hickory_mtl_ladder_cache_entries.is_some()
+            && self.hickory_mtl_ladder_cache_bytes.is_some()
+            && self.hickory_mtl_ladder_cache_entry_capacity.is_some()
+            && self.hickory_mtl_ladder_cache_byte_capacity.is_some()
+            && self.hickory_name_server_cache_entries.is_some()
+            && self.hickory_name_server_cache_capacity.is_some()
+            && self.hickory_connection_cache_entries.is_some()
+            && self.hickory_connection_cache_capacity.is_some()
+            && self.hickory_resolver_instances.is_some()
+            && self.hickory_resolver_response_cache_entries.is_some()
+            && self.hickory_resolver_response_cache_capacity.is_some()
+            && self.hickory_resolver_validation_cache_entries.is_some()
+            && self.hickory_resolver_validation_cache_capacity.is_some()
+            && self.hickory_resolver_mtl_ladder_cache_entries.is_some()
+            && self.hickory_resolver_mtl_ladder_cache_bytes.is_some()
+            && self
+                .hickory_resolver_mtl_ladder_cache_entry_capacity
+                .is_some()
+            && self
+                .hickory_resolver_mtl_ladder_cache_byte_capacity
+                .is_some()
             && self.managed_connections.quiescent()
     }
 
     /// Write the versioned local resource report without treating unavailable
     /// samples or resources outside the monitor's scope as measured zeroes.
     pub fn write(&self, out: &mut impl std::io::Write) -> std::io::Result<()> {
-        fn sampled(value: Option<usize>) -> String {
-            value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
-        }
-        fn sampled_u64(value: Option<u64>) -> String {
-            value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
-        }
-        fn sampled_usize(value: Option<usize>) -> String {
+        fn sampled(value: Option<impl ToString>) -> String {
             value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
         }
 
         writeln!(
             out,
-            "native_resource_budget version=4 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} foreground_queue_allowance={} foreground_flight_limit={} worker_acquisition_waiters={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} cache_expiry_reclaims={} cache_fifo_evictions={} cache_plain_signature_misses={} cache_plain_ttl_misses={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit=unconfigured validation_reuse_routes={} validation_reuse_entry_limit={} validation_reuse_byte_limit={} validation_reuse_entries={} validation_reuse_reserved_bytes={} hickory_validation_cache=unavailable other_upstream_connections=unavailable {}",
+            "native_resource_budget version=6 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} foreground_queue_allowance={} foreground_flight_limit={} worker_acquisition_waiters={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} cache_expiry_reclaims={} cache_fifo_evictions={} cache_plain_signature_misses={} cache_plain_ttl_misses={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit=unconfigured validation_reuse_routes={} validation_reuse_entry_limit={} validation_reuse_byte_limit={} validation_reuse_entries={} validation_reuse_reserved_bytes={} other_upstream_connections=unavailable {}",
             self.quiescent(),
             self.worker_limit,
             self.workers_in_use,
@@ -786,10 +837,10 @@ impl ResourceSnapshot {
             sampled(self.cache_entries),
             self.cache_byte_limit,
             sampled(self.cache_reserved_bytes),
-            sampled_u64(self.cache_expiry_reclaims),
-            sampled_u64(self.cache_fifo_evictions),
-            sampled_u64(self.cache_plain_signature_misses),
-            sampled_u64(self.cache_plain_ttl_misses),
+            sampled(self.cache_expiry_reclaims),
+            sampled(self.cache_fifo_evictions),
+            sampled(self.cache_plain_signature_misses),
+            sampled(self.cache_plain_ttl_misses),
             self.failure_entry_limit,
             sampled(self.failure_entries),
             sampled(self.failure_expiry_records),
@@ -803,16 +854,31 @@ impl ResourceSnapshot {
         )?;
         writeln!(
             out,
-            "hickory_cache_ownership version=1 sampling=best_effort recursor_instances={} response_cache_entries={} response_cache_capacity={} validated_response_cache_entries={} validated_response_cache_capacity={} name_server_cache_entries={} name_server_cache_capacity={} connection_cache_entries={} connection_cache_capacity={}",
+            "hickory_cache_ownership version=2 sampling=best_effort recursor_instances={} response_cache_entries={} response_cache_capacity={} validated_response_cache_entries={} validated_response_cache_capacity={} validation_cache_entries={} validation_cache_capacity={} mtl_ladder_cache_entries={} mtl_ladder_cache_bytes={} mtl_ladder_cache_entry_capacity={} mtl_ladder_cache_byte_capacity={} name_server_cache_entries={} name_server_cache_capacity={} connection_cache_entries={} connection_cache_capacity={} ordinary_resolver_instances={} ordinary_response_cache_entries={} ordinary_response_cache_capacity={} ordinary_validation_cache_entries={} ordinary_validation_cache_capacity={} ordinary_mtl_ladder_cache_entries={} ordinary_mtl_ladder_cache_bytes={} ordinary_mtl_ladder_cache_entry_capacity={} ordinary_mtl_ladder_cache_byte_capacity={}",
             self.hickory_recursor_instances,
-            sampled_u64(self.hickory_response_cache_entries),
-            sampled_u64(self.hickory_response_cache_capacity),
-            sampled_u64(self.hickory_validated_cache_entries),
-            sampled_u64(self.hickory_validated_cache_capacity),
-            sampled_usize(self.hickory_name_server_cache_entries),
-            sampled_usize(self.hickory_name_server_cache_capacity),
-            sampled_usize(self.hickory_connection_cache_entries),
-            sampled_usize(self.hickory_connection_cache_capacity),
+            sampled(self.hickory_response_cache_entries),
+            sampled(self.hickory_response_cache_capacity),
+            sampled(self.hickory_validated_cache_entries),
+            sampled(self.hickory_validated_cache_capacity),
+            sampled(self.hickory_validation_cache_entries),
+            sampled(self.hickory_validation_cache_capacity),
+            sampled(self.hickory_mtl_ladder_cache_entries),
+            sampled(self.hickory_mtl_ladder_cache_bytes),
+            sampled(self.hickory_mtl_ladder_cache_entry_capacity),
+            sampled(self.hickory_mtl_ladder_cache_byte_capacity),
+            sampled(self.hickory_name_server_cache_entries),
+            sampled(self.hickory_name_server_cache_capacity),
+            sampled(self.hickory_connection_cache_entries),
+            sampled(self.hickory_connection_cache_capacity),
+            sampled(self.hickory_resolver_instances),
+            sampled(self.hickory_resolver_response_cache_entries),
+            sampled(self.hickory_resolver_response_cache_capacity),
+            sampled(self.hickory_resolver_validation_cache_entries),
+            sampled(self.hickory_resolver_validation_cache_capacity),
+            sampled(self.hickory_resolver_mtl_ladder_cache_entries),
+            sampled(self.hickory_resolver_mtl_ladder_cache_bytes),
+            sampled(self.hickory_resolver_mtl_ladder_cache_entry_capacity),
+            sampled(self.hickory_resolver_mtl_ladder_cache_byte_capacity),
         )
     }
 }
@@ -823,27 +889,26 @@ impl ResourceMonitor {
     /// not acquire work permits or reclaim cache entries. Backend references
     /// are weak so the monitor cannot keep resolver owners alive after shutdown.
     pub fn snapshot(&self) -> ResourceSnapshot {
-        fn sum_u64(
-            snapshots: &[hickory_resolver::recursor::RecursorCacheSnapshot],
-            value: impl Fn(&hickory_resolver::recursor::RecursorCacheSnapshot) -> Option<u64>,
-        ) -> Option<u64> {
+        fn sum_u64<T>(snapshots: &[T], value: impl Fn(&T) -> Option<u64>) -> Option<u64> {
             snapshots
                 .iter()
                 .try_fold(0_u64, |sum, snapshot| sum.checked_add(value(snapshot)?))
         }
-        fn sum_usize(
-            snapshots: &[hickory_resolver::recursor::RecursorCacheSnapshot],
-            value: impl Fn(&hickory_resolver::recursor::RecursorCacheSnapshot) -> Option<usize>,
-        ) -> Option<usize> {
+        fn sum_usize<T>(snapshots: &[T], value: impl Fn(&T) -> Option<usize>) -> Option<usize> {
             snapshots
                 .iter()
                 .try_fold(0_usize, |sum, snapshot| sum.checked_add(value(snapshot)?))
         }
 
         let mut hickory_recursors = Vec::new();
+        let mut hickory_resolvers = Vec::new();
+        let mut hickory_resolvers_available = true;
         for backend in self.backends.iter().filter_map(Weak::upgrade) {
             backend.recursor_cache_snapshots(&mut hickory_recursors);
+            hickory_resolvers_available &= backend.resolver_cache_snapshots(&mut hickory_resolvers);
         }
+        // A busy registry invalidates all ordinary owner totals together.
+        let resolvers = hickory_resolvers_available.then_some(hickory_resolvers.as_slice());
         let workers_in_use = self.limits.workers - self.workers.available_permits();
         let state = self.state.try_lock().ok();
         let flights = state.as_ref().map(|state| state.flights.len());
@@ -918,6 +983,24 @@ impl ResourceMonitor {
             hickory_validated_cache_capacity: sum_u64(&hickory_recursors, |snapshot| {
                 Some(snapshot.validated_response_capacity)
             }),
+            hickory_validation_cache_entries: sum_usize(&hickory_recursors, |snapshot| {
+                snapshot.validation_cache_entries
+            }),
+            hickory_validation_cache_capacity: sum_usize(&hickory_recursors, |snapshot| {
+                Some(snapshot.validation_cache_capacity)
+            }),
+            hickory_mtl_ladder_cache_entries: sum_usize(&hickory_recursors, |snapshot| {
+                snapshot.mtl_ladder_cache_entries
+            }),
+            hickory_mtl_ladder_cache_bytes: sum_usize(&hickory_recursors, |snapshot| {
+                snapshot.mtl_ladder_cache_bytes
+            }),
+            hickory_mtl_ladder_cache_entry_capacity: sum_usize(&hickory_recursors, |snapshot| {
+                Some(snapshot.mtl_ladder_cache_entry_capacity)
+            }),
+            hickory_mtl_ladder_cache_byte_capacity: sum_usize(&hickory_recursors, |snapshot| {
+                Some(snapshot.mtl_ladder_cache_byte_capacity)
+            }),
             hickory_name_server_cache_entries: sum_usize(&hickory_recursors, |snapshot| {
                 snapshot.name_server_entries
             }),
@@ -929,6 +1012,32 @@ impl ResourceMonitor {
             }),
             hickory_connection_cache_capacity: sum_usize(&hickory_recursors, |snapshot| {
                 Some(snapshot.connection_capacity)
+            }),
+            hickory_resolver_instances: resolvers.map(<[_]>::len),
+            hickory_resolver_response_cache_entries: resolvers.and_then(|owners| {
+                sum_u64(owners, |snapshot| Some(snapshot.response_cache_entries))
+            }),
+            hickory_resolver_response_cache_capacity: resolvers.and_then(|owners| {
+                sum_u64(owners, |snapshot| Some(snapshot.response_cache_capacity))
+            }),
+            hickory_resolver_validation_cache_entries: resolvers
+                .and_then(|owners| sum_usize(owners, |snapshot| snapshot.validation_cache_entries)),
+            hickory_resolver_validation_cache_capacity: resolvers.and_then(|owners| {
+                sum_usize(owners, |snapshot| Some(snapshot.validation_cache_capacity))
+            }),
+            hickory_resolver_mtl_ladder_cache_entries: resolvers
+                .and_then(|owners| sum_usize(owners, |snapshot| snapshot.mtl_ladder_cache_entries)),
+            hickory_resolver_mtl_ladder_cache_bytes: resolvers
+                .and_then(|owners| sum_usize(owners, |snapshot| snapshot.mtl_ladder_cache_bytes)),
+            hickory_resolver_mtl_ladder_cache_entry_capacity: resolvers.and_then(|owners| {
+                sum_usize(owners, |snapshot| {
+                    Some(snapshot.mtl_ladder_cache_entry_capacity)
+                })
+            }),
+            hickory_resolver_mtl_ladder_cache_byte_capacity: resolvers.and_then(|owners| {
+                sum_usize(owners, |snapshot| {
+                    Some(snapshot.mtl_ladder_cache_byte_capacity)
+                })
             }),
         }
     }

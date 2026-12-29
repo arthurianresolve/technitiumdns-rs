@@ -125,7 +125,7 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
         );
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
-            "hickory_cache_ownership version=1 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0"
+            "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0"
         );
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
@@ -133,7 +133,7 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
         );
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
-            "resource_unmeasured version=2 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable hickory_validation_cache=unavailable non_quic_connection_retirement=unavailable"
+            "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable"
         );
         assert!(
             lines
@@ -513,13 +513,13 @@ fn native_resource_daemon(peer: &UdpSocket) -> (Daemon, SocketAddr, impl Fn(&str
             );
         }
         let native = lines.recv_timeout(Duration::from_secs(3)).unwrap();
-        assert!(native.starts_with("native_resource_budget version=4 sampling=best_effort "));
+        assert!(native.starts_with("native_resource_budget version=6 sampling=best_effort "));
         assert!(native.contains("socket_scope=project_managed"));
         assert!(native.contains("managed_connection_limit=256"));
         assert!(native.contains("managed_upstreams_registered=0"));
         assert!(native.contains("other_upstream_connections=unavailable"));
         let hickory = lines.recv_timeout(Duration::from_secs(3)).unwrap();
-        assert!(hickory.starts_with("hickory_cache_ownership version=1 sampling=best_effort "));
+        assert!(hickory.starts_with("hickory_cache_ownership version=2 sampling=best_effort "));
         assert!(
             hickory.contains(
                 "recursor_instances=0 response_cache_entries=0 response_cache_capacity=0"
@@ -552,7 +552,7 @@ fn native_resource_daemon(peer: &UdpSocket) -> (Daemon, SocketAddr, impl Fn(&str
         );
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
-            "resource_unmeasured version=2 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable hickory_validation_cache=unavailable non_quic_connection_retirement=unavailable"
+            "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable"
         );
         assert!(
             lines

@@ -5,15 +5,17 @@ from pathlib import Path
 import unittest
 
 from compare_q046_resource_reporting import (
-    EvidenceError, paired_candidate_namespaces, paired_candidate_source_commit,
-    validate_iterative_deadline, validate_sample,
+    ROUTES, EvidenceError, hickory_field_mapping, paired_candidate_namespaces,
+    paired_candidate_source_commit, validate_iterative_deadline, validate_sample,
 )
+
+
+FOLDER = Path(__file__).resolve().parents[2] / "evidence/material-improvements"
 
 
 class DescriptorAvailabilityTests(unittest.TestCase):
     def setUp(self):
-        path = (Path(__file__).resolve().parents[2] /
-                "evidence/material-improvements/candidate-resource-report-a.json")
+        path = FOLDER / "candidate-resource-report-a.json"
         capture = json.loads(path.read_bytes())
         self.lines = capture["native_udp"]["samples"]["after_shutdown"]
 
@@ -24,7 +26,8 @@ class DescriptorAvailabilityTests(unittest.TestCase):
             for line in self.lines
         ]
         return validate_sample("native_udp", "after_shutdown", lines, 0, False,
-                               require_hickory=True)
+                               require_sockets=True, require_hickory=True,
+                               extended_hickory=True)
 
     def test_unavailable_sample_retains_unavailable_sampler(self):
         measured = self.sample("open_fds=3 socket_fds=1 sampler_fd_included=1")
@@ -52,18 +55,20 @@ class DescriptorAvailabilityTests(unittest.TestCase):
 
 class NativeSocketOwnershipTests(unittest.TestCase):
     def setUp(self):
-        path = (Path(__file__).resolve().parents[2] /
-                "evidence/material-improvements/candidate-resource-report-a.json")
+        path = FOLDER / "candidate-resource-report-a.json"
         self.capture = json.loads(path.read_bytes())
 
     def sample(self, route, phase, fields=None):
-        lines = [line for line in self.capture[route]["samples"][phase]
-                 if not line.startswith("native_socket_ownership ")]
+        lines = [
+            line for line in self.capture[route]["samples"][phase]
+            if not line.startswith("native_socket_ownership ")
+        ]
         if fields is not None:
             lines.append("native_socket_ownership " + fields)
         held = phase == "two_callers"
         return validate_sample(route, phase, lines, 2 if held else 0, held,
-                               require_sockets=True, require_hickory=True)
+                               require_sockets=True, require_hickory=True,
+                               extended_hickory=True)
 
     def fields(self, **updates):
         values = dict(version=1, sampling="best_effort", scope="native_non_pool_udp_tcp",
@@ -99,31 +104,48 @@ class NativeSocketOwnershipTests(unittest.TestCase):
 
 class HickoryCacheOwnershipTests(unittest.TestCase):
     def setUp(self):
-        path = (Path(__file__).resolve().parents[2] /
-                "evidence/material-improvements/candidate-resource-report-a.json")
+        path = FOLDER / "candidate-resource-report-a.json"
         self.capture = json.loads(path.read_bytes())
 
     def sample(self, route, phase, fields):
-        lines = [line for line in self.capture[route]["samples"][phase]
-                 if not line.startswith("hickory_cache_ownership ")]
+        lines = [
+            line for line in self.capture[route]["samples"][phase]
+            if not line.startswith("hickory_cache_ownership ")
+        ]
         lines.append("hickory_cache_ownership " + fields)
         held = phase == "two_callers"
         return validate_sample(route, phase, lines, 2 if held else 0, held,
-                               require_sockets=True, require_hickory=True)
+                               require_sockets=True, require_hickory=True,
+                               extended_hickory=True)
 
     def fields(self, **updates):
         values = dict(
-            version=1,
+            version=2,
             sampling="best_effort",
             recursor_instances=1,
             response_cache_entries=0,
             response_cache_capacity=0,
             validated_response_cache_entries=0,
             validated_response_cache_capacity=0,
+            validation_cache_entries=0,
+            validation_cache_capacity=0,
+            mtl_ladder_cache_entries=0,
+            mtl_ladder_cache_bytes=0,
+            mtl_ladder_cache_entry_capacity=0,
+            mtl_ladder_cache_byte_capacity=0,
             name_server_cache_entries=1,
             name_server_cache_capacity=64,
             connection_cache_entries=1,
             connection_cache_capacity=64,
+            ordinary_resolver_instances=0,
+            ordinary_response_cache_entries=0,
+            ordinary_response_cache_capacity=0,
+            ordinary_validation_cache_entries=0,
+            ordinary_validation_cache_capacity=0,
+            ordinary_mtl_ladder_cache_entries=0,
+            ordinary_mtl_ladder_cache_bytes=0,
+            ordinary_mtl_ladder_cache_entry_capacity=0,
+            ordinary_mtl_ladder_cache_byte_capacity=0,
         )
         values.update(updates)
         return " ".join(f"{key}={value}" for key, value in values.items())
@@ -135,7 +157,7 @@ class HickoryCacheOwnershipTests(unittest.TestCase):
 
     def test_non_iterative_routes_report_measured_absence(self):
         self.sample(
-            "native_udp", "two_callers",
+            "explicit_udp", "two_callers",
             self.fields(recursor_instances=0, name_server_cache_entries=0,
                         name_server_cache_capacity=0, connection_cache_entries=0,
                         connection_cache_capacity=0),
@@ -144,11 +166,57 @@ class HickoryCacheOwnershipTests(unittest.TestCase):
     def test_wrong_capacity_and_incomplete_schema_are_rejected(self):
         for fields, reason in (
             (self.fields(name_server_cache_capacity=65), "name_server_cache_capacity"),
-            ("version=1 sampling=best_effort recursor_instances=1", "record fields differ"),
+            (self.fields(validation_cache_entries=1), "validation_cache_entries"),
+            (self.fields(mtl_ladder_cache_bytes=1), "mtl_ladder_cache_bytes"),
+            (self.fields(ordinary_resolver_instances="unavailable"), "ordinary_resolver_instances"),
+            ("version=2 sampling=best_effort recursor_instances=1", "record fields differ"),
             (self.fields(unreviewed_metric=0), "record fields differ"),
         ):
             with self.subTest(fields=fields), self.assertRaisesRegex(EvidenceError, reason):
                 self.sample("iterative", "two_callers", fields)
+
+    def test_ordinary_response_cache_cannot_exceed_its_capacity(self):
+        fields = self.fields(
+            recursor_instances=0,
+            name_server_cache_entries=0,
+            name_server_cache_capacity=0,
+            connection_cache_entries=0,
+            connection_cache_capacity=0,
+            ordinary_resolver_instances=2,
+            ordinary_response_cache_entries=1,
+            ordinary_response_cache_capacity=0,
+        )
+        with self.assertRaisesRegex(EvidenceError, "ordinary_response_cache_entries"):
+            self.sample("native_udp", "two_callers", fields)
+
+    def test_candidate_only_fields_are_mapped_to_missing_original_gauges(self):
+        line = "hickory_cache_ownership " + self.fields()
+        capture = {"schema": "q046-candidate-resource-capture-v6"}
+        for route in (*ROUTES, "iterative", "deadline_rejoin"):
+            capture[route] = {"samples": {"after_peer_release": [line]}}
+
+        mappings = hickory_field_mapping(capture, capture)
+        self.assertEqual(len(mappings), 24)
+        self.assertEqual(
+            {row["original_value"] for row in mappings},
+            {"not exposed by the original resource report"},
+        )
+        self.assertTrue(all("no parity claim" in row["result"] for row in mappings))
+
+    def test_schema_five_mapping_stays_historical(self):
+        capture = {"schema": "q046-candidate-resource-capture-v5"}
+        self.assertEqual(hickory_field_mapping(capture, capture), [])
+
+    def test_schema_five_capture_is_not_promoted_to_extended_fields(self):
+        path = FOLDER / "q046-schema-5-6786ae5a/candidate-resource-report-a.json"
+        historical = json.loads(path.read_bytes())
+        self.assertEqual(historical["schema"], "q046-candidate-resource-capture-v5")
+        lines = historical["native_udp"]["samples"]["after_shutdown"]
+        validate_sample("native_udp", "after_shutdown", lines, 0, False,
+                        require_sockets=True, require_hickory=True)
+        with self.assertRaisesRegex(EvidenceError, "record fields differ"):
+            validate_sample("native_udp", "after_shutdown", lines, 0, False,
+                            require_sockets=True, require_hickory=True, extended_hickory=True)
 
 
 class CandidateNamespaceIdentityTests(unittest.TestCase):

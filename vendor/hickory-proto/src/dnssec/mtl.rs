@@ -120,6 +120,19 @@ impl LadderCache {
 #[derive(Default)]
 pub struct MtlLadderCache(Mutex<LadderCache>);
 
+/// Best-effort occupancy and limits for cached authenticated MTL ladders.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct MtlLadderCacheSnapshot {
+    /// Retained ladder entries, or `None` if the cache lock was busy.
+    pub entries: Option<usize>,
+    /// Bytes charged to retained ladder entries, or `None` if the lock was busy.
+    pub retained_bytes: Option<usize>,
+    /// Maximum retained ladder entries.
+    pub entry_capacity: usize,
+    /// Maximum charged bytes for retained ladder entries.
+    pub byte_capacity: usize,
+}
+
 /// Whether this encoding contains a well-formed signed ladder.
 pub fn mtl_has_signed_ladder(signature: &[u8]) -> bool {
     mtl_signed_ladder(signature).is_some()
@@ -133,6 +146,24 @@ pub fn mtl_signed_ladder(signature: &[u8]) -> Option<(&[u8], &[u8])> {
 }
 
 impl MtlLadderCache {
+    /// Sample retained ladder entries and charged bytes without waiting.
+    pub fn snapshot(&self) -> MtlLadderCacheSnapshot {
+        match self.0.try_lock() {
+            Ok(cache) => MtlLadderCacheSnapshot {
+                entries: Some(cache.entries.len()),
+                retained_bytes: Some(cache.entries.iter().map(CacheEntry::bytes).sum()),
+                entry_capacity: MAX_CACHED_LADDERS,
+                byte_capacity: MAX_CACHED_BYTES,
+            },
+            Err(_) => MtlLadderCacheSnapshot {
+                entries: None,
+                retained_bytes: None,
+                entry_capacity: MAX_CACHED_LADDERS,
+                byte_capacity: MAX_CACHED_BYTES,
+            },
+        }
+    }
+
     /// Verify a signature, using matching full signatures from this response when
     /// the signature is condensed. Return a complete signature for downstream
     /// caching and serving when a condensed proof is successfully authenticated.
@@ -599,6 +630,32 @@ mod tests {
         let key = PublicKeyBuf::new(public.to_vec(), Algorithm::MTLMLDSA44);
         key.verify(MESSAGE, full.sig()).unwrap();
         assert!(key.verify(MESSAGE, condensed.sig()).is_err());
+    }
+
+    #[test]
+    fn cache_snapshot_is_nonblocking_and_reports_charged_residency() {
+        let cache = MtlLadderCache::default();
+        let empty = cache.snapshot();
+        assert_eq!(empty.entries, Some(0));
+        assert_eq!(empty.retained_bytes, Some(0));
+        assert_eq!(empty.entry_capacity, MAX_CACHED_LADDERS);
+        assert_eq!(empty.byte_capacity, MAX_CACHED_BYTES);
+
+        let signing = SigningKey::<MlDsa44>::from_seed(&Seed::from([0x42; 32]));
+        let public = signing.verifying_key().encode();
+        let full = RRSIG::from_sig(signature_input(), full(&signing));
+        cache.verify(MESSAGE, &full, &public, &[]).unwrap();
+        let resident = cache.snapshot();
+        assert_eq!(resident.entries, Some(1));
+        assert!(resident.retained_bytes.is_some_and(|bytes| bytes > 0));
+        assert!(resident.retained_bytes.unwrap() <= resident.byte_capacity);
+
+        let _guard = cache.0.lock().unwrap();
+        let busy = cache.snapshot();
+        assert_eq!(busy.entries, None);
+        assert_eq!(busy.retained_bytes, None);
+        assert_eq!(busy.entry_capacity, MAX_CACHED_LADDERS);
+        assert_eq!(busy.byte_capacity, MAX_CACHED_BYTES);
     }
 
     #[test]

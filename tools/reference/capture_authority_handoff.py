@@ -71,6 +71,41 @@ def check_native_sockets(line):
             'invalid native socket sample')
 
 
+def check_hickory_cache(line, phase):
+    """Check the current cache frame for both forwarded and iterative handoff routes."""
+    require(line.startswith('hickory_cache_ownership '), 'Hickory cache sample missing')
+    sample = fields(line)
+    require(sample.pop('version', None) == '2' and sample.pop('sampling', None) == 'best_effort',
+            'unexpected Hickory cache schema')
+    shared = (
+        ('response_cache_entries', 'response_cache_capacity'),
+        ('validation_cache_entries', 'validation_cache_capacity'),
+        ('mtl_ladder_cache_entries', 'mtl_ladder_cache_entry_capacity'),
+        ('mtl_ladder_cache_bytes', 'mtl_ladder_cache_byte_capacity'),
+    )
+    iterative = (
+        ('validated_response_cache_entries', 'validated_response_cache_capacity'),
+        ('name_server_cache_entries', 'name_server_cache_capacity'),
+        ('connection_cache_entries', 'connection_cache_capacity'),
+    )
+    any_owner = False
+    for prefix, owner, pairs in (('', 'recursor_instances', shared + iterative),
+                                  ('ordinary_', 'ordinary_resolver_instances', shared)):
+        count = sample.pop(owner, '')
+        require(count.isascii() and count.isdecimal(), 'missing Hickory owner count')
+        any_owner |= int(count) > 0
+        for entries, limit in pairs:
+            value = sample.pop(prefix + entries, '')
+            capacity = sample.pop(prefix + limit, '')
+            require(capacity.isascii() and capacity.isdecimal(), 'missing Hickory cache capacity')
+            if int(count) == 0:
+                require(value == capacity == '0', 'Hickory cache without an owner')
+            elif value != 'unavailable':
+                require(value.isascii() and value.isdecimal() and int(value) <= int(capacity),
+                        'invalid Hickory cache occupancy')
+    require(not sample and any_owner == (phase == 'running'), 'unexpected Hickory cache ownership')
+
+
 def read_lines(pipe, events):
     for line in pipe:
         events.put(line.strip())
@@ -112,11 +147,12 @@ class Daemon:
         for resource in ('connection', 'stream', 'resolver_waiter'):
             require(self.next_line().startswith(f'resource={resource} '), 'wrong client resource')
         line = self.next_line()
-        require(line.startswith('native_resource_budget version=4 '), line)
+        require(line.startswith('native_resource_budget version=6 '), line)
         # Consume the entire frame before accepting a reload acknowledgement.
+        check_hickory_cache(self.next_line(), phase)
         check_native_sockets(self.next_line())
         require(self.next_line() == 'forwarder_resource_budget unavailable=true', 'unexpected forwarder')
-        require(self.next_line().startswith('resource_unmeasured version=2 '), 'incomplete report')
+        require(self.next_line().startswith('resource_unmeasured version=4 '), 'incomplete report')
         require(self.next_line().startswith('process_descriptors version=1 '), 'process descriptor sample missing')
         data = fields(line)
         keys = ('workers_in_use', 'flights', 'waiters_in_use', 'cache_entries',

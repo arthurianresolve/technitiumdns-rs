@@ -201,7 +201,7 @@ mod resolver;
 pub use resolver::LookupFuture;
 #[cfg(feature = "tokio")]
 pub use resolver::TokioResolver;
-pub use resolver::{Resolver, ResolverBuilder};
+pub use resolver::{Resolver, ResolverBuilder, ResolverCacheSnapshot};
 mod cache;
 pub use cache::{MAX_TTL, ResponseCache, TtlBounds, TtlConfig};
 #[cfg(feature = "metrics")]

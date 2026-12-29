@@ -102,6 +102,17 @@ where
         }
     }
 
+    pub(crate) fn response_cache_snapshot(&self) -> (u64, u64) {
+        (
+            self.cache.approximate_entry_count(),
+            self.cache.capacity(),
+        )
+    }
+
+    pub(crate) fn client(&self) -> &C {
+        &self.client
+    }
+
     /// Perform a lookup against this caching client, looking first in the cache for a result
     pub fn lookup(
         &self,

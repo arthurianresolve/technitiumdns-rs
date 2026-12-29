@@ -165,7 +165,7 @@ def trial(folder, binary, case, mapping, symbol, llvm):
                 wait_for(ready, process, stderr)
                 for index in range(signals):
                     process.send_signal(signal.SIGUSR1)
-                    marker = 'resource_unmeasured version=2' if reporting else 'transport_counters version=1'
+                    marker = 'resource_unmeasured version=4' if reporting else 'transport_counters version=1'
                     wait_for(lambda: stderr.read_text().count(marker) == index + 1, process, stderr)
                 process.terminate()
                 require(process.wait(timeout=WAIT) == 0, 'quiescence daemon shutdown failed')

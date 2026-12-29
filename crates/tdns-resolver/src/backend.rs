@@ -13,7 +13,7 @@ use hickory_net::{
     xfer::DnsExchange,
 };
 use hickory_resolver::{
-    ConnectionProvider, PoolContext, Resolver,
+    ConnectionProvider, PoolContext, Resolver, ResolverCacheSnapshot,
     config::{ConnectionConfig, NameServerConfig, ProtocolConfig, ResolveHosts, ResolverConfig},
     net::{DnsError, DnsHandle, NetError, NoRecords},
     proto::{
@@ -241,6 +241,69 @@ mod ecs_tests {
             assert!(route.tls.is_some(), "{mode} would reload roots per prefix");
             assert!(backend.ecs_variants.lock().unwrap().clients.is_empty());
         }
+    }
+
+    #[test]
+    fn s01_resource_001_ordinary_resolver_cache_capacity_and_ecs_owners() {
+        let config = ResolverConfig::from_name_servers(vec![NameServerConfig::udp_and_tcp(
+            "127.0.0.1".parse().unwrap(),
+        )]);
+        let mut builder = hickory_resolver::TokioResolver::builder_with_config(
+            config,
+            hickory_net::runtime::TokioRuntimeProvider::new(),
+        );
+        builder.options_mut().cache_size = 7;
+        builder.options_mut().validate = true;
+        let resolver = builder.build().unwrap();
+        let snapshot = resolver.cache_snapshot();
+        assert_eq!(snapshot.response_cache_entries, 0);
+        assert_eq!(snapshot.response_cache_capacity, 7);
+        assert_eq!(snapshot.validation_cache_entries, Some(0));
+        assert_eq!(snapshot.validation_cache_capacity, 1_048_576);
+        assert_eq!(snapshot.mtl_ladder_cache_entries, Some(0));
+        assert_eq!(snapshot.mtl_ladder_cache_bytes, Some(0));
+        assert_eq!(snapshot.mtl_ladder_cache_entry_capacity, 64);
+        assert_eq!(snapshot.mtl_ladder_cache_byte_capacity, 1_048_576);
+
+        let backend = Backend::build(
+            serde_json::from_value(serde_json::json!({
+                "mode": "udp", "address": "127.0.0.1:53", "ecs": true, "validate": true
+            }))
+            .unwrap(),
+            Limits::default(),
+            TlsKeyExchangePolicy::ProviderDefault,
+            Arc::default(),
+            crate::ResolverCounters::default(),
+        )
+        .unwrap();
+        let route = backend.ecs_target.as_ref().unwrap();
+        let prefix = "192.0.2.0/24".parse().unwrap();
+        let variant = Backend::build_with_ecs(
+            route.target.clone(),
+            route.limits,
+            route.tls.clone(),
+            Some(prefix),
+            route.pools.clone(),
+            backend.counters.clone(),
+            route.validation.clone(),
+        )
+        .unwrap();
+        let mut snapshots = Vec::new();
+        let mut registry = backend.ecs_variants.lock().unwrap();
+        registry.clients.insert(prefix, Arc::new(variant));
+        assert!(!backend.resolver_cache_snapshots(&mut snapshots));
+        drop(registry);
+        snapshots.clear();
+        assert!(backend.resolver_cache_snapshots(&mut snapshots));
+        // Two base clients and four per-prefix clients, including REFUSED fallbacks.
+        assert_eq!(snapshots.len(), 6);
+        assert_eq!(
+            snapshots
+                .iter()
+                .filter(|s| s.validation_cache_capacity > 0)
+                .count(),
+            3
+        );
     }
 
     fn response(ecs: Option<ClientSubnet>) -> DnsResponse {
@@ -537,6 +600,9 @@ fn usable(ip: IpAddr) -> bool {
 impl Backend {
     /// Append snapshots for every Hickory recursor owned by this backend.
     /// Checked, unchecked and fallback clients are separate resolver owners.
+    /// Dynamic ECS variants cannot own recursors: `Backend::build` rejects
+    /// iterative ECS routes, so their native forwarder caches remain covered by
+    /// the existing native resource counters.
     pub(super) fn recursor_cache_snapshots(&self, out: &mut Vec<RecursorCacheSnapshot>) {
         fn append(client: Option<&Client>, out: &mut Vec<RecursorCacheSnapshot>) {
             if let Some(Client::Iterate(recursor)) = client {
@@ -549,6 +615,35 @@ impl Backend {
         append(self.plain_fallback.as_ref(), out);
         append(self.refused_fallback.as_ref(), out);
         append(self.refused_fallback_unchecked.as_ref(), out);
+    }
+
+    /// Append ordinary Hickory resolver snapshots, including any bounded ECS
+    /// variants retained by this backend. A busy variant registry makes the
+    /// complete collection unavailable so callers cannot mistake a partial
+    /// owner set for a complete measurement.
+    pub(super) fn resolver_cache_snapshots(&self, out: &mut Vec<ResolverCacheSnapshot>) -> bool {
+        fn append(client: Option<&Client>, out: &mut Vec<ResolverCacheSnapshot>) {
+            if let Some(Client::Forward(resolver)) = client {
+                out.push(resolver.cache_snapshot());
+            }
+        }
+
+        append(Some(&self.normal), out);
+        append(self.unchecked.as_ref(), out);
+        append(self.plain_fallback.as_ref(), out);
+        append(self.refused_fallback.as_ref(), out);
+        append(self.refused_fallback_unchecked.as_ref(), out);
+
+        if self.ecs_target.is_none() {
+            return true;
+        }
+        let Ok(variants) = self.ecs_variants.try_lock() else {
+            return false;
+        };
+        variants
+            .clients
+            .values()
+            .all(|backend| backend.resolver_cache_snapshots(out))
     }
 
     pub(super) fn has_plain_fallback(&self) -> bool {

@@ -23,8 +23,8 @@ def verify(root: Path = ROOT) -> dict:
     original_comparison = folder / "original-resource-reporting/comparison.json"
     comparison = folder / "candidate-resource-comparison.json"
     expected = json.loads(comparison.read_bytes())
-    require(expected.get("schema") == "q046-resource-comparison-v5",
-            "Q046 current comparison requires native socket and Hickory cache ownership (schema v5)")
+    require(expected.get("schema") == "q046-resource-comparison-v6",
+            "Q046 current comparison requires complete Recursor and ordinary Resolver ownership (schema v6)")
     original_expected = json.loads(original_comparison.read_bytes())
     source_commit = expected["candidate_source_commit"]
     require(len(source_commit) == 40 and all(c in "0123456789abcdef" for c in source_commit),
@@ -59,6 +59,7 @@ def verify(root: Path = ROOT) -> dict:
     require(summary == {
         "verdict": expected["verdict"],
         "field_mappings": 13,
+        "candidate_only_field_mappings": 24,
         "candidate_captures": 2,
         "negative_controls_rejected": len(expected["negative_controls_rejected"]),
         "review_status": "pending",
@@ -66,6 +67,7 @@ def verify(root: Path = ROOT) -> dict:
     return {
         "candidate_source_commit": source_commit,
         "field_mappings": summary["field_mappings"],
+        "candidate_only_field_mappings": summary["candidate_only_field_mappings"],
         "candidate_captures": summary["candidate_captures"],
         "candidate_controls_rejected": summary["negative_controls_rejected"],
         "original_controls_rejected": len(original_expected["negative_controls_rejected"]),

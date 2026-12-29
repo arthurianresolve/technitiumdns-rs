@@ -40,7 +40,7 @@ enum Route {
 impl Route {
     fn report(self) -> &'static str {
         match self {
-            Self::Native | Self::Iterative => "native_resource_budget version=4 ",
+            Self::Native | Self::Iterative => "native_resource_budget version=6 ",
             Self::Explicit => "forwarder_resource_budget version=3 ",
         }
     }
@@ -74,7 +74,7 @@ fn field_usize(line: &str, field: &str) -> usize {
 fn hickory_report(lines: &[String]) -> &str {
     lines
         .iter()
-        .find(|line| line.starts_with("hickory_cache_ownership version=1 "))
+        .find(|line| line.starts_with("hickory_cache_ownership version=2 "))
         .map(String::as_str)
         .expect("Hickory cache ownership report")
 }
@@ -428,6 +428,15 @@ fn held_lifecycle(mut peer: Peer, route: Route) -> Value {
     send_tcp(&mut second, &query(id + 1, name));
     thread::sleep(JOIN);
     let two_callers = daemon.until("two callers", |line| route.ownership(line, 2, 1));
+    let expected_resolvers = match (route, transport) {
+        (Route::Native, "udp") => 2,
+        (Route::Native, "dot") => 1,
+        _ => 0,
+    };
+    assert_eq!(
+        field_usize(hickory_report(&two_callers), "ordinary_resolver_instances"),
+        expected_resolvers,
+    );
     drop(first);
     thread::sleep(JOIN);
     let one = daemon.until("first disconnect", |line| route.ownership(line, 2, 1));
@@ -484,7 +493,12 @@ fn held_lifecycle(mut peer: Peer, route: Route) -> Value {
             route.ownership(line, 0, 0) && has(line, "cache_entries", 2)
         }));
     }
-    result["samples"]["after_shutdown"] = json!(daemon.shutdown_sample());
+    let shutdown = daemon.shutdown_sample();
+    assert_eq!(
+        field_usize(hickory_report(&shutdown), "ordinary_resolver_instances"),
+        0,
+    );
+    result["samples"]["after_shutdown"] = json!(shutdown);
     peer.assert_closed();
     result
 }
@@ -568,6 +582,12 @@ fn iterative_lifecycle() -> Value {
     let before_query = daemon.sample();
     let before_cache = hickory_report(&before_query);
     assert_eq!(field_usize(before_cache, "recursor_instances"), 1);
+    assert_eq!(field_usize(before_cache, "ordinary_resolver_instances"), 0);
+    assert_eq!(field_usize(before_cache, "validation_cache_capacity"), 0);
+    assert_eq!(
+        field_usize(before_cache, "mtl_ladder_cache_entry_capacity"),
+        0
+    );
     assert_eq!(field_usize(before_cache, "name_server_cache_entries"), 0);
     assert_eq!(field_usize(before_cache, "connection_cache_entries"), 0);
     let name = "native.resource.fixture.example.com";
@@ -579,6 +599,9 @@ fn iterative_lifecycle() -> Value {
     let during_query = daemon.sample();
     let active_cache = hickory_report(&during_query);
     assert_eq!(field_usize(active_cache, "recursor_instances"), 1);
+    assert_eq!(field_usize(active_cache, "ordinary_resolver_instances"), 0);
+    assert_eq!(field_usize(active_cache, "validation_cache_entries"), 0);
+    assert_eq!(field_usize(active_cache, "mtl_ladder_cache_bytes"), 0);
     assert!(
         field_usize(active_cache, "name_server_cache_entries") > 0
             || field_usize(active_cache, "connection_cache_entries") > 0,
@@ -662,7 +685,7 @@ fn q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedul
     let include_iterative = std::env::var_os("TDNS_Q046_INCLUDE_ITERATIVE").is_some();
     let mut capture = json!({
         "schema": if include_iterative {
-            "q046-candidate-resource-capture-v5"
+            "q046-candidate-resource-capture-v6"
         } else {
             "q046-candidate-resource-capture-v2"
         },
