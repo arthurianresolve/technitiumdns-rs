@@ -320,6 +320,13 @@ _STANDALONE_TEST = re.compile(
 _IMPORT_NAMES = re.compile(r"\s*[a-zA-Z_]\w*(?:\s*,\s*[a-zA-Z_]\w*)*\s*,?\s*\}\s*;")
 
 
+# The explicit forwarder can retain at most four entries in this observer.
+# Pin the complete projected MI-028 implementation at its original threshold
+# so changes to admission, promotion, lookup or removal disable equivalence.
+_SCOPED_CACHE = "crates/tdns-cache/src/lib.rs"
+_INDEX_THRESHOLD = re.compile(rb"const ECS_SCOPE_INDEX_THRESHOLD: usize = ([1-9][0-9]{0,8});")
+_HYBRID_CACHE_SHA256 = "59b045acd008e4bb163f6a844dbc1c3b3cd49348a720db74e4f71806de7982e4"
+
 _NATIVE_POOL = "crates/tdns-resolver/src/pool.rs"
 _OBSERVER = "crates/tdnsd/tests/q046_resource_comparison.rs"
 _NATIVE_LIMITS = b'"limits": {"workers": 1, "queue": 50, "waiters": 16, "entries": 4, "cache_bytes": 8192,'
@@ -561,7 +568,14 @@ def project_source(
         source = _project_runtime_items(path, source, four_entry_cache)
         if default_daemon and path in (_MAIN, _DNS):
             source = _project_default_daemon(path, source, observer)
-    return source.encode("utf-8")
+    projected = source.encode("utf-8")
+    if (path == _SCOPED_CACHE and default_daemon
+            and hashlib.sha256(observer).hexdigest() == _SAMPLE_OBSERVER
+            and (threshold := _INDEX_THRESHOLD.search(projected)) and int(threshold[1]) > 4):
+        reviewed = projected[:threshold.start(1)] + b"16" + projected[threshold.end(1):]
+        if hashlib.sha256(reviewed).hexdigest() == _HYBRID_CACHE_SHA256:
+            return reviewed
+    return projected
 
 
 def _working_file(root: Path, path: str) -> bytes:

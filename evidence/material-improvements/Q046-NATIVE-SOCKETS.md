@@ -13,15 +13,20 @@ retain the key state or report its byte or socket residency. The default-feature
 schema-7 pair below does not exercise DNSCrypt request ownership.
 
 <a name="current-schema-7-pair"></a>
-## Current schema-7 pair at `f65296ac`
+## Current schema-7 pair at `dab34453`
 
 The [candidate A](candidate-resource-report-a.json) and
 [candidate B](candidate-resource-report-b.json) captures bind to
-`f65296ac7e3876b86fb1cf0f121639a98d55b775`. Both used Rust 1.99.1 on Linux
+`dab34453151951db6821a44be699f7799969733f`. Both used Rust 1.99.1 on Linux
 x86-64 in separate network namespaces and checked 42 lifecycle checkpoints.
 The comparator matched 13 original fields, recorded 25 candidate-only owner
 fields and rejected 63 candidate controls and 14 original controls. Both
 iterative releases landed at the 3,200 ms target.
+
+The MI-028 hybrid cache changed the explicit forwarder's admission and warm
+lookup paths. The previous pair at `f65296ac` no longer passed the source
+check. The new comparison differs only in the candidate source, daemon digest
+and capture identities. The original reports and mapping verdicts are unchanged.
 
 The explicit-peer UDP route measured one directly owned UDP socket while the
 request was held, then zero after peer release and shutdown. Its explicit DoT
@@ -422,6 +427,19 @@ unrecognized profile or a change to the eviction logic, counters or resource
 report still invalidates reuse. Q046 does not qualify S05 eviction behavior
 under larger-cache pressure. The retained pair keeps its original source
 commit and review status.
+
+For the explicit forwarder, the [Q046 observer](../../crates/tdnsd/tests/q046_resource_comparison.rs)
+sets a four-entry cache limit and the comparator checks it in the reports.
+The [MI-028 cache](../../crates/tdns-cache/src/lib.rs) promotes a scope vector
+when insertion reaches the threshold. A threshold of four can therefore
+affect this profile. Values above four keep admission, lookup and removal on
+the linear path. The [scope check](../../tools/reference/q046_source_scope.py)
+normalizes only that integer and requires the reviewed default build recipe,
+observer and projected cache implementation from `96fc4a13` with its original
+threshold of 16. The change from the earlier linear implementation still
+requires a fresh pair because it changed the executed admission and lookup
+code. The [regression](../../tools/reference/test_verify_q046_current.py)
+checks thresholds zero through five and 32, profile changes and runtime edits.
 
 The recorded Q046 schedule uses one configured target and does not enable
 adaptive target health. Accordingly, unrelated health and multi-target tests
