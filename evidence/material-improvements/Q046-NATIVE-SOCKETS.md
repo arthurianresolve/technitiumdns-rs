@@ -7,11 +7,11 @@ binds the paired observations to the runtime and observer inputs. The
 [offline verifier](../../tools/reference/verify_q046_current.py) also checks
 the current comparison rules against the retained original observations.
 
-## Schema-7 explicit-peer ownership at `2cf4d4aa`
+## Schema-7 explicit-peer ownership at `4bd0c3b0`
 
 The [candidate A](candidate-resource-report-a.json) and
 [candidate B](candidate-resource-report-b.json) captures bind to
-`2cf4d4aac1f2441df8f203592a122dff7d483006`. Both used Rust 1.99.1 on Linux
+`4bd0c3b0b761bc063408ec019f453b22763b8fe6`. Both used Rust 1.99.1 on Linux
 x86-64 in separate network namespaces and checked 42 lifecycle checkpoints.
 The comparator matched 13 original fields, recorded 25 candidate-only owner
 fields and rejected 63 candidate controls and 14 original controls. Both

@@ -4,7 +4,7 @@ These three artifacts preserve the schema-six candidate A, candidate B and
 comparison files published at `f7de9d3d47317641b0228ebde3c02da26577873b`.
 Their recorded candidate source is
 `6b5c4855229d685cae36439d2586706fa4797f4f`. The current root-level reports
-were replaced by the schema-seven pair at `2cf4d4aa`; links describing schema
+were replaced by the schema-seven pair at `4bd0c3b0`; links describing schema
 six should use this directory so the historical claims remain bound to the
 matching captures.
 

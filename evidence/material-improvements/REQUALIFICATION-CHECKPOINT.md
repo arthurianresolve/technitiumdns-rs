@@ -24,10 +24,10 @@ advances with this merge. The earlier 14 passing campaign replays retain their
 recorded scope. Missing lifecycle/original counterparts, load, MC/DC, independent
 review and slice acceptance remain open.
 
-## Q046 schema-7 capture at `2cf4d4aa`
+## Q046 schema-7 capture at `4bd0c3b0`
 
 Two isolated Rust 1.99.1 captures at
-`2cf4d4aac1f2441df8f203592a122dff7d483006` checked 42 lifecycle checkpoints
+`4bd0c3b0b761bc063408ec019f453b22763b8fe6` checked 42 lifecycle checkpoints
 each. The verifier matched 13 original fields, recorded 25 candidate-only
 owner fields and rejected 63 candidate plus 14 original controls. The
 explicit-peer UDP route measured one owner while held and zero after release

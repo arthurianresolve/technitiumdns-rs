@@ -1,6 +1,6 @@
 # Material improvement implementation evidence
 
-The [schema-7 Q046 pair](candidate-resource-comparison.json) at `2cf4d4aa`
+The [schema-7 Q046 pair](candidate-resource-comparison.json) at `4bd0c3b0`
 checks 42 owner checkpoints in each capture. It maps 13 original fields and
 records 25 candidate-only owner fields. The [source-bound verifier](../../tools/reference/verify_q046_current.py)
 rejected 63 candidate and 14 original controls. The [ownership report](Q046-NATIVE-SOCKETS.md)
