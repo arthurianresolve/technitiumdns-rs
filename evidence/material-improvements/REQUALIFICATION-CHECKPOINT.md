@@ -25,6 +25,38 @@ immediate FIN, native/resumed TLS variants, original DoH counts, matched load,
 integrated replay and independent review remain open. No registered baseline
 advances; 28 of 29 campaign inputs still require requalification.
 
+## Full registered replay at `2c46096e`
+
+The [full replay report](replay-2c46096e.json) ran all 29 registered checkers
+from a detached snapshot of `2c46096ec4e990f6834933a19ef789306de6f2a5`.
+Twenty-six checkers rejected retained runtime, producer or source
+fingerprints. The S05 follow-up checker reported one pass, zero failures and
+42 stale captures whose archive checks passed. Q042 shared-host history passed
+with unchanged inputs. Q042 target-host qualification remained unqualified
+because six deployment input groups are missing. No response mismatch was
+reported and no campaign baseline advanced. These results identify stale
+provenance and missing qualification inputs, not measured behavior regressions.
+
+The scoped [Q046 verifier](Q046-NATIVE-SOCKETS.md#current-capture-at-2254d3c6)
+also passed against a clean `2c46096e` snapshot: 13 field mappings, 42
+ownership checkpoints, 43 candidate controls and 14 original controls.
+The [verification record](q046-check-2c46096e.json) pins its command and
+result to that candidate. Independent review remains pending. Committed-input freshness at `2c46096e`
+remains 28 campaigns requiring requalification and one unchanged, as recorded
+in the [freshness report](campaign-freshness-2c46096e.json). These focused
+checks do not advance campaign baselines or S01 acceptance.
+
+The focused shared-NAT fairness recovery regression passed on Rust 1.99.1 at
+`09b11c12`; its test source is unchanged at `2c46096e`. The later `2c46096e`
+commits changed tests and evidence, not production resolver source.
+
+## Earlier full replay at `a0210b19`
+
+The [earlier replay report](replay-a0210b19.json) produced the same campaign
+status split before the subsequent test and evidence updates. The corresponding
+`09b11c12` [freshness report](campaign-freshness-09b11c12.json) also recorded
+28 campaigns requiring requalification and one unchanged.
+
 ## DoH reset retirement and trust rotation at `4dfe8d36`
 
 Four [MI-003 process schedules](../s05/DOH-CONNECTION-PROFILE.md#post-resets-and-same-endpoint-trust-rotation)

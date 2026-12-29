@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "tested_candidate": "2c46096ec4e990f6834933a19ef789306de6f2a5",
+  "command": "python3 -B tools/reference/verify_q046_current.py",
+  "exit_code": 0,
+  "result": {
+    "candidate_source_commit": "2254d3c60c6ce16c9a50c41b43dafe9b88799bd3",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  }
+}
