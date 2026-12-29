@@ -85,7 +85,8 @@ def observe(args):
                 else:
                     transient_files.append(dict(name=path.name, sha256=digest))
             step = dict(phase=phase, elapsed_ms=round((time.monotonic() - started) * 1000),
-                        replies=replies, cache=cache, transient_files=transient_files)
+                        replies=replies, cache=cache, transient_files=transient_files,
+                        peer_request_count=len(upstream.requests))
             steps.append(step)
             return step
 
@@ -128,6 +129,7 @@ def observe(args):
             published(address, 'current')
             upstream.quiet()
 
+        before_restart = len(upstream.requests)
         with daemon(args.daemon, folder, 'restart') as (process, address):
             processes.append(process.pid)
             record('restart', address)
@@ -136,13 +138,17 @@ def observe(args):
             upstream.quiet()
             require(len(upstream.requests) == before, 'warm restart fetched before its accepted interval')
             record('restart-quiet', address)
+            restart_counts = dict(before_start=before_restart, ready=before,
+                                  after_observation=len(upstream.requests))
         require(not upstream.errors, 'periodic Rust peer errors: ' + repr(upstream.errors))
         result = dict(schema=1, case='S04-LISTS-001', mode='rust-periodic', processes=processes,
                       daemon_sha256=sha(args.daemon.read_bytes()), interval_seconds=args.interval_seconds,
                       periodic_wait_ms=periodic_wait_ms, steps=steps, peer_requests=upstream.requests,
+                      restart_peer_counts=restart_counts,
                       namespace=os.readlink('/proc/self/ns/net'), outer_namespace=args.outer_namespace,
                       scope='Real Rust daemon startup and elapsed-hour periodic feed refresh; '
-                            'live DNS markers, cache file digests and warm restart without early HTTP. '
+                            'live DNS markers, cache file digests and per-phase restart HTTP counts. '
+                            'The quiet window starts after readiness; startup HTTP is recorded separately. '
                             'No hot configuration API or slice acceptance claim.')
     args.output.write_text(json.dumps(result, indent=2) + '\n')
 
