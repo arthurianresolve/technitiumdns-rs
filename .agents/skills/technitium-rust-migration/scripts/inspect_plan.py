@@ -1,4 +1,4 @@
-"""Show a project slice or behaviour question without switching branches or running builds."""
+"""Inspect migration gates, cases and outstanding work without switching branches or running builds."""
 
 import argparse
 import csv
@@ -24,15 +24,17 @@ def git(root, *args):
     return result.stdout
 
 
-def snapshot(root, ref):
+def snapshot(root, ref, files=("Architecture.md", "Behaviour-Questions.tsv")):
     if ref:
         ref = git(root, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").decode().strip()
     data = []
     digest = hashlib.sha256()
-    for name in ("Architecture.md", "Behaviour-Questions.tsv"):
+    for name in files:
         path = PREFIX + name
         raw = git(root, "cat-file", "blob", f"{ref}:{path}") if ref else (root / path).read_bytes()
-        digest.update(name.encode() + b"\0" + len(raw).to_bytes(8, "big") + raw)
+        if len(files) > 1:
+            digest.update(name.encode() + b"\0" + len(raw).to_bytes(8, "big"))
+        digest.update(raw)
         data.append(raw.decode("utf-8-sig"))
     return ref or f"working files at {root}", digest.hexdigest(), *data
 
@@ -103,46 +105,115 @@ def read_plan(architecture, register):
     return revision[1], gates, questions
 
 
-def report(args):
-    source, digest, arch, raw = snapshot(args.root.resolve(), args.ref)
-    rev, gates, questions = read_plan(arch, raw)
-    first = next((s for s in gates if gates[s][0] != "accepted"), None)
-    focus = (args.focus or first or "S15").upper()
-    owners = [q for q, row in questions.items() if focus in row["case_ids"].split(",")]
-    if len(owners) > 1:
-        raise ValueError(f"{focus} links to multiple questions. Select one of {', '.join(owners)}")
-    if owners:
-        focus = owners[0]
-    if focus in questions:
-        selected = [questions[focus]]
-        sid = selected[0]["gate"]
-    elif focus in gates:
-        sid = focus
-        selected = [r for r in questions.values() if r["gate"] == sid]
-    else:
-        raise ValueError(f"No slice, question or registered case {focus}. Check the specialist inventories.")
+def show_gate(sid, gates):
     status, goal, criteria = gates[sid]
-    print(f"Plan {rev} | {source}\nArchitecture + register SHA-256: {digest}")
-    print(f"First unaccepted: {first or 'none listed'} | {len(questions)} questions in register")
     print(f"{sid} [{status}] {goal}\nExit: {criteria}")
+
+
+def show_focus(focus, gates, questions):
+    if focus in gates:
+        show_gate(focus, gates)
+        selected = [row for row in questions.values() if row["gate"] == focus]
+        if not selected:
+            print("No first-gate questions here. Check the exit criteria for integration reruns.")
+    else:
+        selected = [row for row in questions.values()
+                    if focus == row["id"] or focus in row["case_ids"].split(",")]
+        if not selected:
+            raise ValueError(f"No slice, question or registered case {focus}. Check the specialist inventories.")
+    shown = set()
     for row in selected:
+        sid = row["gate"]
+        if focus not in gates and sid not in shown:
+            show_gate(sid, gates)
+            shown.add(sid)
         print(f"{row['id']} [{row['state']}] {row['question']}\n  Cases: {row['case_ids']}")
-        if focus in questions:
-            print(f"  Probe: {row['probe']}\n  Closure: {row['closure_test']}")
-            print(f"  Support: {row['support_ids']} | Conflicts: {row['conflict_ids']} | Review: {row['review_ref']}")
-    if focus in questions:
-        mentioned = [s for s, (_, _, text) in gates.items()
-                     if s != sid and focus in question_ids(text)]
+        if focus in gates:
+            continue
+        print(f"  First gate: {sid} | Probe: {row['probe']}\n  Closure: {row['closure_test']}")
+        print(f"  Support: {row['support_ids']} | Conflicts: {row['conflict_ids']} | Review: {row['review_ref']}")
+        mentioned = [s for s, (_, _, criteria) in gates.items()
+                     if s != sid and row["id"] in question_ids(criteria)]
         if mentioned:
             print("Other slice rows mentioning this question: " + ", ".join(mentioned))
-    if not selected:
-        print("No first-gate questions here. Check the exit criteria for integration reruns.")
+            for other in mentioned:
+                print(f"  {other} exit: {gates[other][2]}")
+
+
+def show_reopened(root, baseline, gates):
+    source, digest, arch, raw = snapshot(root, baseline)
+    revision, previous, _ = read_plan(arch, raw)
+    print(f"Baseline plan {revision} | {source}\nArchitecture + register SHA-256: {digest}")
+    reopened = [sid for sid, (state, _, _) in gates.items()
+                if previous[sid][0] == "accepted" and state in {"open", "blocked"}]
+    print(f"Previously accepted slices now open or blocked: {len(reopened)}")
+    for sid in reopened:
+        show_gate(sid, gates)
+
+
+def show_pending(root, ref):
+    source, digest, register = snapshot(root, ref, ("Compatibility-Deviations.tsv",))
+    rows = csv.DictReader(io.StringIO(register), delimiter="\t", strict=True)
+    required = {"id", "case_id", "review_status"}
+    headers = rows.fieldnames or []
+    if not required.issubset(headers) or len(headers) != len(set(headers)):
+        raise ValueError("Missing or repeated deviation headers")
+    seen = set()
+    matches = []
+    other = []
+    for row in rows:
+        if None in row or not all((row[key] or "").strip() for key in required):
+            raise ValueError(f"Malformed deviation row {rows.line_num}")
+        if row["id"] in seen:
+            raise ValueError(f"Duplicate deviation ID {row['id']}")
+        seen.add(row["id"])
+        # Review status is prose. Keep unmatched IDs visible for manual review.
+        if re.search(r"\b(pending|open|awaiting|needs? an independent decision)\b", row["review_status"], re.I):
+            matches.append(row)
+        else:
+            other.append(row["id"])
+    if not seen:
+        raise ValueError("Empty deviation register")
+    print(f"Deviations | {source}\nDeviation register SHA-256: {digest}")
+    print(f"Review text indicating possible outstanding work: {len(matches)} of {len(seen)}")
+    for row in matches:
+        print(f"{row['id']} | {row['case_id']} | {row['review_status']}")
+    if other:
+        print("Other review text, inspect separately: " + ", ".join(other))
+
+
+def report(args):
+    root = args.root.resolve()
+    if args.pending_deviations:
+        show_pending(root, args.ref)
+        print("Text search only. Verify each disposition in its review record.")
+        return
+    source, digest, arch, raw = snapshot(root, args.ref)
+    rev, gates, questions = read_plan(arch, raw)
+    first = next((s for s in gates if gates[s][0] != "accepted"), None)
+    print(f"Plan {rev} | {source}\nArchitecture + register SHA-256: {digest}")
+    print(f"First unaccepted: {first or 'none listed'} | {len(questions)} questions in register")
+    if args.open_questions:
+        unresolved = [row for row in questions.values() if row["state"] != "resolved"]
+        print(f"Open or disputed questions: {len(unresolved)}")
+        for row in unresolved:
+            print(f"{row['gate']} {row['id']} [{row['state']}] {row['question']} | {row['case_ids']}")
+    elif args.reopened_slices:
+        show_reopened(root, args.reopened_slices, gates)
+    else:
+        show_focus((args.focus or first or "S15").upper(), gates, questions)
     print("Planning metadata only. Verify acceptance records, source and run evidence separately.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("focus", nargs="?", help="Slice, question or registered case, e.g. S05, Q031 or S02-TTL-003")
+    selector = parser.add_mutually_exclusive_group()
+    selector.add_argument("focus", nargs="?", help="Slice, question or registered case, e.g. S05, Q031 or S02-TTL-003")
+    selector.add_argument("--open-questions", action="store_true", help="List open and disputed questions")
+    selector.add_argument("--reopened-slices", metavar="BASE_REF",
+                          help="Show slices accepted at BASE_REF and now open or blocked")
+    selector.add_argument("--pending-deviations", action="store_true",
+                          help="Find possible outstanding decisions in deviation review text")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="Project root, default current directory")
     parser.add_argument("--ref", help="Resolve a local Git revision once, otherwise read working files")
     try:

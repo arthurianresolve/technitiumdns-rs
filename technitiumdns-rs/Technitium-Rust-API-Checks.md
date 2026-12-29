@@ -4,7 +4,7 @@
 
 ## Reading the matrix
 
-The [DNSCrypt loopback endpoints](Technitium-Rust-DNSCrypt.md#local-management) are Rust extensions outside this pinned inventory. S09-DC-001 checks role separation, denial without dispatch, public status, reload audit and preservation after a rejected write. Repeat these checks with named identities, revocation and individual audit attribution when the shared S09 backend replaces the local tokens. See the [extension review](https://github.com/arthurianresolve/technitiumdns-rs/blob/a07aa801024cf8fb3c1442ef257bc4051dfddeb4/evidence/dnscrypt/REVIEW.md#functional-results).
+The [DNSCrypt loopback endpoints](Technitium-Rust-DNSCrypt.md#local-management) are Rust extensions outside this pinned inventory. S09-DC-001 checks role separation, denial without dispatch, public status, reload audit and preservation after a rejected write. Repeat these checks with named identities, revocation and individual audit attribution when the shared S09 backend replaces the local tokens. See the [extension review](https://github.com/arthurianresolve/technitiumdns-rs/blob/962488e022eb32fddeefd7e05c2ee1eef2fcf919/evidence/dnscrypt/REVIEW.md#functional-results).
 
 The [contract matrix](Technitium-Rust-API-Contracts.tsv) expands 142 dual-method registrations and three POST-only registrations into 287 unique cases. Use `case_id` for replay and `scenario` for a focused regression where applicable. Keep observed results in run records. Every `runtime` entry starts as `unverified`.
 
