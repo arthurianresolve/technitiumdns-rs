@@ -1609,7 +1609,9 @@
         "evidence/s03/release-harness-current-09b11c12/a.json",
         "evidence/s03/release-harness-current-09b11c12/b.json",
         "evidence/s03/release-harness-current-beb8f437/a.json",
-        "evidence/s03/release-harness-current-beb8f437/b.json"
+        "evidence/s03/release-harness-current-0679be00/a.json",
+        "evidence/s03/release-harness-current-beb8f437/b.json",
+        "evidence/s03/release-harness-current-0679be00/b.json"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
     },
@@ -1665,7 +1667,9 @@
         "evidence/s03/receive-harness-09b11c12/a.json",
         "evidence/s03/receive-harness-09b11c12/b.json",
         "evidence/s03/receive-harness-beb8f437/a.json",
-        "evidence/s03/receive-harness-beb8f437/b.json"
+        "evidence/s03/receive-harness-0679be00/a.json",
+        "evidence/s03/receive-harness-beb8f437/b.json",
+        "evidence/s03/receive-harness-0679be00/b.json"
       ],
       "checker": "tools/reference/verify_s03_receive_harness.py"
     },
@@ -1715,7 +1719,9 @@
         "evidence/s03/listener-tls-current-09b11c12/a.json",
         "evidence/s03/listener-tls-current-09b11c12/b.json",
         "evidence/s03/listener-tls-current-beb8f437/a.json",
-        "evidence/s03/listener-tls-current-beb8f437/b.json"
+        "evidence/s03/listener-tls-current-0679be00/a.json",
+        "evidence/s03/listener-tls-current-beb8f437/b.json",
+        "evidence/s03/listener-tls-current-0679be00/b.json"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
     },
