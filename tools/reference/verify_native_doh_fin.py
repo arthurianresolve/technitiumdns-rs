@@ -16,8 +16,11 @@ CORRECTED_PINS = {'execution.json': '3d28f1a83eb99827d15d645ce1793acc73870b93196
 BODY_CORRECTED = ROOT / 'evidence/s05/native-doh-fin-1e94fd09'
 BODY_CORRECTED_PINS = {'execution.json': 'fa731bb6f267bcdcd147b099cfee54dfc8e2c19c46ccbf8e7ff5bbb2b6c367d5', 'reference.json': '9e37733b11308ab0f939528de898ec5dddcd589e275f48c5491681c2e46ae63e', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
 
-CURRENT = ROOT / 'evidence/s05/native-doh-fin-7547fce7'
-CURRENT_PINS = {'execution.json': '37aba08c6074dfd74cd1b6064d7d6c1eb7e013b3b72529af44a34dc8a98b4cd3', 'reference.json': '3823cefb63d8fa00c2b99a4001044cdf6df671dd358acc7f70affe6f5a5a1a24', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
+PRE_FEED_REFRESH = ROOT / 'evidence/s05/native-doh-fin-7547fce7'
+PRE_FEED_REFRESH_PINS = {'execution.json': '37aba08c6074dfd74cd1b6064d7d6c1eb7e013b3b72529af44a34dc8a98b4cd3', 'reference.json': '3823cefb63d8fa00c2b99a4001044cdf6df671dd358acc7f70affe6f5a5a1a24', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
+
+CURRENT = ROOT / 'evidence/s05/native-doh-fin-8bc1440b'
+CURRENT_PINS = {'execution.json': '8d01d28a9e8ebc458efb450271e3cdb90d36724c19eb391a035c538194d84ca7', 'reference.json': 'b6546311f68597fbbb140a65016a7a9dd118d5adf0f4f578a6036a97ebb3c54b', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
 
 
 def verify_publication(cohort, pins, *, current):
@@ -64,6 +67,7 @@ def verify(*, current=True):
     if current:
         verify_corrected(current=False)
         verify_body_corrected(current=False)
+        require_no_body_replay(verify_publication(PRE_FEED_REFRESH, PRE_FEED_REFRESH_PINS, current=False))
         result = verify_publication(CURRENT, CURRENT_PINS, current=True)
         require_no_body_replay(result)
         return result

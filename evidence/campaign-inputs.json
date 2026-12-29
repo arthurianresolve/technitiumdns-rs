@@ -2756,7 +2756,12 @@
         "evidence/material-improvements/verification-e15ff9d9-http-reconciliation.json",
         "tools/reference/test_doh_origin_publication.py",
         "evidence/s05/native-doh-fin-43209121",
-        "evidence/material-improvements/verification-43209121-doh-origin.json"
+        "evidence/material-improvements/verification-43209121-doh-origin.json",
+        "tools/reference/test_doh_body_publication.py",
+        "evidence/s05/native-doh-fin-1e94fd09",
+        "evidence/s05/native-doh-fin-7547fce7",
+        "evidence/material-improvements/doh-body-integration-7547fce7.json",
+        "evidence/s05/native-doh-fin-8bc1440b"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     }
