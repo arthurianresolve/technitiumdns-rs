@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_ecs_cap_zero_no_client import validate_reference as validate_cap0_original
 from compare_resolver_ecs_explicit_zero_net import validate_reference as validate_0net_original
@@ -255,9 +256,9 @@ def check_committed_sources():
     dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
                                     cwd=ROOT, text=True).strip()
     require(not dirty, 'native zero-boundary replay source has uncommitted changes')
+    recorded = source_digests(ROOT, commit, source)
     for path, digest in source.items():
-        blob = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
-        require(hashlib.sha256(blob).hexdigest() == digest,
+        require(recorded[path] == digest,
                 f'native zero-boundary source not committed: {path}')
     return commit, source
 
@@ -276,11 +277,9 @@ def validate_provenance(build, *, require_current=True):
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                                cwd=ROOT, check=False, capture_output=True).returncode == 0,
             'native zero-boundary source or binary identity changed')
+    recorded = source_digests(ROOT, commit, build['source_sha256'])
     for path, digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        require(blob.returncode == 0
-                and hashlib.sha256(blob.stdout).hexdigest() == digest
+        require(recorded[path] == digest
                 and (not require_current or sha(ROOT / path) == digest),
                 f'native zero-boundary committed source changed: {path}')
 

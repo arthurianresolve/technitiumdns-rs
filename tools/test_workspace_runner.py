@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import run_workspace_tests as runner
+import run_parallel_workspace_tests as parallel
 
 
 class WorkspaceRunnerTests(unittest.TestCase):
@@ -75,6 +76,47 @@ sys.exit(int(os.environ.get('CHILD_EXIT', '0')))
     def test_signal_failure_is_not_reported_as_success(self):
         code, _ = self.invoke(CHILD_SIGNAL='1')
         self.assertEqual(code, 128 + signal.SIGTERM)
+
+
+class ParallelWorkspaceTests(unittest.TestCase):
+    @staticmethod
+    def artifact(kind, name, test=True):
+        return dict(reason='compiler-artifact', executable=name, profile=dict(test=test),
+                    target=dict(kind=[kind], name=name))
+
+    def test_partition_covers_new_targets_and_duplicate_names_once(self):
+        rows = [self.artifact('lib', 'library'), self.artifact('bin', 'daemon'),
+                self.artifact('test', 'blocking'), self.artifact('test', 'blocking'),
+                self.artifact('test', 'new_suite'), self.artifact('example', 'helper', False),
+                dict(reason='build-finished', success=True)]
+        self.assertEqual(parallel.selections(rows), (
+            ['--workspace', '--test', 'blocking'],
+            ['--workspace', '--lib', '--bins', '--test', 'new_suite']))
+        self.assertIsNone(parallel.selections(rows + [self.artifact('example', 'new_harness')]))
+        multi = self.artifact('lib', 'other_library')
+        multi['target']['kind'].append('cdylib')
+        self.assertIsNone(parallel.selections(rows + [multi]))
+        self.assertIsNone(parallel.selections([]))
+
+    def test_build_failure_prevents_test_execution(self):
+        with patch.object(parallel.subprocess, 'run', return_value=parallel.subprocess.CompletedProcess([], 41)), \
+                patch.object(parallel, 'run') as launch:
+            self.assertEqual(parallel.main(), 41)
+            launch.assert_not_called()
+
+    def test_both_groups_and_doctests_are_required(self):
+        for failed in ('first', 'second', '--doc'):
+            calls = []
+
+            def execute(args):
+                calls.append(args[-1])
+                return 42 if args[-1] == failed else 0
+
+            with self.subTest(failed=failed), patch.object(parallel, 'run', side_effect=execute), \
+                    patch.object(parallel, 'selections', return_value=(['first'], ['second'])), \
+                    patch.object(parallel.subprocess, 'run', return_value=parallel.subprocess.CompletedProcess([], 0, b'')):
+                self.assertEqual(parallel.main(), 42)
+                self.assertCountEqual(calls, ['first', 'second', '--doc'])
 
 
 if __name__ == '__main__':

@@ -15,6 +15,7 @@ import sys
 import tempfile
 import time
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_negative_malformed import validate_report as validate_original
 from policy_report_wire import read_name, record_sections
@@ -77,10 +78,9 @@ def source_commit():
                                     cwd=ROOT, text=True).strip()
     require(not dirty, 'native negative-admission replay source is uncommitted')
     digests = {name: sha(ROOT / name) for name in SOURCES}
+    recorded = source_digests(ROOT, commit, digests)
     for path, digest in digests.items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              capture_output=True, check=False)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest,
+        require(recorded[path] == digest,
                 f'native negative-admission source changed: {path}')
     return commit, digests
 
@@ -331,10 +331,9 @@ def validate_report(report, *, require_current=True):
     require(subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                            cwd=ROOT, check=False, capture_output=True).returncode == 0,
             'native negative-admission source is not an ancestor')
+    recorded = source_digests(ROOT, commit, source['source_sha256'])
     for path, digest in source['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest
+        require(recorded[path] == digest
                 and (not require_current or sha(ROOT / path) == digest),
                 f'native negative-admission source digest differs: {path}')
     for index, row in enumerate(report['rows']):

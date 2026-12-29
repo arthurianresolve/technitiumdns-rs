@@ -18,7 +18,7 @@ from s03_daemon_loopback_policy import ROOT, run, sha, llvm_tools
 
 sys.path.insert(0, str(ROOT / 'tools/reference'))
 from observe_feed_status import STATUS, stamp
-from verify_feed_decisions import CASES, OLD, ORIGINAL, validate_current
+from verify_feed_decisions import CASES, OLD, ORIGINAL, refresh_spans, validate_current
 
 SOURCE = ROOT / 'crates/tdns-policy/src/refresh.rs'
 
@@ -114,6 +114,7 @@ def measure(binary, work, build_root):
     if source.read_bytes() != SOURCE.read_bytes():
         raise ValueError('compiled feed source differs')
     llvm = llvm_tools()
+    spans = refresh_spans(source)
     report = json.loads((work / 'capture.json').read_bytes())
     if report['binary_sha256'] != sha(binary):
         raise ValueError('daemon differs')
@@ -128,7 +129,8 @@ def measure(binary, work, build_root):
         run(llvm / 'llvm-profdata', 'merge', raw, '-o', profile)
         data, = json.loads(run(llvm / 'llvm-cov', 'export', binary, f'-instr-profile={profile}', source))['data']
         function, = [f for f in data['functions'] if 'refresh_with_directory_sync' in f['name'] and f['count']]
-        branches = [b for b in function['branches'] if Path(function['filenames'][b[6]]) == source and 195 <= b[0] <= 220]
+        branches = [b for b in function['branches'] if Path(function['filenames'][b[6]]) == source
+                    and spans[0][0] <= b[0] <= spans[-1][0]]
         row.update(occurrence=function['name'], calls=function['count'], spans=[b[:4] for b in branches],
                    counts=[b[4:6] for b in branches])
 

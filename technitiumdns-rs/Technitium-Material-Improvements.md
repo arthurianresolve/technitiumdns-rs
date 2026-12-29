@@ -14,7 +14,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 | S03 | DoT handshake | The [listener TLS campaign](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) isolated deadline expiry and handshake success in 20 profiles across two builds. | Independently review four candidate pairs. Q037 and daemon coverage remain open. |
 | S04 | Feed refresh | [Q047](#feed-configuration-and-resource-diagnostics) covers two reviewed manual URL changes. | Compare parser and enablement changes. Make group and feed edits atomic in S09. |
 | S04 | Policy simulation | [Saved policy checks](../evidence/s04/policy-ef475e9c/README.md) identify the group, matching rule and supplied CNAME targets. | Add live attribution in S08 and operator access in S09. |
-| S05 | Resolution and forwarding | The [integrated comparison](../evidence/s05/integrated-forwarder-d063d3e0/README.md) covered 134 release tests and 162 daemon processes at `d063d3e0`. | Forwarding and the [FIN comparison](../evidence/s05/doh-fin-comparison-d063d3e0/README.md) pass on the same runtime and clean snapshot; other campaigns remain stale. Resolve the [comparison differences](../evidence/s05/COMPATIBILITY-ADJUDICATION.md). |
+| S05 | Resolution and forwarding | The [integrated comparison](../evidence/s05/integrated-forwarder-0679be00/README.md) covered 134 release tests and 162 daemon processes at `0679be00`. The [FIN comparison](../evidence/s05/doh-fin-comparison-444859f0/README.md) matched the frozen diagnostics. | Requalify the caller and retry deadlines. Resolve the [comparison differences](../evidence/s05/COMPATIBILITY-ADJUDICATION.md). |
 | S06 | Authority views | [Q048](#authority-views) selects by destination, then client prefix. | Compare recursive work and publication across transports. TSIG selection remains unsupported. |
 | S06 | Online publication | [Q049](#online-authority-review) checks the digest and base generation over a private Unix socket. | Review recovery and disconnects. Add identity and permissions in S09. |
 | S07 | Zone transfers | [Reference captures](../evidence/s07/ZONE-TRANSFER.md) cover transfer behaviour. | Implement serial arithmetic, TSIG, interrupted transfers, deadline-aware refresh and restart. |
@@ -28,6 +28,13 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 | S15 | Release qualification | CI checks [Q042 reports](../evidence/s15/q042-7212323b/README.md) under the [reference plan](../tools/perf/Q042.md). | Complete deviation review, measured decision coverage and [target-host qualification](../evidence/performance/q042-qualification-plan.json). |
 
 ## Campaign freshness
+
+The [route-sharing checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md)
+records 14 successful checks and 17 remaining campaigns. Q045, Q046,
+integrated forwarding and S03 replay pass. Strict replay stops at S05 retry
+deadlines. Q042 still needs target-host measurements.
+
+### Ownership replay before route sharing
 
 [Fresh forwarding and FIN replay at `30757360`](../evidence/material-improvements/replay-30757360-forwarder-fin.json)
 passes both checks on the ownership-reporting runtime. Only these baselines

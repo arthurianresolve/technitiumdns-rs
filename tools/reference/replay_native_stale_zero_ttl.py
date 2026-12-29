@@ -20,6 +20,7 @@ import sys
 import tempfile
 import time
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_stale import packets
 from compare_resolver_stale_zero_ttl import validate_reference
@@ -143,10 +144,9 @@ def validate_sources(commit, digests, *, require_current=True):
                                cwd=ROOT, check=False, capture_output=True).returncode == 0
             and set(digests) == set(SOURCES),
             'TTL-zero source identity differs')
+    recorded = source_digests(ROOT, commit, digests)
     for path, digest in digests.items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest
+        require(recorded[path] == digest
                 and (not require_current or sha(ROOT / path) == digest),
                 f'TTL-zero source changed: {path}')
 

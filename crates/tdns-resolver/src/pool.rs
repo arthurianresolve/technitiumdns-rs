@@ -271,52 +271,53 @@ impl State {
         }
     }
 
-    fn prune_expired_scope(&mut self, key: &Key, limits: Limits) {
+    // Compact the scoped vector and the global FIFO once per batch. Repeated
+    // remove_cached calls would rescan the same tuple for every victim.
+    fn remove_scopes(
+        &mut self,
+        key: &Key,
+        mut remove: impl FnMut(&ScopedEntry<Key>, &HashMap<Key, Cached>) -> bool,
+    ) -> u64 {
         let base = Self::base(key);
-        let expired: HashSet<Key> = self
-            .scoped
-            .get(&base)
-            .into_iter()
-            .flatten()
-            .filter(|entry| {
-                self.cache
-                    .get(&entry.value)
-                    .is_none_or(|cached| !cached.eligible(limits))
-            })
-            .map(|entry| entry.value.clone())
+        let Some(entries) = self.scoped.get_mut(&base) else {
+            return 0;
+        };
+        let removed: HashSet<_> = entries
+            .extract_if(.., |entry| remove(entry, &self.cache))
+            .map(|entry| entry.value)
             .collect();
-        if expired.is_empty() {
-            return;
+        if removed.is_empty() {
+            return 0;
         }
-        for old in &expired {
-            if self.remove_cached(old) {
-                self.cache_expiry_reclaims = self.cache_expiry_reclaims.saturating_add(1);
+        let mut reclaimed = 0;
+        for victim in &removed {
+            if let Some(old) = self.cache.remove(victim) {
+                self.bytes -= old.charge;
+                reclaimed += 1;
             }
         }
-        // One global-order compaction for the entire bounded tuple batch.
-        self.order.retain(|(old, _)| !expired.contains(old));
+        if entries.is_empty() {
+            self.scoped.remove(&base);
+        }
+        self.order.retain(|(old, _)| !removed.contains(old));
+        reclaimed
+    }
+
+    fn prune_expired_scope(&mut self, key: &Key, limits: Limits) {
+        let count = self.remove_scopes(key, |entry, cache| {
+            cache
+                .get(&entry.value)
+                .is_none_or(|cached| !cached.eligible(limits))
+        });
+        self.cache_expiry_reclaims = self.cache_expiry_reclaims.saturating_add(count);
     }
 
     fn remove_overlapping_covering(&mut self, key: &Key, network: IpNet) {
-        let overlapping: HashSet<Key> = self
-            .scoped
-            .get(&Self::base(key))
-            .into_iter()
-            .flatten()
-            .filter(|entry| {
-                entry.use_as == ScopeUse::Covering
-                    && (entry.network.contains(&network.network())
-                        || network.contains(&entry.network.network()))
-            })
-            .map(|entry| entry.value.clone())
-            .collect();
-        if overlapping.is_empty() {
-            return;
-        }
-        for old in &overlapping {
-            self.remove_cached(old);
-        }
-        self.order.retain(|(old, _)| !overlapping.contains(old));
+        self.remove_scopes(key, |entry, _| {
+            entry.use_as == ScopeUse::Covering
+                && (entry.network.contains(&network.network())
+                    || network.contains(&entry.network.network()))
+        });
     }
 
     fn make_room(&mut self, charge: usize, limits: Limits) {

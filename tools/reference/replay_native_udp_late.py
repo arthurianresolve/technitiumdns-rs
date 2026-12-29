@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_udp_late import (
     expected_client_query, fixture, parsed, question_wire,
@@ -87,10 +88,9 @@ def source_provenance(daemon_path):
                                     cwd=ROOT, text=True).strip()
     require(not dirty, 'native late-UDP source has uncommitted changes')
     digests = {name: sha(ROOT / name) for name in SOURCES}
+    recorded = source_digests(ROOT, commit, digests)
     for path, digest in digests.items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              capture_output=True, check=False)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest,
+        require(recorded[path] == digest,
                 f'native late-UDP source not committed: {path}')
     return {'source_commit': commit, 'source_sha256': digests,
             'daemon_executable_sha256': sha(daemon_path),
@@ -104,10 +104,9 @@ def check_sources():
     dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
                                     cwd=ROOT, text=True).strip()
     require(not dirty, 'native late-UDP source has uncommitted changes')
+    recorded = source_digests(ROOT, commit, SOURCES)
     for path in SOURCES:
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              capture_output=True)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == sha(ROOT / path),
+        require(recorded[path] == sha(ROOT / path),
                 f'native late-UDP source not committed: {path}')
 
 
@@ -345,10 +344,9 @@ def validate_report(report, *, current=True):
     require(subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                            cwd=ROOT, capture_output=True).returncode == 0,
             'native late-UDP source is not an ancestor')
+    recorded = source_digests(ROOT, commit, build['source_sha256'])
     for path, digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              capture_output=True)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest
+        require(recorded[path] == digest
                 and (not current or sha(ROOT / path) == digest),
                 f'native late-UDP source changed: {path}')
     validate_rows(report['rows'], spec)

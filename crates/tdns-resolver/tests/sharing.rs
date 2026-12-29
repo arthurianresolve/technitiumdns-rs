@@ -531,6 +531,56 @@ async fn s05_admission_001_byte_limit_rejects_cache_without_losing_client_answer
 }
 
 #[tokio::test]
+async fn s05_sharing_001_one_peer_reply_is_rebound_to_both_live_callers() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let forwarder = UdpForwarder::new(
+        peer.local_addr().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap();
+    let monitor = forwarder.resource_monitor();
+    let deadline = Instant::now() + Duration::from_secs(3);
+    let lookup = |id| {
+        let worker = forwarder.clone();
+        tokio::spawn(async move {
+            let request = query(id);
+            let answer = worker
+                .resolve(&request, Ipv4Addr::LOCALHOST.into(), namespace(1), deadline)
+                .await
+                .unwrap();
+            assert!(answer.is_answer_to(&request));
+            answer.encode_public().unwrap()
+        })
+    };
+    let first = lookup(101);
+    let mut buffer = [0; 4096];
+    let (size, source) = timeout(Duration::from_secs(1), peer.recv_from(&mut buffer))
+        .await
+        .unwrap()
+        .unwrap();
+    let second = lookup(202);
+    timeout(Duration::from_secs(1), async {
+        while monitor.snapshot().waiters_in_use != 2 {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(monitor.snapshot().single_flights, Some(1));
+    peer.send_to(&reply(&buffer[..size]), source).await.unwrap();
+    let a = first.await.unwrap();
+    let b = second.await.unwrap();
+    assert_eq!(&a[..2], &101u16.to_be_bytes());
+    assert_eq!(&b[..2], &202u16.to_be_bytes());
+    assert_eq!(&a[2..], &b[2..]);
+    assert_eq!(
+        peer.try_recv_from(&mut buffer).unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
+#[tokio::test]
 async fn s05_sharing_001_later_caller_gets_one_shared_answer_after_first_times_out() {
     let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let forwarder = Arc::new(
