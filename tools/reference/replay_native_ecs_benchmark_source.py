@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_ecs_benchmark_source import validate_reference as validate_original
 from compare_resolver_ecs_private import check_packet
@@ -116,10 +117,9 @@ def check_committed_sources():
                                     cwd=ROOT, text=True).strip()
     require(not dirty, 'native benchmark-source replay has uncommitted sources')
     digests = {name: sha(ROOT / name) for name in SOURCES}
+    recorded = source_digests(ROOT, commit, digests)
     for name, digest in digests.items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{name}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest,
+        require(recorded[name] == digest,
                 f'native benchmark-source replay source not committed: {name}')
     return commit, digests
 
@@ -145,11 +145,9 @@ def validate_provenance(build, *, require_current=True):
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                                cwd=ROOT, check=False, capture_output=True).returncode == 0,
             'native benchmark-source source or binary identity changed')
+    recorded = source_digests(ROOT, commit, build['source_sha256'])
     for name, digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{name}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        require(blob.returncode == 0
-                and hashlib.sha256(blob.stdout).hexdigest() == digest
+        require(recorded[name] == digest
                 and (not require_current or sha(ROOT / name) == digest),
                 f'native benchmark-source committed source changed: {name}')
 

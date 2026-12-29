@@ -14,6 +14,7 @@ import sys
 from capture_process import collect_profiles, run_trial
 import capture_s05_cache_evidence as previous
 import cache_state_wire as packet
+from committed_sources import source_digests
 from compare_policy_lists import require
 import native_observer_build as observer_build
 import native_stock_build as stock
@@ -23,7 +24,8 @@ from runtime_source import capture_runtime_source, validate_runtime_source
 ROOT = previous.ROOT
 SELF = 'tools/reference/cache_state_refresh.py'
 MODULES = {suite: importlib.import_module('replay_native_' + suite) for suite in previous.SUITES}
-SOURCES = tuple(dict.fromkeys((SELF, 'tools/reference/native_observer_build.py', 'tools/reference/cache_state_wire.py',
+BATCH_READER = 'tools/reference/committed_sources.py'
+SOURCES = tuple(dict.fromkeys((SELF, BATCH_READER, 'tools/reference/native_observer_build.py', 'tools/reference/cache_state_wire.py',
     'tools/reference/native_stock_build.py', 'tools/reference/runtime_source.py',
     'tools/reference/capture_process.py', 'tools/reference/capture_s05_cache_evidence.py',
     'tools/reference/observe_s05_cache.py', str(observer.PROBE),
@@ -45,15 +47,15 @@ def committed(commit, path):
     return subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
 
 
-def sources(commit, *, current=False):
-    """Batch archive reads without adding a dependency to the capture recipe."""
-    if not current:
-        from committed_sources import source_digests
-        return source_digests(ROOT, commit, SOURCES)
-
-    result = {path: hashlib.sha256(committed(commit, path)).hexdigest() for path in SOURCES}
-    require(all(stock.sha(ROOT / path) == digest for path, digest in result.items()),
-            'cache refresh producer source changed or is uncommitted')
+def sources(commit, *, current=False, schema=2):
+    # Only archived v1 builds predate the batch reader in the capture recipe.
+    require(type(schema) is int and (schema == 2 or (schema == 1 and not current)),
+            'native cache refresh build schema differs')
+    paths = SOURCES if schema == 2 else tuple(p for p in SOURCES if p != BATCH_READER)
+    result = source_digests(ROOT, commit, paths)
+    if current:
+        require(all(stock.sha(ROOT / path) == digest for path, digest in result.items()),
+                'cache refresh producer source changed or is uncommitted')
     return result
 
 
@@ -122,9 +124,9 @@ def checked_build(work):
 
 def validate_build(build, *, current=True):
     require(type(current) is bool, 'cache refresh qualification mode must be boolean')
-    require(type(build) is dict and type(build.get('schema')) is int and build['schema'] == 1,
-            'cache refresh build schema differs')
-    require(build['source_sha256'] == sources(build['producer_commit'], current=current), 'cache refresh source manifest differs')
+    require(type(build) is dict, 'cache refresh build schema differs')
+    require(build['source_sha256'] == sources(build['producer_commit'], current=current, schema=build.get('schema')),
+            'cache refresh source manifest differs')
     validate_runtime_source(build['runtime_source'], ROOT, build['producer_commit'], require_current=current)
     stock.validate(build['stock'], require_current=current)
     require(same(build['runtime_source'], build['stock']['runtime_source']) and
@@ -140,7 +142,7 @@ def prepare(work, ordinary_folder, target):
     require(same(runtime, ordinary['runtime_source']), 'cache refresh stock runtime differs')
     work.mkdir(parents=True)
     (work / 'paths.json').write_text(json.dumps(dict(stock=str(ordinary_folder), target=str(target)), indent=2) + '\n')
-    build = dict(schema=1, producer_commit=commit, source_sha256=manifest, runtime_source=runtime, stock=ordinary)
+    build = dict(schema=2, producer_commit=commit, source_sha256=manifest, runtime_source=runtime, stock=ordinary)
     build['observer'] = observer_build.build(ROOT, work / 'observer', target, ordinary, observer.POOL, rendered(build))
     (work / 'build-record.json').write_text(json.dumps(build, indent=2) + '\n')
     checked_build(work)

@@ -21,6 +21,7 @@ import sys
 import tempfile
 import time
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from policy_report_wire import read_name, record_sections
 from replay_resolver_service import daemon, target
@@ -326,11 +327,9 @@ def validate_report(report, *, require_current=True):
                      set(SOURCES),
                      set(SOURCES) - {'crates/tdns-resolver/src/backend/udp.rs'})),
             'native view identity or provenance differs')
+    recorded = source_digests(ROOT, commit, build['source_sha256'])
     for path, digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        require(blob.returncode == 0
-                and hashlib.sha256(blob.stdout).hexdigest() == digest
+        require(recorded[path] == digest
                 and (not require_current or sha(ROOT / path) == digest),
                 f'native view candidate source changed: {path}')
     require(len(report['process_ids']) == len(spec['trials']) == 3
@@ -371,10 +370,9 @@ def compare_independent(first_path, second_path, *, require_current=True):
 
 def check_sources():
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    recorded = source_digests(ROOT, commit, SOURCES)
     for path in SOURCES:
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              check=False, capture_output=True)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == sha(ROOT / path),
+        require(recorded[path] == sha(ROOT / path),
                 f'native view replay source is not committed: {path}')
     print(commit)
 

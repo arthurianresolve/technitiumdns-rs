@@ -62,6 +62,10 @@ class S03FollowupEvidence(unittest.TestCase):
     def test_archived_evidence(self):
         verify(ROOT)
 
+    def test_handler_tree_must_match_the_measured_checkout(self):
+        with self.assertRaisesRegex(ValueError, 'handler or runtime source identity'):
+            validate_counter_records(self.reference, self.candidate, self.handler, '0' * 40)
+
     def test_reject_wrong_reference_and_rust_counters(self):
         reference = copy.deepcopy(self.reference)
         reference['cases'][0]['destination_counts'][0]['count'] = 0

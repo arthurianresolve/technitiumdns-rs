@@ -1,6 +1,7 @@
 """The verifier must hash each committed blob exactly once per manifest."""
 
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -39,13 +40,38 @@ class CommittedSourceTests(unittest.TestCase):
             with self.subTest(case=case.__name__), patch.multiple(case, ROOT=self.root, SOURCES=tuple(self.files)):
                 path = self.root / 'empty'
                 path.write_bytes(b'')
-                self.assertEqual(case.sources(self.tree, current=True), expected)
+                with patch('subprocess.check_output', wraps=subprocess.check_output) as git:
+                    self.assertEqual(case.sources(self.tree, current=True), expected)
+                    git.assert_called_once()
+                    self.assertEqual(git.call_args.args[0], ['git', 'cat-file', '--batch'])
                 path.write_bytes(b'edited')
                 with patch('subprocess.check_output', wraps=subprocess.check_output) as git:
                     self.assertEqual(case.sources(self.tree, current=False), expected)
                     git.assert_called_once()
                 with self.assertRaisesRegex(ValueError, 'producer source changed'):
                     case.sources(self.tree, current=True)
+
+    def test_native_cache_recipes_bind_batch_reader_and_reject_legacy_current_builds(self):
+        import admission_cache_refresh
+        import cache_state_refresh
+
+        for case in (admission_cache_refresh, cache_state_refresh):
+            with self.subTest(case=case.__name__):
+                self.assertIn('tools/reference/committed_sources.py', case.SOURCES)
+                for schema in (True, 1, None, 3):
+                    with self.assertRaisesRegex(ValueError, 'build schema'):
+                        case.sources(self.tree, current=True, schema=schema)
+
+    def test_native_cache_collectors_can_read_each_pinned_build_before_compilation(self):
+        import verify_admission_cache_refresh
+        import verify_cache_state_refresh
+        from reviewed_evidence import verify_group
+
+        for gate, count in ((verify_admission_cache_refresh, 8), (verify_cache_state_refresh, 13)):
+            with self.subTest(gate=gate.__name__):
+                path = gate.FOLDER / 'report.json'
+                verify_group(gate.case.ROOT, [path], gate.GROUP_SHA, gate.FOLDER.name)
+                self.assertEqual(gate.validate(json.loads(path.read_bytes()), current=False), count)
 
     def test_missing_blob_directory_and_extra_request_are_rejected(self):
         for name in ('missing', 'nested', 'empty\nother', 'empty\0other'):

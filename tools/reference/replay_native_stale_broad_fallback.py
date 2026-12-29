@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_ecs_wire import ecs_option, question_wire
 from compare_resolver_stale_broad_fallback import validate_report as validate_original
@@ -102,11 +103,9 @@ def validate_sources(commit, digests, *, require_current=True):
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                                cwd=ROOT, capture_output=True, check=False).returncode == 0,
             'native broad-fallback source identity differs')
+    recorded = source_digests(ROOT, commit, SOURCES)
     for path in SOURCES:
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              capture_output=True, check=False)
-        require(blob.returncode == 0
-                and hashlib.sha256(blob.stdout).hexdigest() == digests[path]
+        require(recorded[path] == digests[path]
                 and (not require_current or sha(ROOT / path) == digests[path]),
                 f'native broad-fallback source digest differs: {path}')
 

@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_ecs_wire import ecs_option, question_wire
 from compare_resolver_stale_cname_scope import (
@@ -110,10 +111,9 @@ def validate_sources(commit, hashes, *, require_current=True):
             and subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                                cwd=ROOT, capture_output=True, check=False).returncode == 0,
             'native stale CNAME scope source identity changed')
+    recorded = source_digests(ROOT, commit, hashes)
     for path, digest in hashes.items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              capture_output=True, check=False)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == digest
+        require(recorded[path] == digest
                 and (not require_current or sha(ROOT / path) == digest),
                 f'native stale CNAME scope source changed: {path}')
 
