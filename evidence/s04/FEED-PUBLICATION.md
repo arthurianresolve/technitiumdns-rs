@@ -2,11 +2,14 @@
 
 The [Q047 feed-edit checks](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md#q047--feed-edits-during-refresh)
 reopen S04. The [candidate tests](../material-improvements/README.md) hold a
-download across configuration changes, including A-to-B-to-A. The
+download across URL and parser changes, A-to-B-to-A, and disabling a feed.
+They check stale-response rejection, visible rules, active digest, validator,
+re-enable recovery and the absence of a peer request while disabled. The
 [original API comparison](#url-edits-during-a-held-download) covers manual
-URL edits. Independent review approves only the measured manual URL schedules;
-parser and enabled-state changes during a held request and S09 transactions
-remain open. See the [scoped Q047 disposition review](Q047-DEVIATION-DISPOSITION-REVIEW.md).
+URL edits only. The pinned API has no per-feed parser or enabled-state control,
+so those two schedules remain candidate-only evidence. Independent review
+approves only the measured manual URL schedules; S09 transactions remain open.
+See the [scoped Q047 disposition review](Q047-DEVIATION-DISPOSITION-REVIEW.md).
 [HTTP transport checks](FEED-TRANSPORT.md) and Q022 observations below
 cover the downloader and publication path.
 
@@ -191,6 +194,25 @@ URL setting has no per-feed parser or enable switch equivalent to the
 Rust library controls. Those differences
 and automatic refresh remain unqualified. S09 must still check group
 membership, removal, concurrent writers and durable configuration changes.
+
+## Candidate parser and enabled-state regressions
+
+The current `feed_refresh` suite adds two independent held-request schedules.
+When the parser changes from Core block to Core allow while an old response is
+held, the old response returns `Superseded`, leaves the new parser cache empty,
+and cannot become active. A fresh request publishes only the allow rule; a
+reopened feed recovers that accepted parser-specific cache. When a feed is
+disabled during a held refresh, the delayed response is `Superseded`, readers
+become unavailable, and a disabled refresh opens no peer connection. Re-enable
+restores the last accepted rules and validator; only a subsequent current
+response replaces them.
+
+On Rust 1.99.1, the locked offline command below passed **8 tests, 1 ignored**.
+These are candidate regressions, not a matched original comparison: the pinned
+Technitium management API has no equivalent per-feed parser or enabled-state
+setting. Q047 and MI-063 remain partial while group edits, removal, concurrent
+writers, durable configuration transactions and independent full-scope review
+remain outstanding.
 
 Run the first command for offline verification. Fresh capture requires
 the pinned .NET SDK, original sources and S00 binaries in `.reference`.
