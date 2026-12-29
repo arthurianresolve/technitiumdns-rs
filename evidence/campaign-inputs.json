@@ -265,7 +265,9 @@
         "evidence/s05/waiter-deadlines-bf58869f/inputs.json",
         "evidence/s05/waiter-deadlines-bf58869f/report.json",
         "evidence/s05/waiter-deadlines-c354f47f/inputs.json",
-        "evidence/s05/waiter-deadlines-c354f47f/report.json"
+        "evidence/s05/waiter-deadlines-c354f47f/report.json",
+        "evidence/s05/waiter-deadlines-5ddc37ec/inputs.json",
+        "evidence/s05/waiter-deadlines-5ddc37ec/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py"
     },
