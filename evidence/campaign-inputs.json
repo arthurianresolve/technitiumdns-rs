@@ -1309,7 +1309,8 @@
         "tools/reference/test_adaptive_health_regressions.py",
         "evidence/s05/adaptive-health-regressions-46a36532.json",
         "evidence/s05/adaptive-health-regressions-0ffdc971.json",
-        "evidence/s05/adaptive-health-regressions-1029825c.json"
+        "evidence/s05/adaptive-health-regressions-1029825c.json",
+        "evidence/s05/adaptive-health-regressions-2cb17e64.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },

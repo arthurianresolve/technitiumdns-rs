@@ -1,0 +1,96 @@
+{
+  "schema": "technitiumdns-rs.s05-adaptive-health-regressions.v3",
+  "case_ids": [
+    "S05-FAILURE-001",
+    "S05-FORWARD-002"
+  ],
+  "source_commit": "2cb17e64e096a7cadcf64464a522f754b55de076",
+  "runtime_source": {
+    "crates": "f65832c43174a697a8b228e38b8fce2fc8724b95",
+    "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03"
+  },
+  "input_sha256": {
+    "crates/tdns-resolver/src/health/adaptive.rs": "d710345b8e6cac3238c86eae1a23a3faa422cbc51bc5c0172460035ac3dfc12d",
+    "crates/tdns-resolver/tests/adaptive_forwarding.rs": "4733509d1a51d0d25f80150f702d8bd09d84c4ec158f316feb8bfdeec8831171",
+    "crates/tdnsd/src/main.rs": "e7db37bf3127961ca2399d0d59419404b733464bed246d3452b441e1e9ba6a7b"
+  },
+  "executions": [
+    {
+      "label": "controlled physical-peer adaptive regressions",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--locked",
+        "--offline",
+        "--jobs",
+        "2",
+        "-p",
+        "tdns-resolver",
+        "--test",
+        "adaptive_forwarding",
+        "--",
+        "--test-threads=1"
+      ],
+      "tests": [
+        "s05_failure_001_all_impaired_routes_allow_only_one_recovery_probe",
+        "s05_failure_001_cancelled_recovery_probe_releases_lease_and_keeps_spacing",
+        "s05_failure_001_recovery_waits_for_due_time_and_limits_live_probes",
+        "s05_failure_001_success_between_failures_resets_recovery_state",
+        "s05_forward_002_latency_preference_retains_delayed_failover",
+        "s05_forward_002_settings_are_bounded_and_unknown_fields_rejected"
+      ],
+      "environment": {
+        "CARGO_INCREMENTAL": "0"
+      },
+      "summary": {
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "elapsed_seconds": 1.07
+      },
+      "complete_run_log_sha256": "81006c1da52cbd73ecb1b8f35ae54fe55eb0e26608dbac4837d0c8f3a3419eb6"
+    },
+    {
+      "label": "resolver health unit regressions",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--locked",
+        "--offline",
+        "--jobs",
+        "2",
+        "-p",
+        "tdns-resolver",
+        "--lib",
+        "health::",
+        "--",
+        "--test-threads=1"
+      ],
+      "tests": [
+        "health::adaptive::tests::s05_failure_001_adaptive_retry_caps_recovery_is_scoped_and_leases_release",
+        "health::adaptive::tests::s05_failure_001_cancelled_race_updates_only_a_latency_lower_bound",
+        "health::adaptive::tests::s05_forward_002_latency_estimates_and_history_stay_bounded",
+        "health::encrypted::s05_failure_001_doh_backoff_requires_a_confirmed_timeout",
+        "health::encrypted::s05_failure_001_doq_backoff_requires_a_confirmed_timeout",
+        "health::tests::question_backoff_bounds_history_and_rearms_after_recovery",
+        "health::tests::s05_failure_001_transport_backoff_is_scoped_and_expires",
+        "health::adaptive::tests::s05_failure_001_expired_history_cannot_block_first_request_after_backoff"
+      ],
+      "environment": {
+        "CARGO_INCREMENTAL": "0"
+      },
+      "summary": {
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "elapsed_seconds": 2.74
+      },
+      "complete_run_log_sha256": "6c028da3f1fa5e5cbcb5ca26a3948205feb5ce7b0a39675f3071dd9404393355"
+    }
+  ],
+  "scope": "Candidate regressions only. The caller-owned cancellation control uses AAAA so it does not cancel the detached shared unsigned-A worker. No pinned-original comparison or matched-load measurement was performed.",
+  "qualification_credit": 0,
+  "independent_review": "pending"
+}
