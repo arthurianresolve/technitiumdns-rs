@@ -1,0 +1,32 @@
+{
+  "case": "S05-WAITER-CAP",
+  "source_commit": "1373726884cc9411a29a8889e3e245e773c1b2c4",
+  "daemon_executable_sha256": "8626ae61ecd4a5708bb0328164858faa47204e38542ed25685b5a2a7814f791a",
+  "original_peer_query_body_sha256": "50bf32fd93ea0a831487b384a528dd2fd57b74e52c49bcc624deba64d1b063c0",
+  "rust_peer_query_body_sha256": "40f09b89d6b8b870899a1a37fd5a79d998bae607c50e13139f614305b19ebc23",
+  "daemon_process_ids": [
+    10849,
+    10960
+  ],
+  "runner_process_ids": [
+    10834,
+    10945
+  ],
+  "first_sha256": "8bd0729359bfc4a63567fee605cd4fc5ee58c3d18c83b7ed8232fd874cb6f5ef",
+  "second_sha256": "559f2b3ee816046ea7b96439cadb82732a13a7bfb83efd779101d639837fbb40",
+  "controls_rejected": [
+    "held caller outcome changed",
+    "peer work changed",
+    "first answer changed",
+    "warm answer changed",
+    "source digest changed",
+    "daemon binary digest changed",
+    "daemon process reused"
+  ],
+  "original_bounded_shared_outcome": true,
+  "rust_bounded_shared_outcome": true,
+  "original_direct_waiter_attachment_observed": false,
+  "rust_direct_waiter_attachment_observed": false,
+  "original_saturation_threshold_observed": false,
+  "rust_saturation_threshold_observed": false
+}

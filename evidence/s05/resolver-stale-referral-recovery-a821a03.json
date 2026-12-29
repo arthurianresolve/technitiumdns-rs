@@ -1,0 +1,530 @@
+{
+  "case": "S05-STALE-002",
+  "source_commit": "a821a0369b81d00b5e743041269db12df04b2ee2",
+  "stock": [
+    {
+      "case": "S05-STALE-002",
+      "pid": 1368626,
+      "daemon_sha256": "ed792b6d2ab1a55acc5d16839a3474da99eb310b409fda98aad9a0fa7e04235b",
+      "stale_secs": 20,
+      "retry_secs": 10,
+      "phases": [
+        {
+          "phase": "prime",
+          "reply": {
+            "id": 19700,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 1,
+            "ede": []
+          },
+          "start_ns": 4338,
+          "finish_ns": 1915894
+        },
+        {
+          "phase": "referral",
+          "reply": {
+            "id": 19701,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 10,
+            "ede": [
+              {
+                "code": 3,
+                "text": "referral.lab.example.com A IN"
+              }
+            ]
+          },
+          "start_ns": 1152166680,
+          "finish_ns": 1154002547
+        },
+        {
+          "phase": "backoff",
+          "reply": {
+            "id": 19702,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 10,
+            "ede": [
+              {
+                "code": 3,
+                "text": "referral.lab.example.com A IN"
+              }
+            ]
+          },
+          "start_ns": 1204173369,
+          "finish_ns": 1204940617
+        },
+        {
+          "phase": "recovery",
+          "reply": {
+            "id": 19703,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.9",
+            "ttl": 60,
+            "ede": []
+          },
+          "start_ns": 11457564040,
+          "finish_ns": 11459620019
+        },
+        {
+          "phase": "warm",
+          "reply": {
+            "id": 19704,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.9",
+            "ttl": 60,
+            "ede": []
+          },
+          "start_ns": 11509869403,
+          "finish_ns": 11511401669
+        }
+      ]
+    },
+    {
+      "case": "S05-STALE-002",
+      "pid": 1374572,
+      "daemon_sha256": "ed792b6d2ab1a55acc5d16839a3474da99eb310b409fda98aad9a0fa7e04235b",
+      "stale_secs": 3,
+      "retry_secs": 10,
+      "phases": [
+        {
+          "phase": "prime",
+          "reply": {
+            "id": 19700,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 1,
+            "ede": []
+          },
+          "start_ns": 6332,
+          "finish_ns": 3407179
+        },
+        {
+          "phase": "referral",
+          "reply": {
+            "id": 19701,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 10,
+            "ede": [
+              {
+                "code": 3,
+                "text": "referral.lab.example.com A IN"
+              }
+            ]
+          },
+          "start_ns": 1153686182,
+          "finish_ns": 1157334688
+        },
+        {
+          "phase": "backoff",
+          "reply": {
+            "id": 19702,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 10,
+            "ede": [
+              {
+                "code": 3,
+                "text": "referral.lab.example.com A IN"
+              }
+            ]
+          },
+          "start_ns": 1208009746,
+          "finish_ns": 1209098186
+        },
+        {
+          "phase": "recovery",
+          "reply": {
+            "id": 19703,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.9",
+            "ttl": 60,
+            "ede": []
+          },
+          "start_ns": 4459395824,
+          "finish_ns": 4461060468
+        },
+        {
+          "phase": "warm",
+          "reply": {
+            "id": 19704,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.9",
+            "ttl": 60,
+            "ede": []
+          },
+          "start_ns": 4511216851,
+          "finish_ns": 4512034969
+        }
+      ]
+    }
+  ],
+  "observer": [
+    {
+      "case": "S05-STALE-002",
+      "pid": 1376373,
+      "daemon_sha256": "7b34879e4712d82d7e9f2665cfffb024aefb0d7c5b9ec3ab2757ed8b341657c0",
+      "stale_secs": 20,
+      "retry_secs": 10,
+      "phases": [
+        {
+          "phase": "prime",
+          "reply": {
+            "id": 19700,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 1,
+            "ede": []
+          },
+          "start_ns": 5190,
+          "finish_ns": 2103178
+        },
+        {
+          "phase": "referral",
+          "reply": {
+            "id": 19701,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 10,
+            "ede": [
+              {
+                "code": 3,
+                "text": "referral.lab.example.com A IN"
+              }
+            ]
+          },
+          "start_ns": 1152361646,
+          "finish_ns": 1154002383
+        },
+        {
+          "phase": "backoff",
+          "reply": {
+            "id": 19702,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 10,
+            "ede": [
+              {
+                "code": 3,
+                "text": "referral.lab.example.com A IN"
+              }
+            ]
+          },
+          "start_ns": 1204143496,
+          "finish_ns": 1205095057
+        },
+        {
+          "phase": "recovery",
+          "reply": {
+            "id": 19703,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.9",
+            "ttl": 60,
+            "ede": []
+          },
+          "start_ns": 11455341956,
+          "finish_ns": 11456978845
+        },
+        {
+          "phase": "warm",
+          "reply": {
+            "id": 19704,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.9",
+            "ttl": 60,
+            "ede": []
+          },
+          "start_ns": 11507113736,
+          "finish_ns": 11507866816
+        }
+      ]
+    },
+    {
+      "case": "S05-STALE-002",
+      "pid": 1382956,
+      "daemon_sha256": "7b34879e4712d82d7e9f2665cfffb024aefb0d7c5b9ec3ab2757ed8b341657c0",
+      "stale_secs": 3,
+      "retry_secs": 10,
+      "phases": [
+        {
+          "phase": "prime",
+          "reply": {
+            "id": 19700,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 1,
+            "ede": []
+          },
+          "start_ns": 4378,
+          "finish_ns": 2186062
+        },
+        {
+          "phase": "referral",
+          "reply": {
+            "id": 19701,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 10,
+            "ede": [
+              {
+                "code": 3,
+                "text": "referral.lab.example.com A IN"
+              }
+            ]
+          },
+          "start_ns": 1152433243,
+          "finish_ns": 1154166318
+        },
+        {
+          "phase": "backoff",
+          "reply": {
+            "id": 19702,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.1",
+            "ttl": 10,
+            "ede": [
+              {
+                "code": 3,
+                "text": "referral.lab.example.com A IN"
+              }
+            ]
+          },
+          "start_ns": 1204315539,
+          "finish_ns": 1205175269
+        },
+        {
+          "phase": "recovery",
+          "reply": {
+            "id": 19703,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.9",
+            "ttl": 60,
+            "ede": []
+          },
+          "start_ns": 4455426764,
+          "finish_ns": 4457238729
+        },
+        {
+          "phase": "warm",
+          "reply": {
+            "id": 19704,
+            "rcode": 0,
+            "flags": 33152,
+            "answer_count": 1,
+            "authority_count": 0,
+            "address": "192.0.2.9",
+            "ttl": 60,
+            "ede": []
+          },
+          "start_ns": 4507378479,
+          "finish_ns": 4508009430
+        }
+      ]
+    }
+  ],
+  "publications": [
+    {
+      "bytes": 1150,
+      "entries": [
+        {
+          "bytes": 58,
+          "charge": 1150,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "need_signatures": true,
+          "retry_active": false,
+          "retry_set": false,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 1,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "failure_count": 0,
+      "flight_count": 0,
+      "order": 1,
+      "pid": 1376373
+    },
+    {
+      "bytes": 1150,
+      "entries": [
+        {
+          "bytes": 58,
+          "charge": 1150,
+          "ecs": null,
+          "eligible": true,
+          "fresh": false,
+          "need_signatures": true,
+          "retry_active": true,
+          "retry_set": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 1,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "failure_count": 0,
+      "flight_count": 0,
+      "order": 1,
+      "pid": 1376373
+    },
+    {
+      "bytes": 1150,
+      "entries": [
+        {
+          "bytes": 58,
+          "charge": 1150,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "need_signatures": true,
+          "retry_active": false,
+          "retry_set": false,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "failure_count": 0,
+      "flight_count": 0,
+      "order": 1,
+      "pid": 1376373
+    },
+    {
+      "bytes": 1150,
+      "entries": [
+        {
+          "bytes": 58,
+          "charge": 1150,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "need_signatures": true,
+          "retry_active": false,
+          "retry_set": false,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 1,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "failure_count": 0,
+      "flight_count": 0,
+      "order": 1,
+      "pid": 1382956
+    },
+    {
+      "bytes": 1150,
+      "entries": [
+        {
+          "bytes": 58,
+          "charge": 1150,
+          "ecs": null,
+          "eligible": true,
+          "fresh": false,
+          "need_signatures": true,
+          "retry_active": true,
+          "retry_set": true,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 1,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "failure_count": 0,
+      "flight_count": 0,
+      "order": 1,
+      "pid": 1382956
+    },
+    {
+      "bytes": 1150,
+      "entries": [
+        {
+          "bytes": 58,
+          "charge": 1150,
+          "ecs": null,
+          "eligible": true,
+          "fresh": true,
+          "need_signatures": true,
+          "retry_active": false,
+          "retry_set": false,
+          "signatures_requested": true,
+          "stale_allowed": true,
+          "ttl": 60,
+          "validating": false
+        }
+      ],
+      "entry_count": 1,
+      "failure_count": 0,
+      "flight_count": 0,
+      "order": 1,
+      "pid": 1382956
+    }
+  ]
+}
