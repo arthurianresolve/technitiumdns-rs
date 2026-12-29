@@ -1,7 +1,7 @@
 {
-  "capture_process_id": 530016,
+  "capture_process_id": 814498,
   "case_id": "S01-RESOURCE-001",
-  "daemon_sha256": "8c28b39c0d817a99353b38f669bb0393647f64a0160ff9d1beacd370d8348034",
+  "daemon_sha256": "34d09132972cd382e62c555728cd7b180981f38fac90cb596c4ca2057cfeb047",
   "deadline_rejoin": {
     "client_timeout_ms": 1200,
     "first_ede_codes": [
@@ -14,7 +14,7 @@
     "rejoin_reply": "120e8180000100010000000108646561646c696e65087265736f757263650766697874757265076578616d706c6503636f6d0000010001c00c000100010000003c0004c000022e00002904d0000000000000",
     "samples": {
       "after_peer_release": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26472448 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26648576 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -27,7 +27,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_rejoin": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26468352 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26644480 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -40,7 +40,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=15 socket_fds=8 sampler_fd_included=1"
       ],
       "after_shutdown": [
-        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26472448 rss_budget=unconfigured",
+        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26648576 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -53,7 +53,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=10 socket_fds=3 sampler_fd_included=1"
       ],
       "survivor_waiting_after_deadline": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26447872 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26624000 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -66,7 +66,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=15 socket_fds=8 sampler_fd_included=1"
       ],
       "two_deadline_callers": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26169344 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26214400 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -95,7 +95,7 @@
     "quiet_ms": 500,
     "samples": {
       "after_both_disconnect": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27578368 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27332608 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -104,11 +104,12 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=1 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=0 single_flights=1 multi_flights=0 cache_entry_limit=4 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=1 managed_connections_claimed=1 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=1 managed_upstream_connection_limit=1 managed_upstream_connections_reserved=1 managed_upstream_connections_claimed=1 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_first_disconnect": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27512832 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27332608 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -117,11 +118,12 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=1 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=2 single_flights=1 multi_flights=0 cache_entry_limit=4 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=1 managed_connections_claimed=1 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=1 managed_upstream_connection_limit=1 managed_upstream_connections_reserved=1 managed_upstream_connections_claimed=1 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=16 socket_fds=9 sampler_fd_included=1"
       ],
       "after_peer_release": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27897856 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27721728 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -130,11 +132,12 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=0 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=0 single_flights=0 multi_flights=0 cache_entry_limit=4 cache_entries=1 cache_byte_limit=16777216 cache_reserved_bytes=1055 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=1 managed_connections_claimed=1 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=1 managed_upstream_connection_limit=1 managed_upstream_connections_reserved=1 managed_upstream_connections_claimed=1 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_rejoin": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27631616 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27385856 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -143,11 +146,12 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=1 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=1 single_flights=1 multi_flights=0 cache_entry_limit=4 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=1 managed_connections_claimed=1 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=1 managed_upstream_connection_limit=1 managed_upstream_connections_reserved=1 managed_upstream_connections_claimed=1 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_reuse": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27897856 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27721728 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -156,11 +160,12 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=0 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=0 single_flights=0 multi_flights=0 cache_entry_limit=4 cache_entries=2 cache_byte_limit=16777216 cache_reserved_bytes=2113 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=1 managed_connections_claimed=1 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=1 managed_upstream_connection_limit=1 managed_upstream_connections_reserved=1 managed_upstream_connections_claimed=1 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_shutdown": [
-        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27897856 rss_budget=unconfigured",
+        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27721728 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -169,11 +174,12 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=true active_limit=1 active_in_use=0 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=0 single_flights=0 multi_flights=0 cache_entry_limit=4 cache_entries=2 cache_byte_limit=16777216 cache_reserved_bytes=2113 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=1 managed_upstream_connection_limit=1 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=10 socket_fds=3 sampler_fd_included=1"
       ],
       "after_warm": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27897856 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27721728 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -182,11 +188,12 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=0 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=0 single_flights=0 multi_flights=0 cache_entry_limit=4 cache_entries=1 cache_byte_limit=16777216 cache_reserved_bytes=1055 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=1 managed_connections_claimed=1 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=1 managed_upstream_connection_limit=1 managed_upstream_connections_reserved=1 managed_upstream_connections_claimed=1 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "two_callers": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27312128 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27197440 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -195,6 +202,7 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=1 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=2 single_flights=1 multi_flights=0 cache_entry_limit=4 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=1 managed_connections_claimed=1 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=1 managed_upstream_connection_limit=1 managed_upstream_connections_reserved=1 managed_upstream_connections_claimed=1 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=16 socket_fds=9 sampler_fd_included=1"
       ]
@@ -221,7 +229,7 @@
     "quiet_ms": 500,
     "samples": {
       "after_both_disconnect": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=23056384 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=22798336 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -230,10 +238,25 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=1 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=0 single_flights=1 multi_flights=0 cache_entry_limit=4 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=0 managed_upstream_connection_limit=0 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=1 tcp_streams=0 tcp_connecting=0 quiescent=false",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_first_disconnect": [
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=22798336 rss_budget=unconfigured",
+        "client_admission version=1 registered_clients=0",
+        "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
+        "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
+        "resource=resolver_waiter active=0 admitted=0 rejected_global=0 rejected_client=0",
+        "native_resource_budget unavailable=true",
+        "native_socket_ownership unavailable=true",
+        "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
+        "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=1 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=2 single_flights=1 multi_flights=0 cache_entry_limit=4 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=0 managed_upstream_connection_limit=0 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=1 tcp_streams=0 tcp_connecting=0 quiescent=false",
+        "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
+        "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=16 socket_fds=9 sampler_fd_included=1"
+      ],
+      "after_peer_release": [
         "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=23056384 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -242,25 +265,13 @@
         "native_resource_budget unavailable=true",
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
-        "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=1 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=2 single_flights=1 multi_flights=0 cache_entry_limit=4 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=0 managed_upstream_connection_limit=0 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
-        "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
-        "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=16 socket_fds=9 sampler_fd_included=1"
-      ],
-      "after_peer_release": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=23445504 rss_budget=unconfigured",
-        "client_admission version=1 registered_clients=0",
-        "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
-        "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
-        "resource=resolver_waiter active=0 admitted=0 rejected_global=0 rejected_client=0",
-        "native_resource_budget unavailable=true",
-        "native_socket_ownership unavailable=true",
-        "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=true active_limit=1 active_in_use=0 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=0 single_flights=0 multi_flights=0 cache_entry_limit=4 cache_entries=1 cache_byte_limit=16777216 cache_reserved_bytes=1058 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=0 managed_upstream_connection_limit=0 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=13 socket_fds=6 sampler_fd_included=1"
       ],
       "after_rejoin": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=23113728 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=22855680 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -269,11 +280,12 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=1 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=1 single_flights=1 multi_flights=0 cache_entry_limit=4 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=0 managed_upstream_connection_limit=0 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=1 tcp_streams=0 tcp_connecting=0 quiescent=false",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_shutdown": [
-        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=23486464 rss_budget=unconfigured",
+        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=23293952 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -282,11 +294,12 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=true active_limit=1 active_in_use=0 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=0 single_flights=0 multi_flights=0 cache_entry_limit=4 cache_entries=1 cache_byte_limit=16777216 cache_reserved_bytes=1058 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=0 managed_upstream_connection_limit=0 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=10 socket_fds=3 sampler_fd_included=1"
       ],
       "after_warm": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=23486464 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=23228416 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -295,11 +308,12 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=true active_limit=1 active_in_use=0 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=0 single_flights=0 multi_flights=0 cache_entry_limit=4 cache_entries=1 cache_byte_limit=16777216 cache_reserved_bytes=1058 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=0 managed_upstream_connection_limit=0 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=13 socket_fds=6 sampler_fd_included=1"
       ],
       "two_callers": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=22396928 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=22335488 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -308,6 +322,7 @@
         "native_socket_ownership unavailable=true",
         "hickory_cache_ownership version=2 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 validation_cache_entries=0 validation_cache_capacity=0 mtl_ladder_cache_entries=0 mtl_ladder_cache_bytes=0 mtl_ladder_cache_entry_capacity=0 mtl_ladder_cache_byte_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0 ordinary_resolver_instances=0 ordinary_response_cache_entries=0 ordinary_response_cache_capacity=0 ordinary_validation_cache_entries=0 ordinary_validation_cache_capacity=0 ordinary_mtl_ladder_cache_entries=0 ordinary_mtl_ladder_cache_bytes=0 ordinary_mtl_ladder_cache_entry_capacity=0 ordinary_mtl_ladder_cache_byte_capacity=0",
         "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=1 active_in_use=1 queue_limit=50 queued_in_use=0 waiter_limit=16 waiters_in_use=2 single_flights=1 multi_flights=0 cache_entry_limit=4 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=4 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=0 managed_upstream_connection_limit=0 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0",
+        "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets=1 tcp_streams=0 tcp_connecting=0 quiescent=false",
         "resource_unmeasured version=4 process_rss_budget=unconfigured socket_buffer_budget=unconfigured file_descriptor_budget=unconfigured encrypted_pool_residency=unavailable dnscrypt_session_residency=unavailable non_quic_connection_retirement=unavailable",
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=16 socket_fds=9 sampler_fd_included=1"
       ]
@@ -341,7 +356,7 @@
     "release_after_ms": 3200,
     "samples": {
       "after_both_disconnect": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26505216 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26210304 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -354,7 +369,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=16 socket_fds=9 sampler_fd_included=1"
       ],
       "after_first_disconnect": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26505216 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26210304 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -367,7 +382,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=16 socket_fds=9 sampler_fd_included=1"
       ],
       "after_peer_release": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26509312 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26214400 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -380,7 +395,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=13 socket_fds=6 sampler_fd_included=1"
       ],
       "after_rejoin": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26509312 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26214400 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -393,7 +408,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=16 socket_fds=9 sampler_fd_included=1"
       ],
       "after_shutdown": [
-        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26509312 rss_budget=unconfigured",
+        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26279936 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -406,7 +421,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=10 socket_fds=3 sampler_fd_included=1"
       ],
       "after_warm": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26509312 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26214400 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -419,7 +434,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=13 socket_fds=6 sampler_fd_included=1"
       ],
       "two_callers": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26505216 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26210304 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -447,7 +462,7 @@
     "quiet_ms": 500,
     "samples": {
       "after_both_disconnect": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=28041216 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27963392 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -460,7 +475,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_first_disconnect": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27975680 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27963392 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -473,7 +488,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=16 socket_fds=9 sampler_fd_included=1"
       ],
       "after_peer_release": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=28172288 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=28094464 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -486,7 +501,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_rejoin": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=28041216 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27963392 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -499,7 +514,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_reuse": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=28332032 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=28258304 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -512,7 +527,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_shutdown": [
-        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=28332032 rss_budget=unconfigured",
+        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=28258304 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -525,7 +540,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=10 socket_fds=3 sampler_fd_included=1"
       ],
       "after_warm": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=28172288 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=28094464 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -538,7 +553,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "two_callers": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27774976 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=27762688 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -573,7 +588,7 @@
     "quiet_ms": 500,
     "samples": {
       "after_both_disconnect": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26050560 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26714112 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -586,7 +601,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_first_disconnect": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26038272 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26636288 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -599,7 +614,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=16 socket_fds=9 sampler_fd_included=1"
       ],
       "after_peer_release": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26050560 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26779648 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -612,7 +627,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=13 socket_fds=6 sampler_fd_included=1"
       ],
       "after_rejoin": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26050560 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26779648 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -625,7 +640,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=14 socket_fds=7 sampler_fd_included=1"
       ],
       "after_shutdown": [
-        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26116096 rss_budget=unconfigured",
+        "resource_budget version=3 phase=shutdown ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26779648 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -638,7 +653,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=10 socket_fds=3 sampler_fd_included=1"
       ],
       "after_warm": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26050560 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26779648 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -651,7 +666,7 @@
         "process_descriptors version=1 sampling=best_effort ownership=process_total open_fds=13 socket_fds=6 sampler_fd_included=1"
       ],
       "two_callers": [
-        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=25640960 rss_budget=unconfigured",
+        "resource_budget version=3 phase=running ingress_slots_per_listener=128 ingress_slots_per_peer=16 request_bytes=4096 encrypted_connections=128 encrypted_connections_per_client=16 encrypted_streams=128 encrypted_streams_per_client=16 encrypted_waiters=128 encrypted_waiters_per_client=8 listener_ingress_ownership=unavailable rss_bytes=26173440 rss_budget=unconfigured",
         "client_admission version=1 registered_clients=0",
         "resource=connection active=0 admitted=0 rejected_global=0 rejected_client=0",
         "resource=stream active=0 admitted=0 rejected_global=0 rejected_client=0",
@@ -673,7 +688,7 @@
   },
   "network_namespace": "net:[4026532713]",
   "rustc": "1.99.1",
-  "schema": "q046-candidate-resource-capture-v6",
-  "source_commit": "6b5c4855229d685cae36439d2586706fa4797f4f",
+  "schema": "q046-candidate-resource-capture-v7",
+  "source_commit": "4bd0c3b0b761bc063408ec019f453b22763b8fe6",
   "target": "x86_64-unknown-linux-gnu"
 }

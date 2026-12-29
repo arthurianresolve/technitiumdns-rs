@@ -40,8 +40,9 @@ Reproduce on the named commit with `tools/reference/replay_campaigns.py
 The [verification record](verification-873a8b3a-s03-merge.json)
 records **1,296 passing workspace tests**, zero failures and 16 ignores in
 100 groups, Rust 1.99.1 formatting/build/Clippy, 113 focused Python tests and
-all DNSCrypt feature checks. The current Q046 pair passes 13 original fields,
-24 candidate-only gauges, 59 candidate controls and 14 original controls.
+all DNSCrypt feature checks. The then-current schema-six Q046 pair passed 13
+original fields, 24 candidate-only gauges, 59 candidate controls and 14
+original controls.
 
 The S03 selector now reads a separate registered input and rejects incomplete
 cohorts. It selects the incoming complete `0679be00` cohort. Source and report
@@ -58,9 +59,27 @@ advances with this merge. The earlier 14 passing campaign replays retain their
 recorded scope. Missing lifecycle/original counterparts, load, MC/DC, independent
 review and slice acceptance remain open.
 
+## Q046 schema-7 capture at `4bd0c3b0`
+
+Two isolated Rust 1.99.1 captures at
+`4bd0c3b0b761bc063408ec019f453b22763b8fe6` checked 42 lifecycle checkpoints
+each. The verifier matched 13 original fields, recorded 25 candidate-only
+owner fields and rejected 63 candidate plus 14 original controls. The
+explicit-peer UDP route measured one owner while held and zero after release
+and shutdown; the direct TCP fallback is covered by a separate regression.
+The original exposes no equivalent socket-owner gauge, so these counts do
+not establish socket parity. This pair requalifies Q046 only. Signed-cache
+residency under load, DNSCrypt, QUIC, raw LLVM profile replay, measured
+decision coverage, independent review and S01 acceptance remain open.
+The campaign-input assessment reports all 31 registered campaigns as needing
+requalification and no missing inputs. The parent at `f7de9d3d` reports the
+same set, so this Q046 pair adds no new stale-campaign status beyond that
+already recorded baseline.
+
+
 ## Q046 schema-6 capture at `6b5c4855`
 
-The [current pair](candidate-resource-comparison.json) covers the merged
+The [historical pair](q046-schema-6-6b5c4855/candidate-resource-comparison.json) covers the merged
 shared-flight and scoped-cache changes. Both isolated trials matched 13
 original fields. The 24 additional Hickory gauges have no original
 counterpart. The [capture record](Q046-NATIVE-SOCKETS.md) documents the

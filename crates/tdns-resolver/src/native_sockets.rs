@@ -16,6 +16,7 @@ use std::{
     task::{Context, Poll},
     time::Duration,
 };
+use tokio::io::{AsyncRead as TokioAsyncRead, AsyncWrite as TokioAsyncWrite, ReadBuf};
 
 /// Independently sampled native UDP/TCP owners, excluding managed encrypted pools.
 ///
@@ -25,7 +26,7 @@ use std::{
 /// fields do not cover DNSCrypt, QUIC or process-wide descriptors.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct NativeSocketSnapshot {
-    /// Successfully bound UDP sockets still owned by the native transport.
+    /// UDP sockets being created or bound and still owned by the transport.
     pub udp_sockets: usize,
     /// Established TCP streams, including unpooled DoT and DoH connections.
     pub tcp_streams: usize,
@@ -45,6 +46,19 @@ impl NativeSocketSnapshot {
         writeln!(
             out,
             "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets={} tcp_streams={} tcp_connecting={} quiescent={} other_transports=unavailable",
+            self.udp_sockets,
+            self.tcp_streams,
+            self.tcp_connecting,
+            self.quiescent()
+        )
+    }
+
+    /// Write socket owners opened by an explicit-peer forwarder outside its
+    /// managed encrypted connection pools.
+    pub(crate) fn write_explicit_peer(&self, out: &mut impl Write) -> io::Result<()> {
+        writeln!(
+            out,
+            "explicit_peer_socket_ownership version=1 sampling=best_effort udp_sockets={} tcp_streams={} tcp_connecting={} quiescent={}",
             self.udp_sockets,
             self.tcp_streams,
             self.tcp_connecting,
@@ -91,6 +105,7 @@ impl Monitor {
         }
     }
 
+    /// Track an already-created socket until its last owner is dropped.
     pub(crate) fn udp<T>(&self, io: T) -> Tracked<T> {
         Tracked {
             io,
@@ -98,6 +113,18 @@ impl Monitor {
         }
     }
 
+    /// Count a pending bind before polling it, including while it is cancelled.
+    pub(crate) async fn connect_udp<T>(
+        &self,
+        future: impl Future<Output = io::Result<T>>,
+    ) -> io::Result<Tracked<T>> {
+        let udp = self.acquire(Kind::Udp);
+        let future = future;
+        let io = future.await?;
+        Ok(Tracked { io, _lease: udp })
+    }
+
+    /// Count a pending connection before polling it, including while it is cancelled.
     pub(crate) async fn connect<T>(
         &self,
         future: impl Future<Output = io::Result<T>>,
@@ -162,6 +189,34 @@ impl<T: AsyncWrite + Unpin> AsyncWrite for Tracked<T> {
         Pin::new(&mut self.get_mut().io).poll_close(cx)
     }
 }
+
+impl<T: TokioAsyncRead + Unpin> TokioAsyncRead for Tracked<T> {
+    fn poll_read(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buffer: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.get_mut().io).poll_read(cx, buffer)
+    }
+}
+
+impl<T: TokioAsyncWrite + Unpin> TokioAsyncWrite for Tracked<T> {
+    fn poll_write(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buffer: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.get_mut().io).poll_write(cx, buffer)
+    }
+
+    fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.get_mut().io).poll_flush(cx)
+    }
+
+    fn poll_shutdown(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.get_mut().io).poll_shutdown(cx)
+    }
+}
 impl<T: DnsTcpStream> DnsTcpStream for Tracked<T> {
     type Time = T::Time;
 }
@@ -224,7 +279,7 @@ impl RuntimeProvider for Runtime {
     ) -> Pin<Box<dyn Send + Future<Output = io::Result<Self::Udp>>>> {
         let future = self.inner.bind_udp(local, server);
         let monitor = self.sockets.clone();
-        Box::pin(async move { Ok(monitor.udp(future.await?)) })
+        Box::pin(async move { monitor.connect_udp(future).await })
     }
     fn quic_binder(&self) -> Option<&dyn QuicSocketBinder> {
         self.inner.quic_binder()
@@ -333,6 +388,19 @@ mod tests {
     #[tokio::test]
     async fn s01_resource_001_unpolled_and_cancelled_connects_release_attempt_ownership() {
         let monitor = Monitor::default();
+        let mut bind_udp = Box::pin(monitor.connect_udp(pending::<io::Result<()>>()));
+        assert!(monitor.snapshot().quiescent());
+        assert!(poll_fn(|cx| Poll::Ready(bind_udp.as_mut().poll(cx).is_pending())).await);
+        assert_eq!(
+            monitor.snapshot(),
+            NativeSocketSnapshot {
+                udp_sockets: 1,
+                ..Default::default()
+            }
+        );
+        drop(bind_udp);
+        assert!(monitor.snapshot().quiescent());
+
         let mut connect = Box::pin(monitor.connect(pending::<io::Result<()>>()));
         assert!(monitor.snapshot().quiescent());
         assert!(poll_fn(|cx| Poll::Ready(connect.as_mut().poll(cx).is_pending())).await);

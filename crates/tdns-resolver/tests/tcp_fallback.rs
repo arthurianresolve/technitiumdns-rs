@@ -132,6 +132,7 @@ async fn incomplete_correlated_tc_reply_still_retries_over_tcp() {
     let peer = udp.local_addr().unwrap();
     let forwarder =
         Arc::new(UdpForwarder::new(peer, OutboundSources::default(), limits()).unwrap());
+    let resources = forwarder.resource_monitor();
     let worker = Arc::clone(&forwarder);
     let lookup = tokio::spawn(async move {
         worker
@@ -171,6 +172,14 @@ async fn incomplete_correlated_tc_reply_still_retries_over_tcp() {
     let mut tcp_query = vec![0; usize::from(u16::from_be_bytes(prefix))];
     stream.read_exact(&mut tcp_query).await.unwrap();
     assert_eq!(tcp_query, upstream_wire);
+    assert_eq!(
+        resources.snapshot().explicit_peer_sockets,
+        tdns_resolver::NativeSocketSnapshot {
+            udp_sockets: 0,
+            tcp_streams: 1,
+            tcp_connecting: 0,
+        }
+    );
     let mut answer = truncated;
     answer.metadata.truncation = false;
     answer.add_answer(Record::from_rdata(
@@ -188,6 +197,10 @@ async fn incomplete_correlated_tc_reply_still_retries_over_tcp() {
     let response = lookup.await.unwrap().unwrap();
     assert!(!response.is_truncated());
     assert_eq!(forwarder.cache_entries().await, 1);
+    assert_eq!(
+        resources.snapshot().explicit_peer_sockets,
+        Default::default()
+    );
 }
 
 #[tokio::test]

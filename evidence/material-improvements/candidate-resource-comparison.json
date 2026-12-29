@@ -1,9 +1,9 @@
 {
-  "schema": "q046-resource-comparison-v6",
+  "schema": "q046-resource-comparison-v7",
   "case_id": "S01-RESOURCE-001",
   "verdict": "Configured UDP and DoT lifecycles, iterative root-to-leaf rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
-  "candidate_source_commit": "6b5c4855229d685cae36439d2586706fa4797f4f",
-  "candidate_daemon_sha256": "8c28b39c0d817a99353b38f669bb0393647f64a0160ff9d1beacd370d8348034",
+  "candidate_source_commit": "4bd0c3b0b761bc063408ec019f453b22763b8fe6",
+  "candidate_daemon_sha256": "34d09132972cd382e62c555728cd7b180981f38fac90cb596c4ca2057cfeb047",
   "lockfile_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
   "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
   "rustc": "1.99.1",
@@ -11,12 +11,12 @@
   "features": "default",
   "candidate_captures": {
     "a": {
-      "process_id": 505524,
-      "sha256": "62404412d4fba602fa1d15566d42c723c2babe972291f6d75d52a73579fb0c97"
+      "process_id": 813254,
+      "sha256": "88bdefa2d55934563016e05cf20bef1259900f0e650c616c4b5dd99c5473763c"
     },
     "b": {
-      "process_id": 530016,
-      "sha256": "7dcd937861524e2cc38d4a18c12df569c261f3133193e0ba39167660c0171569"
+      "process_id": 814498,
+      "sha256": "0e7efc91af3c6c2f7aac9b9c75e7111936f4594540d8dd5ccae96952ef62826d"
     }
   },
   "original_source_commit": "6885743720174d169420d662dce85334cba6ae47",
@@ -275,7 +275,7 @@
       "release_after_ms": {
         "target": 3200,
         "exclusive_upper_bound": 3300,
-        "a": 3202,
+        "a": 3200,
         "b": 3200
       }
     }
@@ -287,7 +287,8 @@
     "Original forced idle retirement and Rust shutdown release are distinct checks.",
     "No equivalence inferred for waiter visibility, RSS, FD/socket totals or performance.",
     "Native non-pool UDP/TCP owners and connecting attempts are candidate-only observations. They are separate from managed encrypted-pool reservations and process-wide descriptors. This socket record does not measure other transports or internal Hickory cache residency.",
-    "The candidate-only Hickory record covers iterative Recursors and ordinary Resolver owners. Response-cache counts are approximate. RRset validation, MTL ladder, name-server, and connection occupancy use nonblocking samples; a busy owner registry or cache lock is unavailable, never zero. The record reports no response-cache byte charges or equivalent Technitium owner gauges."
+    "The candidate-only Hickory record covers iterative Recursors and ordinary Resolver owners. Response-cache counts are approximate. RRset validation, MTL ladder, name-server, and connection occupancy use nonblocking samples; a busy owner registry or cache lock is unavailable, never zero. The record reports no response-cache byte charges or equivalent Technitium owner gauges.",
+    "Direct explicit-peer UDP/TCP socket ownership is measured separately from native Hickory sockets and managed encrypted-pool reservations. The original does not expose an equivalent socket-owner gauge, so these counts are candidate-only."
   ],
   "compatibility_decision": {
     "deviation_id": "S01-RESOURCE-NATIVE-REPEAT",
@@ -364,6 +365,10 @@
     "unmeasured native transports replaced by zero",
     "inactive native sockets replaced by zero",
     "numeric inactive native marker",
+    "missing explicit-peer socket ownership",
+    "held explicit UDP owner omitted",
+    "explicit UDP owner retained after release",
+    "managed DoT double counted as explicit TCP",
     "missing Hickory cache ownership",
     "incorrect Hickory recursor count",
     "Hickory cache entries exceed capacity",
@@ -4781,8 +4786,394 @@
         }
       },
       "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "upstream socket ownership",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "explicit_peer_socket_ownership",
+      "candidate_value": {
+        "a": {
+          "explicit_udp": {
+            "after_both_disconnect": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 1,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": false
+            },
+            "after_first_disconnect": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 1,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": false
+            },
+            "after_peer_release": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_rejoin": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 1,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": false
+            },
+            "after_shutdown": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_warm": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "two_callers": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 1,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": false
+            }
+          },
+          "explicit_dot": {
+            "after_both_disconnect": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_first_disconnect": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_peer_release": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_rejoin": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_reuse": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_shutdown": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_warm": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "two_callers": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            }
+          }
+        },
+        "b": {
+          "explicit_udp": {
+            "after_both_disconnect": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 1,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": false
+            },
+            "after_first_disconnect": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 1,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": false
+            },
+            "after_peer_release": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_rejoin": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 1,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": false
+            },
+            "after_shutdown": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_warm": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "two_callers": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 1,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": false
+            }
+          },
+          "explicit_dot": {
+            "after_both_disconnect": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_first_disconnect": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_peer_release": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_rejoin": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_reuse": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_shutdown": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "after_warm": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            },
+            "two_callers": {
+              "version": 1,
+              "sampling": "best_effort",
+              "udp_sockets": 0,
+              "tcp_streams": 0,
+              "tcp_connecting": 0,
+              "quiescent": true
+            }
+          }
+        }
+      },
+      "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
     }
   ],
+  "explicit_peer_socket_ownership": {
+    "explicit_udp": {
+      "after_both_disconnect": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 1,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": false
+      },
+      "after_first_disconnect": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 1,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": false
+      },
+      "after_peer_release": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      },
+      "after_rejoin": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 1,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": false
+      },
+      "after_shutdown": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      },
+      "after_warm": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      },
+      "two_callers": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 1,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": false
+      }
+    },
+    "explicit_dot": {
+      "after_both_disconnect": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      },
+      "after_first_disconnect": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      },
+      "after_peer_release": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      },
+      "after_rejoin": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      },
+      "after_reuse": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      },
+      "after_shutdown": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      },
+      "after_warm": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      },
+      "two_callers": {
+        "version": 1,
+        "sampling": "best_effort",
+        "udp_sockets": 0,
+        "tcp_streams": 0,
+        "tcp_connecting": 0,
+        "quiescent": true
+      }
+    }
+  },
   "candidate_network_namespaces": [
     "net:[4026532658]",
     "net:[4026532713]"
