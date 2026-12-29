@@ -18,7 +18,11 @@ const MAX_UPSTREAMS: usize = 256;
 const MAX_CONNECTIONS: usize = 256;
 
 /// Aggregate connection capacity, including connection attempts and idle sockets.
-/// Clones of the selected upstream budget share its physical endpoint limit.
+///
+/// An instance sets a fixed process-local ceiling of 256 reservations and keeps
+/// at most 256 endpoint policies registered. All transport pool clones that
+/// receive the same [`UpstreamBudget`] share that endpoint's capacity. Snapshot
+/// values describe this manager only; unrelated sockets are outside its scope.
 pub struct ConnectionBudget {
     upstreams: Mutex<VecDeque<Arc<UpstreamBudget>>>,
     total: Arc<Semaphore>,
@@ -48,8 +52,13 @@ impl ConnectionBudget {
             && self.retiring.load(Ordering::Relaxed) == 0
     }
 
-    /// Register immutable policy before use. Source, view, SNI and trust changes
-    /// keep the same capacity domain; they never make connections interchangeable.
+    /// Register or reuse capacity for a protocol and canonical peer endpoint.
+    ///
+    /// Source, view, SNI and trust differences share the same capacity domain;
+    /// this does not make their connections interchangeable. Re-registering an
+    /// endpoint with different pool settings returns `InvalidInput`. When the
+    /// bounded registry is full, an unreferenced entry can be evicted; if every
+    /// entry is live, this returns `WouldBlock`.
     pub fn upstream(
         &self,
         transport: Transport,
@@ -103,6 +112,10 @@ impl ConnectionBudget {
 }
 
 /// Capacity for a canonical protocol/address endpoint across all private views.
+///
+/// This object is shared by the endpoint's transport pools. A reserved seat can
+/// belong to a connection attempt, an active or idle socket, or a waiter that
+/// has acquired endpoint capacity and is waiting for the aggregate budget.
 pub struct UpstreamBudget {
     transport: Transport,
     peer: SocketAddr,
@@ -125,16 +138,26 @@ impl UpstreamBudget {
             && self.retiring.load(Ordering::Relaxed) == 0
     }
 
+    /// Return the immutable pool settings registered for this endpoint.
     pub fn settings(&self) -> ConnectionPoolSettings {
         self.settings
     }
 
-    /// Reserved seats include sockets being established, cached sockets and
-    /// callers waiting for aggregate capacity. This is not a handshake count.
+    /// Return endpoint seats currently unavailable.
+    ///
+    /// The count includes sockets being established, active and idle pooled
+    /// sockets, and callers holding endpoint capacity while waiting for the
+    /// aggregate budget. It is not a socket or completed-handshake count.
     pub fn reserved(&self) -> usize {
         self.settings.max_connections() - self.slots.available_permits()
     }
 
+    /// Acquire both endpoint and aggregate capacity before `deadline`.
+    ///
+    /// The returned permit owns one seat in each capacity domain. Dropping the
+    /// pending future releases any endpoint seat already acquired. If the
+    /// deadline expires, the method returns a timed-out I/O error and records
+    /// an upstream timeout for this transport.
     pub async fn acquire(self: &Arc<Self>, deadline: Instant) -> io::Result<ConnectionPermit> {
         if deadline <= Instant::now() {
             return Err(self.timeout());
@@ -186,7 +209,11 @@ impl Drop for Waiting<'_> {
     }
 }
 
-/// Dropping a failed, cancelled or retired connection returns both capacities.
+/// A reservation held for one managed upstream connection.
+///
+/// Clones share one pair of endpoint and aggregate seats. The final clone's
+/// drop returns both capacities, including after a failed, cancelled or retired
+/// connection.
 #[derive(Clone)]
 pub struct ConnectionPermit {
     _seats: Arc<Seats>,
@@ -232,7 +259,8 @@ impl ConnectionPermit {
         }
     }
 
-    /// Keep a background socket driver within the same connection reservation.
+    /// Keep a background socket driver within this connection reservation.
+    ///
     /// The operation is destroyed before capacity is returned, including when
     /// a task is aborted before its first poll.
     pub fn hold_while<F: Future + Unpin>(
