@@ -184,3 +184,13 @@ configuration. Their functional truth cases are not measured or independently
 accepted MC/DC pairs. The S01 resource decision area retains that obligation.
 Existing campaign and structural reports keep their recorded source scope;
 this runtime change requires affected campaigns to be requalified.
+
+## Deadline-fixture reconciliation at `c2b04fd5`
+
+Two new isolated Rust 1.99.1 captures follow the explicit fixture deadlines
+merged at `c2c355bd`. The current-source verifier passes with 13 mapped
+fields, 43 candidate and 14 original rejection controls. All 19 comparator
+regressions pass. The [deadline follow-up](DEADLINE-DEFAULTS-F78DAC80.md)
+records configured-window compatibility and the original worker-lifetime
+and exact-expiry evidence gaps. Native ownership remains candidate-only;
+independent review, broader owner accounting and S01 acceptance stay open.

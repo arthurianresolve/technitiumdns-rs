@@ -6,6 +6,19 @@ on:
     branches: [dev]
     paths:
       - '.github/workflows/native-cache-capture.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - 'crates/**'
+      - 'vendor/**'
+      - 'tools/reference/native_stock_build.py'
+      - 'tools/reference/native_observer_build.py'
+      - 'tools/reference/admission_cache_refresh.py'
+      - 'tools/reference/cache_state_refresh.py'
+
+concurrency:
+  group: native-cache-capture-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
