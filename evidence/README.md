@@ -8,6 +8,16 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [paired original/Rust active FIN comparison](s05/doh-fin-comparison-74dd6c9e/README.md)
+at capture source `74dd6c9e` verifies 12 fresh processes across TLS 1.2/1.3:
+72 replies, 48 POSTs, 12 FIN commands and 24 silent warm reads. Functional
+answer/work/ownership assertions pass. All eight Rust FIN failures omit the
+original EDE 0/13; diagnostic compatibility and Q033 remain open. The daemon
+is the unchanged `89252587` build; its prior Rust test results below are reused,
+not new executions. Native-route FIN, reset and trust original counterparts,
+other boundaries, load, MC/DC, independent review and acceptance remain open.
+
+
 The [MI-003 active TCP FIN qualification](s05/DOH-CONNECTION-PROFILE.md#active-tcp-fin-during-an-incomplete-response)
 at `89252587` adds 27 schedules and preserves the unpooled adapter's one-replay
 policy. All 1,500 repeated DoH executions and 1,290 workspace tests pass, with
@@ -18,7 +28,7 @@ its correction and a rejected no-FIN control. The
 keeps the original/default/reuse counts at 1/4/2. Q033 stays open. Original FIN
 counterparts, other close/write boundaries, MI-009 client FIN, broader lifecycle
 variants, load, MC/DC, independent review and acceptance remain open.
-All 29 registered campaigns require requalification.
+At that recorded revision, all 29 registered campaigns required requalification.
 
 The [MI-003 TLS 1.2 qualification](s05/DOH-CONNECTION-PROFILE.md#tls-12-stateful-and-stateless-resumption)
 at `dd714f96` adds nineteen stateful/session-ticket/disabled-control schedules.

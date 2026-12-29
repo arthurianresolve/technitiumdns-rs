@@ -1,5 +1,27 @@
 # Requalification checkpoint
 
+## MI-003 pinned-original active FIN at `74dd6c9e`
+
+The [paired explicit-route comparison](../s05/doh-fin-comparison-74dd6c9e/README.md)
+verifies 12 isolated processes: 72 replies, 48 complete POSTs, 12 TCP write-half
+shutdown commands and 24 silent warm reads across TLS 1.2/1.3 and original,
+Rust default and Rust reuse. Four originals were frozen before eight candidate
+captures. Answer, work and shutdown ownership assertions pass; all eight Rust
+FIN failures lack the original EDE 0/13 diagnostics. This is an open Q033 /
+`S05-FORWARD-003` compatibility finding, not an accepted improvement.
+
+Capture source `74dd6c9e` and daemon build `89252587` have identical complete
+runtime snapshot objects. The previous 1,500 DoH executions, 1,290 workspace
+passes, 16 ignores and Rust 1.99.1 locked offline checks are reused evidence,
+not new executions. New semantic replay and eight comparator tests pass.
+Exploratory no-FIN mutants reject deadline completion in original and reuse
+modes; exact early source/artifact hashes were not recorded.
+
+Q033 revision 32 remains open. Native-route/reset/trust original counterparts,
+other boundaries, historical unclassified receive outcomes, MI-009 client FIN,
+load, MC/DC, independent review and acceptance remain open. The historical
+29-campaign counts below retain their original revision scope.
+
 ## MI-003 active upstream TCP FIN at `89252587`
 
 The [27 FIN schedules](../s05/DOH-CONNECTION-PROFILE.md#active-tcp-fin-during-an-incomplete-response)

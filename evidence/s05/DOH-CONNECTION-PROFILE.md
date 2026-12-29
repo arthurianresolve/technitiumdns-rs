@@ -667,3 +667,37 @@ other close/write boundaries, client TCP FIN versus deadline (MI-009),
 ECS/cross-view/native trust lifecycle, matched load, MC/DC, independent review
 and acceptance remain open. No campaign baseline advances; all 29 campaigns
 require requalification.
+
+
+## Pinned-original active FIN comparison
+
+The [paired explicit-route cohort](doh-fin-comparison-74dd6c9e/README.md)
+adds four pinned-original and eight Rust captures, each in a fresh isolated
+process. Original observations were committed at `74dd6c9e` before candidate
+capture. Across TLS 1.2/1.3, the verifier checks 72 replies, 48 POSTs, 12 raw TCP
+write-half shutdown commands and 24 silent warm reads. All modes withhold
+valid NEW DATA without END_STREAM, fail before the 2,000 ms bound and recover
+OLD answers. Three positive entries remain per process; shutdown owners are
+measured zero. Original and reuse POSTs use connections 1/1/2/2; default uses
+1/2/3/4. Full then Resumed is observed for the original; no TLS 1.2 mechanism
+claim follows from this OpenSSL fixture.
+
+**Diagnostic compatibility remains open:** the original FIN failure returns
+EDE 0 with its content-copy exception and EDE 13 with the held question. Both
+Rust modes return no EDE. All eight differences are visible in
+[comparison.json](doh-fin-comparison-74dd6c9e/comparison.json); no diagnostic
+fix or approved deviation is claimed. Q033 revision 32 remains open. The
+separate sequential count exception remains pending independent review.
+
+[Execution metadata](doh-fin-comparison-74dd6c9e/execution.json) distinguishes
+capture source `74dd6c9e` from unchanged daemon build `89252587` and reuses the
+latter's recorded Rust qualification without claiming new suite executions.
+Eight comparator tests pass, including immutable-original and completeness
+controls. Both exploratory no-FIN mutants fail the deadline assertion; their
+unrecorded early source/artifact identities are explicit limitations.
+
+This narrows the original-FIN gap to the explicit route in this profile.
+Native-route FIN, reset and CA-reload original counterparts, other active-close
+and write boundaries, MI-009 client FIN, ECS/cross-view/native trust variants,
+load, MC/DC, independent review and acceptance remain open. Earlier campaign
+counts above describe their recorded revisions, not the current registry.

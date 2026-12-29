@@ -1,0 +1,286 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "source_commit": "74dd6c9ebd29bed4e6b50e0b4d2bd042a09e9884",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "e0a07bfb1fd500481d55f5dab3577dcbd78baa0f",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "original_reference": {
+    "commit": "74dd6c9ebd29bed4e6b50e0b4d2bd042a09e9884",
+    "manifest_path": "evidence/s05/doh-fin-original-72762412/reference.json",
+    "manifest_sha256": "52d383ec4300e29218e6b3e8bd35b380748620ec956df466d63726c3babc3521"
+  },
+  "source_sha256": {
+    "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+    "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+    "tools/reference/ResolverReply/ResolverEcsUnsolicitedQuic.cs": "790537fcdd3cc036a6d8c2480a83d994e10747d96a8626991f248a5dda1aaa36",
+    "tools/reference/ResolverViews/ForwarderTrial.cs": "1e3395c249b127ba3639b2689a81e32204d76c35a4d4c5535a58031cfb219181",
+    "tools/reference/ResolverViews/Program.cs": "4426138984cd394cdb9af0db90f9634ddfd65bd43946e223671d4f07b3b0bdfb",
+    "tools/reference/ResolverViews/ResolverDohForwarding.cs": "acf1d1bc1b0ec885ffb3496ca18d4644ca1b49b23eb79717f5815af129c87fbe",
+    "tools/reference/ResolverViews/ResolverDotForwarding.cs": "ea0362a434a58c92152c72396bffa79015a9c2827f678a7abf9a63f1443d7eb9",
+    "tools/reference/ResolverViews/ResolverEcsJoint.cs": "54d06b5a270f2cdedc157d5014d61b4959761659745e3ffee99e832dc3e26c0c",
+    "tools/reference/ResolverViews/ResolverMultiCap.cs": "ff294f1a1115611a88c05ff72fd7804232cc7328904c7e8d96f4eb30734d8983",
+    "tools/reference/ResolverViews/ResolverMultiEcsMixedIo.cs": "e00001d5ac16fdc4db45fa776e32bc76989f000bceee5e7c89011aa76b889e2f",
+    "tools/reference/ResolverViews/ResolverMultiEcsUnsolicited.cs": "48f1d8e8bc9aa55657cb9b4084c595b547c23efa9ada4805a6b06a063ac3811b",
+    "tools/reference/ResolverViews/ResolverMultiStale.cs": "1eaffb878f492b72079aa38dde63db9dba2c8a3429f4adf99c56766e7e42c70c",
+    "tools/reference/ResolverViews/ResolverMultiStaleDisconnect.cs": "dea893b02548e6bb24d5f591d397501e77ce955e33d764228de3c786bf1d0c9d",
+    "tools/reference/ResolverViews/ResolverMultiStaleViews.cs": "06bda5ebcd9e2b096cf7ded18f718104acbcef2b93e6d0f548ea71e57112826a",
+    "tools/reference/ResolverViews/ResolverMultiTarget.cs": "167c71595973a0eaf230e073eb71ead17e7f06dc68a95a03507b4298d563ea8c",
+    "tools/reference/ResolverViews/ResolverMultiTargetSharing.cs": "00f1bf27fe661e8fe28a9c6595802044c67f09c4a7b72065862898fddaec3bcb",
+    "tools/reference/ResolverViews/ResolverPadding.cs": "04df40a37d9dca9e87c233a1b6ee6d52fe118cf9de25e98b2962dd1b5ad6c38b",
+    "tools/reference/ResolverViews/ResolverViewAdmission.cs": "90a6a4b306ccc9ef946937fdc85051f42443d882fd27ebe4e25179a83890cdad",
+    "tools/reference/ResolverViews/ResolverViews.csproj": "fa61f72ead9a1f87c300af4676a479efa4ba076677dd4b1946157a5b8f6a360a",
+    "tools/reference/capture_doh_reuse.py": "4a727e489a3753c7f2f8d21a8b9fe069bd34ccd99eb88d5c73c00a9da55dca95",
+    "tools/reference/compare_doh_reuse.py": "9a33575ed99a1422a80f87b510541153bd5fa0b0a5f5b4148770b8ca4c4a01b0",
+    "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+    "tools/reference/compare_resolver_multi_target.py": "a712a60a1e8a85c6e78bdd3549f7a7ee3e81160afe5623d9638e452737c12340",
+    "tools/reference/compare_resolver_views.py": "2f17c6571b4899d9684118f3b34960f499846c4374b64f810057a3279f0d5422",
+    "tools/reference/doh_reuse_peer.py": "c168632d60c0e44125f7eaecb224c697678650648bb07ea3a47cc208275f9356",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/requirements-doh-reuse.txt": "275c71157505e4dfc04e95989887d4def02c65dd36c2fde7687ad171616df085",
+    "tools/reference/requirements-verify.txt": "46501356799e12aeb2965bf0dd7d51635828899acdd20a868bdda51921b45784",
+    "tools/reference/test_compare_doh_reuse.py": "6f9d3491ec681bc20c7366c544b8a41139c34d5d81add1ecf56128d0020f8cf7",
+    "tools/reference/capture_doh_fin.py": "6b136af8e702a22a9d0b97817edf6a50670b3a65b528c051d02dfafab0ce3091",
+    "tools/reference/doh_fin_peer.py": "a48f1c6434013cfda4fe5e8e3e41e815cc024e9d27130fad4fbab1ba2ffd5d68",
+    "tools/reference/compare_doh_fin.py": "36b638d39a599426523485da9226e5c989e9bbf25fbc3a9ec0eda6684d396117",
+    "tools/reference/test_compare_doh_fin.py": "3c6c197a9f40e392c93222d565195abe0d3dcd33c04fa00e640c2cae19e54274"
+  },
+  "reference_source_pins": {
+    "DnsServer": "9c16176002f17d88a255180d2668169411dc39e7",
+    "TechnitiumLibrary": "e977ca5c56e0eda080b17fcd6eb4291c108be7db"
+  },
+  "source_trace": [
+    {
+      "repository": "TechnitiumLibrary",
+      "commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+      "path": "TechnitiumLibrary.Net/Dns/ClientConnection/HttpsClientConnection.cs",
+      "symbol": "HttpsClientConnection.QueryAsync",
+      "git_blob": "bb7ea937bfeb048218c86e13697ea733e25c7eba",
+      "sha256": "214540764380ce47be4aeee8855107b75c14a4ac5cfe71d52527455280afcc70"
+    },
+    {
+      "repository": "DnsServer",
+      "commit": "9c16176002f17d88a255180d2668169411dc39e7",
+      "path": "Apps/AdvancedForwardingApp/App.cs",
+      "symbol": "App.ProcessRequestAsync",
+      "git_blob": "a699cc01e1985c4a68fb39aa4cf643a549b9bafb",
+      "sha256": "f98f6f2d12d9f67e4526cfd18fe3da957a5d9d04d9cb134b47ecbdebc12e62b7"
+    },
+    {
+      "repository": "DnsServer",
+      "commit": "9c16176002f17d88a255180d2668169411dc39e7",
+      "path": "DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs",
+      "symbol": "CacheZoneManager.FAILURE_RECORD_TTL",
+      "git_blob": "17ab8b2af2cad41c90e76e93543886805314033a",
+      "sha256": "66cf4767830f1db12318d9951cc575bc9c97f27ca3fb423d9619e59e1dca0695"
+    }
+  ],
+  "runner_sha256": "b21ec366e9e2d0a028945b12ac6a8d7cd4f324a8f19b50b4a7d1b4a2b03dcc3d",
+  "dotnet_host_sha256": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+  "runner_build": {
+    "record": "../../s05/doh-reuse-original-comparison/current-89252587/execution.json",
+    "record_sha256": "caf65b24a463acd18f4d840c73796836458748feeca50183430ac9d0e30afd24",
+    "policy": "Reuse the same development runner, with unchanged runner source input hashes and stock reference DLL pins. No original rebuild or replacement."
+  },
+  "daemon_sha256": "3aeff103b22230dada89fa905d0c8236561532aca3141e964c79c803f68a346c",
+  "daemon_build": {
+    "source_commit": "89252587627f67324e84a7aa496c88cf08b8d3e2",
+    "command": [
+      "cargo",
+      "+1.99.1",
+      "build",
+      "-p",
+      "tdnsd",
+      "--bin",
+      "tdnsd",
+      "--locked",
+      "--offline",
+      "--message-format=json"
+    ],
+    "features": "default tdnsd features",
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0"
+    },
+    "artifact_manifest_sha256": "df0224546c80fb799121fb254768cbaf1aa055f26c4a66eb493d408e13ebabd8",
+    "build_log_sha256": "dda7980e8da1041233b9bd7cd86f479320cbe44ef953019bb06c5f1c023ea622",
+    "immutable_artifact_hash_checked_after_each_run": true
+  },
+  "capture_environment": {
+    "python": "3.13.5",
+    "openssl": "OpenSSL 3.5.10 1 Dec 2026",
+    "packages": {
+      "dnspython": "2.9.2",
+      "h2": "4.3.0",
+      "hpack": "4.2.0",
+      "hyperframe": "6.2.1",
+      "cryptography": "51.0.1"
+    }
+  },
+  "original_observation_sha256": {
+    "original-tls12-1.json": "1b5dc164b4e457253a66d036a1aa40b7b81e6f809d7653c513b34e3056e016fc",
+    "original-tls12-2.json": "ed1b6537e63222b1184b3f003d09b9fd62d803deaf6d38e5acd82a18e7c7a688",
+    "original-tls13-1.json": "843f5574edd992b88f7b3aacaeaca568d2ead2ee115bd2b1c220ceb0b1aefa1a",
+    "original-tls13-2.json": "b165e5e8e7dd563417bf5bb47f527d5575969766b00e9e0f73548849cd9d396f"
+  },
+  "observation_sha256": {
+    "original-tls12-1.json": "1b5dc164b4e457253a66d036a1aa40b7b81e6f809d7653c513b34e3056e016fc",
+    "original-tls12-2.json": "ed1b6537e63222b1184b3f003d09b9fd62d803deaf6d38e5acd82a18e7c7a688",
+    "original-tls13-1.json": "843f5574edd992b88f7b3aacaeaca568d2ead2ee115bd2b1c220ceb0b1aefa1a",
+    "original-tls13-2.json": "b165e5e8e7dd563417bf5bb47f527d5575969766b00e9e0f73548849cd9d396f",
+    "rust-default-tls12-1.json": "550779792a7c9cdd05ffc2e93f077e2f41f36252c0c2894afcbd93b71b306060",
+    "rust-default-tls12-2.json": "15563c5164991f063e69f8ae40b11ccc7074567cb19807002215ec504f04c47b",
+    "rust-reuse-tls12-1.json": "059d7d63165c3af9d09a60fcbde9f51fef9248e6021b32029582db2b4591db5b",
+    "rust-reuse-tls12-2.json": "5a269a4dc3b891f447b451fcd1cfd9cad6939ad496ba53b03148bc4a88f7a936",
+    "rust-default-tls13-1.json": "be568fcfa6976b1629b67e29e1469f621511bedd155f236337e34c8ce225a9ad",
+    "rust-default-tls13-2.json": "ad098d72cdad1913d697aa5396d63ea42aa6c52f53cd614a68a483afdc7246f8",
+    "rust-reuse-tls13-1.json": "fd317b8ea65878aabd998ed0be4b468be01aacb6f2ffac73c04db6dc74129e0d",
+    "rust-reuse-tls13-2.json": "8dc4389ca675c53130c30dcf99079aa9aa16f9182269fa038939e6c55292cf3d"
+  },
+  "executions": [
+    {
+      "observation": "original-tls12-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "observation": "original-tls12-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "observation": "original-tls13-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "observation": "original-tls13-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "observation": "rust-default-tls12-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "74e65ffa546e400f659dcf41f17e1e258940a586ff8b136237837e44d5b57039"
+    },
+    {
+      "observation": "rust-default-tls12-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "6778105525cd3ba54b1460bd6fbddda85369c6b2afe4052f0b355d6ad9d4610d"
+    },
+    {
+      "observation": "rust-reuse-tls12-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "ae0aea3e164b5f0eeeb8493f3154a557f356c309ea33ac58776355f736d4f5ba"
+    },
+    {
+      "observation": "rust-reuse-tls12-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "b22e7f79c26bc7bcb186ecd34d8a651218b0c8d776da504b81e7fa1512748e80"
+    },
+    {
+      "observation": "rust-default-tls13-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "d5b429ebb628352191418f5416eaaef8ff17ea396aa0f9d7181e5eefecbb09e6"
+    },
+    {
+      "observation": "rust-default-tls13-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "c57a3facd5542b86c7d1871d7a8cdc83cd2301695fa4cf50c4f51c6029590baf"
+    },
+    {
+      "observation": "rust-reuse-tls13-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "2cebf642df4e3626610af0a109e86450c32e4d23674fcaebac00f75b965a8685"
+    },
+    {
+      "observation": "rust-reuse-tls13-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "51ddacecedb951cd1d3a680c3e587ba6c3159c87bfd32edfa049b22c4145156a"
+    }
+  ],
+  "inputs": {
+    "protocols": [
+      "TLSv1_2",
+      "TLSv1_3"
+    ],
+    "fresh_processes_per_protocol": 2,
+    "question_type": "A",
+    "client": "127.0.0.1",
+    "listener": "127.0.0.1:53054",
+    "peer": "127.0.0.12:8854",
+    "tls_name": "peer.lab.example.com",
+    "uri": "/dns-query",
+    "source": "127.0.0.1",
+    "cache_minimum_ttl": 0,
+    "original_failure_cache_ttl_seconds": 10,
+    "query_ttl_seconds": 60,
+    "failure_expiry_wait_ms": 10200,
+    "fin_failure_bound_ms": 2000,
+    "pre_fin_no_reply_ms": 50,
+    "quiet_ms": 150,
+    "schedule_max_seconds": 20,
+    "features": "Advanced Forwarding explicit HTTPS route; blocking, prefetch, stale serving and DNSSEC validation disabled",
+    "rust_caller_timeout_ms": 3000,
+    "rust_pool_idle_ms": 60000,
+    "rust_pool_max_age_ms": 120000
+  },
+  "rust_qualification": {
+    "record": "evidence/s05/doh-tcp-fin-89252587.json",
+    "record_sha256": "9840efecfb3a8900f2dcbbe873d9af61169bd2f178e0f77907c8a5b0cd7811f4",
+    "source_commit": "89252587627f67324e84a7aa496c88cf08b8d3e2",
+    "runtime_objects_identical": true,
+    "policy": "Reuse the recorded 1,500 repeated DoH executions, 1,290 workspace passes, 16 ignores, format/build/Clippy results. No new Rust suite or build is claimed. All complete runtime snapshot objects match the capture source; incoming runtime_source checker changes are tooling only."
+  },
+  "no_fin_controls": {
+    "mutation": "Remove only owner.shutdown(socket.SHUT_WR), retaining the raw TCP read owner and acknowledgement",
+    "runs": [
+      {
+        "mode": "original",
+        "exit_code": 1,
+        "elapsed_seconds": 3.0029380210035015,
+        "log_sha256": "e6068aa32e1e206ef2c9f377ee719ba5c5428cb0b17c23abb1e3df6e001972f7"
+      },
+      {
+        "mode": "rust-reuse",
+        "exit_code": 1,
+        "elapsed_seconds": 2.7531440859893337,
+        "log_sha256": "365c63d1aba5550ebad1f62c3ba009cc2e970a1759c516e3f552e43c8288f210"
+      }
+    ],
+    "scope": "Exploratory controls before tooling commit; exact first-run source and executable hashes were not recorded. Do not assign final qualified hashes to these controls. Both reject deadline completion as prompt FIN handling."
+  },
+  "scope_limits": [
+    "Explicit route only; native managed/unpooled original counterparts are not captured",
+    "No TLS close_notify or HTTP/2 reset is sent at the boundary; no packet-level FIN/RST capture",
+    "No CA rotation, ECS or cross-view variants",
+    "No performance or MC/DC qualification",
+    "Original EDE 0/13 versus empty Rust EDE is an open compatibility finding; no diagnostic disposition or production fix is claimed",
+    "Native default/conditional/named route FIN, reset and CA reload original counterparts remain missing",
+    "The 60218123 no-reply and f6bb6db6 resource receive outcomes remain unclassified"
+  ],
+  "review": "Synthetic normalized records inspected with semantic verifier and immutable original hashes; independent compatibility and slice acceptance review remain pending."
+}

@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "candidate_before_publication": "5cf7c4f4ebca82c82b652d7c3451fac944ade7d2",
+  "capture_source_commit": "74dd6c9ebd29bed4e6b50e0b4d2bd042a09e9884",
+  "tests": [
+    {
+      "test": "test_compare_doh_fin.py",
+      "passed": 8,
+      "log_sha256": "5f9a2b4e4e457ee86a7b06e25d3dd843455a6b48ba4cdea90107a52cfb559ab4"
+    },
+    {
+      "test": "test_compare_doh_reuse.py",
+      "passed": 4,
+      "log_sha256": "d8bca44dbe93f046a4333e65ede715d6273bcf9b8bf455b533c6fa75e4b5f40c"
+    },
+    {
+      "test": "test_evidence_freshness.py",
+      "passed": 29,
+      "log_sha256": "5ef09fd0d169dbf73fcdc199dea20272e9d1245ef457ceca019bf54ede1aac11"
+    },
+    {
+      "test": "test_native_integration_evidence.py",
+      "passed": 18,
+      "log_sha256": "766997c921a18cc6348184117b676447b8f35d096a9b24b955924d238421b11e"
+    },
+    {
+      "test": "test_replay_campaigns.py",
+      "passed": 10,
+      "log_sha256": "aca6137d5f5473f3045a71fd625740e39ab4dcbf06efa7e8a91204d2b448425c"
+    },
+    {
+      "test": "test_runtime_source.py",
+      "passed": 5,
+      "log_sha256": "da741ce572b92d6cda7520e8cb50b2877885b415e41cac75f57c37d95bf4b729"
+    },
+    {
+      "test": "test_verify_doh_fin_comparison.py",
+      "passed": 3,
+      "log_sha256": "28be9d54efeac852192f0a85c12fa22ad9b0064e9b3a35ce483be7b232c3e840"
+    },
+    {
+      "test": "test_verify_policy_decisions.py",
+      "passed": 3,
+      "log_sha256": "e8b87fc14d3c7fb0ea88fff398ba3c257e73c6ca0cc85a63fa696cc53345a07c"
+    },
+    {
+      "test": "test_verify_q046_current.py",
+      "passed": 19,
+      "log_sha256": "2c34339b71bcf1788a92cd6b6e399dd502e65118beb240cce26d3e6dcac6aa4b"
+    }
+  ],
+  "total_python_tests_passed": 99,
+  "semantic_fin_rejection_controls": 49,
+  "other_checks": [
+    "strict paired FIN replay",
+    "migration plan --base 053a2893",
+    "API plan consistency (no upstream API review)",
+    "current Q046 verification"
+  ],
+  "rust_suites": "No new Rust test/build execution; prior qualification reused only after complete runtime object equivalence check.",
+  "review": "Implementing agent checked synthetic publication and controls; independent compatibility and slice acceptance review remain pending."
+}

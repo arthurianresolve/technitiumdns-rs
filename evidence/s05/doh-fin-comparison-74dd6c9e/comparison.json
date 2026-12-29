@@ -1,0 +1,229 @@
+{
+  "case": "S05-FORWARD-003",
+  "processes": 12,
+  "client_replies": 72,
+  "complete_posts": 48,
+  "fin_commands": 12,
+  "silent_warm_reads": 24,
+  "diagnostic_differences": [
+    {
+      "protocol": "tls12",
+      "mode": "rust-default",
+      "repetition": 1,
+      "field": "fin.ede",
+      "original": [
+        {
+          "code": 0,
+          "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+        },
+        {
+          "code": 13,
+          "text": "held.fin.example. A IN"
+        }
+      ],
+      "rust": [],
+      "disposition": "open compatibility finding"
+    },
+    {
+      "protocol": "tls12",
+      "mode": "rust-default",
+      "repetition": 2,
+      "field": "fin.ede",
+      "original": [
+        {
+          "code": 0,
+          "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+        },
+        {
+          "code": 13,
+          "text": "held.fin.example. A IN"
+        }
+      ],
+      "rust": [],
+      "disposition": "open compatibility finding"
+    },
+    {
+      "protocol": "tls12",
+      "mode": "rust-reuse",
+      "repetition": 1,
+      "field": "fin.ede",
+      "original": [
+        {
+          "code": 0,
+          "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+        },
+        {
+          "code": 13,
+          "text": "held.fin.example. A IN"
+        }
+      ],
+      "rust": [],
+      "disposition": "open compatibility finding"
+    },
+    {
+      "protocol": "tls12",
+      "mode": "rust-reuse",
+      "repetition": 2,
+      "field": "fin.ede",
+      "original": [
+        {
+          "code": 0,
+          "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+        },
+        {
+          "code": 13,
+          "text": "held.fin.example. A IN"
+        }
+      ],
+      "rust": [],
+      "disposition": "open compatibility finding"
+    },
+    {
+      "protocol": "tls13",
+      "mode": "rust-default",
+      "repetition": 1,
+      "field": "fin.ede",
+      "original": [
+        {
+          "code": 0,
+          "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+        },
+        {
+          "code": 13,
+          "text": "held.fin.example. A IN"
+        }
+      ],
+      "rust": [],
+      "disposition": "open compatibility finding"
+    },
+    {
+      "protocol": "tls13",
+      "mode": "rust-default",
+      "repetition": 2,
+      "field": "fin.ede",
+      "original": [
+        {
+          "code": 0,
+          "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+        },
+        {
+          "code": 13,
+          "text": "held.fin.example. A IN"
+        }
+      ],
+      "rust": [],
+      "disposition": "open compatibility finding"
+    },
+    {
+      "protocol": "tls13",
+      "mode": "rust-reuse",
+      "repetition": 1,
+      "field": "fin.ede",
+      "original": [
+        {
+          "code": 0,
+          "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+        },
+        {
+          "code": 13,
+          "text": "held.fin.example. A IN"
+        }
+      ],
+      "rust": [],
+      "disposition": "open compatibility finding"
+    },
+    {
+      "protocol": "tls13",
+      "mode": "rust-reuse",
+      "repetition": 2,
+      "field": "fin.ede",
+      "original": [
+        {
+          "code": 0,
+          "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+        },
+        {
+          "code": 13,
+          "text": "held.fin.example. A IN"
+        }
+      ],
+      "rust": [],
+      "disposition": "open compatibility finding"
+    }
+  ],
+  "handshake_resumption_observations": {
+    "tls12": {
+      "original": [
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ],
+      "rust-default": [
+        [
+          false,
+          true,
+          true,
+          true
+        ],
+        [
+          false,
+          true,
+          true,
+          true
+        ]
+      ],
+      "rust-reuse": [
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    "tls13": {
+      "original": [
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ],
+      "rust-default": [
+        [
+          false,
+          true,
+          true,
+          true
+        ],
+        [
+          false,
+          true,
+          true,
+          true
+        ]
+      ],
+      "rust-reuse": [
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ]
+    }
+  },
+  "verdict": "Functional answer, work and ownership assertions verified; diagnostic differences require disposition."
+}

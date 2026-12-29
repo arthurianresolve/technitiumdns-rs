@@ -503,3 +503,17 @@ source bindings. Earlier `c0f66df` observations remain scoped to those binaries.
   Positive TTL-zero repeats cover [unscoped](resolver-stale-zero-ttl-daemon-current-b.json) and [disjoint scoped](resolver-ecs-stale-zero-ttl-daemon-candidate-b.json) answers.
 
 </details>
+
+
+## Active FIN diagnostic finding
+
+The [paired explicit-route comparison](doh-fin-comparison-74dd6c9e/README.md)
+freezes four originals before eight candidate captures at `74dd6c9e`.
+`S05-FORWARD-003` / Q033 has an unadjudicated diagnostic difference: the
+original returns EDE 0 (content-copy exception) and EDE 13 (held question) on
+FIN during an incomplete HTTP body; both Rust modes omit EDE. Answer, upstream
+work, cache and shutdown ownership assertions pass separately. This finding
+also supports `S05-FAILURE-001`; it is not part of the existing sequential
+`S05-DOH-REUSE` connection-count exception. Intended diagnostics, any production
+fix and regression, candidate comparison and independent review remain open.
+Native-route FIN, reset and trust original counterparts are still missing.

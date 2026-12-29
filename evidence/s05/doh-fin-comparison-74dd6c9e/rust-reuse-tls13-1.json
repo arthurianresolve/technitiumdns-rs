@@ -1,0 +1,310 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "mode": "rust-reuse",
+  "protocol": "TLSv1_3",
+  "namespace": "net:[4026532659]",
+  "outer_namespace": "net:[4026531840]",
+  "queries": [
+    {
+      "phase": "prime",
+      "id": 8101,
+      "name": "prime.fin.example.",
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "prime.fin.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "fin",
+      "id": 8102,
+      "name": "held.fin.example.",
+      "flags": 33154,
+      "rcode": 2,
+      "answers": [],
+      "ttl": [],
+      "answer_types": [],
+      "answer_owners": [],
+      "answer_classes": [],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "recovery",
+      "id": 8103,
+      "name": "recovery.fin.example.",
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "recovery.fin.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "recovery-warm",
+      "id": 8104,
+      "name": "recovery.fin.example.",
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "recovery.fin.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 0
+    },
+    {
+      "phase": "failed-key-refetch",
+      "id": 8105,
+      "name": "held.fin.example.",
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "held.fin.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "failed-key-warm",
+      "id": 8106,
+      "name": "held.fin.example.",
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "held.fin.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 0
+    }
+  ],
+  "incomplete_windows": [
+    {
+      "connection": 1,
+      "stream": 3,
+      "ping_ack": true,
+      "no_reply_ms": 50,
+      "end_stream": false,
+      "answer": "192.0.2.46"
+    }
+  ],
+  "quiet_ms": 150,
+  "failure_expiry_wait_ms": 10200,
+  "process": 3064029,
+  "daemon_sha256": "3aeff103b22230dada89fa905d0c8236561532aca3141e964c79c803f68a346c",
+  "fin_failure_bound_ms": 2000,
+  "fin_result_before_deadline": true,
+  "peer_requests": [
+    {
+      "connection": 1,
+      "name": "prime.fin.example.",
+      "id": 0,
+      "remote": "127.0.0.1",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "edns": 0,
+      "question_type": 1,
+      "question_class": 1,
+      "method": "POST",
+      "path": "/dns-query",
+      "authority": "peer.lab.example.com:8854",
+      "body_bytes": 46,
+      "declared_length": 46,
+      "alpn": "h2"
+    },
+    {
+      "connection": 1,
+      "name": "held.fin.example.",
+      "id": 0,
+      "remote": "127.0.0.1",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "edns": 0,
+      "question_type": 1,
+      "question_class": 1,
+      "method": "POST",
+      "path": "/dns-query",
+      "authority": "peer.lab.example.com:8854",
+      "body_bytes": 45,
+      "declared_length": 45,
+      "alpn": "h2"
+    },
+    {
+      "connection": 2,
+      "name": "recovery.fin.example.",
+      "id": 0,
+      "remote": "127.0.0.1",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "edns": 0,
+      "question_type": 1,
+      "question_class": 1,
+      "method": "POST",
+      "path": "/dns-query",
+      "authority": "peer.lab.example.com:8854",
+      "body_bytes": 49,
+      "declared_length": 49,
+      "alpn": "h2"
+    },
+    {
+      "connection": 2,
+      "name": "held.fin.example.",
+      "id": 0,
+      "remote": "127.0.0.1",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "edns": 0,
+      "question_type": 1,
+      "question_class": 1,
+      "method": "POST",
+      "path": "/dns-query",
+      "authority": "peer.lab.example.com:8854",
+      "body_bytes": 45,
+      "declared_length": 45,
+      "alpn": "h2"
+    }
+  ],
+  "handshakes": [
+    {
+      "connection": 1,
+      "version": "TLSv1.3",
+      "resumed": false
+    },
+    {
+      "connection": 2,
+      "version": "TLSv1.3",
+      "resumed": true
+    }
+  ],
+  "fin_commands": [
+    {
+      "connection": 1,
+      "operation": "shutdown-write",
+      "tls_close_notify": false
+    }
+  ],
+  "data_witnesses": [
+    {
+      "connection": 1,
+      "stream": 3,
+      "data_bytes": 50,
+      "end_stream": false,
+      "ping_ack": true
+    }
+  ],
+  "tls_connections": 2,
+  "live_tls_before_shutdown": 1,
+  "live_tls_after_shutdown": 0,
+  "peer_errors": [],
+  "shutdown_resources": {
+    "active_in_use": 0,
+    "queued_in_use": 0,
+    "waiters_in_use": 0,
+    "single_flights": 0,
+    "cache_entries": 3,
+    "managed_connections_claimed": 0
+  }
+}

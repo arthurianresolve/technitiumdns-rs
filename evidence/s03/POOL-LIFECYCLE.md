@@ -335,3 +335,9 @@ independent handshake witnesses and disabled controls. At `89252587`, all
 1,500 DoH executions and 1,290 workspace tests pass. This adds candidate
 coverage for S03/S05; original comparisons, other boundaries, independent review,
 MC/DC and acceptance remain open. Client TCP FIN in MI-009 is a separate case.
+
+The subsequent [paired explicit-route original FIN cohort](../s05/doh-fin-comparison-74dd6c9e/README.md)
+verifies answer/work/ownership behavior across TLS 1.2/1.3, with measured zero
+peer owners after exit. All eight Rust FIN failures omit the original EDE 0/13,
+which remains an open compatibility finding. This does not supply original
+native-route counterparts or change the native unpooled retry policy.
