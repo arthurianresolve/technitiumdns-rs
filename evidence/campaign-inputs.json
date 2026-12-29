@@ -61,7 +61,9 @@
         "evidence/s05/native-waiter-lifecycle-7212323b/report.json",
         "evidence/s05/native-waiter-lifecycle-7212323b/inputs.json",
         "evidence/s05/native-waiter-lifecycle-2cb17e64/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-2cb17e64/report.json"
+        "evidence/s05/native-waiter-lifecycle-2cb17e64/report.json",
+        "evidence/s05/native-waiter-lifecycle-c1ee97d7/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py"
     },
@@ -104,7 +106,8 @@
         "evidence/s05/admission-cache-current/report.json",
         "evidence/s05/admission-cache-d91aae8d/report.json",
         "evidence/s05/admission-cache-f698fba4/report.json",
-        "evidence/s05/admission-cache-material-refresh/report.json"
+        "evidence/s05/admission-cache-material-refresh/report.json",
+        "evidence/s05/admission-cache-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py"
     },
@@ -235,7 +238,9 @@
         "evidence/s05/waiter-deadlines-7212323b/report.json",
         "evidence/s05/waiter-deadlines-7212323b/inputs.json",
         "evidence/s05/waiter-deadlines-2cb17e64/report.json",
-        "evidence/s05/waiter-deadlines-2cb17e64/inputs.json"
+        "evidence/s05/waiter-deadlines-2cb17e64/inputs.json",
+        "evidence/s05/waiter-deadlines-c1ee97d7/inputs.json",
+        "evidence/s05/waiter-deadlines-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py"
     },
@@ -1216,7 +1221,8 @@
         "evidence/s05/resolver-ecs-v6-cap-wire-inputs.json",
         "evidence/s05/resolver-ecs-v6-cap-wire-reference.json",
         "evidence/s05/resolver-views-inputs.json",
-        "evidence/s05/resolver-views-reference.json"
+        "evidence/s05/resolver-views-reference.json",
+        "evidence/s05/cache-state-c1ee97d7/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py"
     },
@@ -1732,7 +1738,8 @@
         ".cargo",
         "tools/reference/runtime_source.py",
         "evidence/s05/adaptive-health-regressions-e0250dfb.json",
-        "evidence/s05/adaptive-health-regressions-a286832d.json"
+        "evidence/s05/adaptive-health-regressions-a286832d.json",
+        "evidence/s05/adaptive-health-regressions-c1ee97d7.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },
