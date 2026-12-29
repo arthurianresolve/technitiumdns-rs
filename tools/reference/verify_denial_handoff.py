@@ -17,9 +17,9 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import same_runtime_source
 
 
-REPORT = ROOT / 'evidence/s05/denial-handoff/ff1933d3-report.json.gz'
-REPORT_SHA = '7fd30135647e3203bc08845e9ef0adeca9309c63dfeca88c5a462a7ab3895681'
-CAPTURE = 'ff1933d3bfde5d0b6c70cdd92ff1a6fdbfe2b33c'
+REPORT = ROOT / 'evidence/s05/denial-handoff/37f77426-report.json.gz'
+REPORT_SHA = 'cd6693dbbde3bc62561a6dbe9814b21bd68e7f7910d50fc317a800c097274bb7'
+CAPTURE = '37f77426a84d1164724bd4173804d2fe23765401'
 BEFORE = ROOT / 'evidence/s05/dname-resolution/before-handoff.json.gz'
 BEFORE_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
 BEFORE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'

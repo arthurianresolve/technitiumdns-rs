@@ -17,11 +17,14 @@ exercised 59 IDs, including those 40, in 77 profiles per pass. It records
 the direct RRSIG refusal and two timeout profiles separately. The [corrected daemon and paired lifetime checks](denial-corpus-647fc959/README.md)
 repeated the 59 and added six distinct cases. The [expiry and NSEC3 replay](denial-corpus-8564f04e/README.md)
 added six more, bringing ordinary daemon coverage to 71 of 97 IDs. The
-remaining 26 IDs now have [complementary ordinary-path observations](denial-handoff/README.md)
-in 52 fresh processes with 142 interleaved local authority replies. The DNAME correction leaves three differences for review, covering a bare
-unsigned referral and AD on truncated replies in the wire-limit and
-signature-fanout cases. The signed iteration sweep closed one scope gap
-without adding accepted corpus IDs. Independent review remains open.
+remaining 26 IDs have a [current-source complementary handoff](denial-handoff/37f77426-report.json.gz)
+in 52 fresh processes with 142 interleaved local authority replies. Its two
+schedule orders also repeat the 14 iteration-boundary controls. The current
+handoff covers the previously library-only child-apex and mixed parent/child
+DS-cut denials through the daemon and live local authority. Three differences
+and seven scope gaps remain. Matching pinned-original observations for those
+two DS-cut cases and independent review remain open; no new corpus IDs were
+accepted and aggressive synthesis remains disabled.
 
 The [reference replay](signed-original-1618ca97/README.md) separates early and late reads in the expiration second. It covers
 the same 77 ordinary profiles in both orders. Review the 48 cold AD
