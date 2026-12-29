@@ -20,7 +20,7 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-NATIVE_ROUTE_PAIRS = '9f5e0139738744aeb4c7ca7f282bb34c8dd82efa'
+NATIVE_ROUTE_PAIRS = '79be7a348926a6e3623ae9c96eef311bb64e4ce9'
 # One reviewed tree supplies the transport, cache and forwarding fixtures.
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
 FORWARDER = INTEGRATED_FORWARDER = REQUALIFIED = COMPANIONS = DESCRIPTOR_REPORTING
