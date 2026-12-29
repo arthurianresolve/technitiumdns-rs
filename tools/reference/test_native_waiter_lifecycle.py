@@ -53,6 +53,17 @@ class NativeWaiterLifecycleControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'runtime source snapshot differs from its commit'):
             evidence.validate(archived, require_current=False)
 
+    def test_client_limit_is_bound_to_the_recorded_revision(self):
+        for commit, limit, other in (('c1ee97d7', 2500, 10_000), ('09b11c12', 10_000, 2500)):
+            with self.subTest(commit=commit):
+                self.assertEqual(evidence.client_limit_ms(commit), limit)
+                row = self.row('deadlines')
+                for snapshot in row['observations']:
+                    snapshot['limits']['client_ms'] = limit
+                evidence.validate_rows(row, client_ms=limit)
+                with self.assertRaisesRegex(ValueError, 'deadline or retained state differs'):
+                    evidence.validate_rows(row, client_ms=other)
+
     def test_limit_counts_require_integers_and_complete_fields(self):
         for field, altered in (('queue', False), ('workers', True), ('queue', None)):
             row = self.row(); row['observations'][0]['limits'][field] = altered

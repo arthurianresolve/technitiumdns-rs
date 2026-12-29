@@ -36,8 +36,10 @@ PRE_DESCRIPTORS = ROOT / 'evidence/s03/release-harness-current-6952ac57'
 PRE_DESCRIPTORS_SHA = '8fedb5d403d1f7accb977bfbe5bb5cf430e3310c6878fa27a09237b10c51c4e8'
 PRE_POOL = ROOT / 'evidence/s03/release-harness-current-2cb17e64'
 PRE_POOL_SHA = '18d83018ac4076df104f62367180b60f75bfe2f4aba8cddff6ea5b7aeb30cb54'
-FOLDER = ROOT / 'evidence/s03/release-harness-current-c1ee97d7'
-GROUP_SHA = 'ccc83eaa9aedfb5766cc12762f095c5448419ed99b74a5e3e8b49683e941e4b0'
+PRE_TARGET_MASK = ROOT / 'evidence/s03/release-harness-current-c1ee97d7'
+PRE_TARGET_MASK_SHA = 'ccc83eaa9aedfb5766cc12762f095c5448419ed99b74a5e3e8b49683e941e4b0'
+FOLDER = ROOT / 'evidence/s03/release-harness-current-09b11c12'
+GROUP_SHA = '932f42148ccf1b34cfc0815f968eeff27cf3e66198a761504a3a8ac9df7697fa'
 CONTROLS = ['wrong binary', 'same case', 'reused profile', 'wrong occurrence',
             'lost outcome', 'failed application', 'merged cases']
 SCOPE = ('Separate release-profile harness binary; not tdnsd release coverage '
@@ -163,7 +165,8 @@ def verify():
     from reviewed_evidence import verify_group
     for folder, digest in ((ARCHIVE, ARCHIVE_GROUP_SHA), (PRIOR, PRIOR_SHA), (PRE_TTL, PRE_TTL_SHA), (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_NATIVE4, PRE_NATIVE4_SHA), (PRE_Q046, PRE_Q046_SHA),
                            (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA), (PRE_RELOAD, PRE_RELOAD_SHA), (PRE_ADMISSION, PRE_ADMISSION_SHA), (PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA),
-                           (PRE_POOL, PRE_POOL_SHA)):
+                           (PRE_POOL, PRE_POOL_SHA),
+                           (PRE_TARGET_MASK, PRE_TARGET_MASK_SHA)):
         archived = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, archived, digest, folder.name)
         validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)

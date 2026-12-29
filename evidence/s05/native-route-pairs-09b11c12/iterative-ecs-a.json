@@ -1,0 +1,276 @@
+{
+  "case": "S05-ECS-001",
+  "source_commit": "09b11c124a9214cbd4d9a7f3a3409b6573185ef2",
+  "source_sha256": {
+    "tools/reference/replay_iterative_unsolicited_ecs.py": "14f6bc393eacc7413399fcac218ccc00f8330c3638595b6c156259dfbf07d0fb",
+    "tools/resolver-spike/src/validation_trials/reference_peer.rs": "3fe137809d4ce4eeb39e8db590b5ea7253b9903d0c66ba27e3ba900783f05050",
+    "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+    "crates/tdns-resolver/src/backend/child.rs": "11bb8aa7cc10e817698e0684ee16d9036269b87489de618b39b674d0a5f4f5ae",
+    "crates/tdns-resolver/src/native.rs": "9b1e9a6f0bdf29862b9b2e535218f602d96917471dcb27905d97009acf98f4a1",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "tools/reference/capture_native_iterative_ecs.sh": "1861db8938cb391a6ec881804c693e98944ce121bb49e9ed6a5d98d8262bdfb6",
+    "tools/reference/check_iterative_ecs_candidate.py": "020329dadc5025fe4972688fd8bc0bafc0b0d095d90d5bb5b65168b989e715ef",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/replay_resolver_service.py": "aa9761d31df0e72d16c13432456f21f4034a921af0695415275349328e9a0195",
+    "tools/reference/policy_report_wire.py": "414a5ca1965a8609f1dc576e208ef69bb5d302c75316ecc57f9a0496a7578f8d",
+    "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+    "tools/resolver-spike/Cargo.toml": "5078291aecfcc1b884b584fa5d255578ef068d361cd2f9192f32295699ad49e9",
+    "tools/resolver-spike/Cargo.lock": "7eec8f27cd9eadb66c60e4b4c6e689e33a45fedca6c3311fb40e2dadc38c4da5",
+    "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+    "crates/tdns-resolver/src/config.rs": "b47f4768647d7d1ad7524a952a5beebb9e7f4a20550e2c42e388495d68c71357",
+    "crates/tdns-resolver/src/lib.rs": "856fe31d8fcd111d38fb1fdbc45a4f6182e21709887a99d9b16f87ffd29ecc52",
+    "crates/tdns-resolver/src/reply.rs": "b5bef626d4825a509b186ab8ad8829db99b1d421814e08185ef0f171e22a253a",
+    "crates/tdns-cache/src/lib.rs": "f687b6bec46cd51f2170197ec8a8f3ccaa2b46b17aff6841225a70b372dbfbfe",
+    "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+    "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+    "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "evidence/s05/resolver-iterative-unsolicited-ecs-inputs.json": "7026ce1980ec7213d522318a25d77b4b2657af6dca009b42ea18f91555799925",
+    "evidence/s05/resolver-iterative-unsolicited-ecs-reference.json": "dd6c22e2b68ea11ac9980d84816cf24adbd0f2118c86024cf4a37b5cb28ea9ec",
+    "crates/tdns-resolver/src/backend/udp.rs": "bfac8a3a4e9b926d18a28e3a61b60fcd97d6a8f9c8b5ec1ecea172844a857400",
+    "crates/tdns-wire/src/datagram.rs": "2dee9a28209b6077e88f7e0222ac23dfe9edc3d0587de3ca84b26c687a7bbaf5",
+    "crates/tdns-wire/src/datagram/ecs_wire.rs": "4528bf292f581670072adb2e9a46e2b6594118bfe98d4663decf9dd0c59e4d73",
+    "crates/tdns-wire/src/datagram/policy.rs": "0cf5bf7d19fa90a95a4d3eabaee433047ee01a5e6dba669f5a563c0d8a017ff5",
+    "crates/tdns-resolver/Cargo.toml": "343829119e79f6c9a99eac3c1d10f113bdb72678d955fa9b733b2e4f8a1a8149",
+    "crates/tdns-cache/Cargo.toml": "e60ad509ba771fa452a95ec126f78e6e596ade26f25a037a3341e4cd4ff2e50a",
+    "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
+    "crates/tdnsd/Cargo.toml": "4bd1771329a49a02cae827e98578bfffbf5283e13ddbe3120178375e7b1bc040",
+    "tools/reference/committed_sources.py": "641023d816a5b6d0e4c508a7f24d3c4514ac99db56e855ac8be76a49704094f5"
+  },
+  "daemon_executable_sha256": "95496c5ef50b54df18f895d2a5b302b6627e896657627b9f3be481cb89fb7801",
+  "peer_executable_sha256": "3ceba34093b8a4deede918c40e6305876a67bbf517533c12284d7174d789c1e7",
+  "process_ids": [
+    1254895,
+    1254977,
+    1255056,
+    1255865,
+    1255975
+  ],
+  "controls_rejected": [
+    "warm client answer admitted",
+    "warm peer work introduced",
+    "peer ECS scope changed",
+    "normal signed control lost AD",
+    "normal unchecked RRSIG removed",
+    "normal client response DO cleared"
+  ],
+  "profiles": [
+    {
+      "validation": false,
+      "normal_peer_path": [
+        [
+          "127.0.0.12:53",
+          "com.",
+          2
+        ],
+        [
+          "127.0.0.13:53",
+          "example.com.",
+          2
+        ],
+        [
+          "127.0.0.14:53",
+          "lab.example.com.",
+          2
+        ],
+        [
+          "127.0.0.15:53",
+          "lab.example.com.",
+          1
+        ]
+      ],
+      "normal_reply": {
+        "rcode": 0,
+        "ad": false,
+        "answers": [
+          1,
+          46
+        ],
+        "address": "192.0.2.1",
+        "client_ecs": null,
+        "do": true
+      },
+      "invalid_peer_path": [
+        [
+          "127.0.0.12:53",
+          "com.",
+          2
+        ],
+        [
+          "127.0.0.13:53",
+          "example.com.",
+          2
+        ],
+        [
+          "127.0.0.14:53",
+          "lab.example.com.",
+          2
+        ],
+        [
+          "127.0.0.15:53",
+          "lab.example.com.",
+          1
+        ]
+      ],
+      "cold_peer_requests": 4,
+      "warm_peer_requests": 0,
+      "post_expiry_peer_requests": 1,
+      "cold_client_source": "127.0.0.31",
+      "warm_client_source": "127.0.0.32",
+      "post_expiry_client_source": "127.0.0.32",
+      "cold_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "warm_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "post_expiry_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "peer_response_ecs": {
+        "family": 1,
+        "source": 24,
+        "scope": 24,
+        "address": "198.51.100.0"
+      }
+    },
+    {
+      "validation": true,
+      "normal_peer_path": [
+        [
+          "127.0.0.12:53",
+          "com.",
+          2
+        ],
+        [
+          "127.0.0.13:53",
+          "example.com.",
+          2
+        ],
+        [
+          "127.0.0.14:53",
+          "lab.example.com.",
+          2
+        ],
+        [
+          "127.0.0.15:53",
+          "lab.example.com.",
+          1
+        ],
+        [
+          "127.0.0.15:53",
+          "lab.example.com.",
+          48
+        ],
+        [
+          "127.0.0.14:53",
+          "lab.example.com.",
+          43
+        ],
+        [
+          "127.0.0.14:53",
+          "example.com.",
+          48
+        ],
+        [
+          "127.0.0.13:53",
+          "example.com.",
+          43
+        ],
+        [
+          "127.0.0.13:53",
+          "com.",
+          48
+        ],
+        [
+          "127.0.0.12:53",
+          "com.",
+          43
+        ],
+        [
+          "127.0.0.12:53",
+          ".",
+          48
+        ]
+      ],
+      "normal_reply": {
+        "rcode": 0,
+        "ad": true,
+        "answers": [
+          1,
+          46
+        ],
+        "address": "192.0.2.1",
+        "client_ecs": null,
+        "do": true
+      },
+      "invalid_peer_path": [
+        [
+          "127.0.0.12:53",
+          "com.",
+          2
+        ],
+        [
+          "127.0.0.13:53",
+          "example.com.",
+          2
+        ],
+        [
+          "127.0.0.14:53",
+          "lab.example.com.",
+          2
+        ],
+        [
+          "127.0.0.15:53",
+          "lab.example.com.",
+          1
+        ]
+      ],
+      "cold_peer_requests": 4,
+      "warm_peer_requests": 0,
+      "post_expiry_peer_requests": 1,
+      "cold_client_source": "127.0.0.31",
+      "warm_client_source": "127.0.0.32",
+      "post_expiry_client_source": "127.0.0.32",
+      "cold_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "warm_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "post_expiry_reply": {
+        "rcode": 2,
+        "ad": false,
+        "answers": [],
+        "client_ecs": null,
+        "ede": []
+      },
+      "peer_response_ecs": {
+        "family": 1,
+        "source": 24,
+        "scope": 24,
+        "address": "198.51.100.0"
+      }
+    }
+  ]
+}
