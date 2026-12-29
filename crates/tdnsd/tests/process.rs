@@ -357,6 +357,8 @@ fn explicit_udp_upstream_resolves_cold_udp_and_warm_tcp_on_loopback() {
             "127.0.0.1:0",
             "--dns-listen",
             "127.0.0.1:0",
+            "--dns-request-timeout-ms",
+            "3000",
             "--upstream-udp",
             &peer.local_addr().unwrap().to_string(),
         ])
@@ -700,6 +702,8 @@ fn s05_sharing_001_daemon_udp_timeout_then_tcp_client_gets_shared_answer() {
             "127.0.0.1:0",
             "--dns-listen",
             "127.0.0.1:0",
+            "--dns-request-timeout-ms",
+            "3000",
             "--upstream-udp",
             &peer.local_addr().unwrap().to_string(),
         ])

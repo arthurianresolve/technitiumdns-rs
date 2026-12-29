@@ -94,6 +94,14 @@ fn start(config: &Path, default_udp: Option<SocketAddr>) -> (Daemon, SocketAddr)
     start_with_ca(config, default_udp, None)
 }
 
+const SHARING_LISTENER_TIMEOUT_MS: u64 = 3_000;
+
+/// Keep the waiter deadline ahead of explicit shared-work expiry.
+fn start_with_request_timeout(config: &Path) -> (Daemon, SocketAddr) {
+    let timeout = SHARING_LISTENER_TIMEOUT_MS.to_string();
+    start_with_options(config, None, None, &["--dns-request-timeout-ms", &timeout])
+}
+
 fn start_with_ca(
     config: &Path,
     default_udp: Option<SocketAddr>,
@@ -4658,7 +4666,7 @@ fn s05_sharing_001_multi_target_daemon_coalesces_normalized_edns_payloads() {
         "groups": [{"name":"one","forwardings":[{"domains":[name],"forwarders":["both"]}]}]
     });
     std::fs::write(&config, document.to_string()).unwrap();
-    let (mut daemon, listener) = start(&config, None);
+    let (mut daemon, listener) = start_with_request_timeout(&config);
     let clients = [
         UdpSocket::bind("127.0.0.1:0").unwrap(),
         UdpSocket::bind("127.0.0.1:0").unwrap(),
@@ -4808,7 +4816,7 @@ fn s05_sharing_001_multi_target_daemon_keeps_distinct_edns_options_separate() {
         "groups": [{"name":"one","forwardings":[{"domains":[name],"forwarders":["both"]}]}]
     });
     std::fs::write(&config, document.to_string()).unwrap();
-    let (mut daemon, listener) = start(&config, None);
+    let (mut daemon, listener) = start_with_request_timeout(&config);
     let clients = [
         UdpSocket::bind("127.0.0.1:0").unwrap(),
         UdpSocket::bind("127.0.0.1:0").unwrap(),
@@ -4971,7 +4979,7 @@ fn run_multi_target_daemon_sharing(second_address: &str, mixed_case: bool) {
         "groups": [{"name":"one","forwardings":[{"domains":[name(0).to_lowercase().to_ascii().trim_end_matches('.')],"forwarders":["both"]}]}]
     });
     std::fs::write(&config, document.to_string()).unwrap();
-    let (mut daemon, listener) = start(&config, None);
+    let (mut daemon, listener) = start_with_request_timeout(&config);
     let first = UdpSocket::bind("127.0.0.1:0").unwrap();
     let second = UdpSocket::bind(format!("{second_address}:0")).unwrap();
     for client in [&first, &second] {
