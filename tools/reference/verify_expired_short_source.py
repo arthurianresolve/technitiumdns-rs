@@ -168,8 +168,10 @@ def validate(record, role, position, *, require_current=True):
             len({row['anchor_sha256'] for row in rows}) == len(rows), 'expired process or generated anchor reused')
     certs = [row['certificate_sha256'] for row in rows if row['transport'] in ('dot', 'doh')]
     require(len(certs) == len(set(certs)), 'expired certificate reused')
+    profiles_seen = {(row['family'], row['kind']) for row in rows}
+    recipes = {key: workload(spec, *key, position == 'legacy') for key in profiles_seen}
     for row in rows:
-        recipe = workload(spec, row['family'], row['kind'], position == 'legacy')
+        recipe = recipes[row['family'], row['kind']]
         validate_row_identity(row, assemblies)
         validate_replies(row, recipe, role, position == 'legacy')
         validate_queries(row, recipe, role)

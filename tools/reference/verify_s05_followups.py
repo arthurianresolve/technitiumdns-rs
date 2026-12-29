@@ -1,6 +1,10 @@
 """Run the S05 comparisons that follow the DNSSEC policy replay."""
 
 import argparse
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+import os
+import subprocess
 
 from compare import ROOT
 import observe_multi_ede_cache
@@ -102,37 +106,105 @@ CHECKS = (
 )
 
 
+# runtime_source.py is itself a pinned capture input. Recognize only its
+# exact drift error, never a missing, dirty or corrupted source snapshot.
+RUNTIME_DRIFT = 'runtime source differs from current committed source'
+STALE_EXIT = 3
+
+
+CHECK_ERRORS = (ValueError, AssertionError, OSError, KeyError, subprocess.CalledProcessError)
+
+
+def _name(check):
+    checker, _, *args = check
+    return checker.__name__ + (f' ({args[0].name})' if args else '')
+
+
+def _verify(check, report):
+    """Report drift before checking the archive, even if its controls fail."""
+    checker, _, *args = check
+    try:
+        return False, checker.verify(*args)
+    except ValueError as error:
+        if error.args != (RUNTIME_DRIFT,) or checker is verify_original_waiter_lifecycle:
+            raise
+        report(f'STALE {_name(check)} {error}')
+
+    # Archive mode can select older reports and a smaller scope. A valid
+    # archive never supplies a candidate result or clears the stale gate.
+    checker.verify(*args, require_current=False)
+    return True, None
+
+
 def verify():
-    """Preserve the order and first failure of the integrated verifier."""
-    for checker, message, *args in CHECKS:
-        print(checker.verify(*args), message)
-
-
-def diagnose(*, signed_reference=False):
-    """Report each comparison independently without relaxing source checks."""
-    checks = CHECKS
-    if signed_reference:
-        checks = DENIAL_CHECKS + SIGNED_EXPIRY_CHECKS
-        print(f'Signed reference subset ({len(checks)} of {len(CHECKS)} checks)')
-    failures = 0
-    for checker, _, *args in checks:
-        name = checker.__name__
-        if args:
-            name += f' ({args[0].name})'
-        try:
-            checker.verify(*args)
-        except (ValueError, AssertionError, OSError) as error:
-            failures += 1
-            print(f'FAIL {name} {type(error).__name__} {error}')
+    """Continue past stale reports, but stop immediately on any hard failure."""
+    stale = 0
+    for check in CHECKS:
+        archived, result = _verify(check, print)
+        if archived:
+            stale += 1
+            print(f'ARCHIVE PASS {_name(check)}', flush=True)
         else:
-            print(f'PASS {name}')
-    print(f'{len(checks) - failures} passed, {failures} failed')
-    return failures
+            print(result, check[1])
+    if stale:
+        raise ValueError(f'S05 checks requiring requalification: {stale} ({RUNTIME_DRIFT})')
 
 
-if __name__ == '__main__':
+def _diagnose_one(index):
+    """Keep both attempts in one worker and return only the verdict and log lines."""
+    check = CHECKS[index]
+    name = _name(check)
+    lines = []
+    try:
+        archived, _ = _verify(check, lines.append)
+    except CHECK_ERRORS as error:
+        prefix = 'ARCHIVE ' if lines else ''
+        lines.append(f'{prefix}FAIL {name} {type(error).__name__} {error}')
+        return 'failed', lines
+    if archived:
+        lines.append(f'ARCHIVE PASS {name}')
+        return 'stale', lines
+    return 'passed', [f'PASS {name}']
+
+
+def _results(indices, jobs):
+    if jobs == 1:
+        yield from map(_diagnose_one, indices)
+    else:
+        # Send indices, not modules or evidence. map preserves registry order.
+        with ProcessPoolExecutor(max_workers=jobs) as pool:
+            yield from pool.map(_diagnose_one, indices)
+
+
+def diagnose(*, signed_reference=False, jobs=1):
+    """Return a distinct nonzero status when only runtime requalification is pending."""
+    indices = range(len(CHECKS))
+    if signed_reference:
+        indices = [CHECKS.index(check) for check in DENIAL_CHECKS + SIGNED_EXPIRY_CHECKS]
+        print(f'Signed reference subset ({len(indices)} of {len(CHECKS)} checks)')
+    counts = Counter()
+    for status, lines in _results(indices, jobs):
+        counts[status] += 1
+        print(*lines, sep='\n', flush=True)
+    summary = f"{counts['passed']} passed, {counts['failed']} failed"
+    if counts['stale']:
+        summary += f", {counts['stale']} stale (archive checks passed)"
+    print(summary)
+    if counts['failed']:
+        return 1
+    return STALE_EXIT if counts['stale'] else 0
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--signed-reference', action='store_true',
                         help='diagnose only the signed Q027 and Q040 comparisons')
-    args = parser.parse_args()
-    raise SystemExit(1 if diagnose(signed_reference=args.signed_reference) else 0)
+    cpu_count = getattr(os, 'process_cpu_count', os.cpu_count)() or 1
+    parser.add_argument('--jobs', type=int, choices=range(1, 4), default=min(3, cpu_count),
+                        help='parallel replay workers (default: %(default)s, use 1 for serial replay)')
+    args = parser.parse_args(argv)
+    return diagnose(signed_reference=args.signed_reference, jobs=args.jobs)
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

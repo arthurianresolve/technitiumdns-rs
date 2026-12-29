@@ -56,6 +56,9 @@ def replay(rows, run=subprocess.run, *, root=ROOT):
             if name in (HISTORY, DEPLOYMENT):
                 performance = result
         status = 'failed' if result.returncode else 'passed'
+        # S05 reserves exit 3 for stale captures with passing archive checks.
+        if name == 's05-followups' and result.returncode == 3:
+            status = 'requalification_required'
         if status == 'passed' and name == DEPLOYMENT:
             plan = json.loads(result.stdout)
             if plan['target_host_campaign'] != 'qualified' or plan['target_qualification_credit'] != 1:

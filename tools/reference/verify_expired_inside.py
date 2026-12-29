@@ -106,8 +106,10 @@ def validate(record, role, position, *, require_current=True):
             len({row['anchor_sha256'] for row in rows}) == len(rows), 'inside process or generated anchor reused')
     certs = [row['certificate_sha256'] for row in rows if row['transport'] in ('dot', 'doh')]
     require(len(certs) == len(set(certs)), 'inside generated certificate reused')
+    profiles_seen = {(row['family'], row['kind']) for row in rows}
+    recipes = {key: workload(spec, *key, position == 'legacy') for key in profiles_seen}
     for row in rows:
-        recipe = workload(spec, row['family'], row['kind'], position == 'legacy')
+        recipe = recipes[row['family'], row['kind']]
         validate_row_identity(row, assemblies)
         if position == 'legacy':
             outside.validate_replies(row, recipe, role, True)

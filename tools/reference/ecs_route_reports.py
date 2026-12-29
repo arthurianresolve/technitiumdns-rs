@@ -24,15 +24,21 @@ def retained_network(scope):
     return str(ipaddress.ip_network(scope))
 
 
-def route_reports(folder, digests, *, require_current=True, legacy=True):
+def _rust_routes(folder, digests, require_current):
     rust = candidates(folder, digests, require_current=require_current, positions=POSITIONS)
-    originals = ('legacy', *POSITIONS) if legacy else POSITIONS
-    records = {('original', position): json.loads((folder / f'original-{position}.json').read_bytes())
-               for position in originals}
-    for role in ('stock', 'observer'):
-        for position in POSITIONS:
-            records[role, position] = rust[f'{role}-{position}']
-    return records
+    return {(role, position): rust[f'{role}-{position}']
+            for role in ('stock', 'observer') for position in POSITIONS}
+
+
+def _original_routes(folder, legacy):
+    positions = ('legacy', *POSITIONS) if legacy else POSITIONS
+    return {('original', position): json.loads((folder / f'original-{position}.json').read_bytes())
+            for position in positions}
+
+
+def route_reports(folder, digests, *, require_current=True, legacy=True):
+    rust = _rust_routes(folder, digests, require_current)
+    return _original_routes(folder, legacy) | rust
 
 
 def paired_witnesses(path, field, digests, *, require_current=True):
@@ -64,19 +70,31 @@ def paired_comparison(folder, digests, *, require_current):
 
 
 def validated_routes(folder, digests, validate, *, require_current, legacy=True, controls=()):
-    """Validate all roles in witness order, including disjointness with parent processes."""
-    records = route_reports(folder, digests, require_current=require_current, legacy=legacy)
+    """Check current producers first, returning all records in witness order."""
     ids = set(controls)
+
+    def check(records):
+        for (role, position), record in records.items():
+            found = validate(record, role, position, require_current=require_current)
+            require(ids.isdisjoint(found), f'{folder.name} process reused across captures')
+            ids.update(found)
+
+    if not require_current:
+        records = route_reports(folder, digests, require_current=require_current, legacy=legacy)
+        check(records)
+        return records, ids
+
+    # A stale producer triggers a separate archive replay. Defer the large
+    # original reports so that only that replay decodes and validates them.
+    rust = _rust_routes(folder, digests, require_current)
+    check(rust)
     sources = set()
-    for (role, position), record in records.items():
-        found = validate(record, role, position, require_current=require_current)
-        require(ids.isdisjoint(found), f'{folder.name} process reused across captures')
-        ids.update(found)
-        if require_current and role != 'original':
-            sources.add(record['source_commit'])
-            require(record['source_commit'] == record['build']['source_commit'], 'ECS build producer differs')
-    if require_current:
-        require(len(sources) == 1, 'ECS route capture mixed producer commits')
-        require(records['stock', 'default']['daemon_sha256'] != records['observer', 'default']['daemon_sha256'],
-                'ECS route observer substituted for stock')
-    return records, ids
+    for record in rust.values():
+        sources.add(record['source_commit'])
+        require(record['source_commit'] == record['build']['source_commit'], 'ECS build producer differs')
+    require(len(sources) == 1, 'ECS route capture mixed producer commits')
+    require(rust['stock', 'default']['daemon_sha256'] != rust['observer', 'default']['daemon_sha256'],
+            'ECS route observer substituted for stock')
+    originals = _original_routes(folder, legacy)
+    check(originals)
+    return originals | rust, ids

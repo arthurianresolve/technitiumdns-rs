@@ -76,6 +76,23 @@ class RouteReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'comparison digest'):
             paired_comparison(self.folder, digest, require_current=True)
 
+    def test_rejected_producer_defers_originals_until_archive_replay(self):
+        reports = {f'{role}-{pos}': {'build': {}} for role in ('stock', 'observer') for pos in POSITIONS}
+        data = gzip.compress(json.dumps(reports).encode(), mtime=0)
+        digests = self.write_pair(self.folder / 'rust-0ffdc971.json.gz', data)
+        for key in reports:
+            (self.folder / f'{key}.json').write_text('{}')
+        # No original files yet. A rejected candidate must not decode them,
+        # and a subsequent archive check must still require them.
+        def reject(record, role, position, *, require_current):
+            self.assertEqual((role, position, require_current), ('stock', 'default', True))
+            raise ValueError('producer rejected')
+
+        with self.assertRaisesRegex(ValueError, 'producer rejected'):
+            validated_routes(self.folder, digests, reject, require_current=True)
+        with self.assertRaisesRegex(FileNotFoundError, 'original-legacy'):
+            validated_routes(self.folder, digests, reject, require_current=False)
+
     def test_current_reports_cannot_reuse_parent_process_or_mix_producers(self):
         for index, position in enumerate(POSITIONS):
             (self.folder / f'original-{position}.json').write_text(json.dumps({'pid': index + 1}))
@@ -90,7 +107,10 @@ class RouteReplayTests(unittest.TestCase):
                                     lambda record, *args, **kwargs: {record['pid']},
                                     legacy=False, require_current=True, controls=controls)
 
-        self.assertEqual(load()[1], set(range(1, 10)))
+        records, ids = load()
+        self.assertEqual(ids, set(range(1, 10)))
+        self.assertEqual(list(records), [(role, pos) for role in ('original', 'stock', 'observer')
+                                         for pos in POSITIONS])
         with self.assertRaisesRegex(ValueError, 'process reused'):
             load([4])
         reports['observer-native']['pid'] = 1

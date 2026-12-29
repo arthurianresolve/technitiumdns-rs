@@ -206,7 +206,6 @@ def validate_cache(row, spec, position):
 
 def validate(record, role, position, *, require_current=True):
     frozen = case.load_spec()
-    recipes = {(f, k): case.workload(frozen, f, k) for f in frozen['families'] for k in frozen['kinds']}
     assemblies = validate_identity(record, role, position, frozen, case.source_paths, case.runner_source, case.INPUT, require_current=require_current)
     if assemblies is not None:
         app = app_identity(); assemblies |= {app['identity'].split(', ', 1)[0]: app['sha256']}
@@ -217,6 +216,7 @@ def validate(record, role, position, *, require_current=True):
             'source-zero view route/family/expiry/repetition profile missing')
     ids = {r['process'] for r in rows}
     require(len(ids) == len(rows) == 256 and all(type(pid) is int and pid > 0 for pid in ids), 'source-zero view target process reused')
+    recipes = {(f, k): case.workload(frozen, f, k) for f in frozen['families'] for k in frozen['kinds']}
     queries = {key: query_digests(spec) for key, spec in recipes.items()}
     for row in rows:
         validate_row_identity(row, assemblies)

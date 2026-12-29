@@ -41,6 +41,11 @@ class CampaignReplayTests(unittest.TestCase):
         self.assertTrue(all(r['inputs'] == 'requalification_required' for r in results))
         self.assertEqual(run.call_count, 3)
 
+    def test_stale_exit_is_specific_to_s05_and_does_not_grant_credit(self):
+        run = Mock(side_effect=[subprocess.CompletedProcess([], code, '', '') for code in (3, 3, 1)])
+        results = campaigns.replay([row('s05-followups'), row('other'), row('s05-followups')], run)
+        self.assertEqual([r['result'] for r in results], ['requalification_required', 'failed', 'failed'])
+
     def test_history_and_deployment_share_one_check_but_never_share_credit(self):
         for order in ((campaigns.HISTORY, campaigns.DEPLOYMENT), (campaigns.DEPLOYMENT, campaigns.HISTORY)):
             output = json.dumps(dict(target_host_campaign='unqualified', target_qualification_credit=0))

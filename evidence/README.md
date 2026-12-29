@@ -231,6 +231,20 @@ python3 -B tools/reference/verify_s05_followups.py
 PYTHONPATH=tools/reference python3 -B -m unittest discover -s tools/reference
 ```
 
+The standalone S05 verifier uses up to three worker processes and reports
+checks in registry order. Use `--jobs 1` to limit memory use or CPU contention.
+Add `--signed-reference` to check only the nine signed Q027 and Q040 schedules.
+The integrated verifier and `--jobs 1` run serially.
+
+The S05 verifier checks the candidate first. If a valid capture belongs to a
+different runtime, it prints `STALE` and runs that checker's archived controls.
+`ARCHIVE PASS` applies only to those controls, which can use earlier reports
+and cover fewer cases. Only `PASS` counts toward the candidate. The standalone
+command exits 3 when only requalification remains, 1 on a failed check and
+0 when all candidate checks pass. The campaign runner reports exit 3 as
+`requalification_required` and keeps the campaign open. The integrated
+verifier continues past stale captures and rejects the incomplete suite.
+
 Check the optional DNSCrypt configuration separately. The [release replay](dnscrypt/REVIEW.md#decision-replay-at-6d33d34d)
 requires a separate build.
 

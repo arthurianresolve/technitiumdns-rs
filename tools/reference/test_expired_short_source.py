@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import unittest
+from unittest.mock import patch
 
 from runtime_test_fixture import verify_routes
 from expired_short_source_case import load_spec, workload
@@ -21,6 +22,13 @@ class ExpiredSocketTests(unittest.TestCase):
 
     def recipe(self, row, legacy=False):
         return workload(self.spec, row['family'], row['kind'], legacy)
+
+    def test_workload_is_built_once_per_profile_and_validation(self):
+        profiles = {(row['family'], row['kind']) for row in self.stock['results']}
+        with patch('verify_expired_short_source.workload', wraps=workload) as build:
+            for attempt in (1, 2):
+                validate(self.stock, 'stock', 'default', require_current=False)
+                self.assertEqual(build.call_count, attempt * len(profiles))
 
     def test_complete_source_bound_matrix_and_refactor_controls(self):
         self.assertEqual(verify(require_current=False), 298)
