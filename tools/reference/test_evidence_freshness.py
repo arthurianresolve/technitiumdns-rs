@@ -99,6 +99,44 @@ class FreshnessTests(unittest.TestCase):
         self.commit()
         self.assertEqual(self.result()['status'], 'unchanged_inputs')
 
+    def test_excluded_incidental_files_do_not_stale_a_broad_input(self):
+        self.registry['campaigns'][0]['exclude_inputs'] = ['crates/generated.rs']
+        (self.root / 'crates/generated.rs').write_text('observer helper')
+        self.commit()
+        result = self.result()
+        self.assertEqual(result['status'], 'unchanged_inputs')
+        self.assertEqual(result['changed'], [])
+
+        (self.root / 'crates/owner.rs').write_text('measured runtime owner')
+        self.commit()
+        result = self.result()
+        self.assertEqual(result['status'], 'requalification_required')
+        self.assertEqual(result['changed'], ['crates/owner.rs'])
+
+    def test_exclusions_are_per_campaign_and_do_not_hide_exact_inputs(self):
+        filtered = self.registry['campaigns'][0]
+        filtered['exclude_inputs'] = ['crates/generated.rs']
+        unfiltered = dict(filtered, id='unfiltered', exclude_inputs=[])
+        self.registry['campaigns'].append(unfiltered)
+        (self.root / 'crates/generated.rs').write_text('observer helper')
+        self.commit()
+        filtered_result, unfiltered_result = assess(self.root, self.registry)['campaigns']
+        self.assertEqual(filtered_result['status'], 'unchanged_inputs')
+        self.assertEqual(unfiltered_result['changed'], ['crates/generated.rs'])
+
+        filtered['inputs'] = ['crates/generated.rs', 'crates', 'Cargo.lock']
+        with self.assertRaisesRegex(ValueError, 'cannot be excluded'):
+            self.result()
+
+    def test_exclusions_must_be_unique_and_under_a_broad_input(self):
+        for excluded in (
+            ['../outside'], ['elsewhere/file'], ['crates/*'],
+            ['crates/generated.rs', 'crates/generated.rs'],
+        ):
+            self.registry['campaigns'][0]['exclude_inputs'] = excluded
+            with self.subTest(excluded=excluded), self.assertRaises(ValueError):
+                self.result()
+
     def test_shared_trees_keep_separate_scopes_and_refresh_between_calls(self):
         first = self.registry['campaigns'][0]
         self.registry['campaigns'].append(dict(first, id='other', inputs=['new dir', 'absent']))
@@ -162,6 +200,32 @@ class FreshnessTests(unittest.TestCase):
         result = self.result()
         self.assertEqual(result['status'], 'requalification_required')
         self.assertEqual(result['changed'], ['crates/source.rs'])
+
+    def test_scoped_exclusions_remove_incidental_nested_inputs(self):
+        collector = 'tools/decision-coverage/independent_collector.py'
+        target = self.root / collector
+        target.parent.mkdir(parents=True)
+        target.write_text('synthetic collector')
+        self.commit()
+
+        campaign = self.registry['campaigns'][0]
+        campaign['inputs'] = ['tools/decision-coverage']
+        campaign['exclude_inputs'] = [collector]
+        result = self.result(working_tree=False)
+        self.assertEqual(result['status'], 'unchanged_inputs')
+        self.assertEqual(result['changed'], [])
+
+    def test_scoped_exclusions_cannot_hide_exact_inputs_or_escape_scope(self):
+        campaign = self.registry['campaigns'][0]
+        campaign['inputs'] = ['tools/decision-coverage']
+        campaign['exclude_inputs'] = ['tools/perf/independent_collector.py']
+        with self.assertRaisesRegex(ValueError, 'outside campaign input directories'):
+            self.result(working_tree=False)
+
+        campaign['inputs'] = ['tools/decision-coverage/independent_collector.py']
+        campaign['exclude_inputs'] = ['tools/decision-coverage/independent_collector.py']
+        with self.assertRaisesRegex(ValueError, 'campaign input cannot be excluded'):
+            self.result(working_tree=False)
 
     def test_dirty_and_staged_inputs_are_both_reported(self):
         (self.root / 'Cargo.lock').write_text('changed lock')

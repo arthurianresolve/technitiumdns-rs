@@ -8,7 +8,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 
 | Slice | Work | Evidence or implementation | Remaining work |
 |---|---|---|---|
-| S00 | Campaign freshness | The [registry](../evidence/campaign-inputs.json) tracks 29 campaigns and their inputs. | Repeat affected runs. Keep missing historical host identities explicit. |
+| S00 | Campaign freshness | The [registry](../evidence/campaign-inputs.json) tracks 30 campaigns and their inputs. | Repeat affected runs. Keep missing historical host identities explicit. |
 | S01 | Resource reporting | [Q046](#resource-reports) separates [native UDP/TCP ownership](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md) from managed reservations. | Review unmeasured Hickory cache and pool residency, DNSCrypt, QUIC and explicit-peer sockets outside pools. |
 | S02 | Expand codec property testing and fuzzing | A deterministic 10,000-example test checks ANAME, FWD and APP fields and opaque extensions through decode and re-encode. | Independent signed-message and transfer-boundary extensions belong to S07. Existing bounded fuzz targets remain available. |
 | S03 | DoT handshake | The [listener TLS campaign](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) isolated deadline expiry and handshake success in 20 profiles across two builds. | Independently review four candidate pairs. Q037 and daemon coverage remain open. |
@@ -217,7 +217,7 @@ Select a task for its evidence in the [comparative matrix](Technitium-Comparativ
 
 | ID | Task and evidence | Questions, cases and deviations | Outstanding decision or check |
 | --- | --- | --- | --- |
-| `MI-066` | <a name="check-066"></a>[Scoped UDP replies](Technitium-Comparative-Matrix.md#mi-066) | `Q045`<br>`S03-UDP-LINK-LOCAL`<br>`S03-UDP-DEST-001`<br>`S03-UDP-DEST-002` | The [current-source instrumented release observations](../evidence/s03/udp-destination-daemon-current-3bec03e0.json) exercised both D01–D03 outcomes twice. Review the candidate pairs and finish the release denominator, including source-only and unsupported platform paths. LLVM emitted no MC/DC records, so the pairs earn no accepted coverage credit. The endpoint deviation has independent approval. |
+| `MI-066` | <a name="check-066"></a>[Scoped UDP replies](Technitium-Comparative-Matrix.md#mi-066) | `Q045`<br>`S03-UDP-LINK-LOCAL`<br>`S03-UDP-DEST-001`<br>`S03-UDP-DEST-002` | The [current-source instrumented release observations](../evidence/s03/udp-destination-daemon-current.json) exercised both D01–D03 outcomes twice. Review the candidate pairs and finish the release denominator, including source-only and unsupported platform paths. LLVM emitted no MC/DC records, so the pairs earn no accepted coverage credit. The endpoint deviation has independent approval. |
 | `MI-067` | <a name="check-067"></a>[Forwarding index](Technitium-Comparative-Matrix.md#mi-067) | `S05-MULTI-CAP` | Repeat the 63/64/65 boundary under sustained competing traffic on a dedicated host. Measure fairness and recovery before changing either limit. |
 | `MI-068` | <a name="check-068"></a>[Warm-cache reads](Technitium-Comparative-Matrix.md#mi-068) | `S15-IO-001`<br>`Q042` | Qualify Q042 target loads independently of loopback cache hits. |
 | `MI-069` | <a name="check-069"></a>[Bounded SIEVE](Technitium-Comparative-Matrix.md#mi-069) | `S05-CACHE-ADMISSION-001` | Measure queued callers and review victim order under pressure. |

@@ -18,8 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # Literal files are intentional: a broad crate or vendor directory would make
 # an unrelated feature change reopen this resource-counter comparison.
-# This module defines the comparison policy and does not produce observations.
-SOURCE_PATHS = (
+CAPTURE_PATHS = (
     "Cargo.toml",
     "Cargo.lock",
     "rust-toolchain.toml",
@@ -94,15 +93,24 @@ SOURCE_PATHS = (
     "vendor/hickory-resolver/src/recursor/handle.rs",
     "vendor/hickory-resolver/src/recursor/mod.rs",
     "tools/reference/capture_q046_candidate_resource.sh",
+    # The Rust observer embeds the fixture and records its SHA-256.
+    "evidence/material-improvements/original-resource-input.json",
+)
+
+# Replay checks the retained pair against the current comparison rules and
+# reference reports. Require exact HEAD bytes even when reusing older captures.
+REPLAY_PATHS = (
     "tools/reference/committed_sources.py",
     "tools/reference/compare_original_resource_reporting.py",
     "tools/reference/compare_policy_lists.py",
     "tools/reference/compare_q046_resource_reporting.py",
+    "tools/reference/q046_source_scope.py",
+    "tools/reference/rust_source_projection.py",
     "tools/reference/verify_q046_current.py",
-    "evidence/material-improvements/original-resource-input.json",
     "evidence/material-improvements/original-resource-reporting/observations.json",
     "evidence/material-improvements/original-resource-reporting/comparison.json",
 )
+SOURCE_PATHS = CAPTURE_PATHS + REPLAY_PATHS
 
 SCOPED_PATHS = frozenset(
     {
@@ -387,7 +395,7 @@ def check_source_freshness(
     *,
     paths: tuple[str, ...] = SOURCE_PATHS,
 ) -> None:
-    """Require the projected Q046 owners to match capture and committed HEAD."""
+    """Bind observations to the capture and all checked inputs to committed HEAD."""
     ancestor = _git(root, "merge-base", "--is-ancestor", source_commit, "HEAD", check=False)
     if ancestor.returncode != 0:
         raise SourceScopeError("Q046 candidate source commit is not an ancestor of HEAD")
@@ -398,11 +406,18 @@ def check_source_freshness(
         raise SourceScopeError(f"Q046 source scope contains untracked paths: {', '.join(missing)}")
 
     try:
-        captured = dict(source_blobs(root, source_commit, paths))
-        committed = captured if source_commit == "HEAD" else dict(source_blobs(root, "HEAD", paths))
+        committed = dict(source_blobs(root, "HEAD", paths))
+        capture_paths = tuple(path for path in paths if path not in REPLAY_PATHS)
+        captured = committed if source_commit == "HEAD" else dict(
+            source_blobs(root, source_commit, capture_paths)
+        )
     except ValueError as error:
         raise SourceScopeError(str(error)) from error
     for path in paths:
+        if path in REPLAY_PATHS:
+            if _working_file(root, path) != committed[path]:
+                raise SourceScopeError(f"Q046 replay input differs from HEAD: {path}")
+            continue
         expected = project_source(path, committed[path])
         if captured[path] != committed[path] and project_source(path, captured[path]) != expected:
             raise SourceScopeError(f"Q046 runtime or observer input changed after capture: {path}")

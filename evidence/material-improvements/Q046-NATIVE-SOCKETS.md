@@ -206,12 +206,27 @@ therefore remains open for all compiled occurrences and reviewed pairs.
 
 ## Current-source input boundary
 
-`tools/reference/q046_source_scope.py` is the canonical source list used by
-both the capture script and verifier. It fingerprints literal build manifests,
-the lockfile and toolchain, Q046's report owners and exercised route plumbing,
-the iterative Hickory UDP/recursor owners, the Q046 test and peer, and its
-capture, comparison and original-input files. It no longer fingerprints all of
-`crates/` or `vendor/`.
+The [source scope](../../tools/reference/q046_source_scope.py) separates
+inputs used to collect observations from inputs used to replay them.
+
+**Capture inputs** must match the capture commit and the working tree. They
+include the build manifests, lockfile, toolchain, Q046's report owners and
+exercised routes, the iterative Hickory UDP and recursor owners, the capture
+script, the Q046 integration test and its peer. The [Rust observer](../../crates/tdnsd/tests/q046_resource_comparison.rs)
+embeds `original-resource-input.json` and records its SHA-256 in each report,
+so changing this fixture requires a fresh pair.
+
+**Replay inputs** must match `HEAD` byte for byte. They include
+`committed_sources.py`, `compare_policy_lists.py`, `q046_source_scope.py`,
+`rust_source_projection.py`, `verify_q046_current.py`, both resource
+comparators (`compare_original_resource_reporting.py` and
+`compare_q046_resource_reporting.py`) and the original
+[`observations.json`](original-resource-reporting/observations.json) and
+[`comparison.json`](original-resource-reporting/comparison.json). Changes to
+these files require offline replay. The verifier applies the current source
+policy, rebuilds the comparison with rejection controls and checks the result
+and both candidate reports against the retained files. Reuse requires a
+successful replay.
 
 The recorded `candidate_source_commit` is capture provenance, not a whole-tree
 freshness digest. The verifier compares only the listed files and their

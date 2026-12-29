@@ -97,9 +97,9 @@ Run `python3 tools/decision-coverage/s03_daemon_udp_destination.py` and replay
 the printed run directory with `--replay`. Raw profiles remain ignored under
 `.reference`; the committed record is normalized synthetic evidence only.
 
-## Current-source release requalification at `3bec03e0`
+## Current-source release requalification
 
-The [current-source record](udp-destination-daemon-current-3bec03e0.json)
+The [current-source record](udp-destination-daemon-current.json)
 builds the default-feature `tdnsd` in optimized release mode with the isolated
 `nightly-2026-11-09` condition instrumentation. Two independent wildcard and
 concrete IPv4 repetitions returned the same 30-byte REFUSED response from the
@@ -120,6 +120,6 @@ obligations and non-Linux configurations remain open. Replay the committed
 record while its ignored binary and profiles are present with:
 
 ```sh
-python3 -B tools/decision-coverage/s03_udp_destination_current_release.py \
-  --replay evidence/s03/udp-destination-daemon-current-3bec03e0.json
+python3 -B qualification/s03_udp_destination_current_release.py \
+  --replay evidence/s03/udp-destination-daemon-current.json
 ```

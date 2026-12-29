@@ -238,6 +238,11 @@ collector measurements](s05/EVIDENCE-SYNERGIES.md#route-checker-and-collector)
 for the cost of the evidence tooling.
 
 The [registry](campaign-inputs.json) lists the inputs for each campaign.
+An `exclude_inputs` entry may omit an incidental path covered by a broad
+directory input. Explicit file inputs remain authoritative, and exclusions
+must be unique literal paths under a declared input directory. Use exclusions
+only for files that do not affect that campaign's runtime, observer or expected
+results; campaign replay and its own checker remain separate evidence.
 Run `python3 -B tools/reference/replay_campaigns.py --snapshot` to check a
 fixed revision while the branch advances. Add `--jobs 2` through `--jobs 4`
 to overlap independent checker processes. The default runs one campaign

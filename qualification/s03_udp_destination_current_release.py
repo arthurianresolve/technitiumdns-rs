@@ -14,9 +14,14 @@ import tempfile
 import time
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path('crates/tdns-transport/src/udp_destination.rs')
 LOCKFILE = Path('Cargo.lock')
+RUNTIME_SOURCE_PATHS = (
+    'crates', 'vendor', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml',
+    '.cargo', 'tools/reference/runtime_source.py',
+)
+NON_PRODUCTION_TARGET_DIRS = frozenset({'tests', 'benches', 'examples'})
 TOOLCHAIN = 'nightly-2026-11-09'
 FLAGS = '-C instrument-coverage -Z coverage-options=condition'
 CONFIGURATION = (
@@ -82,6 +87,40 @@ def git_blob(commit, path):
     return subprocess.check_output(
         ['git', 'show', f'{commit}:{path.as_posix()}'], cwd=ROOT,
     )
+
+
+def runtime_objects(commit):
+    entries = subprocess.check_output(
+        ['git', 'ls-tree', '-r', '-z', commit, '--', *RUNTIME_SOURCE_PATHS], cwd=ROOT,
+    )
+    result = {'.cargo': None}
+    for entry in filter(None, entries.split(b'\0')):
+        metadata, raw_path = entry.split(b'\t', 1)
+        path = raw_path.decode()
+        parts = path.split('/')
+        if (len(parts) > 3 and parts[0] in ('crates', 'vendor')
+                and parts[2] in NON_PRODUCTION_TARGET_DIRS
+                and path.endswith('.rs')):
+            # Cargo does not link standalone integration tests, examples, or
+            # benchmarks into the release daemon. Keep inline modules in src/
+            # covered because production code can depend on their cfg shape.
+            continue
+        result[path] = metadata.split()[2].decode()
+    require(all(value is not None for path, value in result.items() if path != '.cargo'),
+            'runtime source snapshot is incomplete')
+    return result
+
+
+def require_clean_runtime_source():
+    dirty = subprocess.check_output(
+        ['git', 'status', '--porcelain', '--untracked-files=all', '--',
+         *RUNTIME_SOURCE_PATHS], cwd=ROOT, text=True,
+    ).strip()
+    ignored_config = subprocess.check_output(
+        ['git', 'ls-files', '--others', '--ignored', '--exclude-standard',
+         '--', '.cargo'], cwd=ROOT, text=True,
+    ).strip()
+    require(not dirty and not ignored_config, 'runtime source is dirty or has untracked config')
 
 
 def source_lines():
@@ -241,8 +280,16 @@ def validate_record(record, record_path):
     require(record_path.resolve().is_relative_to(ROOT), 'record path escapes repository')
     require(re.fullmatch(r'[0-9a-f]{40}', record.get('source_commit', '')) is not None,
             'source commit is malformed')
+    subprocess.run(
+        ['git', 'merge-base', '--is-ancestor', record['source_commit'], 'HEAD'],
+        cwd=ROOT, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    )
     require(sha(Path(__file__).resolve()) == record['collector_sha256'],
             'collector source differs from capture')
+    require(record.get('runtime_source') == runtime_objects(record['source_commit'])
+            and record['runtime_source'] == runtime_objects('HEAD'),
+            'committed runtime source differs from capture')
+    require_clean_runtime_source()
     require(record.get('configuration') == CONFIGURATION
             and record.get('flags') == FLAGS
             and record.get('build_command') == list(BUILD_COMMAND),
@@ -309,6 +356,10 @@ def validate_record(record, record_path):
 
 def capture(args):
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    require_clean_runtime_source()
+    runtime_source = runtime_objects(commit)
+    require(runtime_source == runtime_objects('HEAD'),
+            'working and committed runtime source differ')
     (ROOT / '.reference').mkdir(exist_ok=True)
     run_dir = args.run_dir.resolve() if args.run_dir else Path(tempfile.mkdtemp(
         prefix=f's03-udp-destination-current-{commit[:8]}-', dir=ROOT / '.reference'))
@@ -339,6 +390,7 @@ def capture(args):
     record = {
         'schema': 'technitiumdns-rs.s03-udp-destination-current-release.v1',
         'source_commit': commit,
+        'runtime_source': runtime_source,
         'configuration': CONFIGURATION,
         'toolchain': subprocess.check_output(
             ['rustc', f'+{TOOLCHAIN}', '-Vv'], cwd=ROOT, text=True,
