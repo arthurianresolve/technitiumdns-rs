@@ -22,8 +22,8 @@ class NativeIntegrationControls(unittest.TestCase):
         self.assertEqual(sum(r['client_replies'] for r in self.report['runs']), 450)
 
     def test_current_source_credit_requires_current_runtime(self):
-        from runtime_source import objects
-        if self.report['build']['runtime_source']['objects'] == objects(evidence.ROOT, 'HEAD'):
+        from runtime_source import same_runtime_source
+        if same_runtime_source(evidence.ROOT, self.report['build']['source_commit'], 'HEAD'):
             self.assertEqual(evidence.verify(), 38)
         else:
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):

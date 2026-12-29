@@ -113,6 +113,22 @@ class FreshnessTests(unittest.TestCase):
         self.assertEqual(result['status'], 'requalification_required')
         self.assertEqual(result['changed'], ['crates/owner.rs'])
 
+    def test_directory_exclusion_covers_nested_test_inputs_only(self):
+        excluded = self.root / 'crates/tests/fixture.rs'
+        excluded.parent.mkdir(parents=True)
+        excluded.write_text('synthetic integration-test source')
+        (excluded.parent / 'fixture.bin').write_bytes(b'synthetic test data')
+        campaign = self.registry['campaigns'][0]
+        campaign['exclude_inputs'] = ['crates/tests']
+        self.commit()
+        self.assertEqual(self.result()['status'], 'unchanged_inputs')
+
+        (self.root / 'crates/source.rs').write_text('runtime source changed')
+        self.commit()
+        result = self.result()
+        self.assertEqual(result['status'], 'requalification_required')
+        self.assertEqual(result['changed'], ['crates/source.rs'])
+
     def test_exclusions_are_per_campaign_and_do_not_hide_exact_inputs(self):
         filtered = self.registry['campaigns'][0]
         filtered['exclude_inputs'] = ['crates/generated.rs']

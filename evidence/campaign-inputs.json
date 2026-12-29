@@ -2124,7 +2124,26 @@
         "qualification/s03_udp_destination_current_release.py",
         "evidence/s03/udp-destination-daemon-current.json"
       ],
-      "checker": "qualification/s03_udp_destination_current_release.py"
+      "checker": "qualification/s03_udp_destination_current_release.py",
+      "exclude_inputs": [
+        "crates/tdns-authority/tests",
+        "crates/tdns-config/tests",
+        "crates/tdns-engine/tests",
+        "crates/tdns-legacy/tests",
+        "crates/tdns-policy/examples",
+        "crates/tdns-policy/tests",
+        "crates/tdns-resolver/tests",
+        "crates/tdns-testkit/tests",
+        "crates/tdns-transport/examples",
+        "crates/tdns-transport/tests",
+        "crates/tdns-wire/tests",
+        "crates/tdnsd/tests",
+        "vendor/hickory-proto/benches",
+        "vendor/hickory-proto/tests",
+        "vendor/hickory-resolver/benches",
+        "vendor/hickory-resolver/examples",
+        "vendor/hickory-resolver/tests"
+      ]
     }
   ]
 }

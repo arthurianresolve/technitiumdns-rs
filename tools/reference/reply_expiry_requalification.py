@@ -5,7 +5,13 @@ import re
 import subprocess
 
 from compare_policy_lists import require
-from runtime_source import SOURCE_PATHS, objects, validate_runtime_source
+from runtime_source import (
+    objects,
+    runtime_changes,
+    runtime_objects,
+    same_runtime_source,
+    validate_runtime_source,
+)
 
 
 BASE_COMMIT = 'd91aae8d28e465e4d20e400a8df135fea4fc4939'
@@ -109,8 +115,7 @@ def qualify_report_runtime(record, root, *, require_current=True):
         validate_runtime_source(snapshot, root, commit, require_current=False)
         return
 
-    current = {'schema': 1, 'objects': objects(root, 'HEAD')}
-    if snapshot == current:
+    if same_runtime_source(root, commit, 'HEAD'):
         validate_runtime_source(snapshot, root, commit, require_current=True)
         return
 
@@ -120,18 +125,13 @@ def qualify_report_runtime(record, root, *, require_current=True):
     require(commit == BASE_COMMIT,
             'reply-expiry requalification requires the pinned d91aae8d capture')
     validate_runtime_source(snapshot, root, commit, require_current=False)
+    current = {'schema': 1, 'objects': objects(root, 'HEAD')}
     validate_runtime_source(current, root, 'HEAD', require_current=True)
 
-    changed = subprocess.check_output(
-        ['git', 'diff', '--name-only', commit, 'HEAD', '--', *SOURCE_PATHS],
-        cwd=root, text=True).splitlines()
-    before_fix = subprocess.check_output(
-        ['git', 'diff', '--name-only', commit, CORRECTION_COMMIT, '--', *SOURCE_PATHS],
-        cwd=root, text=True).splitlines()
-    after_fix = subprocess.check_output(
-        ['git', 'diff', '--name-only', CORRECTION_COMMIT, 'HEAD', '--', *SOURCE_PATHS],
-        cwd=root, text=True).splitlines()
-    require(objects(root, CORRECTION_COMMIT) == current['objects'],
+    changed = runtime_changes(root, commit, 'HEAD')
+    before_fix = runtime_changes(root, commit, CORRECTION_COMMIT)
+    after_fix = runtime_changes(root, CORRECTION_COMMIT, 'HEAD')
+    require(runtime_objects(root, CORRECTION_COMMIT) == runtime_objects(root, 'HEAD'),
             'runtime source differs from current committed source')
     require(changed == before_fix == [REPLY_SOURCE] and not after_fix,
             'reply-expiry requalification runtime delta is broader than the pinned correction')

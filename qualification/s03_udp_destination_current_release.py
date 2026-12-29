@@ -10,11 +10,15 @@ import re
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools/reference'))
+import runtime_source as runtime_source_policy
+
 SOURCE = Path('crates/tdns-transport/src/udp_destination.rs')
 LOCKFILE = Path('Cargo.lock')
 RUNTIME_SOURCE_PATHS = (
@@ -112,10 +116,7 @@ def runtime_objects(commit):
 
 
 def require_clean_runtime_source():
-    dirty = subprocess.check_output(
-        ['git', 'status', '--porcelain', '--untracked-files=all', '--',
-         *RUNTIME_SOURCE_PATHS], cwd=ROOT, text=True,
-    ).strip()
+    dirty = runtime_source_policy.dirty_runtime_inputs(ROOT)
     ignored_config = subprocess.check_output(
         ['git', 'ls-files', '--others', '--ignored', '--exclude-standard',
          '--', '.cargo'], cwd=ROOT, text=True,
@@ -287,7 +288,8 @@ def validate_record(record, record_path):
     require(sha(Path(__file__).resolve()) == record['collector_sha256'],
             'collector source differs from capture')
     require(record.get('runtime_source') == runtime_objects(record['source_commit'])
-            and record['runtime_source'] == runtime_objects('HEAD'),
+            and runtime_source_policy.same_runtime_source(
+                ROOT, record['source_commit'], 'HEAD'),
             'committed runtime source differs from capture')
     require_clean_runtime_source()
     require(record.get('configuration') == CONFIGURATION
@@ -358,7 +360,8 @@ def capture(args):
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require_clean_runtime_source()
     runtime_source = runtime_objects(commit)
-    require(runtime_source == runtime_objects('HEAD'),
+    require(runtime_source == runtime_objects('HEAD')
+            and runtime_source_policy.same_runtime_source(ROOT, commit, 'HEAD'),
             'working and committed runtime source differ')
     (ROOT / '.reference').mkdir(exist_ok=True)
     run_dir = args.run_dir.resolve() if args.run_dir else Path(tempfile.mkdtemp(
