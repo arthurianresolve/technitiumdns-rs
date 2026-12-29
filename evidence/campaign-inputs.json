@@ -267,7 +267,7 @@
         "S05-STALE-ZERO-DENIAL",
         "S05-ECS-001"
       ],
-      "baseline": "e1606d00f6f735828186c3800748363ad619dee3",
+      "baseline": "2b997483539abce036dd23b92794ba9240bed362",
       "inputs": [
         "crates",
         "vendor",
@@ -1045,7 +1045,7 @@
       "cases": [
         "S05-VALIDATION-002"
       ],
-      "baseline": "e1606d00f6f735828186c3800748363ad619dee3",
+      "baseline": "2b997483539abce036dd23b92794ba9240bed362",
       "inputs": [
         "crates",
         "vendor",
@@ -1078,7 +1078,7 @@
       "cases": [
         "S05-VALIDATION-002/R8198-NSEC3-OPTOUT/complete-unsigned-referral"
       ],
-      "baseline": "e1606d00f6f735828186c3800748363ad619dee3",
+      "baseline": "2b997483539abce036dd23b92794ba9240bed362",
       "inputs": [
         "crates",
         "vendor",
@@ -1201,7 +1201,7 @@
         "S15-IO-001",
         "S15-IO-002"
       ],
-      "baseline": "e1606d00f6f735828186c3800748363ad619dee3",
+      "baseline": "2b997483539abce036dd23b92794ba9240bed362",
       "inputs": [
         "tools/perf",
         ".github/workflows/performance-report.yml",
