@@ -42,6 +42,22 @@ fn s05_resource_counter_cap() {
     assert_eq!(counters.snapshot().get(ResolverEvent::Requests), u64::MAX);
 }
 """
+COUNTER_FIXTURE = b"""
+#[cfg(test)]
+fn fresh_counters() -> ResolverCounters {
+    ResolverCounters::default()
+}
+"""
+ASYNC_COUNTER_TEST = b"""
+#[cfg(test)]
+#[tokio::test]
+async fn counts_one_request() {
+    let counters = fresh_counters();
+    counters.record(ResolverEvent::Requests);
+    tokio::task::yield_now().await;
+    assert_eq!(counters.snapshot().get(ResolverEvent::Requests), 1);
+}
+"""
 
 
 def git(root: Path, *args: str) -> str:
@@ -382,6 +398,63 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 project_source(COUNTERS, source + malformed)
         for observer in (OBSERVER, "crates/tdnsd/tests/support/q046_peer.rs"):
             self.assertNotEqual(project_source(observer, b""), project_source(observer, COUNTER_TEST))
+
+    def test_new_private_test_helpers_require_direct_top_level_cfg_test(self):
+        source = (ROOT / COUNTERS).read_bytes()
+        baseline = project_source(COUNTERS, source)
+        for item in (COUNTER_FIXTURE, ASYNC_COUNTER_TEST, b"#[cfg(test)] async fn setup() {}"):
+            with self.subTest(item=item):
+                self.assertEqual(baseline, project_source(COUNTERS, source + item))
+                for other in (
+                    item.replace(b"#[cfg(test)]", b""),
+                    item.replace(b"#[cfg(test)]", b'#[cfg(any(test, feature = "tokio"))]'),
+                    b"#[other_attribute]" + item,
+                    b"emit!{" + item + b"}",
+                    b"mod nested {" + item + b"}",
+                    b'const DATA: &str = r#"' + item + b'"#;',
+                ):
+                    self.assertNotEqual(baseline, project_source(COUNTERS, source + other))
+                for observer in (OBSERVER, "crates/tdnsd/tests/support/q046_peer.rs"):
+                    self.assertNotEqual(project_source(observer, b""), project_source(observer, item))
+                for malformed in (item + item, item.rstrip()[:-1], item + b"]"):
+                    with self.assertRaises(SourceScopeError):
+                        project_source(COUNTERS, source + malformed)
+        for unsupported in (
+            COUNTER_FIXTURE.replace(b"fn ", b"pub fn "),
+            COUNTER_FIXTURE.replace(b"fn ", b"pub(crate) fn "),
+            COUNTER_FIXTURE.replace(b"fresh_counters()", b"fresh_counters(count: u64)"),
+            COUNTER_FIXTURE.replace(b"-> ResolverCounters", b"-> Option<ResolverCounters>"),
+            ASYNC_COUNTER_TEST.replace(b"#[tokio::test]", b"#[other::test]"),
+            ASYNC_COUNTER_TEST.replace(b"#[tokio::test]", b"#[tokio::test(start_paused = true)]"),
+        ):
+            with self.subTest(unsupported=unsupported):
+                self.assertNotEqual(baseline, project_source(COUNTERS, source + unsupported))
+        # A same-name helper cannot replace a required test module.
+        with self.assertRaisesRegex(SourceScopeError, "modules changed"):
+            project_source(COUNTERS, b"#[cfg(test)] fn tests() {}")
+
+    def test_private_counter_fixtures_do_not_reopen_the_pair(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_fixture(root)
+            counters = root / COUNTERS
+            source = (ROOT / COUNTERS).read_bytes()
+            counters.write_bytes(source)
+            git(root, "commit", "-qam", "Use the real Q046 counters")
+            capture = git(root, "rev-parse", "HEAD")
+            added = source + COUNTER_FIXTURE + ASYNC_COUNTER_TEST
+            counters.write_bytes(added)
+            check_source_freshness(root, capture)
+            git(root, "commit", "-qam", "Add a private test fixture and asynchronous counter test")
+            check_source_freshness(root, capture)
+            for changed in (
+                source + COUNTER_FIXTURE.replace(b"#[cfg(test)]", b"") + ASYNC_COUNTER_TEST,
+                added.replace(b"n.saturating_add(1)", b"n.saturating_add(2)"),
+                added + b"fn adjacent_runtime_owner() {}",
+            ):
+                counters.write_bytes(changed)
+                with self.assertRaisesRegex(SourceScopeError, COUNTERS):
+                    check_source_freshness(root, capture)
 
     def test_scan_bound_equivalence_requires_the_four_entry_schedule_and_clamp(self):
         source = self.pool_with_scan_bound(16)
