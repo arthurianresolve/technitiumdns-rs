@@ -354,9 +354,39 @@ pub(super) fn udp() -> UdpSocket {
     socket
 }
 
+/// Receive on a private blocking fixture socket without extending its deadline.
+/// A final nonblocking read observes queued data even if the last signal used
+/// the remaining budget. Restore the caller's timeout before returning.
+pub(super) fn recv_for(
+    client: &UdpSocket,
+    packet: &mut [u8],
+    budget: Duration,
+) -> std::io::Result<(usize, SocketAddr)> {
+    let previous = client.read_timeout()?;
+    let deadline = Instant::now() + budget;
+    let received = loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        let received = if remaining.is_zero() {
+            client.set_nonblocking(true)?;
+            let received = client.recv_from(packet);
+            client.set_nonblocking(false)?;
+            received
+        } else {
+            client.set_read_timeout(Some(remaining))?;
+            client.recv_from(packet)
+        };
+        match received {
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            received => break received,
+        }
+    };
+    client.set_read_timeout(previous)?;
+    received
+}
+
 pub(super) fn receive(client: &UdpSocket, listener: SocketAddr, expected: &Message, address: A) {
     let mut bytes = [0; 4096];
-    let (size, source) = client.recv_from(&mut bytes).unwrap();
+    let (size, source) = recv_for(client, &mut bytes, WAIT).unwrap();
     assert_eq!(source, listener);
     check_reply(
         Message::from_vec(&bytes[..size]).unwrap(),
@@ -412,7 +442,7 @@ pub(super) fn tcp(daemon: &Running, query: &Message) -> TcpStream {
 
 pub(super) fn failure(client: &UdpSocket, daemon: &Running, expected: &Message) -> Message {
     let mut packet = [0; 4096];
-    let (size, source) = client.recv_from(&mut packet).unwrap();
+    let (size, source) = recv_for(client, &mut packet, WAIT).unwrap();
     assert_eq!(source, daemon.listener);
     let reply = Message::from_vec(&packet[..size]).unwrap();
     assert_eq!(reply.metadata.id, expected.metadata.id);
@@ -432,11 +462,8 @@ pub(super) fn failure(client: &UdpSocket, daemon: &Running, expected: &Message) 
 }
 
 pub(super) fn no_reply(client: &UdpSocket) {
-    client
-        .set_read_timeout(Some(Duration::from_millis(50)))
-        .unwrap();
     let mut packet = [0; 4096];
-    let received = client.recv_from(&mut packet);
+    let received = recv_for(client, &mut packet, Duration::from_millis(50));
     assert!(
         matches!(&received, Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)),
         "unexpected receive while HTTP response is incomplete: {received:?}; DNS={:?}",
@@ -445,5 +472,4 @@ pub(super) fn no_reply(client: &UdpSocket) {
             .ok()
             .map(|(size, _)| Message::from_vec(&packet[..*size])),
     );
-    client.set_read_timeout(Some(WAIT)).unwrap();
 }

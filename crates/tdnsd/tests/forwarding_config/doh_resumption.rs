@@ -141,7 +141,8 @@ fn control_udp_guard(guard: &UdpSocket) {
     let payload = b"udp-guard-control";
     probe.send_to(payload, guard.local_addr().unwrap()).unwrap();
     let mut packet = [0; 64];
-    let (size, source) = guard.recv_from(&mut packet).unwrap();
+    let (size, source) =
+        super::doh_peer::recv_for(guard, &mut packet, super::doh_peer::WAIT).unwrap();
     assert_eq!(source, probe.local_addr().unwrap());
     assert_eq!(&packet[..size], payload);
     guard.set_nonblocking(true).unwrap();
