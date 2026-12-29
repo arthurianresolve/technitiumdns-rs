@@ -373,6 +373,22 @@ in `crates/tdns-resolver/src/pool/tests.rs` and
 do not reopen its pair; `crates/tdns-resolver/src/pool.rs` remains in scope as
 the measured resource owner.
 
+The schema-7 capture at `4bd0c3b0` builds `tdnsd` with its default features.
+The checker pins the daemon manifest and capture script before omitting
+directly DNSCrypt-gated functions, `Listener` methods and simple bindings in
+the reviewed `run` contexts. A different build recipe keeps those items in
+scope.
+
+The [observer’s `Daemon::sample`](../../crates/tdnsd/tests/q046_resource_comparison.rs)
+discards `dnscrypt_state_ownership unavailable=true reason=feature_disabled`
+before comparison. The checker recognizes that exact helper and both calls
+together, with the reviewed observer, running and shutdown arguments, and
+the shutdown stderr lock held across the two writes. The
+[regressions](../../tools/reference/test_verify_q046_current.py) check that
+the comparator rejects an unexpected captured record and that a change to
+the filter, helper, lock or measured fields still invalidates reuse. The pair
+does not measure DNSCrypt ownership or qualify the extra diagnostic.
+
 Adding a separate top-level `#[cfg(test)] mod cap_checks { ... }` or
 `#[cfg(test)] mod cap_checks;` to a runtime owner also preserves the pair.
 The scope checker recognizes these additions at the start of the file or
