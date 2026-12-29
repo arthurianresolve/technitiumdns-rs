@@ -1,5 +1,30 @@
 # Requalification checkpoint
 
+## Native default FIN capture at `ca372bd6`
+
+The [new comparison](../s05/native-doh-fin-ca372bd6/README.md) freezes four
+fresh native Technitium processes before eight Rust native captures. Across TLS
+1.2 and TLS 1.3, all 84 client replies and EDE diagnostics match. Eight further
+Rust processes [requalify the explicit route](../s05/doh-fin-comparison-ca372bd6/README.md)
+against its unchanged frozen originals. Total new daemon processes: **20**.
+The ordinary default-feature daemon was built at runtime-equivalent `7d697b16`.
+Raw profiles, binaries, logs, keys and certificates remain private.
+
+The native unpooled path makes one extra replay and omits the non-default port
+from HTTP authority. Both native Rust modes set DO where the original clears
+it. These findings remain open under Q033 revision 34; no exception is approved.
+A new source-bound registry entry brings the campaign inventory to **32**.
+No baseline advances on the strength of the captures alone.
+
+The aggregate replay at `7d697b16` passed the restored negative-admission
+archive, then found an undefined `previous_pq_mtl_latest` binding. The first
+corrected run reached a second undefined `previous_latest_policy` binding.
+Both historical bindings are restored, duplicate reads are removed, and the
+new static aggregate-binding regression rejects this class of missing name
+before the expensive archive replay. Both failed logs remain retained.
+The 22 focused comparator and binding tests pass. A complete current-source
+aggregate replay, further findings, MC/DC and independent review remain open.
+
 ## HTTP retry publication at `e15ff9d9`
 
 The [verification record](verification-e15ff9d9-http-reconciliation.json) records

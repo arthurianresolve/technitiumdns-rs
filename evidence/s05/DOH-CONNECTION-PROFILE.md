@@ -734,3 +734,19 @@ The [body diagnostic decision sites](doh-body-diagnostics-decisions-d6285f09.jso
 identify source guards for compiled-occurrence reconciliation. They carry zero
 accepted pair credit; the release denominator and independent MC/DC review
 remain open.
+
+
+## Native default FIN counterpart at `ca372bd6`
+
+The [native cohort](native-doh-fin-ca372bd6/README.md) adds four independently
+frozen original default-forwarder runs and eight native Rust runs, across TLS
+1.2 and 1.3. All 84 client replies, EDE 0/13 diagnostics, warm reads, expiry and
+recovery match. The [explicit requalification](doh-fin-comparison-ca372bd6/README.md)
+adds eight Rust processes against the unchanged four explicit originals.
+
+The native unpooled path makes one extra replay and omits the non-default port
+from HTTP authority. Both native Rust modes set DO where the original clears
+it. These upstream differences remain open; see the [adjudication queue](COMPATIBILITY-ADJUDICATION.md#native-default-fin-findings-at-ca372bd6).
+The earlier original-native FIN gaps above describe their historical scope;
+conditional/named native routes, H1/reset/trust, other write/close boundaries,
+matched load, MC/DC and independent review remain open. Q033 is revision 34.

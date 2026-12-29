@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "source_commit": "ca372bd6f2f4859306c65bd96779fbe80705a5b5",
+  "daemon_sha256": "ed792b6d2ab1a55acc5d16839a3474da99eb310b409fda98aad9a0fa7e04235b",
+  "candidate_processes_new": 8,
+  "original_processes_reused": 4,
+  "workspace_reused": {
+    "record": "evidence/material-improvements/verification-e15ff9d9-http-reconciliation.json",
+    "sha256": "5d040bbda79e99776052c0d11027b25f05183ba32a47fd6d1cd6e0e3a5f685de",
+    "runtime_equivalent": true,
+    "passed": 1296,
+    "failed": 0,
+    "ignored": 16
+  },
+  "scope": "Default-feature runtime unchanged; no new performance, MC/DC or acceptance credit."
+}

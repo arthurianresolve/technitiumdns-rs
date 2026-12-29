@@ -537,3 +537,27 @@ the measured explicit-route omission; it does not approve the independent
 `S05-DOH-REUSE` connection-count exception. Native-route diagnostic regressions
 pass, but their original counterparts, H1/reset/trust original counterparts,
 independent review, MC/DC and slice acceptance remain open. Q033 remains open.
+
+
+## Native default FIN findings at `ca372bd6`
+
+The [paired native default cohort](native-doh-fin-ca372bd6/README.md) compares
+four fresh original processes with eight Rust native processes, after freezing
+the original observations. All 84 client replies and EDE diagnostics match.
+The original global HTTPS forwarder is measured separately from Advanced
+Forwarding. This narrows the original native FIN gap to conditional/named routes.
+
+Upstream findings remain open under `S05-FORWARD-003` / Q033 revision 34:
+
+- Technitium clears DO; both Rust native modes set it. This joins the existing
+  native upstream DO-bit review; reply equality grants no exception approval.
+- Unpooled Hickory sends five POSTs and receives two FIN commands per run,
+  compared with four POSTs and one FIN for Technitium and managed Rust. It
+  replays the interrupted question once on a new session.
+- Unpooled Hickory sends `peer.lab.example.com` as HTTP authority, omitting
+  the explicit non-default `:8854` port observed in the other two modes.
+
+These are observed findings, not approved intentional deviations. Retain the
+captured source and failing behavior for corrections and fresh paired replay.
+H1/reset/trust original counterparts, other write/close boundaries, matched
+load, MC/DC and independent review remain open.

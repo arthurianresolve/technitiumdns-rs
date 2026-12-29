@@ -9,10 +9,10 @@ from compare_doh_fin import verify as verify_cohort
 from compare_policy_lists import require
 
 ROOT = Path(__file__).resolve().parents[2]
-COHORT = ROOT / 'evidence/s05/doh-fin-comparison-bc8be5d9'
+COHORT = ROOT / 'evidence/s05/doh-fin-comparison-ca372bd6'
 PREVIOUS = ROOT / 'evidence/s05/doh-fin-comparison-4d5426ec'
 PINS = {
-    'execution.json': '5df0935b7dc47368bca4547e5fb9aca4d6e0d689a1d947b75be7e6b23704c925',
+    'execution.json': '5e74ed63c32b2450012898f7d726b91fac0d5c4015bddd8bb18ca923a2ffc134',
     'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
 }
 
