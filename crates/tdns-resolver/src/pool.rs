@@ -12,7 +12,7 @@ use std::{
     collections::{HashMap, HashSet, VecDeque},
     mem::size_of,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, Weak,
         atomic::{AtomicUsize, Ordering},
     },
     time::Duration,
@@ -620,6 +620,7 @@ pub struct ResourceMonitor {
     limits: Limits,
     connections: Arc<tdns_transport::ConnectionBudget>,
     validation_reuse: Vec<hickory_net::dnssec::AuthenticatedCacheMonitor>,
+    backends: Vec<Weak<Backend>>,
     sockets: crate::native_sockets::Monitor,
 }
 
@@ -701,6 +702,24 @@ pub struct ResourceSnapshot {
     pub validation_reuse_reserved_bytes: Option<usize>,
     /// Snapshot of upstream capacity owned by the shared transport manager.
     pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
+    /// Number of Hickory iterative resolver instances represented below.
+    pub hickory_recursor_instances: usize,
+    /// Approximate entries in Hickory's ordinary recursor response caches.
+    pub hickory_response_cache_entries: Option<u64>,
+    /// Sum of configured ordinary recursor response-cache capacities.
+    pub hickory_response_cache_capacity: Option<u64>,
+    /// Approximate entries in Hickory's DNSSEC-validated response caches.
+    pub hickory_validated_cache_entries: Option<u64>,
+    /// Sum of configured DNSSEC-validated response-cache capacities.
+    pub hickory_validated_cache_capacity: Option<u64>,
+    /// Retained name-server pools, or `None` if any contributing lock was busy.
+    pub hickory_name_server_cache_entries: Option<usize>,
+    /// Sum of configured name-server pool cache capacities.
+    pub hickory_name_server_cache_capacity: Option<usize>,
+    /// Retained connections, or `None` if any contributing lock was busy.
+    pub hickory_connection_cache_entries: Option<usize>,
+    /// Sum of configured connection cache capacities.
+    pub hickory_connection_cache_capacity: Option<usize>,
 }
 
 impl ResourceSnapshot {
@@ -741,6 +760,9 @@ impl ResourceSnapshot {
         fn sampled_u64(value: Option<u64>) -> String {
             value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
         }
+        fn sampled_usize(value: Option<usize>) -> String {
+            value.map_or_else(|| "unavailable".to_owned(), |value| value.to_string())
+        }
 
         writeln!(
             out,
@@ -778,6 +800,19 @@ impl ResourceSnapshot {
             sampled(self.validation_reuse_entries),
             sampled(self.validation_reuse_reserved_bytes),
             self.managed_connections,
+        )?;
+        writeln!(
+            out,
+            "hickory_cache_ownership version=1 sampling=best_effort recursor_instances={} response_cache_entries={} response_cache_capacity={} validated_response_cache_entries={} validated_response_cache_capacity={} name_server_cache_entries={} name_server_cache_capacity={} connection_cache_entries={} connection_cache_capacity={}",
+            self.hickory_recursor_instances,
+            sampled_u64(self.hickory_response_cache_entries),
+            sampled_u64(self.hickory_response_cache_capacity),
+            sampled_u64(self.hickory_validated_cache_entries),
+            sampled_u64(self.hickory_validated_cache_capacity),
+            sampled_usize(self.hickory_name_server_cache_entries),
+            sampled_usize(self.hickory_name_server_cache_capacity),
+            sampled_usize(self.hickory_connection_cache_entries),
+            sampled_usize(self.hickory_connection_cache_capacity),
         )
     }
 }
@@ -785,8 +820,30 @@ impl ResourceSnapshot {
 impl ResourceMonitor {
     /// Sample ownership without waiting for resolver or validation-cache locks.
     /// Lock contention produces unavailable collection samples; sampling does
-    /// not acquire work permits or reclaim cache entries.
+    /// not acquire work permits or reclaim cache entries. Backend references
+    /// are weak so the monitor cannot keep resolver owners alive after shutdown.
     pub fn snapshot(&self) -> ResourceSnapshot {
+        fn sum_u64(
+            snapshots: &[hickory_resolver::recursor::RecursorCacheSnapshot],
+            value: impl Fn(&hickory_resolver::recursor::RecursorCacheSnapshot) -> Option<u64>,
+        ) -> Option<u64> {
+            snapshots
+                .iter()
+                .try_fold(0_u64, |sum, snapshot| sum.checked_add(value(snapshot)?))
+        }
+        fn sum_usize(
+            snapshots: &[hickory_resolver::recursor::RecursorCacheSnapshot],
+            value: impl Fn(&hickory_resolver::recursor::RecursorCacheSnapshot) -> Option<usize>,
+        ) -> Option<usize> {
+            snapshots
+                .iter()
+                .try_fold(0_usize, |sum, snapshot| sum.checked_add(value(snapshot)?))
+        }
+
+        let mut hickory_recursors = Vec::new();
+        for backend in self.backends.iter().filter_map(Weak::upgrade) {
+            backend.recursor_cache_snapshots(&mut hickory_recursors);
+        }
         let workers_in_use = self.limits.workers - self.workers.available_permits();
         let state = self.state.try_lock().ok();
         let flights = state.as_ref().map(|state| state.flights.len());
@@ -848,6 +905,31 @@ impl ResourceMonitor {
             validation_reuse_entries,
             validation_reuse_reserved_bytes,
             managed_connections: self.connections.snapshot(),
+            hickory_recursor_instances: hickory_recursors.len(),
+            hickory_response_cache_entries: sum_u64(&hickory_recursors, |snapshot| {
+                snapshot.response_entries
+            }),
+            hickory_response_cache_capacity: sum_u64(&hickory_recursors, |snapshot| {
+                Some(snapshot.response_capacity)
+            }),
+            hickory_validated_cache_entries: sum_u64(&hickory_recursors, |snapshot| {
+                snapshot.validated_response_entries
+            }),
+            hickory_validated_cache_capacity: sum_u64(&hickory_recursors, |snapshot| {
+                Some(snapshot.validated_response_capacity)
+            }),
+            hickory_name_server_cache_entries: sum_usize(&hickory_recursors, |snapshot| {
+                snapshot.name_server_entries
+            }),
+            hickory_name_server_cache_capacity: sum_usize(&hickory_recursors, |snapshot| {
+                Some(snapshot.name_server_capacity)
+            }),
+            hickory_connection_cache_entries: sum_usize(&hickory_recursors, |snapshot| {
+                snapshot.connection_entries
+            }),
+            hickory_connection_cache_capacity: sum_usize(&hickory_recursors, |snapshot| {
+                Some(snapshot.connection_capacity)
+            }),
         }
     }
 }
@@ -901,6 +983,7 @@ impl Pool {
                 .iter()
                 .filter_map(|backend| backend.validation_reuse.clone())
                 .collect(),
+            backends: self.backends.iter().map(Arc::downgrade).collect(),
         }
     }
     pub fn new(backends: Vec<Backend>, limits: Limits) -> Self {

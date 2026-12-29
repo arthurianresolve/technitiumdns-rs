@@ -73,10 +73,55 @@ pub struct Recursor<P: ConnectionProvider> {
     pub(super) mode: RecursorMode<P>,
 }
 
+/// Best-effort occupancy and configured limits for Hickory recursor caches.
+///
+/// Response-cache counts are approximate. Name-server and connection-cache
+/// counts are unavailable when their short-lived locks are busy; sampling
+/// never waits for those locks or performs cache maintenance. A zero
+/// validated-response limit means the resolver is not using that cache.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RecursorCacheSnapshot {
+    /// Approximate entries in the ordinary recursive response cache.
+    pub response_entries: Option<u64>,
+    /// Configured capacity of the ordinary recursive response cache.
+    pub response_capacity: u64,
+    /// Approximate entries in the DNSSEC-validated response cache.
+    pub validated_response_entries: Option<u64>,
+    /// Configured capacity of the DNSSEC-validated response cache.
+    pub validated_response_capacity: u64,
+    /// Name-server pools retained by the recursor, or `None` if busy.
+    pub name_server_entries: Option<usize>,
+    /// Configured capacity of the name-server pool cache.
+    pub name_server_capacity: usize,
+    /// Connections retained by the recursor, or `None` if busy.
+    pub connection_entries: Option<usize>,
+    /// Configured capacity of the connection cache.
+    pub connection_capacity: usize,
+}
+
 #[cfg(feature = "tokio")]
 impl Recursor<TokioRuntimeProvider> {}
 
 impl<P: ConnectionProvider> Recursor<P> {
+    /// Sample cache residency without blocking query or cache maintenance.
+    pub fn cache_snapshot(&self) -> RecursorCacheSnapshot {
+        match &self.mode {
+            RecursorMode::NonValidating { handle } => handle.cache_snapshot(),
+            #[cfg(feature = "__dnssec")]
+            RecursorMode::Validating(validating) => {
+                let mut snapshot = validating.handle.inner().cache_snapshot();
+                snapshot.validated_response_entries = Some(
+                    validating
+                        .validated_response_cache
+                        .approximate_entry_count(),
+                );
+                snapshot.validated_response_capacity =
+                    validating.validated_response_cache_capacity;
+                snapshot
+            }
+        }
+    }
+
     /// Build a new [`Recursor`] from the specified configuration
     #[cfg(feature = "serde")]
     pub fn from_config(
@@ -404,6 +449,7 @@ pub(crate) struct ValidatingRecursor<P: ConnectionProvider> {
     pub(crate) handle: DnssecDnsHandle<RecursorDnsHandle<P>>,
     // This is a separate response cache from that inside `RecursorDnsHandle`.
     pub(crate) validated_response_cache: ResponseCache,
+    pub(crate) validated_response_cache_capacity: u64,
     #[cfg(feature = "metrics")]
     metrics: RecursorMetrics,
 }
@@ -446,6 +492,7 @@ impl<P: ConnectionProvider> ValidatingRecursor<P> {
 
         Ok(Self {
             validated_response_cache,
+            validated_response_cache_capacity: response_cache_size,
             #[cfg(feature = "metrics")]
             metrics,
             handle,

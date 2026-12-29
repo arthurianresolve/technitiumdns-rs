@@ -346,6 +346,7 @@ impl Snapshot {
         (changes, local)
     }
 
+    /// Parse manifest; successor and forwarder-availability checks separate.
     pub fn parse(bytes: &[u8]) -> io::Result<Self> {
         Self::parse_checked(bytes, &|| Ok(()))
     }

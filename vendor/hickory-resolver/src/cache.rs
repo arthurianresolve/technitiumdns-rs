@@ -201,6 +201,14 @@ impl ResponseCache {
     }
 
     /// Returns the approximate number of entries in the cache.
+    ///
+    /// This does not run pending maintenance tasks. It is suitable for a
+    /// best-effort resource sample that must not change cache state.
+    pub(crate) fn approximate_entry_count(&self) -> u64 {
+        self.cache.entry_count()
+    }
+
+    /// Returns the approximate number of entries in the cache.
     #[cfg(feature = "metrics")]
     pub(crate) fn entry_count(&self) -> u64 {
         #[cfg(test)]
@@ -212,7 +220,7 @@ impl ResponseCache {
             self.cache.run_pending_tasks();
         }
 
-        self.cache.entry_count()
+        self.approximate_entry_count()
     }
 }
 

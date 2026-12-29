@@ -61,10 +61,9 @@ impl ForwardRule {
         })
     }
 
-    /// Import a legacy rule and report the zero-based positions of skipped domain strings.
-    ///
-    /// Preserve the order and spelling of supported names. A rule with no supported names
-    /// is inert. An invalid target still causes the import to fail.
+    /// Import legacy rule; return zero-based skipped-domain indexes.
+    /// Preserve supported spelling/order. No supported domains: inert rule.
+    /// Empty endpoint strings fail; endpoint syntax unchecked here.
     pub fn from_legacy(
         mut domains: Vec<String>,
         targets: Vec<ForwardTarget>,
@@ -134,7 +133,8 @@ impl ForwardingPolicy {
         })
     }
 
-    /// Select a route for an admitted recursive question. Consult authority only for the catch-all.
+    /// Longest client prefix selects group; disabled/missing group stops fallback.
+    /// Consult authority only for the selected, nonempty catch-all.
     pub fn select(
         &self,
         client: IpAddr,

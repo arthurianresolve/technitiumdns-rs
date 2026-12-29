@@ -43,7 +43,8 @@ impl<G> GroupSelector<G> {
             .map(|(group, _)| group)
     }
 
-    /// Return the winning group and its selector in the same precedence walk.
+    /// Precedence: HTTPS authority, TLS name, socket, longest client prefix.
+    /// First listener match wins; equal prefixes keep declaration order.
     pub fn select_with_source(
         &self,
         listener: ListenerContext<'_>,

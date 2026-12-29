@@ -125,6 +125,10 @@ fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown
         );
         assert_eq!(
             lines.recv_timeout(Duration::from_secs(3)).unwrap(),
+            "hickory_cache_ownership version=1 sampling=best_effort recursor_instances=0 response_cache_entries=0 response_cache_capacity=0 validated_response_cache_entries=0 validated_response_cache_capacity=0 name_server_cache_entries=0 name_server_cache_capacity=0 connection_cache_entries=0 connection_cache_capacity=0"
+        );
+        assert_eq!(
+            lines.recv_timeout(Duration::from_secs(3)).unwrap(),
             "forwarder_resource_budget unavailable=true"
         );
         assert_eq!(
@@ -514,6 +518,13 @@ fn native_resource_daemon(peer: &UdpSocket) -> (Daemon, SocketAddr, impl Fn(&str
         assert!(native.contains("managed_connection_limit=256"));
         assert!(native.contains("managed_upstreams_registered=0"));
         assert!(native.contains("other_upstream_connections=unavailable"));
+        let hickory = lines.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(hickory.starts_with("hickory_cache_ownership version=1 sampling=best_effort "));
+        assert!(
+            hickory.contains(
+                "recursor_instances=0 response_cache_entries=0 response_cache_capacity=0"
+            )
+        );
         let sockets = lines.recv_timeout(Duration::from_secs(3)).unwrap();
         let (udp, rest) = sockets
             .strip_prefix("native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=")

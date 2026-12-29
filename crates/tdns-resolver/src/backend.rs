@@ -27,7 +27,9 @@ use hickory_resolver::{
             },
         },
     },
-    recursor::{DnssecConfig, DnssecPolicy, Recursor, RecursorError, RecursorOptions},
+    recursor::{
+        DnssecConfig, DnssecPolicy, Recursor, RecursorCacheSnapshot, RecursorError, RecursorOptions,
+    },
 };
 use ipnet::IpNet;
 use rustls::pki_types::ServerName;
@@ -491,7 +493,8 @@ pub(super) struct Backend {
     refused_fallback_unchecked: Option<Client>,
     pub validate: bool,
     /// Weak nonblocking ownership observation for the opt-in authenticated
-    /// DS/DNSKEY cache. Hickory's internal recursor cache remains unmeasured.
+    /// DS/DNSKEY cache. Hickory recursor cache occupancy is sampled separately
+    /// by `ResourceMonitor`.
     pub validation_reuse: Option<hickory_net::dnssec::AuthenticatedCacheMonitor>,
     peer: Option<SocketAddr>,
     pub ecs: bool,
@@ -532,6 +535,22 @@ fn usable(ip: IpAddr) -> bool {
 }
 
 impl Backend {
+    /// Append snapshots for every Hickory recursor owned by this backend.
+    /// Checked, unchecked and fallback clients are separate resolver owners.
+    pub(super) fn recursor_cache_snapshots(&self, out: &mut Vec<RecursorCacheSnapshot>) {
+        fn append(client: Option<&Client>, out: &mut Vec<RecursorCacheSnapshot>) {
+            if let Some(Client::Iterate(recursor)) = client {
+                out.push(recursor.cache_snapshot());
+            }
+        }
+
+        append(Some(&self.normal), out);
+        append(self.unchecked.as_ref(), out);
+        append(self.plain_fallback.as_ref(), out);
+        append(self.refused_fallback.as_ref(), out);
+        append(self.refused_fallback_unchecked.as_ref(), out);
+    }
+
     pub(super) fn has_plain_fallback(&self) -> bool {
         self.plain_fallback.is_some()
     }
