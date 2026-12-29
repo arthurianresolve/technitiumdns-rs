@@ -21,6 +21,7 @@ import runtime_source as runtime_source_policy
 
 SOURCE = Path('crates/tdns-transport/src/udp_destination.rs')
 LOCKFILE = Path('Cargo.lock')
+RECORD_SCHEMA = 'technitiumdns-rs.s03-udp-destination-current-release.v2'
 RUNTIME_SOURCE_PATHS = (
     'crates', 'vendor', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml',
     '.cargo', 'tools/reference/runtime_source.py',
@@ -93,6 +94,12 @@ def git_blob(commit, path):
     )
 
 
+def collector_source_sha(commit):
+    """Hash the collector as published, even when the replay code has changed."""
+    relative = Path(__file__).resolve().relative_to(ROOT)
+    return hashlib.sha256(git_blob(commit, relative)).hexdigest()
+
+
 def runtime_objects(commit):
     entries = subprocess.check_output(
         ['git', 'ls-tree', '-r', '-z', commit, '--', *RUNTIME_SOURCE_PATHS], cwd=ROOT,
@@ -150,8 +157,8 @@ def mapped_branch(report, name, line):
             if marker not in function['name']:
                 continue
             for branch in function['branches']:
-                filename = Path(function['filenames'][branch[6]]).resolve()
-                if branch[0] == line and filename == (ROOT / SOURCE).resolve():
+                filename = Path(function['filenames'][branch[6]])
+                if branch[0] == line and source_path_matches(filename):
                     matches.append((function, branch))
     require(len(matches) == 1,
             f'{name}: compiled source mapping is missing or ambiguous ({len(matches)})')
@@ -168,6 +175,12 @@ def mapped_branch(report, name, line):
         'false_count': false_count,
         'mcdc_records': len(function.get('mcdc_records', [])),
     }
+
+
+def source_path_matches(filename):
+    """Match coverage debug paths across detached worktree roots."""
+    suffix = SOURCE.parts
+    return filename.parts[-len(suffix):] == suffix
 
 
 def coverage(raw, binary, llvm, lines):
@@ -276,17 +289,19 @@ def pairs(observations):
 
 
 def validate_record(record, record_path):
-    require(record.get('schema') == 'technitiumdns-rs.s03-udp-destination-current-release.v1',
-            'record schema differs')
+    require(record.get('schema') == RECORD_SCHEMA, 'record schema differs')
     require(record_path.resolve().is_relative_to(ROOT), 'record path escapes repository')
-    require(re.fullmatch(r'[0-9a-f]{40}', record.get('source_commit', '')) is not None,
-            'source commit is malformed')
-    subprocess.run(
-        ['git', 'merge-base', '--is-ancestor', record['source_commit'], 'HEAD'],
-        cwd=ROOT, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-    )
-    require(sha(Path(__file__).resolve()) == record['collector_sha256'],
-            'collector source differs from capture')
+    for label in ('source_commit', 'collector_source_commit'):
+        commit = record.get(label)
+        require(isinstance(commit, str) and re.fullmatch(r'[0-9a-f]{40}', commit),
+                f'{label} is malformed')
+        subprocess.run(
+            ['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
+            cwd=ROOT, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+    require(collector_source_sha(record['collector_source_commit'])
+            == record.get('collector_sha256'),
+            'collector source digest differs from its recorded collector commit')
     require(record.get('runtime_source') == runtime_objects(record['source_commit'])
             and runtime_source_policy.same_runtime_source(
                 ROOT, record['source_commit'], 'HEAD'),
@@ -358,6 +373,9 @@ def validate_record(record, record_path):
 
 def capture(args):
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    collector_digest = sha(Path(__file__).resolve())
+    require(collector_digest == collector_source_sha(commit),
+            'commit the collector before capturing release observations')
     require_clean_runtime_source()
     runtime_source = runtime_objects(commit)
     require(runtime_source == runtime_objects('HEAD')
@@ -391,8 +409,9 @@ def capture(args):
         LOCKFILE.as_posix(): sha(ROOT / LOCKFILE),
     }
     record = {
-        'schema': 'technitiumdns-rs.s03-udp-destination-current-release.v1',
+        'schema': RECORD_SCHEMA,
         'source_commit': commit,
+        'collector_source_commit': commit,
         'runtime_source': runtime_source,
         'configuration': CONFIGURATION,
         'toolchain': subprocess.check_output(
@@ -404,7 +423,7 @@ def capture(args):
         'build_log_sha256': sha(build_log),
         'binary': binary.relative_to(ROOT).as_posix(),
         'binary_sha256': sha(binary),
-        'collector_sha256': sha(Path(__file__).resolve()),
+        'collector_sha256': collector_digest,
         'inputs_sha256': inputs,
         'source_lines': lines,
         'observations': observations,

@@ -7,6 +7,7 @@ from contextlib import contextmanager, nullcontext
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,7 @@ PERFORMANCE = 'tools/perf/verify_performance_campaign.py'
 S03_DESTINATION = 's03-udp-destination-current-release'
 S03_DESTINATION_CHECKER = 'qualification/s03_udp_destination_current_release.py'
 S03_DESTINATION_RECORD = 'evidence/s03/udp-destination-daemon-current.json'
+SNAPSHOT_ARTIFACT_ROOTS = frozenset({'.reference', 'target'})
 # These command-line entry points perform additional work beyond verify().
 COMMANDS = {
     's05-followups': 'tools/reference/verify_s05_followups.py',
@@ -101,9 +103,52 @@ def clean_revision(root=ROOT):
     return revision(root, 'HEAD')
 
 
+def replay_artifact_paths(record):
+    """Return the non-Git files whose digests the S03 release replay checks."""
+    if not isinstance(record, dict) or not isinstance(record.get('observations'), list):
+        raise ValueError('S03 release record has no observation artifact inventory')
+    values = [record.get('build_log'), record.get('binary')]
+    for observation in record['observations']:
+        if not isinstance(observation, dict):
+            raise ValueError('S03 release observation is malformed')
+        values.extend(observation.get(name) for name in ('profile', 'stdout', 'stderr'))
+
+    paths = []
+    seen = set()
+    for value in values:
+        if not isinstance(value, str):
+            raise ValueError('S03 release artifact path is missing')
+        path = Path(value)
+        if path.is_absolute() or not path.parts or '..' in path.parts:
+            raise ValueError(f'S03 release artifact path is unsafe: {value}')
+        if path.parts[0] not in SNAPSHOT_ARTIFACT_ROOTS:
+            raise ValueError(f'S03 release artifact is outside local artifact roots: {value}')
+        if value not in seen:
+            seen.add(value)
+            paths.append(path)
+    return tuple(paths)
+
+
+def materialize_replay_artifacts(source_root, snapshot_root, record):
+    """Copy only the hashed S03 replay artifacts listed by its committed record."""
+    source_base = source_root.resolve()
+    snapshot_base = snapshot_root.resolve()
+    for relative in replay_artifact_paths(record):
+        source = source_root / relative
+        destination = snapshot_root / relative
+        if (source.is_symlink() or not source.is_file()
+                or not source.resolve().is_relative_to(source_base)):
+            raise ValueError(f'S03 release replay artifact is missing or unsafe: {relative}')
+        if (destination.exists() or destination.is_symlink()
+                or not destination.resolve(strict=False).is_relative_to(snapshot_base)):
+            raise ValueError(f'S03 release replay destination is occupied or unsafe: {relative}')
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+
+
 @contextmanager
-def snapshot(root, candidate):
-    """Run every checker against one detached commit even if the caller switches branches."""
+def snapshot(root, candidate, selected_ids=None):
+    """Replay against a detached commit with only its recorded local artifacts."""
     with tempfile.TemporaryDirectory(prefix='tdns-replay-') as directory:
         tree = Path(directory) / 'source'
         git(root, 'worktree', 'add', '--quiet', '--detach', str(tree), candidate)
@@ -112,6 +157,11 @@ def snapshot(root, candidate):
             git(tree, 'sparse-checkout', 'disable')
             if clean_revision(tree) != candidate:
                 raise ValueError('snapshot differs from requested candidate')
+            if selected_ids is None or S03_DESTINATION in selected_ids:
+                record_path = tree / S03_DESTINATION_RECORD
+                if record_path.is_file():
+                    record = json.loads(record_path.read_bytes())
+                    materialize_replay_artifacts(root, tree, record)
             yield tree
         finally:
             # Only this invocation's temporary checkout is disposable.
@@ -124,11 +174,12 @@ def main():
     parser.add_argument('--jobs', type=int, choices=range(1, 5), default=1,
                         help='maximum simultaneous campaign processes (default: 1)')
     parser.add_argument('--snapshot', action='store_true',
-                        help='isolate the clean starting commit in a temporary Git worktree')
+                        help='use a clean detached worktree and materialize recorded local artifacts')
     args = parser.parse_args()
     try:
         candidate = clean_revision()
-        with snapshot(ROOT, candidate) if args.snapshot else nullcontext(ROOT) as root:
+        with snapshot(ROOT, candidate, None if args.only is None else set(args.only)) \
+                if args.snapshot else nullcontext(ROOT) as root:
             registry = json.loads((root / REGISTRY.relative_to(ROOT)).read_bytes())
             rows = assess(root, registry, candidate, working_tree=False)['campaigns']
             selected = set(args.only or [row['id'] for row in rows])

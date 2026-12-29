@@ -44,6 +44,49 @@ class CampaignReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unexpected checker'):
             campaigns.command(dict(item, checker='qualification/other.py'))
 
+    def test_s03_snapshot_copies_only_recorded_local_artifacts(self):
+        with tempfile.TemporaryDirectory() as work:
+            source = Path(work) / 'source'
+            tree = Path(work) / 'snapshot'
+            source.mkdir()
+            tree.mkdir()
+            paths = [
+                '.reference/run/build.log',
+                'target/release/tdnsd',
+                '.reference/run/wildcard.profraw',
+                '.reference/run/wildcard.stdout',
+                '.reference/run/wildcard.stderr',
+            ]
+            for index, value in enumerate(paths):
+                artifact = source / value
+                artifact.parent.mkdir(parents=True, exist_ok=True)
+                artifact.write_bytes(f'artifact {index}'.encode())
+            record = {
+                'build_log': paths[0],
+                'binary': paths[1],
+                'observations': [{
+                    'profile': paths[2], 'stdout': paths[3], 'stderr': paths[4],
+                }],
+            }
+
+            campaigns.materialize_replay_artifacts(source, tree, record)
+
+            for value in paths:
+                with self.subTest(path=value):
+                    copied = tree / value
+                    self.assertEqual(copied.read_bytes(), (source / value).read_bytes())
+                    self.assertFalse(copied.is_symlink())
+
+            with self.assertRaisesRegex(ValueError, 'path is unsafe'):
+                campaigns.replay_artifact_paths({
+                    'build_log': '../outside', 'binary': paths[1], 'observations': [],
+                })
+            with self.assertRaisesRegex(ValueError, 'outside local artifact roots'):
+                campaigns.replay_artifact_paths({
+                    'build_log': 'evidence/unrelated.json', 'binary': paths[1],
+                    'observations': [],
+                })
+
     def test_failure_does_not_hide_later_results_or_grant_freshness(self):
         run = Mock(side_effect=[subprocess.CompletedProcess([], 1, '', 'stale'),
                                 subprocess.CompletedProcess([], 0, '0', ''),
@@ -156,4 +199,46 @@ class CampaignReplayTests(unittest.TestCase):
                 self.assertEqual(campaigns.clean_revision(tree), candidate)
             self.assertEqual(git('sparse-checkout', 'list'), selection)
             self.assertFalse((root / 'archive/observation.json').exists())
+            self.assertEqual(campaigns.clean_revision(root), candidate)
+
+    def test_snapshot_materializes_hashed_s03_artifacts_without_dirtying_checkout(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+
+            def git(*args):
+                return campaigns.git(root, *args)
+
+            git('init', '--quiet')
+            (root / '.gitignore').write_text('.reference/\ntarget/\n')
+            record_path = root / campaigns.S03_DESTINATION_RECORD
+            record_path.parent.mkdir(parents=True)
+            paths = [
+                '.reference/run/build.log',
+                'target/release/tdnsd',
+                '.reference/run/wildcard.profraw',
+                '.reference/run/wildcard.stdout',
+                '.reference/run/wildcard.stderr',
+            ]
+            record_path.write_text(json.dumps({
+                'build_log': paths[0],
+                'binary': paths[1],
+                'observations': [{
+                    'profile': paths[2], 'stdout': paths[3], 'stderr': paths[4],
+                }],
+            }))
+            git('add', '.gitignore', campaigns.S03_DESTINATION_RECORD)
+            git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                'commit', '-qm', 'record S03 replay artifacts')
+            for index, value in enumerate(paths):
+                artifact = root / value
+                artifact.parent.mkdir(parents=True, exist_ok=True)
+                artifact.write_bytes(f'artifact {index}'.encode())
+            candidate = campaigns.clean_revision(root)
+
+            with campaigns.snapshot(root, candidate, {campaigns.S03_DESTINATION}) as tree:
+                for value in paths:
+                    with self.subTest(path=value):
+                        self.assertEqual((tree / value).read_bytes(), (root / value).read_bytes())
+                self.assertEqual(campaigns.clean_revision(tree), candidate)
+
             self.assertEqual(campaigns.clean_revision(root), candidate)
