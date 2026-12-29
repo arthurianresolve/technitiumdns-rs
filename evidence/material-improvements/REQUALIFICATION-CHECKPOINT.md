@@ -1,5 +1,36 @@
 # Requalification checkpoint
 
+## DoH reset retirement and trust rotation at `4dfe8d36`
+
+Four [MI-003 process schedules](../s05/DOH-CONNECTION-PROFILE.md#post-resets-and-same-endpoint-trust-rotation)
+passed 20 executions of fixed test/daemon artifacts: 80 schedule executions
+with unchanged executable hashes after every run. The wider DoH filter passed
+12 tests including the DATA byte-witness control. All 1,220 default workspace
+tests passed with zero failures and 16 ignored checks, plus locked/offline
+build, all-target Clippy and formatting on Rust 1.99.1. The
+[execution record](../s05/doh-session-retirement-4dfe8d36.json) binds these
+results to the committed source, runtime snapshot and artifact/log hashes.
+
+The schedules verify no automatic POST replay after reset, rejection of a
+valid DNS payload before HTTP END_STREAM, same-endpoint CA-only reload with
+old-certificate rejection, and queued fresh authentication after an active
+old-generation request releases the sole endpoint slot. Q046's scoped-source
+verifier and five regressions pass without recapture. No production defect
+was found. Earlier request-write/reset boundaries, TLS resumption/native
+variants, original DoH counts, matched load, integrated replay and independent
+review remain open. No registered baseline advances; 28 of 29 campaign inputs
+still require requalification.
+
+After merging the incoming shared-NAT fairness regression, integration source
+`e69252ba` also passed all 1,220 workspace tests, with 16 ignored checks, and
+all-target Clippy. The first merged run at `fe6ef0f6` failed when an unrelated
+transport-counter fixture's UDP read returned `Interrupted`. Its unchanged
+focused rerun passed. The fixture now retries interruptions within its
+original timeout; all seven counter tests and the final full suite pass.
+The execution record preserves both runs and the lack of a deterministic
+signal reproduction. Production source did not change after the fixed-artifact
+DoH candidate; Q046 still passes and no campaign baseline advances.
+
 ## DoH daemon lifecycle at `9ca2dcd5`
 
 Four [MI-003 daemon schedules](../s05/DOH-CONNECTION-PROFILE.md#live-daemon-disconnect-reconnect-and-reload)

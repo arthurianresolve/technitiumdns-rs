@@ -6160,8 +6160,17 @@ fn check_encrypted_reuse(doq: bool) {
 #[path = "forwarding_config/edns.rs"]
 mod edns;
 
+#[path = "forwarding_config/doh_peer.rs"]
+mod doh_peer;
+
 #[path = "forwarding_config/doh_lifecycle.rs"]
 mod doh_lifecycle;
+
+#[path = "forwarding_config/doh_raw_peer.rs"]
+mod doh_raw_peer;
+
+#[path = "forwarding_config/doh_sessions.rs"]
+mod doh_sessions;
 
 #[test]
 fn s05_forward_004_padding_stays_on_the_encrypted_upstream_hop() {

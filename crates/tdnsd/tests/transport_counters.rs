@@ -47,6 +47,24 @@ fn send_tcp_query(stream: &mut TcpStream, id: u16, name: &str) {
     stream.flush().unwrap();
 }
 
+/// Retry an interrupted receive within the socket's original timeout budget.
+fn receive_datagram(socket: &UdpSocket, buffer: &mut [u8]) -> (usize, SocketAddr) {
+    let timeout = socket.read_timeout().unwrap().unwrap();
+    let deadline = Instant::now() + timeout;
+    loop {
+        let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+            panic!("UDP receive deadline expired after interruption");
+        };
+        socket.set_read_timeout(Some(remaining)).unwrap();
+        let result = socket.recv_from(buffer);
+        if matches!(&result, Err(error) if error.kind() == std::io::ErrorKind::Interrupted) {
+            continue;
+        }
+        socket.set_read_timeout(Some(timeout)).unwrap();
+        return result.unwrap();
+    }
+}
+
 #[test]
 fn s01_resource_001_opt_in_report_marks_absent_native_data_and_observes_shutdown() {
     let mut daemon = Daemon(
@@ -654,14 +672,14 @@ fn s05_failure_001_native_report_counts_plain_retry_miss_once() {
         question.set_edns(edns);
         client.send(&question.to_vec().unwrap()).unwrap();
         if !do_bit {
-            let (size, _) = peer.recv_from(&mut buffer).unwrap();
+            let (size, _) = receive_datagram(&peer, &mut buffer);
             let silent = Message::from_vec(&buffer[..size]).unwrap();
             assert_eq!(silent.queries, question.queries);
             assert!(silent.edns.unwrap().flags().dnssec_ok);
         }
         let data = RData::A(A::new(192, 0, 2, value));
         if expect_peer {
-            let (size, source) = peer.recv_from(&mut buffer).unwrap();
+            let (size, source) = receive_datagram(&peer, &mut buffer);
             let request = Message::from_vec(&buffer[..size]).unwrap();
             assert_eq!(request.queries, question.queries);
             assert_eq!(
@@ -679,7 +697,7 @@ fn s05_failure_001_native_report_counts_plain_retry_miss_once() {
             ));
             peer.send_to(&reply.to_vec().unwrap(), source).unwrap();
         }
-        let size = client.recv(&mut buffer).unwrap();
+        let (size, _) = receive_datagram(&client, &mut buffer);
         let reply = Message::from_vec(&buffer[..size]).unwrap();
         assert_eq!(reply.metadata.id, id);
         assert_eq!(reply.queries, question.queries);

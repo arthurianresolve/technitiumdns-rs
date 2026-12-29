@@ -1,0 +1,437 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "source_commit": "4dfe8d36eddbb082d2addb75b97461d04a2229de",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "768204525bc3149826d5cf3d5a9b481b1b9e1e01",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "crates/tdnsd/tests/forwarding_config.rs": "e4e42b80c35ea7aeca88495b1f0ef40f01c60c505e2ce910aad33b9d3e6414ea",
+    "crates/tdnsd/tests/forwarding_config/doh_lifecycle.rs": "6468fbc5f4b23215dea4fa9d3d16662ad2a5b70ad53d022ce45cdfe2d0c94339",
+    "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "2be3c48fbc98a5498b42cb38cd8307ba059b9ab4c470d794986d7cb29abd9ba2",
+    "crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs": "2c0209aa1af6d2422473839ea142c9e71f93d6d06cb5fb641893ac4551019859",
+    "crates/tdnsd/tests/forwarding_config/doh_sessions.rs": "b9b8f9cd9ae803af80be7839513915ddc9f6084275f12c1b575cf1a68f819dc4",
+    "crates/tdnsd/src/dns.rs": "49cbaeed456b5c5968b8d5e8ef95d2dc1e89f9af53f32e82c6e57d7f76cdb896",
+    "crates/tdnsd/src/main.rs": "1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73",
+    "crates/tdns-resolver/src/lib.rs": "856fe31d8fcd111d38fb1fdbc45a4f6182e21709887a99d9b16f87ffd29ecc52",
+    "crates/tdns-resolver/src/forwarder_resources.rs": "5f8134528d5fe96b73fa7e3275f851df3a8c9dbc5c2b31436e6739ccaa7128bb",
+    "crates/tdns-transport/src/doh_pool.rs": "e16d7b6f8de2966e37dad339490cc91891ac35fb2d30790b66df1b64244e030b",
+    "crates/tdns-transport/src/doh.rs": "d241a59fdd8c74193254b9ce843a418e02d63351847760626059e686a9c03f53",
+    "crates/tdns-transport/src/admission.rs": "19217e6309f85e2f62fc0bfc7dd3db41d28e9e186b8a989fd5bc0b54921a8147",
+    "tools/run_workspace_tests.py": "7fda46d563cc2c73634e1e8b52bc7824227c1a278a4487187c0acd7f7a3a9db8",
+    "tools/reference/runtime_source.py": "76e0b5cc74159e53c2f87659882b93b1d71a6fccc99680760702ddffe9aa5be8"
+  },
+  "build": {
+    "rustc_verbose": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "target": "x86_64-unknown-linux-gnu",
+    "features": "default package features; dependencies unified across workspace in workspace suite",
+    "profile": "unoptimized; debug information and incremental compilation disabled",
+    "environment": {
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0"
+    },
+    "dirty_runtime": false
+  },
+  "fixed_artifact_verification": {
+    "source_commit": "4dfe8d36eddbb082d2addb75b97461d04a2229de",
+    "build_command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "executable_sha256": {
+      "tdnsd": "6669df4f8a6e190507c3910c410183a5bb729c17da6d5f797d5394848a0f02a3",
+      "forwarding_config": "ef22159dbbc6483e1ce85b3639b66aa78c2bd6d2f6cc89085b4494c7f50ea0a7"
+    },
+    "executions": [
+      {
+        "execution": 1,
+        "exit_code": 0
+      },
+      {
+        "execution": 2,
+        "exit_code": 0
+      },
+      {
+        "execution": 3,
+        "exit_code": 0
+      },
+      {
+        "execution": 4,
+        "exit_code": 0
+      },
+      {
+        "execution": 5,
+        "exit_code": 0
+      },
+      {
+        "execution": 6,
+        "exit_code": 0
+      },
+      {
+        "execution": 7,
+        "exit_code": 0
+      },
+      {
+        "execution": 8,
+        "exit_code": 0
+      },
+      {
+        "execution": 9,
+        "exit_code": 0
+      },
+      {
+        "execution": 10,
+        "exit_code": 0
+      },
+      {
+        "execution": 11,
+        "exit_code": 0
+      },
+      {
+        "execution": 12,
+        "exit_code": 0
+      },
+      {
+        "execution": 13,
+        "exit_code": 0
+      },
+      {
+        "execution": 14,
+        "exit_code": 0
+      },
+      {
+        "execution": 15,
+        "exit_code": 0
+      },
+      {
+        "execution": 16,
+        "exit_code": 0
+      },
+      {
+        "execution": 17,
+        "exit_code": 0
+      },
+      {
+        "execution": 18,
+        "exit_code": 0
+      },
+      {
+        "execution": 19,
+        "exit_code": 0
+      },
+      {
+        "execution": 20,
+        "exit_code": 0
+      }
+    ],
+    "test_filter": "doh_sessions::",
+    "hashes_verified_unchanged_after_every_execution": true,
+    "independent_test_processes": 20,
+    "specified_schedules": 4,
+    "schedule_executions": 80,
+    "passed": 80,
+    "failed": 0,
+    "log_sha256": "1a62bc55392f4aba45a728e92352c2824955b1be1f3b1c943ad7ad28cf18a9bc",
+    "build_log_sha256": "38e0c5282973c4a66f155608b1e3c9bafa91ed21199d61339dc70a8f61afcb18",
+    "cargo_artifacts_sha256": "91cf3daab0ef4cc142c4e0e23949aebd1cd94dc911e9eea19700da27045d2b19"
+  },
+  "workspace_validation": {
+    "passed": 1220,
+    "failed": 0,
+    "ignored": 16,
+    "checks": [
+      {
+        "check": "fetch",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fetch",
+          "--locked"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "fmt",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "build",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ],
+        "exit_code": 0,
+        "log_sha256": "fcce12e8e9a3743502ec98eb1888a43a32489c10219b715f931aa40675ed5311"
+      },
+      {
+        "check": "clippy",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "clippy",
+          "--workspace",
+          "--all-targets",
+          "--locked",
+          "--offline",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log_sha256": "922d8360134fd7084aac46364792324da09dddb624b27f94acca55b02951e726"
+      },
+      {
+        "check": "workspace",
+        "command": [
+          "python3",
+          "-B",
+          "tools/run_workspace_tests.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "2c0376ff850c0606e40bbce5359945248c6a1771d64cdc657832900a9979b005"
+      }
+    ]
+  },
+  "focused_validation": {
+    "command": [
+      "python3",
+      "-B",
+      "tools/run_workspace_tests.py",
+      "--",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "doh_"
+    ],
+    "passed": 12,
+    "failed": 0,
+    "log_sha256": "80b79f79c8d62cc29ab38c77687d02539ec889d680fdaf79436e4abf45b75b53"
+  },
+  "schedules": [
+    {
+      "test": "s05_forward_003_doh_reset_after_post_is_not_replayed_automatically",
+      "workers": 1,
+      "accepted_posts": 3,
+      "tcp_attempts": 2,
+      "successful_tls": 2,
+      "assertions": [
+        "Full POST precedes reset before headers",
+        "SERVFAIL with no answers",
+        "No automatic POST replay",
+        "Retired session releases endpoint reservation",
+        "Explicit retry uses connection 2 and caches OLD",
+        "Warm answer requires no peer POST"
+      ]
+    },
+    {
+      "test": "s05_forward_003_doh_reset_after_data_cannot_publish_without_end_stream",
+      "workers": 1,
+      "accepted_posts": 3,
+      "tcp_attempts": 2,
+      "successful_tls": 2,
+      "assertions": [
+        "Complete DNS DATA with NEW address remains HTTP-incomplete without END_STREAM",
+        "Outgoing DATA accepted by TLS before PING/PONG acknowledgement",
+        "Caller, worker and flight remain pending before reset",
+        "No UDP reply in 50 ms window",
+        "Reset yields SERVFAIL",
+        "Explicit retry and warm answer return OLD; incomplete NEW payload was not cached"
+      ]
+    },
+    {
+      "test": "s05_forward_003_doh_trust_reload_reauthenticates_the_same_endpoint",
+      "workers": 1,
+      "accepted_posts": 3,
+      "tcp_attempts": 3,
+      "successful_tls": 2,
+      "rejected_tls": 1,
+      "assertions": [
+        "Only client CA changes at reload; forwarding endpoint and JSON remain fixed",
+        "Generation 2 publication precedes next lookup",
+        "Next lookup retires old idle lease and rejects old certificate before POST",
+        "SERVFAIL EDE 23: Upstream TLS certificate rejected",
+        "Peer rotation to new certificate permits fresh connection recovery",
+        "Old-generation cached name is fetched again and returns NEW"
+      ]
+    },
+    {
+      "test": "s05_forward_003_doh_trust_reload_preserves_old_work_and_queues_reauthentication",
+      "workers": 2,
+      "accepted_posts": 2,
+      "tcp_attempts": 2,
+      "successful_tls": 2,
+      "assertions": [
+        "Old request holds sole endpoint reservation during CA reload",
+        "Two active workers and flights; one claimed connection and one upstream waiter",
+        "No new handshake or POST before old request releases capacity",
+        "Old TCP caller receives OLD",
+        "New generation authenticates fresh session and returns NEW",
+        "Warm current-generation answer remains NEW"
+      ]
+    }
+  ],
+  "shared_assertions": {
+    "connections_per_upstream": 1,
+    "idle_connections_per_upstream": 1,
+    "tls_name": "localhost",
+    "source_ip": "127.0.0.1",
+    "unexpected_post_observation_window_ms": 50,
+    "shutdown_phase": "shutdown",
+    "shutdown_forwarder_quiescent": true,
+    "post_shutdown_live_peer_tcp_owners": 0
+  },
+  "data_witness_control": {
+    "test": "s05_forward_003_data_witness_excludes_headers_and_control_frames",
+    "byte_fragmented_frames": [
+      "SETTINGS",
+      "DATA(abc)",
+      "PING",
+      "DATA(de)"
+    ],
+    "expected_data_bytes": 5,
+    "passed": true,
+    "ordering": "Wait for outgoing DATA bytes accepted by TLS before queueing PING. PONG then acknowledges later frame processing; a PING queued before the DATA write could overtake it."
+  },
+  "q046_current": {
+    "candidate_source_commit": "2254d3c60c6ce16c9a50c41b43dafe9b88799bd3",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  },
+  "q046_verifier_tests_passed": 5,
+  "q046_verifier_tests_log_sha256": "fa4f2c7aa20093a10fbf60786a25c6b78afcd75246726b5e2e59c9e184175af7",
+  "freshness": {
+    "candidate": "4dfe8d36eddbb082d2addb75b97461d04a2229de",
+    "campaign_status_counts": {
+      "requalification_required": 28,
+      "unchanged_inputs": 1
+    }
+  },
+  "scope": "Candidate functional regressions only. No production defect found. No original DoH connection-count parity, earlier request-write/reset boundary, TLS resumption/native-route qualification, matched-load performance, independently accepted MC/DC, deviation approval or slice acceptance. No registered campaign baseline advances. Raw logs and ephemeral keys remain outside Git.",
+  "integration_follow_up": {
+    "source_commit": "e69252baa59231dcaba9ad140b6bfc54fe273720",
+    "runtime_source": {
+      "schema": 1,
+      "objects": {
+        "crates": "b3a9e7b188ecf725c4b69c700113d2104e138f13",
+        "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+        "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+        "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+        "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+        ".cargo": null,
+        "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+      }
+    },
+    "changes_since_fixed_artifact_candidate": [
+      "Incoming shared-NAT fairness regression",
+      "Bounded EINTR retries for the plain-retry transport-counter fixture"
+    ],
+    "production_source_changed": false,
+    "fixture_sha256": {
+      "crates/tdnsd/tests/client_fairness.rs": "12c3ad87de2c96b8bd2d808bb302ae5bb0fc0cd6fa749bccd2d9ffbf3c4c32eb",
+      "crates/tdnsd/tests/transport_counters.rs": "e96cbd8abe7046c78c658fbd4be167f0c9b16730ad3fc5c1e86d0db299e8fdb7"
+    },
+    "workspace_validation": {
+      "command": [
+        "python3",
+        "-B",
+        "tools/run_workspace_tests.py"
+      ],
+      "exit_code": 0,
+      "passed": 1220,
+      "failed": 0,
+      "ignored": 16,
+      "log_sha256": "292606f2611f024ebbdf58bb9d1cd81bac5b0705defc652e2662ef4ad0692391"
+    },
+    "clippy": {
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "log_sha256": "b24d2875a439b22ba12b2a7197b23e68f958e10f00d7403229d584f7814aa65e"
+    },
+    "q046_current": {
+      "candidate_source_commit": "2254d3c60c6ce16c9a50c41b43dafe9b88799bd3",
+      "field_mappings": 13,
+      "candidate_captures": 2,
+      "candidate_controls_rejected": 43,
+      "original_controls_rejected": 14,
+      "independent_review": "pending"
+    },
+    "freshness": {
+      "candidate": "e69252baa59231dcaba9ad140b6bfc54fe273720",
+      "campaign_status_counts": {
+        "requalification_required": 28,
+        "unchanged_inputs": 1
+      }
+    },
+    "interrupted_receive": {
+      "failing_commit": "fe6ef0f6a1ba1688c1cad3dbdc96f070bb9f0025",
+      "test": "s05_failure_001_native_report_counts_plain_retry_miss_once",
+      "observation": "Workspace run failed at peer.recv_from().unwrap() with OS error 4 / Interrupted; all other completed suites passed.",
+      "failed_workspace_exit_code": 101,
+      "failed_log_sha256": "2da8eb39bb1f9a5772bb893b74b7e58ecc7639552189a4770864b5385d681ce2",
+      "unchanged_focused_rerun": {
+        "exit_code": 0,
+        "passed": 1,
+        "log_sha256": "c1eeb5f0565df7d10ec39fbc2334b0e6f8bc16ef211c33e8ba5e3485ef833ae0"
+      },
+      "correction": "Retry only Interrupted reads within the original socket timeout budget; restore that timeout after the read. Keep other errors visible.",
+      "corrected_fixture_suite": {
+        "exit_code": 0,
+        "passed": 7,
+        "log_sha256": "1c93610676a5ae3351f6c2685315c706d8e253f7613a8fc67300c462bf79c0ec"
+      },
+      "reproduction_gap": "No deterministic forced-signal reproduction was retained. The isolated unchanged test passed, while the initial workspace log preserves the EINTR observation. The final full suite passes after the bounded retry correction."
+    }
+  }
+}
