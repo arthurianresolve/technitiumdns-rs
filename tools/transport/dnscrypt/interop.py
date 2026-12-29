@@ -28,6 +28,17 @@ def process(*args):
             child.wait(timeout=5)
 
 
+def expect_reload(stderr, prefix):
+    # Either reload signal can also emit a four-line admission snapshot.
+    for _ in range(9):
+        line = stderr.readline()
+        if line.startswith(prefix):
+            return
+        assert line.startswith(("client_admission version=1 ", "resource=connection ",
+                                "resource=stream ", "resource=resolver_waiter ")), line
+    raise AssertionError(f"missing reload result: {prefix}")
+
+
 def verify(directory, peer, suite, temp, ipv6=False):
     host = "::1" if ipv6 else "127.0.0.1"
     source = "::1" if ipv6 else "127.0.0.2"
@@ -62,14 +73,14 @@ def verify(directory, peer, suite, temp, ipv6=False):
             original = bundle.read_bytes()
             bundle.write_bytes(b"bad")
             daemon.send_signal(signal.SIGUSR2)
-            assert "reload rejected" in daemon.stderr.readline()
+            expect_reload(daemon.stderr, "DNSCrypt reload rejected, keeping previous bundle source=signal:")
             # Fresh handshakes must still retrieve serial 1. Both answers are warm.
             sp.run([peer, "client", public, "1"], timeout=12, check=True)
             second = temp / "next"
             sp.run([key, "issue", seed, second, "2", str(now-1), str(now+1200)], check=True)
             bundle.write_bytes(original + second.read_bytes())
             daemon.send_signal(signal.SIGUSR2)
-            assert "bundle reloaded" in daemon.stderr.readline()
+            expect_reload(daemon.stderr, "DNSCrypt bundle reloaded, latest expiry ")
             check(2)
             print(suite, host, "passed")
 
