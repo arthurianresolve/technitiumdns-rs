@@ -375,3 +375,20 @@ publication, cache, validators, clock, assembly/process identity and hidden
 startup work. Independent review, a configuration edit spanning a held periodic
 request, current whole-slice integration and S09 transaction obligations remain
 open. The earlier manual-URL approval is unchanged.
+
+## Original periodic-plus-edit results awaiting review
+
+The [completed real-hour publication](periodic-edits-23cf44db/README.md)
+supersedes the earlier missing/running status for original periodic edits.
+Ten trials use twenty additional distinct original processes, 726 readbacks
+and 100 HTTP requests. All match the model committed before capture, including
+late obsolete publication after CURRENT responses, exact validators/cache and
+fresh-process restart recovery. Waits are 3,599,998–3,600,011 ms; no clock or
+timer was shortened and no trial was restarted. Manual controls remain frozen
+and receive no hourly credit.
+
+The missing original observation is closed at the recorded producer scope.
+Current Rust daemon scheduler/hot API parity, S09 group/removal/concurrent
+writers/durable transactions, structural coverage and independent disposition
+remain owning work. No reviewer has expanded the historical manual-URL
+approval; Q047 and S04 acceptance remain open.

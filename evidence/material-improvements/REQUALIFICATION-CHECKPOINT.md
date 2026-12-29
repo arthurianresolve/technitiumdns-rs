@@ -2437,3 +2437,28 @@ the second current lifecycle matrix. It now enumerates every additional
 current pair, requires separation from archives and covers all recorded build
 dependencies; all 30 tests pass after correction. The failing run is retained
 by hash. Formal slice acceptance and independent review remain open.
+
+## Completed original periodic-edit trials at `23cf44db`
+
+The [real-hour publication](../s04/periodic-edits-23cf44db/README.md) completes
+all ten original trials without restart: twenty additional distinct processes,
+726 readbacks and 100 HTTP requests. All observations match the independent
+model committed before capture. Waits are 3,599,998–3,600,011 ms; all 600 waiting
+readbacks retain OLD and exactly two startup requests. The held periodic body
+can still overwrite newer original state after edits. Exact cache/validators
+and CURRENT/304 restart recovery remain observed.
+
+The new offline verifier replays the separate manual controls and all 136
+common readbacks, explicitly distinguishing the trigger commands and retaining
+the prior asynchronous-disable bound. All hourly PIDs are distinct from manual
+controls. Thirteen additional controls bring the feed comparison suite to
+70 passing tests. Current S04 policy replay, 30 freshness tests, four evidence
+runner tests, twelve campaign runner tests and local plan/API checks pass.
+The registered S04 and integrated evidence paths now require this publication.
+
+[Qualification](../s04/periodic-edits-23cf44db/qualification.json) binds the
+actual retained images, controller, raw log hashes and normalized observations.
+Private raw state remains outside Git. Q047 advances to revision 10 but remains
+open: current Rust daemon scheduler/API parity, S09 transaction work, structural
+coverage and independent deviation review remain owning obligations. This
+closes the missing original periodic-plus-edit observation only.

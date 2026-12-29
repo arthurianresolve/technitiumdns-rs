@@ -1,0 +1,24 @@
+{
+  "case": "S04-LISTS-001/original-periodic-edits",
+  "source_commit": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+  "trigger": "periodic",
+  "observations": 10,
+  "original_processes": 20,
+  "settings_readbacks": 726,
+  "http_requests": 100,
+  "independent_review": "pending",
+  "hourly_credit": true,
+  "periodic_wait_ms": {
+    "minimum": 3599998,
+    "maximum": 3600011
+  },
+  "common_manual_comparison": {
+    "source_commit": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+    "manual_original_processes": 20,
+    "common_settings_readbacks": 136,
+    "waiting_readbacks": 600,
+    "trigger_difference": "Periodic checkpoint waits an unchanged hour; manual control calls refresh",
+    "disabled_readback": "Retains the pre-existing two-state bound during asynchronous reload",
+    "scope": "Common states and per-source validators; repeated waiting snapshots omitted only here"
+  }
+}

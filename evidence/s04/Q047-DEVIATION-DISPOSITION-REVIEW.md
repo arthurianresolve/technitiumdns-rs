@@ -90,3 +90,20 @@ processes reproduce startup work and receive no hourly credit. These new
 observations, clock distinctions and remaining schedule gaps await independent
 disposition. No reviewer has expanded the historical manual-URL approval, and
 S04 is not accepted by this addendum.
+
+## Original periodic-plus-edit results awaiting review
+
+The [completed real-hour publication](periodic-edits-23cf44db/README.md)
+supersedes the earlier missing/running status for original periodic edits.
+Ten trials use twenty additional distinct original processes, 726 readbacks
+and 100 HTTP requests. All match the model committed before capture, including
+late obsolete publication after CURRENT responses, exact validators/cache and
+fresh-process restart recovery. Waits are 3,599,998–3,600,011 ms; no clock or
+timer was shortened and no trial was restarted. Manual controls remain frozen
+and receive no hourly credit.
+
+The missing original observation is closed at the recorded producer scope.
+Current Rust daemon scheduler/hot API parity, S09 group/removal/concurrent
+writers/durable transactions, structural coverage and independent disposition
+remain owning work. No reviewer has expanded the historical manual-URL
+approval; Q047 and S04 acceptance remain open.

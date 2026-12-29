@@ -2318,7 +2318,8 @@
       "cases": [
         "S04-ALLOW-001",
         "S04-ROUTE-001",
-        "S04-LISTENER-001"
+        "S04-LISTENER-001",
+        "S04-LISTS-001"
       ],
       "baseline": "6a29ef78a239039a0ac8117b7b846e94e4bfb650",
       "inputs": [
