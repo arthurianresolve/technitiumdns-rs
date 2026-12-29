@@ -93,6 +93,11 @@ def git_blob(commit, path):
     )
 
 
+def collector_source_sha(commit):
+    relative = Path(__file__).resolve().relative_to(ROOT)
+    return hashlib.sha256(git_blob(commit, relative)).hexdigest()
+
+
 def runtime_objects(commit):
     entries = subprocess.check_output(
         ['git', 'ls-tree', '-r', '-z', commit, '--', *RUNTIME_SOURCE_PATHS], cwd=ROOT,
@@ -150,8 +155,8 @@ def mapped_branch(report, name, line):
             if marker not in function['name']:
                 continue
             for branch in function['branches']:
-                filename = Path(function['filenames'][branch[6]]).resolve()
-                if branch[0] == line and filename == (ROOT / SOURCE).resolve():
+                filename = Path(function['filenames'][branch[6]])
+                if branch[0] == line and source_path_matches(filename):
                     matches.append((function, branch))
     require(len(matches) == 1,
             f'{name}: compiled source mapping is missing or ambiguous ({len(matches)})')
@@ -168,6 +173,12 @@ def mapped_branch(report, name, line):
         'false_count': false_count,
         'mcdc_records': len(function.get('mcdc_records', [])),
     }
+
+
+def source_path_matches(filename):
+    """Match coverage debug paths across detached worktree roots."""
+    suffix = SOURCE.parts
+    return filename.parts[-len(suffix):] == suffix
 
 
 def coverage(raw, binary, llvm, lines):
@@ -285,8 +296,8 @@ def validate_record(record, record_path):
         ['git', 'merge-base', '--is-ancestor', record['source_commit'], 'HEAD'],
         cwd=ROOT, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
-    require(sha(Path(__file__).resolve()) == record['collector_sha256'],
-            'collector source differs from capture')
+    require(collector_source_sha(record['source_commit']) == record['collector_sha256'],
+            'collector source digest differs from its capture commit')
     require(record.get('runtime_source') == runtime_objects(record['source_commit'])
             and runtime_source_policy.same_runtime_source(
                 ROOT, record['source_commit'], 'HEAD'),
