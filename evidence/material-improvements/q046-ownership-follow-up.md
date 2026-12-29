@@ -7,7 +7,7 @@ below retain their recorded revisions and scope. Independent review remains open
 
 ## Iterative path qualification at `dc200fcf`
 
-The current [schema-3 comparison](candidate-resource-comparison.json) adds an
+The [schema-3 comparison at this revision](https://github.com/arthurianresolve/technitiumdns-rs/blob/98056dac386e20ba43defad6cbceec1c1f5bf080/evidence/material-improvements/candidate-resource-comparison.json) added an
 isolated native iterative replay to the existing configured UDP, DoT and
 deadline schedules. Two fresh network namespaces ran the same locked Rust
 1.99.1 candidate at `dc200fcf8a95aafeb5919ddf83030ae47a3c6277`. Each candidate

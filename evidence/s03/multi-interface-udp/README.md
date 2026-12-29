@@ -239,24 +239,16 @@ records, and the same five unit controls apply to each cohort. These Rust-only
 observations supply no MC/DC pairs. The [paired observations and disposition](../Q045-REVIEW-HANDOFF.md)
 are recorded separately.
 
-## Paired candidate at `c1ee97d7`
-
-The [paired report](paired-interface-report-current-c1ee97d7.json) compares
-two fresh Rust runs with the retained original pair. All 16 client wire
-responses matched. Rust preserved the queried address and port for all 16
-replies, including eight scoped IPv6 replies. The original used an ephemeral
-port for all eight IPv6 replies and a different address for three of them.
-
-The private raw replay and the pinned report check both passed. This rerun
-used the same runtime sources as the blocked `0901609b` attempt, in an
-environment with network namespaces available. The earlier attempt produced
-no observations. Structural coverage and slice acceptance remain open.
-
 ## Requalification at `c1ee97d7`
 
 Two [fresh Rust repetitions](paired-interface-report-current-c1ee97d7.json)
 preserved all 16 queried endpoints, including eight scoped IPv6 replies.
-The DNS replies matched the two retained Technitium runs from `b044931f`.
-The [handoff](../Q045-REVIEW-HANDOFF.md) distinguishes those observations
-from the four Rust replays. The earlier namespace restriction at `0901609b`
-did not affect this run. Structural coverage remains open.
+All 16 DNS replies matched the two retained Technitium runs from `b044931f`.
+The original used an ephemeral port for all eight IPv6 replies and a
+different address for three of them. The [handoff](../Q045-REVIEW-HANDOFF.md)
+distinguishes those observations from the Rust replays.
+
+The private raw replay and pinned report check both passed. The earlier
+attempt at `0901609b` had the same runtime sources but could not create a
+network namespace and produced no observations. Structural coverage and
+slice acceptance remain open.

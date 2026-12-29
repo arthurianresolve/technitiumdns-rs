@@ -5,7 +5,7 @@ The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitium
 | Case | Implementation | Regression and observation |
 |---|---|---|
 | S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | [Regression tests](../../tools/reference/test_evidence_freshness.py) check tracked archives, shared inputs, verifier sources, worktree edits, ignored Cargo configuration and literal paths. The [registry](../campaign-inputs.json) covers 29 campaigns. Q045 and Q046 run separately. |
-| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](q046-ownership-follow-up.md#iterative-path-qualification-at-dc200fcf) retains the 13 mapped configured-route fields and adds a bounded synthetic iterative lifecycle. It checks five minimized NS names, a held A flight, UDP rejoin, wire identity and shutdown. Its 2,900 ms client deadline differs from the original 10,000 ms deadline. Linux process FD/socket totals remain unattributed; Hickory/default-pool ownership is unavailable. Independent review and complete owner accounting remain open. |
+| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](Q046-DESCRIPTOR-AVAILABILITY.md) retains the 13 mapped configured-route fields and adds a bounded synthetic iterative lifecycle. It checks five minimized NS names, a held A flight, UDP rejoin, wire identity and shutdown. Its 2,900 ms client deadline differs from the original 10,000 ms deadline. Linux process FD/socket totals remain unattributed; Hickory/default-pool ownership is unavailable. Independent review and complete owner accounting remain open. |
 | S02-DECODE-001 | Existing private record codecs | Seeded property test generates 10,000 ANAME/FWD/APP examples and checks fields and encoded bytes after decode/re-encode. This adds property evidence, without an additional original capture. |
 | S04-LISTS-001 | ManagedFeed configuration generations | Held HTTP tests cover URL replacement, A-to-B-to-A edits, disabled refresh with zero accepted peer connections in a 50 ms window, re-enable, source-specific validators and independent cache recovery. S09 group/edit transactions remain open. |
 | S06-LOCAL-001/002 | Snapshot authoritative views and daemon lookup | Longest-prefix selection is invariant to input order for IPv4/IPv6. Mapped clients share IPv4 selection. An empty view does not fall back to default authority. Real daemon UDP clients receive distinct default and scoped answers. |
@@ -385,9 +385,9 @@ earlier forwarding build.
 
 The [checkpoint](REQUALIFICATION-CHECKPOINT.md) distinguishes historical
 qualification from the [current Q046 pair](candidate-resource-comparison.json)
-at `dc200fcf`. Two current-source candidate captures retain all 13 configured
-route mappings and add the iterative root-to-leaf schedule. The comparator
-rejects 31 candidate and 14 original controls. The original observer revision
+at `c43e137d`. Two isolated captures retain all 13 configured route mappings
+and the iterative root-to-leaf schedule. The [corrected comparator](Q046-DESCRIPTOR-AVAILABILITY.md)
+rejects 34 candidate and 14 original controls. The original observer revision
 remains `68857437`, separately recorded from the Rust candidate. The iterative
 candidate's 2,900 ms deadline differs from the original's 10,000 ms deadline.
 Process FD/socket totals are best-effort candidate-only samples. The checkpoint
