@@ -19,6 +19,9 @@ The injected peer-query control is retained in
 [`negative-control.stderr`](negative-control.stderr) and
 [`negative-control.status`](negative-control.status). It exited 1 when the
 TCP/view-a/positive row observed an additional peer request at sample 50.
+The zero-byte `negative-control.stdout`, `run-a.stderr` and `run-b.stderr`
+files are intentional captured streams: the negative control wrote its
+expected diagnostic to stderr, and both successful runs emitted no stderr.
 
 Reproduce the two positive runs with Rust 1.99.1 and the pinned DoQ client
 environment:

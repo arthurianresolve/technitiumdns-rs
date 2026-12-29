@@ -257,4 +257,4 @@ Each task links to its evidence and detailed next check in the [comparative matr
 | `MI-070` | [Question backoff](Technitium-Comparative-Matrix.md#mi-070) | `S05-FAILURE-001`<br>`S05-FORWARD-002` | Match post-send timeouts, cancellation and recovery. |
 | `MI-071` | [Shared lookups](Technitium-Comparative-Matrix.md#mi-071) | `S05-SHARING-001`<br>`S05-MULTI-SHARE-STRICT`<br>`S05-FORWARD-002` | Review opaque EDNS separation and compare signed requests. |
 | `MI-072` | [DoH response caching](Technitium-Comparative-Matrix.md#mi-072) | `S03-DOH-001`<br>`S03-DOH-NO-STORE`<br>`S03-DOH-002` | Test success and refusal through a shared cache across views. |
-| `MI-073` | [Resource reports](#resource-reports) | `Q046`<br>`S01-RESOURCE-001` | Review iterative retries, unmeasured owners and shutdown accounting. |
+| `MI-073` | [Resource ownership](Technitium-Comparative-Matrix.md#mi-073) | `Q046`<br>`S01-RESOURCE-001` | Keep native UDP/TCP owner gauges separate from managed reservations, preserve explicit unavailable states for unmeasured transports, and complete owner-lifecycle, MC/DC and independent review. |

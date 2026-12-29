@@ -184,6 +184,24 @@ The [EtchDNS source review](Technitium-Rust-Source-Audit.md#etchdns-source-suppl
 | [MI-071] <a name="mi-071"></a>Share mixed-case unsigned A questions | Eligible multi-target requests preserve each ID and question spelling. The [full-daemon distinct-EDNS regression](../evidence/s05/resolver-multi-target-option-sharing-candidate-current-47a34919.json) passed at `47a34919`, keeping option-bearing requests separate and returning the surviving caller's answer after the first timed out. | In [two Technitium runs](../evidence/s05/RESOLVER-MULTI-TARGET-SHARING.md#distinct-opaque-edns-options), one worker sent one query per peer without either option. The first caller received SERVFAIL/EDE 0 and the second an answer. Rust preserves each option and keeps the work separate. | Review `S05-MULTI-SHARE-STRICT`. Compare signed requests and same-client policy views against Technitium. |
 | [MI-072] <a name="mi-072"></a>Prevent cross-view reuse of DoH replies | Rust sends [`Cache-Control: no-store`](../crates/tdns-transport/src/doh.rs#L282) because the same URL can select different answers by client and view. | For successful DoH replies, [EtchDNS 0.9.3](https://github.com/DNSCrypt/EtchDNS/blob/514fc63d024f8f2b20b96105288ac5ec3846bb53/src/doh.rs#L57-L95) uses private caching with ECS derivation enabled and public caching otherwise. The [pinned Technitium observations](../evidence/s03/TRANSPORT-INTEROP.md) omitted Cache-Control on four DoH/2 and DoH/3 refusals. No shared intermediary was measured. | Keep `no-store` for view-dependent replies. In `S03-DOH-001/002`, repeat a URL through a caching intermediary from two views and check successful answers and refusals. Review `S03-DOH-NO-STORE` against the observed headers. |
 
+## Resource ownership observation
+
+Green cells mark a measured material improvement for that criterion. The linked report defines the measured scope and remaining work.
+
+<table>
+<thead>
+<tr><th>Task</th><th>Rust behaviour and evidence</th><th>Comparison</th><th>Next check</th></tr>
+</thead>
+<tbody>
+<tr>
+<td><a name="mi-073"></a>MI-073 · Separate native socket ownership from managed-pool reservations</td>
+<td style="background-color:#d4edda">At `fe9cc279`, the Rust daemon's native owner gauges measured one UDP socket while a native flight was held, zero after release, one after rejoin and zero after shutdown in both isolated captures. The <a href="../evidence/material-improvements/Q046-NATIVE-SOCKETS.md">Q046 pair</a> passed current-source verification with 13 mapped fields, 42 owner checkpoints and 43 candidate plus 14 original controls rejected. Native DoT, TCP streams and pending TCP connects measured zero in the exercised schedules.</td>
+<td>The pinned original has no equivalent native owner gauges. The measured result improves Rust operator visibility; it does not establish original parity or physical descriptor totals. Managed reservations remain separate. DNSCrypt/QUIC, unmanaged explicit-peer ownership and internal Hickory cache residency remain unavailable.</td>
+<td>Keep ownership scopes disjoint and report unmeasured owners as unavailable. Extend coverage only at actual owners, including pending and failed connects, cancellation, fallback, write shutdown and final drop. Review S01 decision conditions and original-server comparison before claiming acceptance.</td>
+</tr>
+</tbody>
+</table>
+
 ## How to use the recommendations
 
 Use the case IDs to find the [behaviour question](Technitium-Rust-Behaviour-Questions.tsv) or linked fixture. Each recommendation describes a change or an evidence requirement. Compare client replies, peer traffic and resulting state with the [pinned Technitium reference](Technitium-Rust-Architecture.md#6-behavioural-verification). Submit intentional differences for independent review through the [deviation register](Technitium-Rust-Compatibility-Deviations.tsv) and record acceptance separately in the [slice acceptance records](Technitium-Rust-Architecture.md#slice-acceptance-record).
