@@ -1,5 +1,22 @@
 # Requalification checkpoint
 
+## Native follow-up refresh at `c2d4fbab`
+
+The [versioned native evidence set](../s05/native-source-c2d4fbab/README.md)
+retains all 50 normalized publications from successful workflow `52473903059`.
+All 19 native schedules, paired unsolicited ECS and signed-negative validation
+passed fresh capture and local current-source comparison at runtime-equivalent
+`c072e303`. The signed-negative artifact inputs rejected all ten controls.
+The downloaded archive and every publication matched the producer's digests.
+
+This resolves the two failed follow-ups from the earlier native refresh under
+the reconciled zero-cap and source-selected DNSKEY-reuse contracts. The
+signed-negative bad-denial and bad-NXDOMAIN cases still require two and three
+more peer queries than Technitium, respectively; intentional client-verdict
+differences and independent review remain open. Historical reports and original
+expectations remain intact. No registered campaign baseline advances; the
+separate campaign provenance rejections below remain outstanding.
+
 ## Q046 recapture after MI-067 mask safety
 
 The current [schema-4 Q046 pair](Q046-NATIVE-SOCKETS.md#current-capture-at-9b8eed2e)
@@ -48,7 +65,9 @@ all other baselines remain unchanged. The full request remains 73 ledger
 items: implementation is recorded separately from these comparisons,
 outstanding timing/owner observations, independent review and acceptance.
 The zero-cap legacy readiness mismatch and signed-negative peer-row failure
-remain explicit in the [native follow-up record](NATIVE-SOURCE-13737268.md).
+remain historical observations in the [native follow-up record](NATIVE-SOURCE-13737268.md).
+The [fresh native capture](../s05/native-source-c2d4fbab/README.md) passes
+the reconciled contracts without advancing these registered baselines.
 The corrected diagnostic capture is run `52471061908`; its native step now
 correctly reports failure while retaining outputs for the separate signed
 step and artifact upload. No assertion was loosened to obtain these passes.
@@ -66,7 +85,8 @@ default all-target daemon Clippy also passed locally.
 The [native follow-up publication](NATIVE-SOURCE-13737268.md) installs
 46 independently revalidated candidate outputs: eighteen native pairs and
 the signed unsolicited-ECS pair. Zero-cap pre-readiness and signed-negative
-peer-row checks failed and remain unqualified. The workflow's initial
+peer-row checks failed in that run; the versioned `c2d4fbab` refresh above
+supplies the reconciled passing comparisons. The workflow's initial
 pipeline masked those failures; explicit Bash now propagates them and
 failed synthetic comparison inputs are retained for diagnosis.
 

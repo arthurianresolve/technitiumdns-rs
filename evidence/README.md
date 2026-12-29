@@ -8,6 +8,14 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [native follow-up refresh at `c2d4fbab`](s05/native-source-c2d4fbab/README.md)
+passed all 19 native schedules, paired unsolicited ECS and signed-negative
+validation. All 50 normalized publications passed digest checks and local
+source-bound comparisons at runtime-equivalent `c072e303`; the signed-negative
+artifact inputs rejected ten controls. Historical expectations and reports
+remain intact. This separate refresh advances no registered campaign baseline;
+28 of 29 campaigns still require requalification.
+
 The [current forwarding repeats at `c05032b7`](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
 passed all 21 focused regressions. The registered adaptive-health checker
 passed at `3c367b81` and its candidate-regression baseline advanced. With the
@@ -279,6 +287,7 @@ does not clear an earlier failure.
 python3 -B tools/reference/verify_s03_receive_harness.py
 python3 -B tools/reference/verify_integrated_forwarder.py
 python3 -B tools/reference/verify_s05_followups.py
+python3 -B tools/reference/verify_native_source_refresh.py
 PYTHONPATH=tools/reference python3 -B -m unittest discover -s tools/reference
 ```
 

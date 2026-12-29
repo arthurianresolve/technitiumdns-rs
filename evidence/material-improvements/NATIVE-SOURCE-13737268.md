@@ -1,5 +1,9 @@
 # Native follow-up publications at `13737268`
 
+The [complete refresh at `c2d4fbab`](../s05/native-source-c2d4fbab/README.md)
+now passes all 19 native schedules and both signed comparisons under the
+reconciled contracts. This record preserves the earlier failures and scope.
+
 The [hosted capture](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52469093452/job/162316156536)
 ran on `1373726884cc9411a29a8889e3e245e773c1b2c4`, whose runtime includes
 the configured-forwarder response reserve. Its green workflow conclusion

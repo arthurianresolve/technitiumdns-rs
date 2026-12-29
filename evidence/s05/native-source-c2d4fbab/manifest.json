@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "source_commit": "c2d4fbab36a1d0e9e64350d1b5b96823ce65f2aa",
+  "workflow_run": 52473903059,
+  "artifact_id": 18125860054,
+  "artifact_sha256": "94266c3fb576defba57c420c2c6671ed055943ad723ccf02b0a13250a9e9e32b",
+  "files": {
+    "resolver-negative-malformed-daemon-current-a.json": "b13abfe72ef233ae9278ca8420fe9508dd7ae566955d75b5366f4d2d462e434c",
+    "resolver-negative-malformed-daemon-current-b.json": "6e1fce04bf934344bef4cac1472fff491228c5923d5497d2809a69584805fdca",
+    "resolver-positive-ede-native-a.json": "3b869a3bfcc9d9b081ec493ae236ee89d2e0a64fd445d346eb14727b9288b090",
+    "resolver-positive-ede-native-b.json": "63742900ecec8f3ca79067a08769972be628b0f61c1b5eb474fcbb5eb0f3b234",
+    "resolver-stale-broad-fallback-native-current-a.json": "add85b928c2e03a7ee83ec0b39205a28d3e3cdadb6368f9684369cfaea422755",
+    "resolver-stale-broad-fallback-native-current-b.json": "408ba2ac58c0dad242e63b4b777ee59ad5e16922e31d5d1659597269483d5539",
+    "resolver-stale-broad-fallback-native-current-pair.json": "da84e7432365d6f6081c83c4a8a816fb377c4da75acc4047d688e1ed3c618499",
+    "resolver-ecs-cap-zero-native-candidate-a.json": "79d38ad41aeba977e9af01cdad24669daa7e3a06fc9e0c35cb5be96a2a29fc9c",
+    "resolver-ecs-cap-zero-native-candidate-b.json": "9cc658fcd60da50744757bdbef2781256d1246d226b33da54c98ffe94009cf28",
+    "resolver-ecs-cap-zero-native-candidate-pair.json": "44d716af4a20fc6cd25379600940767e1fb5aee01428d041ec5c2f7085196aa5",
+    "resolver-ecs-private-daemon-candidate-a.json": "5bb9f0906ab90f03762af1f5f8b68cb3cf145e607c098a58b07a9e80c7b618e2",
+    "resolver-ecs-private-daemon-candidate-b.json": "1c974ac6f412c4dc6163883e89b1387dbdc8371d968f672ab2f39cc9622c9983",
+    "resolver-ecs-benchmark-source-native-candidate-a.json": "88913dcea72f643972e7caa2a492d7abb7626fa1118069111bc3177add199acb",
+    "resolver-ecs-benchmark-source-native-candidate-b.json": "a35e4e9de19a80347d6b799571040b24a55691d889b7d80a2c8138238f0f96aa",
+    "resolver-ecs-benchmark-distinct-native-a.json": "9a36efe1b46ba6e99e1cc855cc380ea8cbc358e16e0932b9673ff6520f9962b1",
+    "resolver-ecs-benchmark-distinct-native-b.json": "6a7b7c1df1de9c5363b6bc4105de2e41548f9a897e94949524b2b77488a6f501",
+    "resolver-ecs-benchmark-distinct-native-pair.json": "912d8a9433d96ae6280219a375ec69f8f1ac7c6f2d50a150aab9700f00528da1",
+    "resolver-stale-cname-scope-native-post-fix-a.json": "0772f4617cccb1abf694a2ee859fb221c14dbe6ec9824e04829579a212459793",
+    "resolver-stale-cname-scope-native-post-fix-b.json": "d91cdd0f81e47df449d54c61969d12a668d9a0ceb9dd1a8b24644d5eed568fac",
+    "resolver-cname-negative-native-corrected-a.json": "b4ef8f0e93338d809ab04929e6001f9910fb03442c74f3d31cc567a16daaffab",
+    "resolver-cname-negative-native-corrected-b.json": "10fc6908afd289ae319eca3edac3ccf16e407db49fe2bcf238bcaa1108f03c97",
+    "resolver-cname-negative-native-corrected-pair.json": "470ae7eff5225aa02d6fb6a5ba4efc8accb95b87b6f4a3ee6d50f6691a65cf10",
+    "resolver-tc-incomplete-native-a.json": "9bd63e96373455fe69c7c03eb3876efbc970ebb13653caef4478a0ddf073d271",
+    "resolver-tc-incomplete-native-b.json": "bec52e22d0b23fdfd68516c76d2666c900e7da9d93121674fb81276e9f5c4cfe",
+    "resolver-tc-incomplete-native-pair.json": "9a457427063f594c77698caab7da4989f82d7c66b0f4e8c9d6d12bd6b4ac5430",
+    "resolver-udp-late-native-a.json": "c9a2ec6aa39af71c882fb0c313680b74bde10483141b525644262c9ef8650a84",
+    "resolver-udp-late-native-b.json": "941785aa6e8837543a2df5333b6f3bb7cb04db2eb78cc938c901b480d3135294",
+    "resolver-udp-late-native-pair.json": "dedd63b0f6f8058d255df4d9214d348263ff76048dafa28d6d2565ea783a3aec",
+    "resolver-stale-zero-ttl-daemon-current-a.json": "f5e07b3fd2943e81c6fc50487213f51b88ff239cf6f53769ffcaac5cd0b274ab",
+    "resolver-stale-zero-ttl-daemon-current-b.json": "51a1563f7fe562fd70ad61008ea326f2c890c3a1fd4d00d5e083641c0ed2f735",
+    "resolver-ecs-stale-zero-ttl-daemon-candidate-a.json": "5aa942d4839ca647c79e234ea7ca919323ef01322534b76fceafc67871d3af8e",
+    "resolver-ecs-stale-zero-ttl-daemon-candidate-b.json": "272f3e4083854a22c203bff2defe51b0a17258f945a25c8f2efdecb4fecb9a65",
+    "resolver-waiter-cap-native-a.json": "93b7649fceed4917d55364106c8593ed1d99f98f782ac581cc9a60453050017a",
+    "resolver-waiter-cap-native-b.json": "fa8fd18df154d23c0ecd3ba6d18f191a7cbf5fe5ff6557690020f464eadc363c",
+    "resolver-waiter-cap-native-pair.json": "b70edad0d7cba6ea1f0c2779081e0949e2dd3626051ec987d733e551949506b8",
+    "resolver-stale-referral-daemon-current-a.json": "9762952409f418be5b95678b2530eade9d8aa4d32538b07c14e51ae027591d2a",
+    "resolver-stale-referral-daemon-current-b.json": "10d196be46723f55914633362e2a672732f0891dcc72276f2a0d9d4afc584aa5",
+    "resolver-timeout-fallback-native-candidate-a.json": "ec42300de7210304a1d243a1e6713e33d5bf1ee5e53fa103232a18bebfd0c77a",
+    "resolver-timeout-fallback-native-candidate-b.json": "df82d48b36f6e8dc8d04b326748fcd4fb5f11abcc3396d3b88cee7a201884a8f",
+    "resolver-timeout-fallback-native-comparison.json": "f1b86ad49c7a11dae1d70bb9c5699cadb5f22d840adbec59a73fd8d97111f204",
+    "resolver-view-atomic-native-candidate-a.json": "dc6e872a1516b8f2c96b800bc234a42fd61735de262356270621a372df34ac28",
+    "resolver-view-atomic-native-candidate-b.json": "a4d2d46c4f4e0accc5f8e7d910e5141258ae22f3a6a8f639e50f114cd653ba78",
+    "resolver-ecs-v6-cap-native-candidate-a.json": "15a606d4e02697166395c98a19d2145bc5ce9cdb468760343f8f6c580ce108d1",
+    "resolver-ecs-v6-cap-native-candidate-b.json": "4ad6c94f24c7ba0dd1e0dd4b4f47bc842887f5468d9c7506fe852cec16057bca",
+    "resolver-multi-ede-bound-native-a.json": "b7b35d4ead7a1af2648f765f328c9874d85a99e43009a659d606defb71abc06c",
+    "resolver-multi-ede-bound-native-b.json": "62ee5567a6e906a32e55333f4c387b6cdfbe0c4267d7738e53efbb8058622c7e",
+    "resolver-multi-ede-bound-native-pair.json": "7216efba716016089d8ae6ec381a39ccec6df848082cb82036a5a7dbb3c3eea7",
+    "resolver-iterative-unsolicited-ecs-candidate-a.json": "c14cf1e4e10eb2bfbbe8d136f05face02d50beef5828cc8457b8b61b89413c70",
+    "resolver-iterative-unsolicited-ecs-candidate-b.json": "c35266ac819198bc90cdf1dd51b2260fa204cdb2365d4a718d84a1519b0e09e6",
+    "resolver-negative-daemon-candidate-c2d4fbab.json": "fe477ce404eab795ed42200feee9f12eabd86df573f9345b80e43422d9945037"
+  },
+  "native_schedules": [
+    {
+      "name": "negative_malformed",
+      "prefix": "negative-malformed-daemon-current",
+      "namespace": "NATIVE_NEG",
+      "pair": "none"
+    },
+    {
+      "name": "positive_ede",
+      "prefix": "positive-ede-native",
+      "namespace": "POS_EDE",
+      "pair": "none"
+    },
+    {
+      "name": "stale_broad_fallback",
+      "prefix": "stale-broad-fallback-native-current",
+      "namespace": "BROAD",
+      "pair": "stale-broad-fallback-native-current-pair"
+    },
+    {
+      "name": "ecs_cap_zero",
+      "prefix": "ecs-cap-zero-native-candidate",
+      "namespace": "ECS",
+      "pair": "ecs-cap-zero-native-candidate-pair"
+    },
+    {
+      "name": "ecs_private",
+      "prefix": "ecs-private-daemon-candidate",
+      "namespace": "ECS",
+      "pair": "none"
+    },
+    {
+      "name": "ecs_benchmark_source",
+      "prefix": "ecs-benchmark-source-native-candidate",
+      "namespace": "ECS",
+      "pair": "none"
+    },
+    {
+      "name": "ecs_benchmark_distinct",
+      "prefix": "ecs-benchmark-distinct-native",
+      "namespace": "ECS",
+      "pair": "ecs-benchmark-distinct-native-pair"
+    },
+    {
+      "name": "stale_cname_scope",
+      "prefix": "stale-cname-scope-native-post-fix",
+      "namespace": "STALE_CNAME",
+      "pair": "none"
+    },
+    {
+      "name": "cname_negative",
+      "prefix": "cname-negative-native-corrected",
+      "namespace": "CNAME",
+      "pair": "cname-negative-native-corrected-pair"
+    },
+    {
+      "name": "tc_incomplete",
+      "prefix": "tc-incomplete-native",
+      "namespace": "TC",
+      "pair": "tc-incomplete-native-pair"
+    },
+    {
+      "name": "udp_late",
+      "prefix": "udp-late-native",
+      "namespace": "LATE",
+      "pair": "udp-late-native-pair"
+    },
+    {
+      "name": "stale_zero_ttl",
+      "prefix": "stale-zero-ttl-daemon-current",
+      "namespace": "STALE",
+      "pair": "none"
+    },
+    {
+      "name": "ecs_stale_zero_ttl",
+      "prefix": "ecs-stale-zero-ttl-daemon-candidate",
+      "namespace": "SCOPED",
+      "pair": "none"
+    },
+    {
+      "name": "waiter_cap",
+      "prefix": "waiter-cap-native",
+      "namespace": "NATIVE_WAITER",
+      "pair": "waiter-cap-native-pair"
+    },
+    {
+      "name": "stale_referral",
+      "prefix": "stale-referral-daemon-current",
+      "namespace": "STALE",
+      "pair": "none"
+    },
+    {
+      "name": "timeout_fallback",
+      "prefix": "timeout-fallback-native-candidate",
+      "namespace": "TIMEOUT_FALLBACK",
+      "pair": "timeout-fallback-native-comparison"
+    },
+    {
+      "name": "view_atomic",
+      "prefix": "view-atomic-native-candidate",
+      "namespace": "VIEW",
+      "pair": "none"
+    },
+    {
+      "name": "ecs_v6_cap",
+      "prefix": "ecs-v6-cap-native-candidate",
+      "namespace": "ECS",
+      "pair": "none"
+    },
+    {
+      "name": "multi_ede_bound",
+      "prefix": "multi-ede-bound-native",
+      "namespace": "MULTI_EDE",
+      "pair": "multi-ede-bound-native-pair"
+    }
+  ]
+}
