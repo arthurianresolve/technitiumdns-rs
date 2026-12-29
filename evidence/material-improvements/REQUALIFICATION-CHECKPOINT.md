@@ -2,6 +2,23 @@
 
 ## Current replay
 
+At `fe9cc279`, the [hosted-suite follow-up](Q046-NATIVE-SOCKETS.md#hosted-suite-follow-up)
+corrected two sequential integration-test readers for the new socket record.
+All seven transport-counter tests and targeted Clippy then passed locally.
+Two fresh isolated Q046 captures retained 13 original mappings and rejected
+43 candidate plus 14 original controls. The daemon binary SHA-256 matched
+the `7cf91d8e` capture. The successful Resolver trial and three transport
+workflows at `3d4a32fd` have their own scope. The [hosted default workspace
+suite](CI-VERIFY-FE9CC279.md) then passed 1,202 tests with zero failures and
+16 ignored tests at `fe9cc279`. A later stale destination-counter lockfile
+was reconciled at `7e0b9730`, followed by two successful isolated handler
+replays. Remaining workflow steps are open. CI rejected the stale integrated-forwarder runtime and
+DNSCrypt administration decision inputs. The [hosted DNSCrypt refresh](../dnscrypt/SOURCE-REFRESH-4C12875B.md)
+then passed capture and independent rebuild, reproducing all 75 source-site
+maps and both event digests. Its input fingerprints match `fe9cc279`.
+Compiled-occurrence review and affected campaign requalification remain open.
+
+
 The [native socket ownership extension](Q046-NATIVE-SOCKETS.md) adds real
 runtime code at `d0d65d05`, integrated at `efee20a1`, and the stricter Q046
 scope check at `7cf91d8e`. Two fresh schema-4 captures retain 13 original field
@@ -11,7 +28,7 @@ UDP/TCP counters are candidate-only observations. The same Rust tree passed
 all eight connection-pool integration tests, and all 21 focused MI regressions.
 Default and DNSCrypt-enabled all-target Clippy passed on Rust 1.99.1 with debug
 information and incremental compilation disabled. Four DNSCrypt-enabled socket
-unit tests passed. Full workspace tests and independent review remain open.
+unit tests passed. The later default workspace result is recorded above; independent review remains open.
 
 The runtime change reopens affected source qualification below. The focused
 records do not advance registered campaign baselines or close Q046/S01.

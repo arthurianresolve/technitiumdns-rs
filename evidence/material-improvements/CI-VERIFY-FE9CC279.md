@@ -1,0 +1,49 @@
+# Runtime verification at `fe9cc279`
+
+The [hosted runtime job](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52453155604/job/162263878427)
+tested `fe9cc279f83ccf99614829983c29434b2e86c685` on Rust 1.99.1. Locked
+offline workspace build and all-target Clippy passed. The complete default
+workspace test step passed 1,202 tests with zero failures and 16 ignored
+tests across 98 reported test groups, including doctests. Administration
+deadlines, configuration-header replay and feed-status restart also passed.
+This establishes the default workspace result; the complete workflow failed
+at the subsequent standalone transport-harness dependency check.
+
+## Destination-counter lock reconciliation
+
+`cargo +1.99.1 fetch --manifest-path tools/transport/destination-counter/Cargo.toml --locked`
+rejected the harness lockfile before compilation. A local locked offline
+metadata query reproduced that rejection. The lockfile omitted the current
+`tdns-transport -> tdns-config -> serde_json` dependency path.
+
+`cargo +1.99.1 update --manifest-path tools/transport/destination-counter/Cargo.toml --workspace --offline`
+reconciled the lock at `7e0b97304bf16f268c407a04969442fb5eca74d9`. No existing
+package version changed or package was removed. It added `tdns-config`
+0.1.0, `serde_json` 1.0.157 and `zmij` 1.0.23, and recorded Serde's existing
+derive dependency. Every added package record exactly matches the root
+workspace lockfile. No manifest or production Rust source changed.
+
+Locked offline metadata and the harness build then passed on Rust 1.99.1.
+The local build used two jobs, dev debug information zero and incremental
+compilation disabled in a private target overlay. Two fresh network
+namespaces each exposed only loopback, with the synthetic scoped IPv6
+address `fe80::53%1`. The unchanged handler-counter observer and checker
+passed all five destination counts in each run, including out-of-order
+reply completion. The [normalized source-bound report](destination-counter-7e0b9730.json)
+retains the compiler, binary digest and exact manifest, lock, observer and
+checker digests. Raw TSV observations remain outside Git.
+
+Five other standalone tool lockfiles passed offline metadata checks.
+`tools/decode-alloc` could not resolve the uncached `allocation-counter`
+package offline; this is a local dependency-availability gap, not evidence
+that its lockfile is stale. No other lockfile was changed.
+
+## Remaining checks
+
+Repeat the hosted runtime workflow beyond the destination-counter step,
+including wildcard UDP, decoder, service, authority, packaging and optional
+DNSCrypt checks. The integrated evidence job separately requires current
+forwarder and other affected campaign captures. The [fresh Q046 pair](candidate-resource-comparison.json)
+and [DNSCrypt release refresh](../dnscrypt/SOURCE-REFRESH-4C12875B.md) retain
+their narrower scope. Independent review, measured decision coverage and
+slice acceptance remain open.

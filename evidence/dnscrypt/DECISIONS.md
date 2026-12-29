@@ -1,5 +1,11 @@
 # DNSCrypt decision reconciliation
 
+The [release refresh at `4c12875b`](SOURCE-REFRESH-4C12875B.md) and a separate
+rebuild reproduced all 57 protocol and 18 administration site maps and both
+event digests after native socket reporting changed the administration
+inputs. Current-input and source-boundary checks pass. Compiled-occurrence
+reconciliation and independent review remain open.
+
 The [capture workflow](../../.github/workflows/dnscrypt-capture.yml) produces
 a source-bound replacement when the committed record becomes stale. It runs
 the plain and instrumented release capture, then repeats both builds in a

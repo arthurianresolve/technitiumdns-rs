@@ -1,0 +1,50 @@
+{
+  "case": "S03-UDP-DEST-001",
+  "observer": "tdns-transport::serve_udp handler",
+  "commit": "7e0b97304bf16f268c407a04969442fb5eca74d9",
+  "crate_tree": "22bb76e43cb50aad91055cb577b364c1fc931eab",
+  "binary_sha256": "52ec76cca1c5fc06ac2c58b43137e466c5f7958c02f865f92e35e01e40525c9d",
+  "compiler": [
+    "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "binary: rustc",
+    "commit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67",
+    "commit-date: 2026-10-13",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.99.1",
+    "LLVM version: 23.1.1"
+  ],
+  "inputs_sha256": {
+    "tools/transport/destination-counter/Cargo.toml": "6cd9cab741826aebd5902c4e60f3ffe4a347c864c199e92f41689929ddae21bd",
+    "tools/transport/destination-counter/Cargo.lock": "ddf5da56e58a9b84fdf15118dae74b3572a58e4cce243fe599424de957697cd7",
+    "tools/transport/destination-counter/src/main.rs": "107bbd07d250d56164734b300b9b7923b2c097a92aa2e47960e3283b1860e2dc",
+    "tools/transport/check_destination_counters.py": "d713a3dfe7b1d37fdfd77a1b547230b65c397e7fd4490ec0d5c9d889cb6ebf2f"
+  },
+  "runs": [
+    {
+      "wildcard4": {
+        "127.0.0.2": 1,
+        "127.0.0.3": 1
+      },
+      "concrete4": {
+        "127.0.0.2": 2
+      },
+      "wildcard6": {
+        "[::1]": 1,
+        "[fe80::53%1]": 1
+      }
+    },
+    {
+      "wildcard4": {
+        "127.0.0.2": 1,
+        "127.0.0.3": 1
+      },
+      "concrete4": {
+        "127.0.0.2": 2
+      },
+      "wildcard6": {
+        "[::1]": 1,
+        "[fe80::53%1]": 1
+      }
+    }
+  ]
+}

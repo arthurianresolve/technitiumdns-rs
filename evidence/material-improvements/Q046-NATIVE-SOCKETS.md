@@ -3,7 +3,7 @@
 MI-073 / S01-RESOURCE-001. The Rust implementation at `d0d65d05`, integrated
 with the current qualification records at `efee20a1`, adds lifetime-based
 ownership sampling for the native resolver's non-pool UDP/TCP transports.
-The Q046 comparison at `7cf91d8e` also requires the new observation scope;
+The Q046 verifier at `7cf91d8e` also requires the new observation scope;
 an older comparison schema cannot satisfy the current verifier.
 
 ## Operator-visible behavior
@@ -101,20 +101,36 @@ build jobs, incremental compilation disabled and dev debug information zero.
 The corrected test source SHA-256 is
 `ff6dff82441929ece14dd5e68ffad99841fb09dd69497f698e85c646ee0f1a09`.
 This focused correction does not establish a successful full workspace run.
+Targeted Clippy also passed with warnings denied. Two fresh Q046 captures at
+`fe9cc279` passed in separate network namespaces, retained all 13 original
+field mappings across 42 checkpoints per capture, and rejected all 43
+candidate and 14 original controls. The current-source verifier reproduced
+the committed comparison. The daemon executable digest remained unchanged
+because the correction only changed integration tests.
 
 The separate [resolver trial at `3d4a32fd`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52451927050)
 passed every step, including default, encrypted and validation profiles,
 signed and PQ daemon replays, source binding and unsolicited iterative ECS
 rejection. The DoT reuse, route fairness/health and scoped-denial workflows
 also passed. The integrated evidence job rejected the older forwarder
-runtime snapshot; DNSCrypt decision CI rejected its stale administration
-input digest. Those failures require fresh captures and remain open.
+runtime snapshot. The [DNSCrypt refresh](../dnscrypt/SOURCE-REFRESH-4C12875B.md)
+subsequently reproduced both release reports with current inputs.
+
+The [next hosted runtime job at `fe9cc279`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52453155604/job/162263878427)
+passed the complete locked default-feature workspace suite: 1,202 tests
+passed, zero failed and 16 remained ignored across 98 test groups, including
+doctests. It also passed the workspace build, all-target Clippy,
+administration deadlines, configuration headers and feed-status restart
+checks. The later destination-counter step rejected a stale standalone
+lockfile before compilation. Its [lock reconciliation and two isolated
+handler-counter replays](CI-VERIFY-FE9CC279.md) passed locally; subsequent
+workflow steps still need to run.
 
 The implementation does not close Q046 or S01. Original iterative timeout
-parity, the remaining unmeasured owners, full workspace tests, performance
-qualification and independent review remain open. The previous full workspace
-test attempt exhausted build storage; the package checks above do not replace
-that full-suite obligation.
+parity, the remaining unmeasured owners, later workflow checks, performance
+qualification and independent review remain open. The earlier local full
+workspace attempt exhausted build storage; the hosted suite above supplies
+default-feature workspace test evidence at `fe9cc279`.
 
 The three conditions in `NativeSocketSnapshot::quiescent` and their added
 shutdown use need mapping to actual compiled occurrences in each declared

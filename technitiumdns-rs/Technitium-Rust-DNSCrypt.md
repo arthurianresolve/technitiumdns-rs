@@ -109,6 +109,13 @@ Before compiling the observer, run `python3 -B tools/decision-coverage/dnscrypt.
 
 ### Local branch integration
 
+The [hosted release refresh at `4c12875b`](../evidence/dnscrypt/SOURCE-REFRESH-4C12875B.md)
+replaced the stale administration record after native socket reporting changed
+the daemon. A separate rebuild reproduced both reports: all 75 source-site
+maps and both event digests were unchanged. Both decision-input digests and
+the wider workspace digest match the `fe9cc279` checkout. Compiled-occurrence
+reconciliation and independent review remain open.
+
 The [release capture at `6d33d34d`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-6d33d34d) refreshed the administration inputs after forwarding reload. An independent build reproduced all 75 site maps and both event digests. The protocol input digest stayed the same. Independent review remains open.
 
 **28 December 2026.** The [release capture at `b739d05e`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-b739d05e) replaced the protocol and administration records after both [source checks](../tools/decision-coverage/dnscrypt.py) failed at `5e35e376`. An independent build reproduced both reports. All 75 site maps and both event digests matched the [previous replay](../evidence/dnscrypt/REVIEW.md#decision-replay-at-bfa32aea). Both input digests matched that checkout. Independent review of compiled conditions remains open.
