@@ -20,13 +20,13 @@ class WaiterDeadlineControls(unittest.TestCase):
                                   if r['role'] == role and r['mode'] == 'deadline' and r['transports'] == ['tcp', 'tcp']))
 
     def test_default_verification_still_requires_the_current_runtime(self):
-        actual = runtime_source.objects
+        actual = runtime_source.runtime_objects
         def changed(root, commit):
             snapshot = actual(root, commit)
             if commit == 'HEAD':
                 snapshot = {**snapshot, 'crates': '0' * 40}
             return snapshot
-        with patch.object(runtime_source, 'objects', side_effect=changed):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=changed):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
                 evidence.verify()
 

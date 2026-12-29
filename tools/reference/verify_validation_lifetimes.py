@@ -179,7 +179,8 @@ def validate(record, *, require_current=True):
     require(record['family'] == FAMILY and sha(PLAN.read_bytes()) == PLAN_SHA and
             record['binaries'] == dict(before=previous['binary_sha256'],
                                        after=build['binary_sha256']), 'lifetime source or case differs')
-    validate_build(dict(build=previous, runtime_source=previous['runtime_source'],
+    validate_build(dict(build=previous, source_commit=previous['source_commit'],
+                        runtime_source=previous['runtime_source'],
                         daemon_sha256=record['binaries']['before']), 'stock', require_current=False)
     profiles = list(schedule())
     require(len(profiles) == 26 and len(record['rows']) == 52, 'paired schedule differs')

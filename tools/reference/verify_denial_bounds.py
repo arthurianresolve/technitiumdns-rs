@@ -148,7 +148,8 @@ def validate(record, *, before, require_current=True):
     build = check_capture(record, inputs, require_current, baseline=BASELINE if before else None)
     require(same_record(record['build'], build), 'bound daemon differs')
     if before:
-        validate_build(dict(build=build, runtime_source=build['runtime_source'],
+        validate_build(dict(build=build, source_commit=build['source_commit'],
+                            runtime_source=build['runtime_source'],
                             daemon_sha256=build['binary_sha256']), 'stock', require_current=False)
     profiles = list(schedule())
     require(len(profiles) == 36 and len(record['rows']) == 72, 'incomplete bounds schedule')

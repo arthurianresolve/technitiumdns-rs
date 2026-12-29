@@ -125,13 +125,13 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
             evidence.validate_retry(value, 'edns-before-plain', True)
 
     def test_default_verification_still_requires_the_current_runtime(self):
-        actual = runtime_source.objects
+        actual = runtime_source.runtime_objects
         def changed(root, commit):
             snapshot = actual(root, commit)
             if commit == 'HEAD':
                 snapshot = {**snapshot, 'crates': '0' * 40}
             return snapshot
-        with patch.object(runtime_source, 'objects', side_effect=changed):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=changed):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
                 evidence.verify()
 
@@ -146,11 +146,11 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
             self.assertEqual(evidence.verify_archive(folder), 56)
             # The serial and parallel captures can have identical runtime trees.
             # Exercise the stale gate independently of which checkout runs this test.
-            actual = runtime_source.objects
+            actual = runtime_source.runtime_objects
             def changed(root, commit):
                 objects = actual(root, commit)
                 return {**objects, 'crates': '0' * 40} if commit == 'HEAD' else objects
-            with self.subTest(folder=folder), patch.object(runtime_source, 'objects', side_effect=changed):
+            with self.subTest(folder=folder), patch.object(runtime_source, 'runtime_objects', side_effect=changed):
                 with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
                     evidence.validate(archived)
         archived['build']['runtime_source']['objects']['crates'] = '0' * 40

@@ -42,6 +42,12 @@ SOURCES = (
 REPORT = CURRENT / 'ecs-maximum-copies.json'
 SYMBOL_SUFFIX = 'Pool11ecs_maximum'
 PHYSICAL_RECORDS = (5017, 5722)
+LAYOUTS = {
+    '4e1300a7763cd3c56c54f9e07573f3652d7d2f3e6cd7fe11d3f1848a755cd18b':
+        (PHYSICAL_RECORDS, [939, 12, 939, 29]),
+    '708e4528f7d450af890b1feebe7b56a8dcda741d894a3aa6d33e2adbe4741636':
+        ((5019, 5725), [944, 12, 944, 29]),
+}
 PEER = ('127.0.0.11', 53011)
 SPEC = dict(name='ecs-cap-zero-explicit.lab.example.com', answer='192.0.2.83', ttl=60,
             udp_limit=1232, first_id=32420, max_source=24, observation_ms=80)
@@ -56,6 +62,16 @@ ROLES = ('instrumented', 'ordinary')
 
 def sha(path):
     return sha256(Path(path).read_bytes()).hexdigest()
+
+
+def layout(image):
+    require(image in LAYOUTS, 'unregistered ECS maximum counter layout')
+    return LAYOUTS[image]
+
+
+def zero_scope(records):
+    return (f'record {records[1]} had zero counters in the four isolated ECS-family profiles; '
+            'this is not a global exclusion or a complete call-site attribution')
 
 
 def source_bindings(commit):
@@ -78,9 +94,10 @@ def bindings():
             ordinary['source_commit'] == build['source_commit'], 'ECS physical source cohort differs')
     symbol, = [name for name in disposition['functions'] if name.endswith(SYMBOL_SUFFIX)]
     function = disposition['functions'][symbol]
-    require([row['physical_record'] for row in function['physical_counter_records']] == list(PHYSICAL_RECORDS) and
+    records, span = layout(build['binary_sha256'])
+    require([row['physical_record'] for row in function['physical_counter_records']] == list(records) and
             [row['span'] for row in function['live_mapping']['regions'] if row['kind'] == 4] ==
-            [[939, 12, 939, 29]], 'ECS maximum mapping or physical records differ')
+            [span], 'ECS maximum mapping or physical records differ')
     require(len(function['live_mapping']['counter_ids']) == 2 and
             sum(region['kind'] == 4 for region in function['live_mapping']['regions']) == 1,
             'ECS maximum counter expression differs')
@@ -122,8 +139,8 @@ def profile_counts(raw, llvm, symbol, blocks, records, cfg):
         f'Total functions: {records}\n'), 'ECS physical counters differ from LLVM profile output')
 
 
-def expected_blocks(case):
-    active, inactive = PHYSICAL_RECORDS
+def expected_blocks(case, records):
+    active, inactive = records
     branch = CASES[case]['branch']
     entries = sum(branch)
     return [
@@ -149,6 +166,7 @@ def collect(work, instrumented, ordinary):
                    check=True, capture_output=True)
     inventory, disposition, ordinary_record, symbol = bindings()
     build = inventory['build']
+    records, _ = layout(build['binary_sha256'])
     require(sha(instrumented) == build['binary_sha256'] and
             sha(ordinary) == ordinary_record['binary_sha256'], 'ECS physical executable identity differs')
     capture_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
@@ -166,11 +184,10 @@ def collect(work, instrumented, ordinary):
                   inventory_sha256=sha(CURRENT / 'inventory.json.gz'),
                   mapping_sha256=sha(CURRENT / 'mapping-dispositions.json'),
                   ordinary_record_sha256=sha(CURRENT / 'multi-interface-udp.json'),
-                  symbol=symbol, physical_records=list(PHYSICAL_RECORDS),
+                  symbol=symbol, physical_records=list(records),
                   binary_sha256=dict(instrumented=sha(instrumented), ordinary=sha(ordinary)),
                   cases=CASES, repeat_count=2, observations=[], pair_credit=0,
-                  measured_zero_scope='record 5722 had zero counters in the four isolated ECS-family profiles; '
-                  'this is not a global exclusion or a complete call-site attribution',
+                  measured_zero_scope=zero_scope(records),
                   review_status='candidate physical attribution only; independent source, mapping and observer review pending')
     identity_rows = []
     for repeat in range(2):
@@ -211,7 +228,7 @@ def collect(work, instrumented, ordinary):
                     require(raw.is_file(), 'instrumented ECS physical profile is missing')
                     data = raw.read_bytes()
                     blocks = read_physical(data, disposition)[symbol]
-                    require(blocks == expected_blocks(case), 'ECS physical counter attribution differs')
+                    require(blocks == expected_blocks(case, records), 'ECS physical counter attribution differs')
                     profile_counts(raw, llvm, symbol, blocks, inventory['linked_totals']['profile_records'],
                                    disposition['functions'][symbol]['live_mapping']['cfg'])
                     archive = folder / 'profile.profraw.gz'
@@ -243,14 +260,14 @@ def validate(report):
             'measured_zero_scope', 'review_status'}, 'ECS physical report fields differ')
     inventory, disposition, ordinary, symbol = bindings()
     build = inventory['build']
+    records, _ = layout(build['binary_sha256'])
     capture_commit = report['capture_commit']
     require(report['schema'] == 1 and report['case'] == 'S03-ECS-MAXIMUM-PHYSICAL-001' and
             report['build_source_commit'] == build['source_commit'] and report['symbol'] == symbol and
-            report['physical_records'] == list(PHYSICAL_RECORDS) and report['cases'] == CASES and
+            report['physical_records'] == list(records) and report['cases'] == CASES and
             report['repeat_count'] == 2 and report['pair_credit'] == 0 and
             report['review_status'] == 'candidate physical attribution only; independent source, mapping and observer review pending' and
-            report['measured_zero_scope'] == 'record 5722 had zero counters in the four isolated ECS-family profiles; '
-            'this is not a global exclusion or a complete call-site attribution',
+            report['measured_zero_scope'] == zero_scope(records),
             'ECS physical scope, identity or review status differs')
     validate_runtime_source(report['runtime_source'], ROOT, capture_commit)
     require(report['source_sha256'] == source_bindings(capture_commit) and
@@ -288,7 +305,8 @@ def validate(report):
                              'raw_sha256', 'archive_sha256', 'blocks'} and
                 re.fullmatch('[a-f0-9]{64}', row['raw_sha256']) and
                 re.fullmatch('[a-f0-9]{64}', row['archive_sha256']) and
-                row['blocks'] == expected_blocks(row['case']),
+                json.dumps(row['blocks'], sort_keys=True) ==
+                json.dumps(expected_blocks(row['case'], records), sort_keys=True),
                 'instrumented ECS physical blocks differ')
     by_key = {(row['repeat'], row['case'], row['role']): row for row in report['observations']}
     for repeat in range(2):
@@ -296,8 +314,8 @@ def validate(report):
             require(by_key[repeat, case, 'instrumented']['result'] ==
                     by_key[repeat, case, 'ordinary']['result'],
                     'ECS instrumented/ordinary observable result differs')
-    return dict(processes=8, instrumented_profiles=4, active_record=PHYSICAL_RECORDS[0],
-                zero_in_observed_profiles=PHYSICAL_RECORDS[1], pair_credit=0,
+    return dict(processes=8, instrumented_profiles=4, active_record=records[0],
+                zero_in_observed_profiles=records[1], pair_credit=0,
                 global_exclusion=False, review='pending independent review')
 
 

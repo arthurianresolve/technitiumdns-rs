@@ -70,13 +70,13 @@ class CacheStateRefreshTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'process identity reused'): gate.validate(changed)
 
     def test_default_current_binding_and_archive_boundary_remain_distinct(self):
-        actual = runtime_source.objects
+        actual = runtime_source.runtime_objects
 
         def altered(root, ref):
             result = actual(root, ref)
             return dict(result, crates='0' * 40) if ref == 'HEAD' else result
 
-        with patch.object(runtime_source, 'objects', side_effect=altered):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=altered):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
                 gate.validate(self.report)
             self.assertEqual(gate.validate(self.report, current=False), 13)

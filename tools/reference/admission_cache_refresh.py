@@ -169,7 +169,7 @@ def validate(report, *, current=True):
     validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=current)
     stock.validate(build['stock'], require_current=current)
     validate_runtime_source(build['runtime_source'], ROOT, build['observer']['source_commit'], require_current=current)
-    require(same_runtime_source(ROOT, build['stock']['source_commit'], build['source_commit']) and
+    require(same_runtime_source(ROOT, build['stock']['source_commit'], commit) and
             build['stock']['binary_sha256'] != build['observer']['binary_sha256'], 'admission refresh build variants differ')
     original = committed(build['observer']['source_commit'], admission.POOL).decode()
     probe = committed(build['observer']['source_commit'], admission.PROBE).decode()

@@ -21,7 +21,7 @@ class AdmissionOptionEvidence(unittest.TestCase):
         self.assertEqual(verifier.controls(self.report), 26)
 
     def test_current_runtime_guard_is_required(self):
-        objects = runtime_source.objects
+        objects = runtime_source.runtime_objects
 
         def changed_runtime(root, commit):
             actual = objects(root, commit)
@@ -29,7 +29,7 @@ class AdmissionOptionEvidence(unittest.TestCase):
                 actual['crates'] = '0'*40
             return actual
 
-        with patch.object(runtime_source, 'objects', side_effect=changed_runtime):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=changed_runtime):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
                 verifier.validate(self.report)
 

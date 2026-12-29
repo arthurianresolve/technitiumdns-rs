@@ -30,6 +30,16 @@ class EcsMaximumPhysicalCopies(unittest.TestCase):
         self.assertEqual(result['pair_credit'], 0)
         self.assertFalse(result['global_exclusion'])
 
+    def test_unknown_executable_cannot_borrow_a_counter_layout(self):
+        with self.assertRaisesRegex(ValueError, 'unregistered ECS maximum counter layout'):
+            evidence.layout('0' * 64)
+
+    def test_boolean_zero_cannot_replace_a_measured_counter(self):
+        def mutate(report):
+            row = next(item for item in report['observations'] if item['role'] == 'instrumented')
+            row['blocks'][1]['counters'][0] = False
+        self.reject(mutate)
+
     def test_swapping_physical_blocks_is_rejected(self):
         row = next(item for item in self.report['observations']
                    if item['role'] == 'instrumented' and item['case'] == 'ipv4')

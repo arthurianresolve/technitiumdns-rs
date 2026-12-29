@@ -15,7 +15,9 @@ import verify_s03_http_physical as verifier
 class PhysicalCounterTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(TRANSPORT_INVENTORY, 's03_mapping_dispositions'))
+        cls.enterClassContext(recorded_runtime(
+            TRANSPORT_INVENTORY, 's03_mapping_dispositions', 's03_listener_socket',
+            's03_http_physical', 'verify_s03_http_physical'))
         cls.report = json.loads(verifier.REPORT.read_bytes())
         cls.metadata, disposition, _ = verifier.capture.bindings()
         cls.mapping = disposition['functions'][cls.report['symbol']]['live_mapping']
@@ -31,13 +33,13 @@ class PhysicalCounterTests(unittest.TestCase):
             verifier.record_ids(metadata)
 
     def test_default_rejects_another_runtime(self):
-        actual = runtime_source.objects
+        actual = runtime_source.runtime_objects
 
         def changed(root, commit):
             original = actual(root, commit)
             return {**original, 'crates': '0'*40} if commit == 'HEAD' else original
 
-        with patch.object(runtime_source, 'objects', side_effect=changed):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=changed):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
                 verifier.verify()
         with self.assertRaisesRegex(ValueError, 'qualification mode'):

@@ -153,13 +153,13 @@ class ReceiveHarnessEvidenceTests(unittest.TestCase):
             gate.validate_repetition(changed)
 
     def test_current_runtime_guard_and_explicit_archive_mode(self):
-        actual = runtime_source.objects
+        actual = runtime_source.runtime_objects
 
         def altered(root, ref):
             result = actual(root, ref)
             return dict(result, crates='0' * 40) if ref == 'HEAD' else result
 
-        with patch.object(runtime_source, 'objects', side_effect=altered):
+        with patch.object(runtime_source, 'runtime_objects', side_effect=altered):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
                 gate.validate(self.reports[0])
             self.assertEqual(gate.validate(self.reports[0], current=False), 2)
