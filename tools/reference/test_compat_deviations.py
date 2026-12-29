@@ -40,6 +40,16 @@ class CompatibilityDeviationTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         self.assertGreaterEqual(check(root), 33)
 
+    def test_missing_s04_deviation_names_the_lost_record(self):
+        root = Path(__file__).resolve().parents[2]
+        source = root / 'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'
+        with tempfile.TemporaryDirectory() as directory:
+            register = Path(directory) / 'deviations.tsv'
+            register.write_text(''.join(line for line in source.read_text().splitlines(keepends=True)
+                                        if not line.startswith('S04-LAST-VALID\t')))
+            with self.assertRaisesRegex(ValueError, 'missing compatibility deviations: S04-LAST-VALID'):
+                check(root, register)
+
     def test_missing_work_or_evidence_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
