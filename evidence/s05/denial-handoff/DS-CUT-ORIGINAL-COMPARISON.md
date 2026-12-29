@@ -34,11 +34,14 @@ python3 -B tools/reference/verify_q040_ds_cut_original.py
 ```
 
 The Rust candidate report was built from runtime source commit
-`5dc8f5d066b61cc0e1c799e840bc0dad8e235bb2`. The current checkout later changed
-only test source files in this runtime-source interval, but its exact source
-fingerprint has not been refreshed. A current-source daemon rebuild was
-interrupted with 959 MiB free on the shared filesystem. Treat this as a
-verified comparison against the frozen handoff, not a current-source
-requalification. The three existing corpus differences, seven Q040 scope
-gaps, independent DNSSEC review and slice acceptance remain open. No corpus
-IDs were accepted and aggressive RFC 8198 synthesis remains disabled.
+`5dc8f5d066b61cc0e1c799e840bc0dad8e235bb2`. The current `dev` source is not
+runtime-source equivalent: Hickory resolver manifest and name-server files
+changed after that candidate, along with other runtime files. Some changes
+serve transport paths outside these iterative UDP cases, but no current-source
+replay establishes that they leave these observations unchanged. A current
+source fingerprint, daemon rebuild and fresh paired replay are still required.
+Treat this as a verified comparison against the frozen handoff, not a
+current-source requalification. The three existing corpus differences, seven
+Q040 scope gaps, independent DNSSEC review and slice acceptance remain open.
+No corpus IDs were accepted and aggressive RFC 8198 synthesis remains
+disabled.
