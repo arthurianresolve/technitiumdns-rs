@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "source_commit": "7276241268e49b687ab6abee33b1b1a449bba7b2",
+  "source_sha256": {
+    "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+    "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+    "tools/reference/ResolverReply/ResolverEcsUnsolicitedQuic.cs": "790537fcdd3cc036a6d8c2480a83d994e10747d96a8626991f248a5dda1aaa36",
+    "tools/reference/ResolverViews/ForwarderTrial.cs": "1e3395c249b127ba3639b2689a81e32204d76c35a4d4c5535a58031cfb219181",
+    "tools/reference/ResolverViews/Program.cs": "4426138984cd394cdb9af0db90f9634ddfd65bd43946e223671d4f07b3b0bdfb",
+    "tools/reference/ResolverViews/ResolverDohForwarding.cs": "acf1d1bc1b0ec885ffb3496ca18d4644ca1b49b23eb79717f5815af129c87fbe",
+    "tools/reference/ResolverViews/ResolverDotForwarding.cs": "ea0362a434a58c92152c72396bffa79015a9c2827f678a7abf9a63f1443d7eb9",
+    "tools/reference/ResolverViews/ResolverEcsJoint.cs": "54d06b5a270f2cdedc157d5014d61b4959761659745e3ffee99e832dc3e26c0c",
+    "tools/reference/ResolverViews/ResolverMultiCap.cs": "ff294f1a1115611a88c05ff72fd7804232cc7328904c7e8d96f4eb30734d8983",
+    "tools/reference/ResolverViews/ResolverMultiEcsMixedIo.cs": "e00001d5ac16fdc4db45fa776e32bc76989f000bceee5e7c89011aa76b889e2f",
+    "tools/reference/ResolverViews/ResolverMultiEcsUnsolicited.cs": "48f1d8e8bc9aa55657cb9b4084c595b547c23efa9ada4805a6b06a063ac3811b",
+    "tools/reference/ResolverViews/ResolverMultiStale.cs": "1eaffb878f492b72079aa38dde63db9dba2c8a3429f4adf99c56766e7e42c70c",
+    "tools/reference/ResolverViews/ResolverMultiStaleDisconnect.cs": "dea893b02548e6bb24d5f591d397501e77ce955e33d764228de3c786bf1d0c9d",
+    "tools/reference/ResolverViews/ResolverMultiStaleViews.cs": "06bda5ebcd9e2b096cf7ded18f718104acbcef2b93e6d0f548ea71e57112826a",
+    "tools/reference/ResolverViews/ResolverMultiTarget.cs": "167c71595973a0eaf230e073eb71ead17e7f06dc68a95a03507b4298d563ea8c",
+    "tools/reference/ResolverViews/ResolverMultiTargetSharing.cs": "00f1bf27fe661e8fe28a9c6595802044c67f09c4a7b72065862898fddaec3bcb",
+    "tools/reference/ResolverViews/ResolverPadding.cs": "04df40a37d9dca9e87c233a1b6ee6d52fe118cf9de25e98b2962dd1b5ad6c38b",
+    "tools/reference/ResolverViews/ResolverViewAdmission.cs": "90a6a4b306ccc9ef946937fdc85051f42443d882fd27ebe4e25179a83890cdad",
+    "tools/reference/ResolverViews/ResolverViews.csproj": "fa61f72ead9a1f87c300af4676a479efa4ba076677dd4b1946157a5b8f6a360a",
+    "tools/reference/capture_doh_reuse.py": "4a727e489a3753c7f2f8d21a8b9fe069bd34ccd99eb88d5c73c00a9da55dca95",
+    "tools/reference/compare_doh_reuse.py": "9a33575ed99a1422a80f87b510541153bd5fa0b0a5f5b4148770b8ca4c4a01b0",
+    "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+    "tools/reference/compare_resolver_multi_target.py": "a712a60a1e8a85c6e78bdd3549f7a7ee3e81160afe5623d9638e452737c12340",
+    "tools/reference/compare_resolver_views.py": "2f17c6571b4899d9684118f3b34960f499846c4374b64f810057a3279f0d5422",
+    "tools/reference/doh_reuse_peer.py": "c168632d60c0e44125f7eaecb224c697678650648bb07ea3a47cc208275f9356",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/requirements-doh-reuse.txt": "275c71157505e4dfc04e95989887d4def02c65dd36c2fde7687ad171616df085",
+    "tools/reference/requirements-verify.txt": "46501356799e12aeb2965bf0dd7d51635828899acdd20a868bdda51921b45784",
+    "tools/reference/test_compare_doh_reuse.py": "6f9d3491ec681bc20c7366c544b8a41139c34d5d81add1ecf56128d0020f8cf7",
+    "tools/reference/capture_doh_fin.py": "6b136af8e702a22a9d0b97817edf6a50670b3a65b528c051d02dfafab0ce3091",
+    "tools/reference/doh_fin_peer.py": "a48f1c6434013cfda4fe5e8e3e41e815cc024e9d27130fad4fbab1ba2ffd5d68",
+    "tools/reference/compare_doh_fin.py": "36b638d39a599426523485da9226e5c989e9bbf25fbc3a9ec0eda6684d396117",
+    "tools/reference/test_compare_doh_fin.py": "3c6c197a9f40e392c93222d565195abe0d3dcd33c04fa00e640c2cae19e54274"
+  },
+  "reference_source_pins": {
+    "DnsServer": "9c16176002f17d88a255180d2668169411dc39e7",
+    "TechnitiumLibrary": "e977ca5c56e0eda080b17fcd6eb4291c108be7db"
+  },
+  "source_trace": [
+    {
+      "repository": "TechnitiumLibrary",
+      "commit": "e977ca5c56e0eda080b17fcd6eb4291c108be7db",
+      "path": "TechnitiumLibrary.Net/Dns/ClientConnection/HttpsClientConnection.cs",
+      "symbol": "HttpsClientConnection.QueryAsync",
+      "git_blob": "bb7ea937bfeb048218c86e13697ea733e25c7eba",
+      "sha256": "214540764380ce47be4aeee8855107b75c14a4ac5cfe71d52527455280afcc70"
+    },
+    {
+      "repository": "DnsServer",
+      "commit": "9c16176002f17d88a255180d2668169411dc39e7",
+      "path": "Apps/AdvancedForwardingApp/App.cs",
+      "symbol": "App.ProcessRequestAsync",
+      "git_blob": "a699cc01e1985c4a68fb39aa4cf643a549b9bafb",
+      "sha256": "f98f6f2d12d9f67e4526cfd18fe3da957a5d9d04d9cb134b47ecbdebc12e62b7"
+    },
+    {
+      "repository": "DnsServer",
+      "commit": "9c16176002f17d88a255180d2668169411dc39e7",
+      "path": "DnsServerCore/Dns/ZoneManagers/CacheZoneManager.cs",
+      "symbol": "CacheZoneManager.FAILURE_RECORD_TTL",
+      "git_blob": "17ab8b2af2cad41c90e76e93543886805314033a",
+      "sha256": "66cf4767830f1db12318d9951cc575bc9c97f27ca3fb423d9619e59e1dca0695"
+    }
+  ],
+  "runner_sha256": "b21ec366e9e2d0a028945b12ac6a8d7cd4f324a8f19b50b4a7d1b4a2b03dcc3d",
+  "dotnet_host_sha256": "288647045e707e5f1bdb1123049f41bbbe676431ecfbcd42fe9ae7a6ec4e9faf",
+  "runner_build": {
+    "record": "../../s05/doh-reuse-original-comparison/current-89252587/execution.json",
+    "record_sha256": "caf65b24a463acd18f4d840c73796836458748feeca50183430ac9d0e30afd24",
+    "policy": "Reuse the same development runner, with unchanged runner source input hashes and stock reference DLL pins. No original rebuild or replacement."
+  },
+  "observation_sha256": {
+    "original-tls12-1.json": "1b5dc164b4e457253a66d036a1aa40b7b81e6f809d7653c513b34e3056e016fc",
+    "original-tls12-2.json": "ed1b6537e63222b1184b3f003d09b9fd62d803deaf6d38e5acd82a18e7c7a688",
+    "original-tls13-1.json": "843f5574edd992b88f7b3aacaeaca568d2ead2ee115bd2b1c220ceb0b1aefa1a",
+    "original-tls13-2.json": "b165e5e8e7dd563417bf5bb47f527d5575969766b00e9e0f73548849cd9d396f"
+  },
+  "executions": [
+    {
+      "observation": "original-tls12-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "observation": "original-tls12-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "observation": "original-tls13-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "observation": "original-tls13-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "inputs": {
+    "protocols": [
+      "TLSv1_2",
+      "TLSv1_3"
+    ],
+    "fresh_processes_per_protocol": 2,
+    "question_type": "A",
+    "client": "127.0.0.1",
+    "listener": "127.0.0.1:53054",
+    "peer": "127.0.0.12:8854",
+    "tls_name": "peer.lab.example.com",
+    "uri": "/dns-query",
+    "source": "127.0.0.1",
+    "cache_minimum_ttl": 0,
+    "original_failure_cache_ttl_seconds": 10,
+    "query_ttl_seconds": 60,
+    "failure_expiry_wait_ms": 10200,
+    "fin_failure_bound_ms": 2000,
+    "pre_fin_no_reply_ms": 50,
+    "quiet_ms": 150,
+    "schedule_max_seconds": 20,
+    "features": "Advanced Forwarding explicit HTTPS route; blocking, prefetch, stale serving and DNSSEC validation disabled"
+  },
+  "observations": {
+    "processes": 4,
+    "client_replies": 24,
+    "complete_posts": 16,
+    "tls_connections_per_process": 2,
+    "fin_commands_per_process": 1,
+    "retained_positive_entries": 3,
+    "live_peer_owners_after_shutdown": 0,
+    "client_answers": "Valid NEW DATA without HTTP END_STREAM remains unpublished; SERVFAIL after FIN; independent recovery and failed-key refetch return OLD and warm reads send no POST",
+    "failure_diagnostics": [
+      {
+        "code": 0,
+        "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+      },
+      {
+        "code": 13,
+        "text": "held.fin.example. A IN"
+      }
+    ],
+    "handshakes": "Full then Resumed observed in both repetitions of each TLS version; no claim about the TLS 1.2 resumption mechanism"
+  },
+  "freeze_policy": "Original captures completed, validated and copied read-only before any Rust qualification captures. This manifest and its four records are committed separately; the candidate comparator reads this manifest from that immutable commit.",
+  "review": "Synthetic normalized observations checked by the capture and semantic verifier; independent compatibility and slice acceptance review remain pending.",
+  "scope_limits": [
+    "Explicit route only; native managed/unpooled original counterparts are not captured",
+    "No TLS close_notify or HTTP/2 reset is sent at the boundary; no packet-level FIN/RST capture",
+    "No CA rotation, ECS or cross-view variants",
+    "No performance or MC/DC qualification"
+  ]
+}
