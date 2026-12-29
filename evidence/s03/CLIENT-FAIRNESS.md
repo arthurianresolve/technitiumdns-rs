@@ -82,6 +82,28 @@ Transport socket tests use synthetic 12-byte echo payloads to isolate resource
 ownership. They do not prove DNS semantics. The daemon cases separately parse
 and verify complete DNS replies and independently count synthetic peer work.
 
+## Shared NAT saturation and recovery
+
+The focused [shared-NAT replay](client-fairness/shared-nat-recovery.json)
+extends `S03-CLIENT-FAIRNESS-001` through the real daemon. Separate DoT and
+DoH/2 connections use the same kernel peer address and share a one-waiter
+client limit. A warm read still succeeds, a second cold request is refused
+without upstream work, and a client from another address completes a cold
+lookup. After the held request releases capacity, the original same-address
+cohort retries the refused name, receives the full DNS answer, and generates
+exactly the expected peer query. The test checks the waiter totals and that
+the rejection count does not increase on recovery. With the DNSCrypt feature
+enabled, it repeats the shared-address saturation and recovery through
+DNSCrypt as well.
+
+At base `a0210b19`, the updated daemon integration ran under Rust 1.99.1 with
+the default feature set and with `dnscrypt`; both commands passed the focused
+test. The record pins the test-source and lockfile digests. This is candidate
+behavior evidence, not a matched original comparison: the retained original
+does not expose the new cross-listener client owner. The `S03-CLIENT-FAIRNESS`
+deviation and independent review remain pending, and this result does not
+close S03 acceptance.
+
 ## Remaining qualification
 
 New admission, CLI, TLS/QUIC dispatch and resolver gates are critical and

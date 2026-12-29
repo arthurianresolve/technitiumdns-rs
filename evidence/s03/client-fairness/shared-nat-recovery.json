@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "case_id": "S03-CLIENT-FAIRNESS-001",
+  "material_improvement": "MI-008",
+  "date_utc": "2026-12-29",
+  "tested_base_commit": "a0210b19ad06b83639243312a56f376cb344f557",
+  "candidate_state": "test-only working-tree change over the recorded base; runtime source unchanged",
+  "inputs": {
+    "test_source": {
+      "path": "crates/tdnsd/tests/client_fairness.rs",
+      "sha256": "12c3ad87de2c96b8bd2d808bb302ae5bb0fc0cd6fa749bccd2d9ffbf3c4c32eb"
+    },
+    "cargo_lock_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rustc": "1.99.1",
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "runs": [
+    {
+      "features": "default",
+      "command": "python3 -B tools/run_workspace_tests.py -- -p tdnsd --test client_fairness",
+      "result": "passed",
+      "tests_passed": 1,
+      "tests_failed": 0,
+      "tests_ignored": 0
+    },
+    {
+      "features": ["dnscrypt"],
+      "command": "python3 -B tools/run_workspace_tests.py -- -p tdnsd --features dnscrypt --test client_fairness",
+      "result": "passed",
+      "tests_passed": 1,
+      "tests_failed": 0,
+      "tests_ignored": 0
+    }
+  ],
+  "observations": {
+    "saturated_client_ip": "127.0.0.1",
+    "independent_client_ip": "127.0.0.2",
+    "client_waiter_limit": 1,
+    "saturated_same_ip_cold_request": "refused; no peer query observed",
+    "warm_read_during_saturation": "successful",
+    "different_ip_cold_request": "successful with the expected DNS answer",
+    "same_ip_retry_after_release": "successful with the expected DNS answer and one peer query",
+    "waiter_ownership_after_retry": "zero active waiters; admitted total 4; client rejection total unchanged"
+  },
+  "qualification": {
+    "pinned_original_comparison": "evidence gap: the retained original has no matched cross-listener shared client owner",
+    "compatibility_deviation": "S03-CLIENT-FAIRNESS pending independent review",
+    "slice_acceptance": "open"
+  }
+}
