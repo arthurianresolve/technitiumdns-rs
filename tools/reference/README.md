@@ -282,7 +282,26 @@ configuration must never be committed. Only inspected synthetic observations and
 allowlisted provenance records belong in the repository. No production Rust code,
 .NET production dependency, external skill dependency or MC/DC tooling is added.
 
+### Scoped resolver and authority replays
+
+These workflows run on selected changes to `dev` and support manual runs.
+The probes edit disposable worktrees only. Keep the captured packets and
+process logs private.
+
+| Workflow | Evidence checked |
+| --- | --- |
+| [Original resolver](../../.github/workflows/scoped-original.yml) | 17 unsigned and four signed reference profiles against the pinned server |
+| [Timer and publication checks](../../.github/workflows/scoped-timers.yml) | TCP and UDP refresh, cancellation, retry and durable zone publication before a live swap |
+| [Cache fixtures](../../.github/workflows/scoped-fixtures.yml) | 13 publications including the signature-capable entry used by a plain client before and after a zero-TTL refresh |
+| [Signed ECS](../../.github/workflows/signed-scope.yml) | Repeated signed replies, peer queries and separate checked and unchecked cache entries |
+| [Original authority](../../.github/workflows/authority-original.yml) | Two captures each for authority, zones, routes, referrals and admission |
+
 ### S05 and S06 upstream DO comparison
+
+The pinned referral and admission captures send upstream questions with DO
+clear. Rust sets DO on its forwarded questions. Direct child queries keep DO
+clear on both sides. The comparators check the bit before dropping random
+transaction IDs.
 
 After the pinned bootstrap in a disposable checkout, run
 `bash tools/reference/capture_authority.sh routes`. In the private run

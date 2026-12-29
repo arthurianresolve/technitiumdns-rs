@@ -1,0 +1,91 @@
+name: Scope timers and durable publication
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/scoped-timers.yml'
+      - 'tools/reference/replay_scope_timers.py'
+      - 'tools/reference/boundaries/**'
+      - 'tools/reference/observe_cache.py'
+      - 'tools/reference/cache_observer.rs'
+      - 'tools/reference/replay_resolver_service.py'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt
+      - run: cargo +1.99.1 fetch --locked
+      - run: cargo +1.99.1 build --locked --offline -p tdnsd
+      - name: Replay Q027 and Q043 against the stock daemon
+        run: |
+          sha256sum target/debug/tdnsd
+          for transport in tcp udp; do
+            echo "Testing $transport"
+            for pass in 1 2; do
+              timeout 90 sudo unshare --net -- sh -ec '
+                ip link set lo up
+                exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                  python3 -B tools/reference/replay_scope_timers.py target/debug/tdnsd "$3"
+              ' sh "$(id -u)" "$(id -g)" "$transport"
+            done
+          done
+      - name: Test held workers and the S06 post-sync interruption in a disposable tree
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_DIR="$PWD/target"
+          work=$(mktemp -d)
+          git worktree add --detach "$work/source" HEAD
+          cd "$work/source"
+          for file in tools/reference/boundaries/*.rs; do
+            rustfmt +1.99.1 --edition 2024 --check "$file"
+          done
+          python3 -B tools/reference/boundaries/instrument.py
+          cargo +1.99.1 test --locked --offline -p tdns-resolver --lib --no-run
+          cargo +1.99.1 test --locked --offline -p tdnsd --test authority --no-run
+          for pass in 1 2; do
+            timeout 90 sudo unshare --net -- sh -ec '
+              ip link set lo up
+              exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                env HOME="$3" PATH="$4" RUSTUP_HOME="$5" CARGO_HOME="$6" CARGO_TARGET_DIR="$7" bash -ec "
+                  cargo +1.99.1 test --locked --offline -p tdns-resolver --lib boundary_q0 -- --nocapture --test-threads=1
+                  cargo +1.99.1 test --locked --offline -p tdnsd --test authority boundary_q034 -- --nocapture --test-threads=1
+                "
+            ' sh "$(id -u)" "$(id -g)" "$HOME" "$PATH" "${RUSTUP_HOME:-$HOME/.rustup}" "${CARGO_HOME:-$HOME/.cargo}" "$CARGO_TARGET_DIR" | tee "$work/pass-$pass"
+            grep -Fq 'Q034 rejected=1 synced=2 live=1 killed=9 recovered=2 views=2' "$work/pass-$pass"
+            grep -Fq 'Q043 checked 72 selections' "$work/pass-$pass"
+            test "$(grep -c 'Q027 joined=2' "$work/pass-$pass")" = 4
+          done
+      - name: Reconcile cache publications with the stock wire contract
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_DIR="$PWD/target"
+          work=$(mktemp -d)
+          git worktree add --detach "$work/source" HEAD
+          cd "$work/source"
+          python3 -B tools/reference/observe_cache.py --instrument
+          cargo +1.99.1 build --locked --offline -p tdnsd
+          sha256sum "$CARGO_TARGET_DIR/debug/tdnsd" crates/tdns-resolver/src/pool.rs
+          for transport in tcp udp; do
+            echo "Testing $transport"
+            for part in a b; do
+              timeout 90 sudo unshare --net -- sh -ec '
+                ip link set lo up
+                exec setpriv --reuid="$1" --regid="$2" --clear-groups --no-new-privs \
+                  python3 -B tools/reference/replay_scope_timers.py "$3" "$4"
+              ' sh "$(id -u)" "$(id -g)" "$CARGO_TARGET_DIR/debug/tdnsd" "$transport" 2> "$work/$part.log" || {
+                tail -15 "$work/$part.log"
+                exit 1
+              }
+            done
+            python3 -B tools/reference/boundaries/verify.py "$work/a.log" "$work/b.log"
+          done
