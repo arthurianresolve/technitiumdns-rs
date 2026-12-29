@@ -17,8 +17,8 @@ checks through completion and preserves each failure. Add `--snapshot` to
 keep a long replay on its starting commit while the branch advances. The [Q046 pair](material-improvements/q046-ownership-follow-up.md)
 matched all 13 mapped fields. Independent review remains open.
 
-The [signed reference replay](s05/signed-original-ad6263d4/README.md)
-covers the admission source at `e0250dfb`. Run
+The [signed reference replay](s05/signed-original-1618ca97/README.md)
+covers the connection reservation source at `a286832d`. Run
 `python3 -B tools/reference/verify_s05_followups.py --signed-reference`
 to check the nine Q027 and Q040 comparisons. Omit the flag for the full
 S05 follow-up suite.
@@ -193,7 +193,7 @@ describe earlier builds.
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-1029825c/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |
-| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [integrated forwarding](s05/integrated-forwarder-ad6263d4/README.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
+| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [integrated forwarding](s05/integrated-forwarder-1618ca97/README.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
 | S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-1029825c/report.json), [live handoff](s06/authority-handoff/README.md) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
 | S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [dispatcher replay](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](s15/vm108-cache-a7330b6f/README.md), [refactor replay](s15/q042-fd337d68/README.md#warm-cache-repeat-at-a6f57f7d) | Candidate `915263b8` and the `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all timed peer deltas are zero and both injected-query controls are rejected. The refactor replay at `a6f57f7d` added 4,000 samples across all five transports including UDP. Q042, independent review and S15 acceptance remain open. `a7330b6f` remains historical. |

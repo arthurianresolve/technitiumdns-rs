@@ -101,7 +101,7 @@ The [workspace](../Cargo.toml) selects three local crates based on [Hickory 0.26
 | Patch history | Project changes | Evidence |
 |---|---|---|
 | [`hickory-proto`](../vendor/hickory-proto/PATCHES.md) | Verification for algorithms 18 (ML-DSA-44) and 19 (MTL-ML-DSA-44), plus typed DNAME records | [External vectors](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md) and [PowerDNS signing interoperability](../evidence/s05/PQ-DNSSEC-POWERDNS-AUTHORITY.md) |
-| [`hickory-net`](../vendor/hickory-net/PATCHES.md) | DNSKEY and parent DS validation, named anchors, authenticated alias targets and signature lifetime limits | [BIND parent DS](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md), [DNAME redirection](../evidence/s05/dname-resolution/README.md) and [signed expiry comparisons](../evidence/s05/signed-original-ad6263d4/README.md) |
+| [`hickory-net`](../vendor/hickory-net/PATCHES.md) | DNSKEY and parent DS validation, named anchors, authenticated alias targets and signature lifetime limits | [BIND parent DS](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md), [DNAME redirection](../evidence/s05/dname-resolution/README.md) and [signed expiry comparisons](../evidence/s05/signed-original-1618ca97/README.md) |
 | [`hickory-resolver`](../vendor/hickory-resolver/PATCHES.md) | Per-route validation policy and optional reuse of authenticated DS and DNSKEY data | [Advertised-PQ policy](Technitium-Rust-PQ-DNSSEC.md#optional-advertised-pq-policy) and [resolver checks](../evidence/s05/OPERATIONAL-IMPROVEMENTS.md#implemented-s05-b-reuse) |
 
 ### MTL runtime supplement — 21 December 2026

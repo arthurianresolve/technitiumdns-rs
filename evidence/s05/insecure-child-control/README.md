@@ -1,10 +1,15 @@
 # Independent insecure-child completion control
 
-The [control at `ad6263d4`](ad6263d4-report.json.gz) used the
-[stock build from `e0250dfb`](../denial-corpus-e0250dfb/build.json)
-shared with the [signed comparisons](../signed-original-ad6263d4/README.md).
+The [control at `1618ca97`](1618ca97-report.json.gz) used the
+[stock build from `a286832d`](../denial-corpus-a286832d/build.json)
+shared with the [signed comparisons](../signed-original-1618ca97/README.md).
 Eight daemons reproduced 40 resolver replies, 40 local controls and
 104 peer exchanges. The bare-referral difference remains open.
+
+## Before the connection pool documentation update
+
+The [previous capture](ad6263d4-report.json.gz) used the
+[admission source build](../denial-corpus-e0250dfb/build.json).
 
 ## Before the admission documentation update
 

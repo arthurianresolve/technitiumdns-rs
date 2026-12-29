@@ -11,26 +11,27 @@ The [adaptive health run](../s05/adaptive-health-regressions-a286832d.json)
 passed six physical peer cases and eight unit tests. Process-wide descriptor
 samples remain outside the paired fields. Independent review remains open.
 
-The [full replay at `5e39b54a`](replay-5e39b54a.json) ran all 29
-registered campaigns against one detached commit. At `de21d6d6`, the
-same two passing checks repeated with unchanged registered inputs.
+The [detached replay at `5769b4bf`](replay-5769b4bf.json) repeated all 29
+registered campaigns after the [signed reference](../s05/signed-original-1618ca97/README.md)
+and [forwarding](../s05/integrated-forwarder-1618ca97/README.md) captures.
+The [earlier replay](replay-5e39b54a.json) had two passing campaigns.
 Q045 and Q046 run separately from these 29 checks.
 
 | Result | Campaigns | Meaning |
 |---|---:|---|
-| Passed | 2 | The adaptive health tests and Q042 historical diagnostics verified. |
-| Source mismatch | 26 | Earlier inputs could not establish behavior on this build. The cache and admission producers still name an older `tdnsd/src/main.rs`. The remaining checks rejected earlier runtime snapshots. |
+| Passed | 5 | Integrated forwarding, denial handoff and insecure-child completion joined adaptive health and the Q042 historical diagnostics. |
+| Source mismatch | 23 | The cache and admission producers still name an older `tdnsd/src/main.rs`. The remaining checks rejected earlier runtime snapshots. |
 | Unqualified | 1 | Q042 still lacks six deployment input groups. No independent traffic measurements or approved service limits are available. |
 
-Within the combined S05 follow-ups, the original waiter lifecycle passed.
-The other 42 checks rejected previous runtime snapshots. Rebuild the
-candidate and repeat the affected schedules before advancing those
-baselines. Preserve the original observations and their review status.
+The nine signed comparisons and the original waiter lifecycle passed
+within the combined S05 follow-ups. The other 33 of 43 checks passed
+against their recorded builds. Each needs a fresh candidate run before
+it can qualify the current source.
 
-The full verifier checks Q046 and Q045, then rejects the earlier forwarding
-image before comparing DNS behavior. The registered checks use exact build
-inputs. Rustdoc changes can shift source positions and executable identities.
-An earlier replay cannot grant current coverage or deployment credit.
+The full verifier passed Q046, Q045 and integrated forwarding, then
+stopped at the [S03 transport inventory](../s03/current-refresh-2cb17e64/README.md).
+The inventory covers `2cb17e64`. Changes to Rust documentation can
+move source spans and change executable identities.
 
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
 for the affected files and checker for each campaign. Run

@@ -23,14 +23,14 @@ unsigned referral and AD on truncated replies in the wire-limit and
 signature-fanout cases. The signed iteration sweep closed one scope gap
 without adding accepted corpus IDs. Independent review remains open.
 
-The [reference replay](signed-original-ad6263d4/README.md) separates early and late reads in the expiration second. It covers
+The [reference replay](signed-original-1618ca97/README.md) separates early and late reads in the expiration second. It covers
 the same 77 ordinary profiles in both orders. Review the 48 cold AD
 replies with EDE 12 separately from the subsequent SERVFAIL replies.
 All ten direct RRSIG requests were refused before any upstream work.
-The [co-hosted replay](signed-original-ad6263d4/integrated.json.gz)
+The [co-hosted replay](signed-original-1618ca97/integrated.json.gz)
 confirmed the 192 Rust denial lifetime results with reporting off.
 
-In the [signed outage replay](stale-ttl-ad6263d4/signed.json.gz),
+In the [signed outage replay](stale-ttl-1618ca97/signed.json.gz),
 previously cached NSEC and NSEC3 denials became unusable at the exact
 signature expiration second. This extends an existing ordinary cache case.
 It gives no credit for proof reuse across questions.

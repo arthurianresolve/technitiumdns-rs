@@ -6,13 +6,19 @@ before reusing a build.
 
 ## Shared setup for the next replay
 
-The [signed replays at `ad6263d4`](signed-original-ad6263d4/README.md)
+The [signed replays at `1618ca97`](signed-original-1618ca97/README.md)
 used one audited fixture-root daemon for eight Rust schedules. The paired
 alias and MX controls reused the successful reference fixture for each
 candidate process. For timed captures, use the [window helper](../../tools/reference/signed_reference_window.py)
 and keep missed attempts outside the submitted evidence. The signed
 collectors and replay checks now read each committed source manifest
 in one Git batch.
+
+The nine checks authenticate 16 historical expiry reports by digest
+without unpacking them. Each of the 12 handoff reports is decoded once.
+Across the same nine checks, this reduced calls to `gzip.decompress`
+from 77 to 49. The verifier still checks each supplied build against
+its pinned report and replays all handoff controls.
 
 The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
 tracks 43 follow-ups. The [route and cache replay](ROUTE-REPLAY-0FFDC971.md)

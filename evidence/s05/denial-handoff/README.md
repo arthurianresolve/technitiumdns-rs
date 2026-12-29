@@ -1,10 +1,15 @@
 # Complementary Q040 ordinary-path observations
 
-The [handoff at `ad6263d4`](ad6263d4-report.json.gz) used the
-[stock build from `e0250dfb`](../denial-corpus-e0250dfb/build.json)
-shared with the [signed comparisons](../signed-original-ad6263d4/README.md).
+The [handoff at `1618ca97`](1618ca97-report.json.gz) used the
+[stock build from `a286832d`](../denial-corpus-a286832d/build.json)
+shared with the [signed comparisons](../signed-original-1618ca97/README.md).
 The 26 questions ran in both orders, followed by 14 iteration controls.
 Three differences and seven scope gaps remain open.
+
+## Before the connection pool documentation update
+
+The [previous capture](ad6263d4-report.json.gz) used the
+[admission source build](../denial-corpus-e0250dfb/build.json).
 
 ## Before the admission documentation update
 
