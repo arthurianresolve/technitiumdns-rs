@@ -1,5 +1,76 @@
 # Requalification checkpoint
 
+## HTTPS origin and hybrid cache replay
+
+[Verify 52608295209](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52608295209)
+rejected the pre-HTTPS release. The [replacement build](../s05/integrated-forwarder-2f95645a/build.json)
+records the ordinary release at `2f95645a`, the forwarding test target,
+authority peer and signed ECS captures at `82db38de`, and the separately
+repeated denial and observer pair at `7664bbfc`. These commits have identical
+daemon inputs. Each capture must match the release runtime manifest and
+its own committed observation sources. A change to the standalone Q040
+denial tests reopened that pair. The earlier capture rejected the source
+difference. Replaying both stock and observer daemons on the merged test
+tree restored all 16 cache publications. [Verify 52608712533](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52608712533)
+then passed forwarding and rejected the previous transport inventory. The same
+run flagged two Rust formatting differences in the Q040 residency test.
+Rust 1.99.1 formatting now passes. After formatting, both denial pairs were
+captured again. The forwarding, VM108 and denial-handoff group passed 69
+tests. The performance tooling passed 104 tests. A missing capture revision,
+a different runtime and a substituted pair are rejection controls.
+
+- Low disk space interrupted the first builds. After reclaiming private
+  build caches the locked offline Rust 1.99.1 release passed all 134
+  forwarding tests. Two authority runs verified 47 controls each.
+  Six signed ECS profiles verified 512 replies and 256 cache selections.
+- The [route](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52605478741)
+  and [cache](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52605478621)
+  artifacts passed archive SHA-256, producer and local replay checks for
+  three route pairs, eight admission processes and 13 cache schedules.
+  All 25 cache, route and origin tests passed. A separate 49-test run
+  covered Q046 source scope, automatic feed changes and feed decisions.
+- The [DNSCrypt capture and independent replay](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52605478692)
+  preserved 57 protocol and 18 admin sites and their event identities.
+  The source preflight and freshness checks passed with the replacement.
+
+### VM108 at `2f95645a`
+
+The [frozen plan](../s15/vm108-cache-2f95645a/REPLAY-PLAN.md) ran on
+the user-confirmed VM108. Both binaries passed two DNS ID-wrap checks
+each. The [four serial runs](../s15/vm108-cache-2f95645a/report.json)
+matched all 557,056 replies on CPU 7. Other builds and tests for this task
+were paused. The shared VM had unrelated activity.
+
+| Run | Seconds | CPU ticks | Peak KiB | Hot refetches |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline A | 298.053 | 1,295 | 12,156 | 256 |
+| Candidate A | 300.021 | 1,426 | 13,436 | 0 |
+| Candidate B | 297.929 | 1,325 | 13,260 | 0 |
+| Baseline B | 296.907 | 1,231 | 11,968 | 256 |
+
+Both builds answered 544 requests per cycle. The candidate avoided the
+baseline's hot refetch in all 512 candidate cycles. It used more CPU
+ticks and peak memory in both comparisons. The workload includes a fixed
+expiry wait. These observations establish no throughput or latency
+improvement. There is no agreed performance margin or service limit.
+
+### Earlier verification at `2d48973c`
+
+The pre-HTTPS comparison passed the transport inventory, integrated
+forwarding, 26 native waiter processes, 32 caller-deadline processes,
+56 retry processes, eight DoQ daemons, eight cache maintenance processes,
+38 native routing and referral daemons, ten forwarding-index trials,
+eight admission processes and 13 cache-state schedules. It then rejected
+the earlier stale-referral daemon binding for `crates/tdnsd/src/dns.rs`.
+That run cannot qualify the subsequent HTTPS implementation.
+
+The first forwarding-index candidate run lacked the original-first
+manifest. It was kept separate. The [collection driver](../../tools/reference/collect_forwarding_candidates.py)
+checked the 14 original processes, 769 physical rows and 480 selector rows
+before recording and running the ten new candidate profiles. A first
+offline test attempt mixed two denial fixture revisions while a capture
+was changing. The consistent checkout passed all 183 focused tests.
+
 ## Hybrid cache replay at `a7fefa64`
 
 The [clean snapshot](replay-a7fefa64.json) passed all 12 selected campaigns.
