@@ -246,7 +246,10 @@
         "evidence/s05/waiter-deadlines-fc809037/report.json",
         "evidence/s05/forwarding-index-1029825c/inputs.json",
         "evidence/s05/forwarding-index-1029825c/report.json",
-        "evidence/s05/waiter-deadlines-1029825c/report.json"
+        "evidence/s05/waiter-deadlines-1029825c/report.json",
+        "evidence/s05/forwarding-index-6952ac57/inputs.json",
+        "evidence/s05/forwarding-index-6952ac57/report.json",
+        "evidence/s05/waiter-deadlines-7212323b/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py"
     },
