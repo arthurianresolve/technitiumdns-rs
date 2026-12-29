@@ -3883,7 +3883,8 @@ verify_group(ROOT, [multi_option_candidate_path], 'f4b5ac2e013fa2d46840a33851b01
              'S05 historical multi-target distinct EDNS option sharing regression')
 for revision, digest, current in (
         ('502ece5a', 'c7d30905642b68d61e1146fcb18dc3f3ec215cf28bde68de67606f207b3d59bf', False),
-        ('current-0901609b', '0846a9fa31dc637c101703124931383e52d9b185c9f8b543897fa2be11adfd6b', True)):
+        ('current-0901609b', '0846a9fa31dc637c101703124931383e52d9b185c9f8b543897fa2be11adfd6b', False),
+        ('current-a6c4c725', '2a494282387a2dc053b128baac00a9fdfb670ca9959729784c612020794e9e45', True)):
     multi_option_candidate_path = s05 / f'resolver-multi-target-option-sharing-candidate-{revision}.json'
     verify_group(ROOT, [multi_option_candidate_path], digest,
                  f'S05 multi-target distinct EDNS option sharing regression at {revision}')
