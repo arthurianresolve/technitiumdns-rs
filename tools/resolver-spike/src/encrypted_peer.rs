@@ -45,12 +45,33 @@ impl Transport {
     }
 }
 
+// The reference peer reports the socket address. The ordinal is local to this trace.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct AcceptedConnection {
+    pub source: SocketAddr,
+    #[serde(skip)]
+    ordinal: usize,
+}
+
 #[derive(Default)]
 pub struct Trace {
-    pub accepted: Vec<SocketAddr>,
+    pub accepted: Vec<AcceptedConnection>,
     pub handshake_failures: Vec<&'static str>,
     pub queries: Vec<Observation>,
     pub cancelled_replies: usize,
+}
+
+impl Trace {
+    fn record_accept(&mut self, source: SocketAddr) -> AcceptedConnection {
+        // A reconnect can reuse the previous TCP source port.
+        let connection = AcceptedConnection {
+            source,
+            ordinal: self.accepted.len(),
+        };
+        self.accepted.push(connection);
+        connection
+    }
 }
 
 pub struct ReplyGate {
@@ -95,7 +116,7 @@ pub struct Observation {
     pub sni: Option<String>,
     pub question: String,
     #[serde(skip)]
-    pub connection: SocketAddr,
+    pub connection: AcceptedConnection,
     #[cfg(feature = "validation")]
     #[serde(skip)]
     pub query_type: RecordType,
@@ -112,7 +133,7 @@ pub type Responder = Arc<dyn Fn(&Message, &Query) -> io::Result<Message> + Send 
 struct Session {
     transport: Transport,
     allow_ecs: bool,
-    source: SocketAddr,
+    connection: AcceptedConnection,
     listener: SocketAddr,
     alpn: Option<String>,
     sni: Option<String>,
@@ -144,10 +165,10 @@ pub async fn serve_with_gate(
             connection = listener.accept() => {
                 let (stream, source) = connection?;
                 let trace = Arc::clone(trace);
-                trace.lock().unwrap().accepted.push(source);
+                let accepted = trace.lock().unwrap().record_accept(source);
                 connections.spawn(serve_tls(
                     stream,
-                    source,
+                    accepted,
                     acceptor.clone(),
                     transport,
                     trace,
@@ -164,7 +185,7 @@ pub async fn serve_with_gate(
 
 async fn serve_tls(
     stream: TcpStream,
-    source: SocketAddr,
+    connection: AcceptedConnection,
     acceptor: TlsAcceptor,
     transport: Transport,
     trace: Arc<Mutex<Trace>>,
@@ -205,7 +226,7 @@ async fn serve_tls(
     let session = Arc::new(Session {
         transport,
         allow_ecs: options.allow_ecs,
-        source,
+        connection,
         listener,
         alpn,
         sni: state.server_name().map(str::to_owned),
@@ -343,13 +364,13 @@ impl Session {
             "encrypted peer received wrong flags or public ECS",
         )?;
         self.trace.lock().unwrap().queries.push(Observation {
-            source: self.source.ip(),
+            source: self.connection.source.ip(),
             listener: self.listener,
             transport: self.transport,
             alpn: self.alpn.clone(),
             sni: self.sni.clone(),
             question: question.name().to_ascii(),
-            connection: self.source,
+            connection: self.connection,
             #[cfg(feature = "validation")]
             query_type: question.query_type(),
             #[cfg(feature = "validation")]
@@ -443,6 +464,19 @@ mod tests {
     use super::*;
     use std::{pin::Pin, task::Context};
     use tokio::io::ReadBuf;
+
+    #[test]
+    fn reconnect_from_the_same_address_is_a_distinct_connection() {
+        let mut trace = Trace::default();
+        let source = SocketAddr::from(([127, 0, 0, 22], 48481));
+        let first = trace.record_accept(source);
+        let second = trace.record_accept(source);
+
+        assert_ne!(first, second);
+        assert_eq!(trace.accepted, [first, second]);
+        assert_eq!(serde_json::json!(first), serde_json::json!(source));
+        assert_eq!(serde_json::json!(second), serde_json::json!(source));
+    }
 
     struct MissingCloseNotify;
 
