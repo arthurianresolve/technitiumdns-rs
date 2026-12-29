@@ -1,8 +1,7 @@
 """Capture native and explicit-forwarder quiescence blocks independently.
 
-The optimized executable contains two physical copies of the same source
-method. Idle native and explicit-forwarder processes identify which copy each
-reporting path executes. Disabled reporting and an unconfigured resolver are
+Isolated resolver modes identify the physical record each path executes.
+The optimized image can share a record between modes. Disabled reporting and an unconfigured resolver are
 negative controls; reversed ordinary/instrumented runs check observable parity.
 These observations establish path attribution, not complete predicate coverage.
 """
@@ -121,7 +120,8 @@ def profile(raw, mapping, symbol, llvm, output):
         count, *rest = block['counters']
         expected += (f'  {symbol}:\n    Hash: {cfg:#x}\n    Counters: 6\n'
                      f'    Function count: {count}\n    Block counts: {rest}\n')
-    require(not result.stderr and result.stdout.startswith(expected + 'Instrumentation level: Front-end\nFunctions shown: 2\n'),
+    expected += f'Instrumentation level: Front-end\nFunctions shown: {len(copies)}\n'
+    require(not result.stderr and result.stdout.startswith(expected),
             'LLVM quiescence physical-block cross-check differs')
     return copies
 

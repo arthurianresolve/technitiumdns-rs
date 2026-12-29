@@ -28,9 +28,12 @@ PRE_POOL_CAPTURE = '2cb17e64e096a7cadcf64464a522f754b55de076'
 PRE_SOCKETS = ROOT / 'evidence/s06/authority-handoff/c1ee97d7-report.json.gz'
 PRE_SOCKETS_SHA = 'e3f6208129f3fb41eb61a732dbcc1363df6277c81f35f9f9a861a6b508773e62'
 PRE_SOCKETS_CAPTURE = 'c1ee97d7c64fa59f0283b5e81ceeb27aa713f012'
-REPORT = ROOT / 'evidence/s06/authority-handoff/9ee95f12-report.json.gz'
-REPORT_SHA = '59aa9933685d91d6e050e6a2c8a9715d3cac7b842446f5e3836549306498ece6'
-CAPTURE = '9ee95f1229f8f432aac60c831e853b13819ab065'
+PRE_DOH_SESSIONS = ROOT / 'evidence/s06/authority-handoff/9ee95f12-report.json.gz'
+PRE_DOH_SESSIONS_SHA = '59aa9933685d91d6e050e6a2c8a9715d3cac7b842446f5e3836549306498ece6'
+PRE_DOH_SESSIONS_CAPTURE = '9ee95f1229f8f432aac60c831e853b13819ab065'
+REPORT = ROOT / 'evidence/s06/authority-handoff/d6f56980-report.json.gz'
+REPORT_SHA = '1257ba296b3139398625e1c2a733908aeb8c934e40df03fb1eabca9975cb232e'
+CAPTURE = 'd6f5698051106494fc0ed7c0199a3ffbd8b2685b'
 SECOND = 10**9
 ZERO = ('stale_responses', 'prefetch_started', 'refresh_started', 'worker_failures', 'refresh_failures',
         'worker_queue_full', 'waiter_limit', 'background_limit', 'prefetch_limit', 'refresh_limit')
@@ -228,6 +231,7 @@ def verify(*, require_current=True):
     validate(pinned(PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA), require_current=False, archive_commit=PRE_DESCRIPTORS_CAPTURE)
     validate(pinned(PRE_POOL, PRE_POOL_SHA), require_current=False, archive_commit=PRE_POOL_CAPTURE)
     validate(pinned(PRE_SOCKETS, PRE_SOCKETS_SHA), require_current=False, archive_commit=PRE_SOCKETS_CAPTURE)
+    validate(pinned(PRE_DOH_SESSIONS, PRE_DOH_SESSIONS_SHA), require_current=False, archive_commit=PRE_DOH_SESSIONS_CAPTURE)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
