@@ -1,7 +1,34 @@
 # Default-worker retry and caller deadlines
 
-See the [replay at `6d33d34d`](../waiter-retry-deadlines-6d33d34d/README.md)
-for the latest retry and native lifecycle observations.
+## Twelve-second worker replay
+
+The [4a8358b3 report](../waiter-retry-deadlines-4a8358b3/report.json) uses the
+[version 2 schedule](../waiter-retry-deadlines-4a8358b3/inputs.json) and the
+[32-process deadline parent](../waiter-deadlines-c354f47f/report.json).
+The native resolver uses its 12,000 ms worker default. Its 11,750 ms peer
+budget allows a 5,875 ms first EDNS attempt. The original probe uses the same
+first-attempt interval. Each caller has 6,000 ms and ingress allows 7,000 ms.
+The second caller starts 1,000 ms after the first send.
+
+Both late-response orders and all four UDP/TCP caller pairs passed. All 56
+paired client replies matched byte-for-byte, with zero TTL difference. The
+18 upstream DO-bit differences still require independent review. The
+[serial run](../waiter-retry-deadlines-d6f56980/report.json) and
+[first four-worker run](../waiter-retry-deadlines-bc41bb91/report.json)
+gave the same comparison totals on their recorded builds.
+
+The [collector](../../../tools/reference/capture_waiter_retry_deadlines.py)
+defaults to one worker. On a prepared private run directory, use
+`--collect DIRECTORY --workers 4` to run four isolated trials at a time.
+The maximum is eight or the number of CPUs available to the process,
+whichever is smaller. Each trial has a separate loopback namespace and one
+CPU. The collector saves all 20 reference observations before starting the
+36 candidate processes and retains schedule order in the report. Use a fresh
+directory for each attempt. A failed trial leaves its logs for diagnosis.
+Run the [raw audit](../../../tools/reference/audit_waiter_retry_deadlines.py)
+on the completed directory before publishing normalized observations.
+
+The following sections describe the earlier four-second worker schedule.
 
 ## Historical capture
 

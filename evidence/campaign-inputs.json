@@ -180,7 +180,9 @@
         "evidence/s06/native-integration-1f1f9700/report.json",
         "evidence/s05/waiter-deadlines-09b11c12/report.json",
         "evidence/s06/native-integration-d6f56980/report.json",
-        "evidence/s05/waiter-deadlines-beb8f437/report.json"
+        "evidence/s05/waiter-deadlines-beb8f437/report.json",
+        "evidence/s06/native-integration-4a8358b3/report.json",
+        "evidence/s05/waiter-deadlines-c354f47f/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py"
     },
@@ -947,7 +949,10 @@
         "evidence/s05/waiter-retry-deadlines-d6f56980/report.json",
         "evidence/s05/waiter-deadlines-beb8f437/report.json",
         "evidence/s05/waiter-retry-deadlines-bc41bb91/inputs.json",
-        "evidence/s05/waiter-retry-deadlines-bc41bb91/report.json"
+        "evidence/s05/waiter-retry-deadlines-bc41bb91/report.json",
+        "evidence/s05/waiter-retry-deadlines-4a8358b3/inputs.json",
+        "evidence/s05/waiter-retry-deadlines-4a8358b3/report.json",
+        "evidence/s05/waiter-deadlines-c354f47f/report.json"
       ],
       "checker": "tools/reference/verify_waiter_retry_deadlines.py"
     },
@@ -1043,7 +1048,10 @@
         "evidence/s05/waiter-deadlines-09b11c12/report.json",
         "evidence/s05/doq-views-d6f56980/inputs.json",
         "evidence/s05/doq-views-d6f56980/report.json",
-        "evidence/s05/waiter-deadlines-beb8f437/report.json"
+        "evidence/s05/waiter-deadlines-beb8f437/report.json",
+        "evidence/s05/doq-views-4a8358b3/inputs.json",
+        "evidence/s05/doq-views-4a8358b3/report.json",
+        "evidence/s05/waiter-deadlines-c354f47f/report.json"
       ],
       "checker": "tools/reference/doq_views_evidence.py"
     },
