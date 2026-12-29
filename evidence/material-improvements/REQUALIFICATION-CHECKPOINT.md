@@ -59,10 +59,10 @@ Bootstrap requests, warm-read work, original production defaults, other
 transports and cache owners remain outside parity. Independent review and S01
 acceptance remain open.
 
-The full replay at `e50e693f` below reran all 29 registered checks after the
-MI-067 mask-safety change and the latest reconciled dev updates. It did not
-advance campaign baselines: retained source fingerprints were rejected and
-the Q042 target-host inputs remain incomplete.
+The full replay at `006b7133` below reran all 29 registered checks after the
+MI-067 boundary/recovery regressions were added and dev was reconciled. It did
+not advance campaign baselines: retained source fingerprints were rejected
+and the Q042 target-host inputs remain incomplete.
 
 ## Scoped registered replay at `c2d4fbab`
 
@@ -90,6 +90,22 @@ native-source cohort and the Q046 pair pass separately; neither advances the
 registered campaign baselines.
 
 Committed-input freshness at `e50e693f` remains 28 of 29 campaigns requiring
+requalification, with one unchanged.
+
+## Full registered replay at `006b7133`
+
+The [full replay report](replay-006b7133.json) reran all 29 registered
+checks against the clean merged local `dev` tip. The focused run passed all
+three MI-067 cap-boundary and recovery tests, including 63/64-target dispatch
+and recovery after rejecting 65 targets.
+
+Twenty-six checkers rejected retained runtime or producer fingerprints. S05 follow-ups
+remained stale despite passing archive checks, the unchanged Q042 shared-host
+history passed, and Q042 target qualification remained unqualified with six
+missing input groups. No campaign baseline advanced. These are provenance
+and qualification failures, not measured response mismatches.
+
+Committed-input freshness at `006b7133` remains 28 of 29 campaigns requiring
 requalification, with one unchanged.
 
 ## Earlier replay at `5e86237f`

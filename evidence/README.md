@@ -50,8 +50,8 @@ network namespaces. The resolver and listener deadlines match the pinned
 original's 10,000 ms schedule; the held flight is released after 3,200 ms and
 the rejoin wire matches. The Q046 verifier passes, and its five scope tests
 plus 19 comparator tests passed. Independent review and broader ownership
-remain open. The full [registered replay at `e50e693f`](material-improvements/REQUALIFICATION-CHECKPOINT.md#full-registered-replay-at-e50e693f)
-rejected stale source bindings; no campaign baseline advanced. At `e50e693f`,
+remain open. The full [registered replay at `006b7133`](material-improvements/REQUALIFICATION-CHECKPOINT.md#full-registered-replay-at-006b7133)
+rejected stale source bindings; no campaign baseline advanced. At `006b7133`,
 28 of 29 campaign inputs still require requalification and one is unchanged.
 
 At the preceding remote tip `27f3905a`, the hosted [native-cache capture]
