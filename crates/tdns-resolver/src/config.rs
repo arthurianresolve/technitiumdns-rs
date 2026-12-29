@@ -256,8 +256,10 @@ impl Default for Limits {
             cache_bytes: 16 * 1024 * 1024,
             failure_secs: 10,
             stale_retry_secs: 10,
-            client_ms: 2500,
-            worker_ms: 4000,
+            client_ms: 10_000,
+            // Keep shared work alive beyond the compatible client deadline so
+            // the worker limit does not silently shorten the default window.
+            worker_ms: 12_000,
             stale_secs: 0,
             stale_wait_ms: 500,
             prefetch_eligibility: 60,
@@ -494,9 +496,9 @@ mod tests {
     #[test]
     fn s01_resource_001_configured_client_deadline_preserves_iterative_window() {
         let limits = Limits::default();
-        assert_eq!(limits.client_ms, 2500);
-        assert_eq!(limits.worker_ms, 4000);
-        assert_eq!(limits.peer_budget(), Duration::from_millis(3750));
+        assert_eq!(limits.client_ms, 10_000);
+        assert_eq!(limits.worker_ms, 12_000);
+        assert_eq!(limits.peer_budget(), Duration::from_millis(11_750));
 
         let setup = Setup::read(
             json!({

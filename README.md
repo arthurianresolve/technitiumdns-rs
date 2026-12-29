@@ -120,7 +120,7 @@ for CD semantics, algorithms 18/19, evidence and remaining qualification.
   "limits": { "workers": 64, "queue": 0, "waiters": 512, "entries": 4096,
               "cache_bytes": 16777216, "failure_secs": 10,
               "stale_retry_secs": 10,
-              "client_ms": 2500, "worker_ms": 4000,
+              "client_ms": 10000, "worker_ms": 12000,
               "stale_secs": 0, "stale_wait_ms": 500,
               "prefetch_eligibility": 60, "prefetch_trigger": 0 }
 }
@@ -164,10 +164,10 @@ to control stale retry timing; cold failure caching still uses `failure_secs`.
 The [pinned original](evidence/s05/RESOLVER-SIGNED-STALE.md) permits stale
 recheck intervals through 900 seconds;
 this implementation caps them at five minutes under RFC 8767 section 6.
-`client_ms` and `worker_ms` accept values from 1 through 30,000 ms. Each
-client's effective wait is also bounded by the DNS listener request timeout,
-which defaults to three seconds and can be set with
-`--dns-request-timeout-ms`.
+`client_ms` and `worker_ms` accept values from 1 through 30,000 ms; their
+defaults are 10,000 and 12,000 ms. Each client's effective wait is also
+bounded by the DNS listener request timeout, which defaults to 10 seconds and
+can be set with `--dns-request-timeout-ms`.
 The upstream exchange receives at most `worker_ms` minus the smaller of 250 ms
 and one quarter of `worker_ms`. The remaining worker budget lets the adapter
 classify and publish a peer timeout before the absolute worker deadline.
@@ -281,8 +281,9 @@ Each active slot permits up to 50
 queued distinct lookup keys. Warm cache hits bypass both limits. A full work
 queue or waiter limit drops a new cold request without a DNS reply.
 `--dns-request-timeout-ms 100..60000` sets each DNS client's deadline across
-UDP, TCP and encrypted listeners; the default is 3,000 ms. Resolver peer work
-retains its separate four-second budget after a client deadline expires.
+UDP, TCP and encrypted listeners; the default is 10,000 ms to match the
+pinned original. Native resolver work defaults to a 10,000 ms client deadline
+and a 12,000 ms shared-worker deadline, with a short peer-I/O cleanup margin.
 `--dns-slots-per-peer 1..128` sets the concurrent ingress request limit for one
 source address; the default is 16. The overall listener limit remains 128.
 Outgoing ECS source lengths are capped at IPv4 `/24` and IPv6 `/56`. This

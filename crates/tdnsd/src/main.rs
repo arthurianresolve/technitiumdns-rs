@@ -446,7 +446,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         resolver_waiters: resolver_waiters.unwrap_or(NonZeroUsize::new(256).unwrap()),
         forwarder_cache_entries: forwarder_cache_entries
             .unwrap_or(NonZeroUsize::new(4096).unwrap()),
-        dns_request_timeout: dns_request_timeout.unwrap_or(Duration::from_secs(3)),
+        dns_request_timeout: dns_request_timeout.unwrap_or(Duration::from_secs(10)),
         dns_slots_per_peer: dns_slots_per_peer.unwrap_or(NonZeroUsize::new(16).unwrap()),
         encrypted_connections_per_client,
         encrypted_streams_per_client,
@@ -1492,6 +1492,14 @@ mod tests {
             String::from_utf8(report).unwrap(),
             "client_admission unavailable=true reason=busy_or_poisoned\n"
         );
+    }
+
+    #[test]
+    fn s01_resource_001_dns_listener_default_matches_original_client_deadline() {
+        let config = arguments(["--dns-listen".to_owned(), "127.0.0.1:0".to_owned()].into_iter())
+            .unwrap()
+            .unwrap();
+        assert_eq!(config.dns_request_timeout, Duration::from_secs(10));
     }
 
     #[test]

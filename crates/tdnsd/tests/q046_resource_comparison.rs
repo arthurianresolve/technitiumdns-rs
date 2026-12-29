@@ -142,11 +142,6 @@ impl RunningDaemon {
                 });
                 std::fs::write(&config_path, config.to_string()).unwrap();
                 command.arg("--resolver-config").arg(&config_path);
-                if matches!(route, Route::Iterative) {
-                    command
-                        .arg("--dns-request-timeout-ms")
-                        .arg(ITERATIVE_CLIENT_MS.to_string());
-                }
             }
             Route::Explicit => {
                 command.args([
