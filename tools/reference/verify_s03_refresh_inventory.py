@@ -17,7 +17,7 @@ from s03_pattern_syntax import PATTERNS, check_shape
 from s03_source_syntax import DECISIONS, KINDS, Source, check_detail, check_tree, record_id
 
 ROOT = Path(__file__).resolve().parents[2]
-from s03_cohort import INVENTORY as REPORT
+from s03_cohort import INVENTORY as REPORT, PREVIOUS
 
 
 def require(value, message):
@@ -207,30 +207,32 @@ def controls(report):
     return len(changes)
 
 
+ARCHIVES = (
+    (ROOT/'evidence/s03/current-refresh-a7330b6f', '30b97a23d4c2a887e389afdfeab35e5d05a57133b48c99a336834729d6050304'),
+    (ROOT/'evidence/s03/current-refresh-d08ea0f9',
+     'd7e9476ef7f994d0d27f8ff45690ee76c8304a663d1848064ca90a17c5d5f36e'),
+    (ROOT/'evidence/s03/current-refresh-13a8b0b8',
+     '4d7755ca0b16eb29c27bec1f31994f436829d4dbb200c21e4abd6b64d07acd9c'),
+    (ROOT/'evidence/s03/current-refresh-06127c1f',
+     'd0bb54e2299d2c62a3fc58d5d190bbca6d20a18bc163c281cd9f2c46024064e1'),
+    (ROOT/'evidence/s03/current-refresh-d91aae8d',
+     '5b77c67fec226458380e74954093eac1b3abdf05dc584bd08b0f64f73c42ce35'),
+    (ROOT/'evidence/s03/current-refresh-4ca5ab89',
+     '0ec692f3d594eaa62dc9d63e5ed03586d9b76e59df790fefd91c0ffa681045d6'),
+    (ROOT/'evidence/s03/current-refresh-26504c2d',
+     'a106b2a97dbb1108175e53f805c0ef255cb607366c19dee96c8b8ea8cd439b6b'),
+    (ROOT/'evidence/s03/current-refresh-0ffdc971', '443420f7be3708901f0f9a15c6f6284b2d652a52bcc4f36c24d938f6eed326a1'),
+    (ROOT/'evidence/s03/current-refresh-1029825c', 'e8d83184a74088ffa42de1e64bf2fabaac9ecf7c3fa68d7a9e5050949c0dea8e'),
+    (ROOT/'evidence/s03/current-refresh-7212323b', '5f91ea7df81154b67d84eaaee816fbabf0cfc0c44b59676c9d6863a9903ea6ab'),
+    (PREVIOUS, '1acf9c9557846518cda763f89c84868c4b1379dc715c2c7a4e3e3c9967d592dc'),
+    (ROOT/'evidence/s03/current-refresh-875966b3', 'a7241f33252f294d3e91b760948691c78a3cfcafd926ec1c0e3ec46d2a81078b'),
+    (ROOT/'evidence/s03/current-refresh-f698fba4',
+     '0079c6880742770b9a7efae069d396457e09e7f23831fb3f9b2e023f810220d4'))
+
+
 def verify():
     from reviewed_evidence import verify_group
-    from s03_cohort import PREVIOUS
-    for folder, digest in (
-            (ROOT/'evidence/s03/current-refresh-a7330b6f', '30b97a23d4c2a887e389afdfeab35e5d05a57133b48c99a336834729d6050304'),
-            (ROOT/'evidence/s03/current-refresh-d08ea0f9',
-             'd7e9476ef7f994d0d27f8ff45690ee76c8304a663d1848064ca90a17c5d5f36e'),
-            (ROOT/'evidence/s03/current-refresh-13a8b0b8',
-             '4d7755ca0b16eb29c27bec1f31994f436829d4dbb200c21e4abd6b64d07acd9c'),
-            (ROOT/'evidence/s03/current-refresh-06127c1f',
-             'd0bb54e2299d2c62a3fc58d5d190bbca6d20a18bc163c281cd9f2c46024064e1'),
-            (ROOT/'evidence/s03/current-refresh-d91aae8d',
-             '5b77c67fec226458380e74954093eac1b3abdf05dc584bd08b0f64f73c42ce35'),
-            (ROOT/'evidence/s03/current-refresh-4ca5ab89',
-             '0ec692f3d594eaa62dc9d63e5ed03586d9b76e59df790fefd91c0ffa681045d6'),
-            (ROOT/'evidence/s03/current-refresh-26504c2d',
-             'a106b2a97dbb1108175e53f805c0ef255cb607366c19dee96c8b8ea8cd439b6b'),
-            (ROOT/'evidence/s03/current-refresh-0ffdc971', '443420f7be3708901f0f9a15c6f6284b2d652a52bcc4f36c24d938f6eed326a1'),
-            (ROOT/'evidence/s03/current-refresh-1029825c', 'e8d83184a74088ffa42de1e64bf2fabaac9ecf7c3fa68d7a9e5050949c0dea8e'),
-            (ROOT/'evidence/s03/current-refresh-7212323b', '5f91ea7df81154b67d84eaaee816fbabf0cfc0c44b59676c9d6863a9903ea6ab'),
-            (PREVIOUS, '1acf9c9557846518cda763f89c84868c4b1379dc715c2c7a4e3e3c9967d592dc'),
-            (ROOT/'evidence/s03/current-refresh-875966b3', 'a7241f33252f294d3e91b760948691c78a3cfcafd926ec1c0e3ec46d2a81078b'),
-            (ROOT/'evidence/s03/current-refresh-f698fba4',
-             '0079c6880742770b9a7efae069d396457e09e7f23831fb3f9b2e023f810220d4')):
+    for folder, digest in ARCHIVES:
         archived = sorted(path for path in folder.iterdir() if path.suffix in ('.json', '.gz'))
         verify_group(ROOT, archived, digest, 'archived S03 source cohort')
     summary = json.loads((REPORT.parent/'summary.json').read_bytes())

@@ -39,8 +39,13 @@ def committed(commit, path):
 
 
 def sources(commit, *, current=False):
+    """Batch archive reads without adding a dependency to the capture recipe."""
+    if not current:
+        from committed_sources import source_digests
+        return source_digests(ROOT, commit, SOURCES)
+
     result = {path: hashlib.sha256(committed(commit, path)).hexdigest() for path in SOURCES}
-    require(not current or all(admission.sha(ROOT / path) == digest for path, digest in result.items()),
+    require(all(admission.sha(ROOT / path) == digest for path, digest in result.items()),
             'admission refresh producer source changed or is uncommitted')
     return result
 

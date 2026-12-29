@@ -30,6 +30,23 @@ class CommittedSourceTests(unittest.TestCase):
             self.assertEqual(source_digests(self.root, self.tree, iter(self.files)), expected)
             git.assert_called_once()
 
+    def test_cache_archives_share_one_batch_and_current_checks_still_read_disk(self):
+        import admission_cache_refresh
+        import cache_state_refresh
+
+        expected = {name: hashlib.sha256(data).hexdigest() for name, data in self.files.items()}
+        for case in (admission_cache_refresh, cache_state_refresh):
+            with self.subTest(case=case.__name__), patch.multiple(case, ROOT=self.root, SOURCES=tuple(self.files)):
+                path = self.root / 'empty'
+                path.write_bytes(b'')
+                self.assertEqual(case.sources(self.tree, current=True), expected)
+                path.write_bytes(b'edited')
+                with patch('subprocess.check_output', wraps=subprocess.check_output) as git:
+                    self.assertEqual(case.sources(self.tree, current=False), expected)
+                    git.assert_called_once()
+                with self.assertRaisesRegex(ValueError, 'producer source changed'):
+                    case.sources(self.tree, current=True)
+
     def test_missing_blob_directory_and_extra_request_are_rejected(self):
         for name in ('missing', 'nested', 'empty\nother', 'empty\0other'):
             with self.subTest(path=name), self.assertRaises(ValueError):

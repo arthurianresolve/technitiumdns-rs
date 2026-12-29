@@ -218,7 +218,98 @@ class TransportHarnessInputs(unittest.TestCase):
             with self.subTest(campaign=name):
                 self.assertFalse(set(SOURCE_PATHS).difference(inputs[name]))
 
+
 class CampaignManifestInputs(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.campaigns = json.loads(evidence_freshness.REGISTRY.read_bytes())['campaigns']
+        cls.inputs = {row['id']: row['inputs'] for row in cls.campaigns}
+
+    def check_inputs(self, name, paths):
+        """A literal file or a registered parent directory must cover every dependency."""
+        with self.subTest(campaign=name):
+            self.assertTrue(paths)
+            missing = sorted(path for path in paths if not any(
+                path == item or path.startswith(item + '/') for item in self.inputs[name]))
+            self.assertEqual(missing, [])
+
+    def test_checkers_and_shared_guards_are_registered(self):
+        for row in self.campaigns:
+            self.check_inputs(row['id'], [row['checker']])
+        for name in ('transport-release-harness', 'transport-receive-harness',
+                     'transport-listener-tls-current'):
+            self.check_inputs(name, ['tools/reference/runtime_qualification.py',
+                                     'tools/reference/compare_policy_lists.py',
+                                     'tools/reference/reviewed_evidence.py'])
+        self.check_inputs('s03-udp-wire-limits', ['tools/reference/runtime_source.py',
+                                                'tools/reference/compare_policy_lists.py',
+                                                'tools/reference/policy_report_wire.py'])
+        self.check_inputs('s05-adaptive-health-regressions', ['tools/reference/compare_policy_lists.py'])
+
+    def test_transport_inventory_and_harness_archives(self):
+        import verify_s03_listener_tls_harness
+        import verify_s03_receive_harness
+        import verify_s03_refresh_inventory as inventory
+        import verify_s03_release_harness
+
+        root = evidence_freshness.ROOT
+        folders = [inventory.REPORT.parent, *(folder for folder, _ in inventory.ARCHIVES)]
+        self.check_inputs('transport-inventory', [folder.relative_to(root).as_posix() for folder in folders])
+        for name, checker in (('transport-release-harness', verify_s03_release_harness),
+                              ('transport-receive-harness', verify_s03_receive_harness),
+                              ('transport-listener-tls-current', verify_s03_listener_tls_harness)):
+            folders = [path for path in vars(checker).values()
+                       if isinstance(path, Path) and path.parent == root / 'evidence/s03']
+            self.check_inputs(name, [(folder / part).relative_to(root).as_posix()
+                                     for folder in folders for part in ('a.json', 'b.json')])
+
+    def test_archived_builds_include_shared_parents_and_schedules(self):
+        """Derive prior manifests from tracked submissions independently of the registry."""
+        import verify_forwarder_trials
+
+        root = evidence_freshness.ROOT
+        tracked = subprocess.check_output(['git', 'ls-files', '--', 'evidence/s05', 'evidence/s06'],
+                                          cwd=root, text=True).splitlines()
+        for name, prefix, paired in (
+            ('native-admission', 's05/admission-cache-', False),
+            ('cache-state', 's05/cache-state-', False),
+            ('authority-routing', 's06/native-integration-', False),
+            ('forwarding-index', 's05/forwarding-index-', True),
+            ('doq-views', 's05/doq-views-', True),
+            ('cache-maintenance', 's05/cache-maintenance-', True),
+        ):
+            reports = [path for path in tracked if path.startswith('evidence/' + prefix)
+                       and path.endswith('/report.json')]
+            required = set(reports)
+            for path in reports:
+                required.update(json.loads((root / path).read_bytes())['build']['source_sha256'])
+                if paired:
+                    required.add(str(Path(path).with_name('inputs.json')))
+            self.check_inputs(name, required)
+
+        archive = verify_forwarder_trials.ARCHIVE.relative_to(root).as_posix()
+        forward = {path for path in tracked if path.endswith('.json') and path.startswith(
+            ('evidence/s05/integrated-forwarder-', archive + '/'))}
+        for path in sorted(forward):
+            if path.endswith('/build.json'):
+                forward.update(json.loads((root / path).read_bytes()).get('inputs_sha256', {}))
+        self.check_inputs('integrated-forwarder', forward)
+
+    def test_frozen_inputs_used_outside_build_manifests(self):
+        core = 'evidence/s04/core-wire-reference.json'
+        forwarding = 'evidence/s04/forwarding-reference.json'
+        reuse = 'evidence/s05/resolver-doq-reuse-reference.json'
+        self.check_inputs('native-admission', [core, 'evidence/s00/review-2026-12-15/reproduction.json'])
+        self.check_inputs('authority-routing', [core, forwarding])
+        self.check_inputs('doq-views', [forwarding, reuse])
+        self.check_inputs('cache-maintenance', [
+            core, reuse, 'evidence/s05/resolver-cache-admission-reference.json',
+            'evidence/s05/resolver-doq-reuse-inputs.json', 'evidence/s05/resolver-doq-views-inputs.json',
+            'evidence/s05/resolver-doq-views-reference.json'])
+        self.check_inputs('cache-state', [
+            f'evidence/s05/resolver-{case}-{part}.json'
+            for case in ('ecs-private-source', 'ecs-v6-cap-wire', 'views') for part in ('inputs', 'reference')])
+
     def test_handoff_inputs_cover_archives_and_recorded_dependencies(self):
         import gzip
         import verify_authority_handoff
@@ -226,8 +317,6 @@ class CampaignManifestInputs(unittest.TestCase):
         import verify_insecure_child
         from runtime_source import SOURCE_PATHS
 
-        campaigns = json.loads(evidence_freshness.REGISTRY.read_bytes())['campaigns']
-        inputs = {row['id']: row['inputs'] for row in campaigns}
         root = evidence_freshness.ROOT
         for name, checker in (('authority-handoff', verify_authority_handoff),
                               ('denial-handoff', verify_denial_handoff),
@@ -235,9 +324,7 @@ class CampaignManifestInputs(unittest.TestCase):
             with self.subTest(campaign=name):
                 record = json.loads(gzip.decompress(checker.REPORT.read_bytes()))
                 required = [str(checker.REPORT.relative_to(root)), *record['sources'], *SOURCE_PATHS]
-                missing = [path for path in required if not any(
-                    path == item or path.startswith(item + '/') for item in inputs[name])]
-                self.assertEqual(missing, [])
+                self.check_inputs(name, required)
 
         for name, checker in (('denial-handoff', verify_denial_handoff),
                               ('insecure-child', verify_insecure_child)):
@@ -248,8 +335,7 @@ class CampaignManifestInputs(unittest.TestCase):
                 for path in required:
                     relative = path.relative_to(root).as_posix()
                     with self.subTest(campaign=name, archive=relative):
-                        self.assertTrue(any(relative == item or relative.startswith(item + '/')
-                                            for item in inputs[name]))
+                        self.check_inputs(name, [relative])
 
     def test_waiter_matrix_archives_and_registry_cover_every_submitted_pair(self):
         """Find dropped archives from tracked pairs, then check every recorded build dependency."""
@@ -258,8 +344,6 @@ class CampaignManifestInputs(unittest.TestCase):
         import verify_waiter_retry_deadlines
 
         root = evidence_freshness.ROOT
-        campaigns = json.loads(evidence_freshness.REGISTRY.read_bytes())['campaigns']
-        inputs = {row['id']: row['inputs'] for row in campaigns}
         for name, checker in (('native-lifecycle', verify_native_waiter_lifecycle),
                               ('caller-deadlines', verify_waiter_deadlines),
                               ('waiter-retry', verify_waiter_retry_deadlines)):
@@ -276,9 +360,7 @@ class CampaignManifestInputs(unittest.TestCase):
                 for folder in folders:
                     report = json.loads((folder / 'report.json').read_bytes())
                     expected.update(report['build']['source_sha256'])
-                missing = sorted(path for path in expected if not any(
-                    path == item or path.startswith(item + '/') for item in inputs[name]))
-                self.assertEqual(missing, [])
+                self.check_inputs(name, expected)
 
     def test_registered_inputs_cover_submitted_build_manifests(self):
         import cache_maintenance_evidence
@@ -293,16 +375,6 @@ class CampaignManifestInputs(unittest.TestCase):
         import verify_waiter_retry_deadlines
         from s03_cohort import CURRENT
 
-        campaigns = json.loads(evidence_freshness.REGISTRY.read_bytes())['campaigns']
-        inputs = {row['id']: row['inputs'] for row in campaigns}
-
-        def check(name, paths):
-            with self.subTest(campaign=name):
-                self.assertTrue(paths)
-                missing = [path for path in paths if not any(
-                    path == item or path.startswith(item + '/') for item in inputs[name])]
-                self.assertEqual(missing, [])
-
         for name, checker in (
             ('native-lifecycle', verify_native_waiter_lifecycle),
             ('native-admission', verify_admission_cache_refresh),
@@ -315,15 +387,15 @@ class CampaignManifestInputs(unittest.TestCase):
             ('cache-state', verify_cache_state_refresh),
         ):
             report = json.loads((checker.FOLDER / 'report.json').read_bytes())
-            check(name, report['build']['source_sha256'])
+            self.check_inputs(name, report['build']['source_sha256'])
         forward = json.loads((verify_forwarder_trials.FOLDER / 'build.json').read_bytes())
-        check('integrated-forwarder', forward['inputs_sha256'])
-        check('integrated-forwarder', [p.relative_to(evidence_freshness.ROOT).as_posix()
-                                        for p in verify_forwarder_trials.FOLDER.glob('*.json')])
+        self.check_inputs('integrated-forwarder', forward['inputs_sha256'])
+        self.check_inputs('integrated-forwarder', [
+            p.relative_to(evidence_freshness.ROOT).as_posix() for p in verify_forwarder_trials.FOLDER.glob('*.json')])
         for name, report, field in (
             ('transport-mapping', 'mapping-dispositions.json', 'tool_sha256'),
             ('transport-admission-options', 'client-admission-cli.json', 'helper_sha256'),
             ('transport-listener', 'listener-socket.json', 'helper_sha256'),
             ('transport-http', 'http-physical.json', 'sources'),
         ):
-            check(name, json.loads((CURRENT / report).read_bytes())[field])
+            self.check_inputs(name, json.loads((CURRENT / report).read_bytes())[field])
