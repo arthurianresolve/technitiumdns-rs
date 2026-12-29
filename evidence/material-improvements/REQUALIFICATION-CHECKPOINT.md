@@ -1,5 +1,34 @@
 # Requalification checkpoint
 
+## MI-003 active upstream TCP FIN at `89252587`
+
+The [27 FIN schedules](../s05/DOH-CONNECTION-PROFILE.md#active-tcp-fin-during-an-incomplete-response)
+cover explicit and native managed/unpooled default, conditional and named
+routes with TLS 1.3 tickets, TLS 1.2 stateful IDs and TLS 1.2 stateless tickets.
+Six disabled-resumption controls require full handshakes. Valid DNS DATA
+without HTTP END_STREAM remains unpublished before acknowledged TCP write-half
+shutdown. Explicit/native failure must precede the declared deadlines.
+A no-FIN control fails the timing assertion, so deadline retirement cannot pass.
+
+Unpooled native routes retain Hickory's one replay on a reused connection.
+A second incomplete-response FIN on the fresh connection must terminate the
+lookup without a third automatic send. The initial fixture left that replay
+unanswered; its 16 passes and 11 failures, diagnostic and correction are
+preserved in the [record](../s05/doh-tcp-fin-89252587.json). Production code,
+retry policy, dependencies and frozen original expectations are unchanged.
+The historical unlogged `60218123` and `f6bb6db6` receive errors remain unclassified.
+
+The merged candidate includes `3bec03e0`, `8b00ac85` and `07edaaf8`. All 1,500
+fixed-artifact DoH executions and 1,290 workspace tests pass, with zero failures
+and 16 ignores. Rust 1.99.1 locked offline build, strict all-target Clippy and
+formatting pass. Plan/API consistency, current Q046, 19 Q046 scope tests,
+five runtime-source tests and three S04 source tests pass. Q033 remains open.
+The [sequential comparison](../s05/doh-reuse-original-comparison/current-89252587/README.md)
+retains frozen originals, counts of 1/4/2 and all 24 rejection controls.
+Original FIN counterparts, other close/write boundaries, client FIN (MI-009),
+broader lifecycle variants, matched load, MC/DC, independent review and slice
+acceptance remain open. All 29 campaigns require requalification; none advances.
+
 ## MI-003 TLS 1.2 qualification at `dd714f96`
 
 The [TLS 1.2 extension](../s05/DOH-CONNECTION-PROFILE.md#tls-12-stateful-and-stateless-resumption)

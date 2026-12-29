@@ -8,6 +8,18 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 active TCP FIN qualification](s05/DOH-CONNECTION-PROFILE.md#active-tcp-fin-during-an-incomplete-response)
+at `89252587` adds 27 schedules and preserves the unpooled adapter's one-replay
+policy. All 1,500 repeated DoH executions and 1,290 workspace tests pass, with
+16 ignores; locked offline Rust 1.99.1 build, Clippy and formatting pass.
+The [record](s05/doh-tcp-fin-89252587.json) retains the fixture-model failure,
+its correction and a rejected no-FIN control. The
+[fresh sequential comparison](s05/doh-reuse-original-comparison/current-89252587/README.md)
+keeps the original/default/reuse counts at 1/4/2. Q033 stays open. Original FIN
+counterparts, other close/write boundaries, MI-009 client FIN, broader lifecycle
+variants, load, MC/DC, independent review and acceptance remain open.
+All 29 registered campaigns require requalification.
+
 The [MI-003 TLS 1.2 qualification](s05/DOH-CONNECTION-PROFILE.md#tls-12-stateful-and-stateless-resumption)
 at `dd714f96` adds nineteen stateful/session-ticket/disabled-control schedules.
 All 960 fixed-artifact DoH executions and 1,263 workspace tests pass, with

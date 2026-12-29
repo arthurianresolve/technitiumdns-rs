@@ -582,3 +582,88 @@ unclassified. Active-request immediate FIN, other socket-write boundaries,
 ECS/cross-view/native trust lifecycle variants, original lifecycle comparisons,
 matched load, MC/DC, independent review and slice acceptance remain open.
 All 29 registered campaigns require requalification; no baseline advances.
+
+## Active TCP FIN during an incomplete response
+
+Twenty-seven [Linux FIN schedules](../../crates/tdnsd/tests/forwarding_config/doh_resumption/tcp_fin.rs)
+extend `S05-FORWARD-003` / MI-003 and support `S03-POOL-LIFECYCLE-001` and
+`S05-FAILURE-001`. Q033 revision 31 stays open. Shared drivers retain every
+existing reset/resumption assertion; the FIN test matrix lives in its own
+module. Production code, TLS policy, retry policy and dependencies are unchanged.
+
+The [controlled peer](../../crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs)
+first sends a full valid NEW DNS payload without HTTP END_STREAM. A DATA/PING
+witness and a 50 ms no-reply window establish that it remains unpublished.
+The FIN-only peer retains a duplicate read owner, drops its HTTP/2 task,
+then calls `TcpStream::shutdown(Write)` and acknowledges success. It invokes
+neither TLS shutdown nor an HTTP/2 stream reset. The read owner drains input
+until the daemon closes or resets its side, avoiding an unread-data close by
+the fixture at initiation. No packet capture classifies subsequent close flags;
+the FIN initiation witness is the successful kernel write-half shutdown.
+
+| Configuration | Schedules | Successful handshake kinds |
+| --- | ---: | --- |
+| TLS 1.3 tickets | 7 | Full, then Resumed on later connections |
+| TLS 1.2 stateful IDs with tickets disabled | 7 | Full, then Resumed |
+| TLS 1.2 stateless tickets with server cache disabled | 7 | Full, then Resumed |
+| TLS 1.3 tickets disabled / TLS 1.2 cache and tickets disabled | 6 | Full on every connection |
+
+Each positive mechanism covers explicit forwarding and native managed/unpooled
+default, conditional and named routes. Disabled controls cover explicit,
+managed-native default and unpooled-native default paths in both protocols.
+Actual server-side negotiated protocol, HTTP/2 ALPN and rustls handshake kind
+are asserted separately from TCP counts.
+
+Explicit and managed-native routes fail without an automatic replay. Their
+POST mappings remain `1, 1, 2` and `1, 1, 2, 2`, respectively. Explicit failure
+must occur within 2,000 ms of dispatch, below its configured 3,000 ms caller
+deadline. Native failure must occur within 1,500 ms, below the configured
+2,000 ms caller and 3,000 ms worker deadlines. Removing only the FIN operation
+while retaining the peer read owner makes the explicit control fail at the
+before-deadline assertion (2.751914704 s). A timeout alone cannot qualify.
+
+The unpooled adapter preserves Hickory's existing one-reconnect policy in
+[`NameServer::send_inner`](../../vendor/hickory-resolver/src/name_server.rs).
+After FIN on the reused connection, the peer witnesses exactly one replay on
+connection two. It again sends NEW DATA without END_STREAM, witnesses that
+boundary and sends FIN on the fresh connection. Failure must arrive before
+the same 1,500 ms bound, with no third automatic connection or POST. Both
+failed TCP owners retire. Independent-key recovery then uses connection three;
+an idle peer close followed by failed-key refetch uses connection four. Five
+POSTs map to `1, 1, 2, 3, 4`. This differs from the older application-reset
+schedule, which retains a native TCP owner until the next acquire.
+
+Native schedules retain one-second failure suppression, positive cache entries
+1→3, failure entries 1→0, explicit OLD refetch and silent warm reads. Positive
+UDP guards at the HTTPS peer port and unused route stay empty. Labelled
+shutdown requires both managed and native ownership to quiesce, with zero
+peer TCP owners.
+
+The first fixture incorrectly applied the managed no-replay expectation to
+unpooled routes: 16 tests passed and 11 failed after leaving the replay
+unanswered. A diagnostic returned EDE 0, Waiting for resolver, at 2.00264063 s.
+The corrected fixture follows the pre-existing source policy and exercises
+the replay and its bound. This is a fixture-model correction; it changes no
+production behavior. The [record](doh-tcp-fin-89252587.json) retains both failure
+logs, their uncommitted-source/artifact gap, the corrected runs and no-FIN
+control. It also retains a diagnostic command error in which no tests ran.
+The earlier `60218123` and `f6bb6db6` unlogged receive errors remain unclassified.
+
+At merged candidate `89252587`, **1,500 DoH test executions** passed across
+twenty processes: 540 new FIN executions and 960 existing schedules. Test and
+daemon hashes were checked after each process; immutable copies are retained
+outside Git. The locked offline Rust 1.99.1 workspace passed **1,290 tests,
+zero failures and 16 ignores**; formatting, build and all-target Clippy passed.
+The merge includes `3bec03e0`, `8b00ac85` and `07edaaf8`. Current Q046, 19 Q046
+scope tests, five runtime-source tests, three S04 source tests and plan/API
+consistency checks pass.
+
+The [fresh sequential comparison](doh-reuse-original-comparison/current-89252587/README.md)
+retains the frozen originals and four new default-feature Rust processes;
+counts remain original/default/reuse = 1/4/2. All 48 client replies match and
+all 24 comparator rejection controls pass for this cohort. Original active-FIN
+counterparts remain uncaptured. FIN before response DATA or during POST writes,
+other close/write boundaries, client TCP FIN versus deadline (MI-009),
+ECS/cross-view/native trust lifecycle, matched load, MC/DC, independent review
+and acceptance remain open. No campaign baseline advances; all 29 campaigns
+require requalification.

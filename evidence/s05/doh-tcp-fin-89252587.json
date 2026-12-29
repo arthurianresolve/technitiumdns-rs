@@ -1,0 +1,1413 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "owning_question": {
+    "id": "Q033",
+    "revision": 31,
+    "state": "open"
+  },
+  "support_cases": [
+    "S03-POOL-LIFECYCLE-001",
+    "S05-FAILURE-001",
+    "S01-RESOURCE-001"
+  ],
+  "source_commit": "89252587627f67324e84a7aa496c88cf08b8d3e2",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "e0a07bfb1fd500481d55f5dab3577dcbd78baa0f",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "tools/run_workspace_tests.py": "7fda46d563cc2c73634e1e8b52bc7824227c1a278a4487187c0acd7f7a3a9db8",
+    "crates/tdnsd/tests/forwarding_config.rs": "d61fefc49845e34cc664aa5b74dda7a21745f43a0021bf084daea4e1d3203f87",
+    "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "4335c973887c8a7dbdbd494e26ef8898f6f458e60ed7e95c5bfc8cc213f713c1",
+    "crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs": "0cd34a976b1e9df8cb4b101461376a129fc0e09a4b3020fd61dc1fc477f09a46",
+    "crates/tdnsd/tests/forwarding_config/doh_raw_peer/stream.rs": "1835cdc1ee5cee2c59d8ed9ceec328231aac8235a6748e3676da97bff3497c9b",
+    "crates/tdnsd/tests/forwarding_config/doh_resumption.rs": "d901be17a11fdc1a6e5cadfba4fd7b59f348693a0895d44b3136066c5d2bf68b",
+    "crates/tdnsd/tests/forwarding_config/doh_resumption/tcp_fin.rs": "001fc968328869365ef8b67565b9d85ed1a7bfd74f1c3324ec66fb5d872688ae",
+    "crates/tdnsd/tests/support/udp_observation.rs": "c07ec71c2b218e612f749700a61bf033c99fb508b58e244798199e0655d18196",
+    "vendor/hickory-resolver/src/name_server.rs": "abf636cba077a7d1735e058633bc23cf399c097e2725ca3a8ae92ef9143f689b",
+    "vendor/hickory-net/src/error.rs": "ee3ff3ac619ca5035d0b7fcdbd38b040de82283ac96637a37992f926c2f35972",
+    "vendor/hickory-net/src/h2.rs": "0f50db75a731f143edfb6251c1cc532d9f6ec5b9c7de01557b75f3c1411f44aa"
+  },
+  "production_projection": {
+    "base_commit": "983b1c0e1a6014c096800fe4b7c63533d63cd214",
+    "changed_rust_paths": [
+      "crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs",
+      "crates/tdnsd/tests/forwarding_config/doh_resumption.rs",
+      "crates/tdnsd/tests/forwarding_config/doh_resumption/tcp_fin.rs"
+    ],
+    "production_manifests_dependencies_and_vendors_unchanged": true
+  },
+  "scope": "Twenty-seven Linux active upstream TCP FIN schedules; existing reset/resumption schedules retain their assertions through shared drivers. No production behavior, TLS policy, retry policy or frozen original expectations changed.",
+  "close_witness": {
+    "operation": "Acknowledged successful std::net::TcpStream::shutdown(Shutdown::Write) after dropping the HTTP/2 task; no TLS shutdown or send_reset call",
+    "read_owner": "A duplicate of the accepted TCP socket is retained only in FIN-enabled peers. It drains incoming TCP bytes until the daemon closes or resets its side, avoiding a final unread-data close by the peer at initiation.",
+    "boundary": "Full valid NEW DNS DATA without HTTP END_STREAM; DATA/PING witness followed by 50 ms no-reply window before each controlled FIN",
+    "limits": "No packet capture. Close initiation is established by the successful kernel write-half shutdown; later daemon-side FIN/RST is not classified."
+  },
+  "scenarios": [
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_explicit_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_3",
+      "mechanism": "TLS 1.3 tickets",
+      "route": "explicit",
+      "adapter": "explicit managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 2000,
+      "caller_deadline_ms": 3000,
+      "native_worker_deadline_ms": null
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_default_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_3",
+      "mechanism": "TLS 1.3 tickets",
+      "route": "default",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_conditional_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_3",
+      "mechanism": "TLS 1.3 tickets",
+      "route": "conditional",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_named_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_3",
+      "mechanism": "TLS 1.3 tickets",
+      "route": "named",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_default_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_3",
+      "mechanism": "TLS 1.3 tickets",
+      "route": "default",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_conditional_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_3",
+      "mechanism": "TLS 1.3 tickets",
+      "route": "conditional",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_named_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_3",
+      "mechanism": "TLS 1.3 tickets",
+      "route": "named",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_explicit_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "route": "explicit",
+      "adapter": "explicit managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 2000,
+      "caller_deadline_ms": 3000,
+      "native_worker_deadline_ms": null
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_default_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "route": "default",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_conditional_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "route": "conditional",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_named_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "route": "named",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_default_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "route": "default",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_conditional_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "route": "conditional",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_named_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "route": "named",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_explicit_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless TLS 1.2 tickets",
+      "route": "explicit",
+      "adapter": "explicit managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 2000,
+      "caller_deadline_ms": 3000,
+      "native_worker_deadline_ms": null
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_default_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless TLS 1.2 tickets",
+      "route": "default",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_conditional_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless TLS 1.2 tickets",
+      "route": "conditional",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_named_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless TLS 1.2 tickets",
+      "route": "named",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_default_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless TLS 1.2 tickets",
+      "route": "default",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_conditional_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless TLS 1.2 tickets",
+      "route": "conditional",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_named_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless TLS 1.2 tickets",
+      "route": "named",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Resumed"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_explicit_tls13_without_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_3",
+      "mechanism": "disabled",
+      "route": "explicit",
+      "adapter": "explicit managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Full"
+        }
+      ],
+      "failure_before_ms": 2000,
+      "caller_deadline_ms": 3000,
+      "native_worker_deadline_ms": null
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_default_tls13_without_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_3",
+      "mechanism": "disabled",
+      "route": "default",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Full"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_default_tls13_without_tickets_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_3",
+      "mechanism": "disabled",
+      "route": "default",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Full"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_explicit_tls12_without_cache_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "disabled",
+      "route": "explicit",
+      "adapter": "explicit managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Full"
+        }
+      ],
+      "failure_before_ms": 2000,
+      "caller_deadline_ms": 3000,
+      "native_worker_deadline_ms": null
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_managed_default_tls12_without_cache_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "disabled",
+      "route": "default",
+      "adapter": "native managed",
+      "initiated_fin_connections": [
+        1
+      ],
+      "automatic_replays": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Full"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    },
+    {
+      "test": "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_default_tls12_without_cache_tcp_fin_retires_incomplete_response",
+      "protocol": "TLSv1_2",
+      "mechanism": "disabled",
+      "route": "default",
+      "adapter": "Hickory",
+      "initiated_fin_connections": [
+        1,
+        2
+      ],
+      "automatic_replays": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "successful_handshakes": [
+        {
+          "tcp_connection": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 2,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 3,
+          "kind": "Full"
+        },
+        {
+          "tcp_connection": 4,
+          "kind": "Full"
+        }
+      ],
+      "failure_before_ms": 1500,
+      "caller_deadline_ms": 2000,
+      "native_worker_deadline_ms": 3000
+    }
+  ],
+  "assertions": {
+    "explicit": "SERVFAIL before 2000 ms from interrupted-request dispatch, below the configured 3000 ms caller deadline; no automatic replay; idle pool ownership zero; a later caller refetches OLD and its warm repeat is silent",
+    "native_managed": "SERVFAIL with empty EDE before 1500 ms, below the 2000 ms client and 3000 ms worker deadlines; no automatic replay; failure suppression, independent-key recovery, failed-key refetch and cache transitions remain checked",
+    "native_unpooled": "A reused connection FIN triggers exactly one automatic replay on connection 2, matching the existing NameServer::send_inner reconnect budget. The replay receives a second incomplete NEW DATA/PING witness, then FIN on the fresh connection. Failure must arrive before the same 1500 ms bound, without a third automatic connection or POST.",
+    "native_ownership": "Unlike an application stream reset, FIN retires the native TCP owner after the failed exchanges; managed reservations and native owners are sampled separately. Recovery uses connection 3, idle peer drop retires it, then failed-key refetch uses connection 4.",
+    "native_recovery": "One-second failure suppression; failure entries 1 to 0; positive cache entries 1 to 3; no partial DATA admission; silent warm reads",
+    "udp_guards": "Positive-controlled UDP observers at the actual HTTPS peer port and unused route stay empty through shutdown",
+    "shutdown": "Labelled shutdown requires quiescent managed/native socket accounting and zero peer TCP owners",
+    "protocol": "Actual server-side negotiated protocol, HTTP/2 ALPN and rustls HandshakeKind are asserted; disabled controls require full authentication"
+  },
+  "fixed_artifact_verification": {
+    "source_commit": "89252587627f67324e84a7aa496c88cf08b8d3e2",
+    "build_command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "executable_sha256": {
+      "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+      "forwarding_config": "5e8b04c5b11e5dd6e5bd76bad4853057e26cfc8c7e3034ccd8e907276690eb77"
+    },
+    "executions": [
+      {
+        "execution": 1,
+        "exit_code": 0
+      },
+      {
+        "execution": 2,
+        "exit_code": 0
+      },
+      {
+        "execution": 3,
+        "exit_code": 0
+      },
+      {
+        "execution": 4,
+        "exit_code": 0
+      },
+      {
+        "execution": 5,
+        "exit_code": 0
+      },
+      {
+        "execution": 6,
+        "exit_code": 0
+      },
+      {
+        "execution": 7,
+        "exit_code": 0
+      },
+      {
+        "execution": 8,
+        "exit_code": 0
+      },
+      {
+        "execution": 9,
+        "exit_code": 0
+      },
+      {
+        "execution": 10,
+        "exit_code": 0
+      },
+      {
+        "execution": 11,
+        "exit_code": 0
+      },
+      {
+        "execution": 12,
+        "exit_code": 0
+      },
+      {
+        "execution": 13,
+        "exit_code": 0
+      },
+      {
+        "execution": 14,
+        "exit_code": 0
+      },
+      {
+        "execution": 15,
+        "exit_code": 0
+      },
+      {
+        "execution": 16,
+        "exit_code": 0
+      },
+      {
+        "execution": 17,
+        "exit_code": 0
+      },
+      {
+        "execution": 18,
+        "exit_code": 0
+      },
+      {
+        "execution": 19,
+        "exit_code": 0
+      },
+      {
+        "execution": 20,
+        "exit_code": 0
+      }
+    ],
+    "processes": 20,
+    "test_filter": "doh_",
+    "tests": [
+      "doh_lifecycle::s05_forward_003_doh_daemon_detached_tcp_caller_keeps_shared_work",
+      "doh_lifecycle::s05_forward_003_doh_daemon_reconnects_after_peer_idle_close",
+      "doh_lifecycle::s05_forward_003_doh_daemon_reload_isolates_a_held_old_generation",
+      "doh_lifecycle::s05_forward_003_doh_daemon_reload_keeps_queued_work_after_caller_expiry",
+      "doh_raw_peer::s05_forward_003_data_witness_excludes_headers_and_control_frames",
+      "doh_raw_peer::s05_forward_003_settings_witness_requires_complete_non_ack_frame",
+      "doh_resumption::s05_forward_003_explicit_doh_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_explicit_doh_tls12_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_explicit_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_explicit_doh_tls12_tickets_trust_reload_rejects_a_previously_resumed_identity",
+      "doh_resumption::s05_forward_003_explicit_doh_tls12_trust_reload_rejects_a_previously_resumed_identity",
+      "doh_resumption::s05_forward_003_explicit_doh_tls12_without_cache_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_explicit_doh_trust_reload_rejects_a_previously_resumed_identity",
+      "doh_resumption::s05_forward_003_explicit_doh_without_tickets_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_conditional_doh_resumes_and_preserves_failure_suppression",
+      "doh_resumption::s05_forward_003_native_conditional_doh_tls12_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_conditional_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_default_doh_resumes_and_preserves_failure_suppression",
+      "doh_resumption::s05_forward_003_native_default_doh_tls12_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_default_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_doh_tls12_without_cache_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_doh_without_tickets_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_named_doh_resumes_and_preserves_failure_suppression",
+      "doh_resumption::s05_forward_003_native_named_doh_tls12_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_named_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_unpooled_conditional_doh_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_conditional_doh_tls12_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_conditional_doh_tls12_tickets_recover_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_default_doh_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_default_doh_tls12_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_default_doh_tls12_tickets_recover_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_doh_tls12_without_cache_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_unpooled_doh_without_tickets_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_unpooled_named_doh_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_named_doh_tls12_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_named_doh_tls12_tickets_recover_reset_and_idle_peer_close",
+      "doh_resumption::tcp_fin::s05_forward_003_explicit_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_explicit_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_explicit_tls12_without_cache_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_explicit_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_explicit_tls13_without_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_conditional_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_conditional_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_conditional_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_default_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_default_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_default_tls12_without_cache_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_default_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_default_tls13_without_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_named_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_named_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_managed_named_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_conditional_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_conditional_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_conditional_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_default_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_default_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_default_tls12_without_cache_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_default_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_default_tls13_without_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_named_tls12_stateful_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_named_tls12_tickets_tcp_fin_retires_incomplete_response",
+      "doh_resumption::tcp_fin::s05_forward_003_native_unpooled_named_tls13_tickets_tcp_fin_retires_incomplete_response",
+      "doh_sessions::s05_forward_003_doh_reset_after_data_cannot_publish_without_end_stream",
+      "doh_sessions::s05_forward_003_doh_reset_after_headers_retires_session_without_sending_data",
+      "doh_sessions::s05_forward_003_doh_reset_after_post_is_not_replayed_automatically",
+      "doh_sessions::s05_forward_003_doh_reset_during_flow_controlled_post_retires_session",
+      "doh_sessions::s05_forward_003_doh_trust_reload_preserves_old_work_and_queues_reauthentication",
+      "doh_sessions::s05_forward_003_doh_trust_reload_reauthenticates_the_same_endpoint",
+      "doh_udp_observation::s05_forward_003_udp_observer_checks_queued_packet_at_zero_budget",
+      "doh_udp_observation::s05_forward_003_udp_observer_detects_a_reply_after_real_signal_interruptions",
+      "doh_udp_observation::s05_forward_003_udp_observer_keeps_deadline_across_real_signal_interruptions",
+      "s05_forward_002_doh_age_daemon_replays_pinned_reference",
+      "s05_forward_002_hostname_only_doh_deviation_rejects_before_readiness",
+      "s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view"
+    ],
+    "passed": 1500,
+    "failed": 0,
+    "new_fin_schedule_executions": 540,
+    "existing_doh_schedule_executions": 960,
+    "hashes_checked_after_each_process": true,
+    "executables_retained_after_build": true,
+    "log_sha256": "5d111088bdedab1752906ff7a5acd4475a785c85f4a2bfb7a6b767a34d570c19",
+    "artifact_manifest_sha256": "00029224b143048a642b865b7edb045894e121c4f2df9605967bb63be34292eb",
+    "build_log_sha256": "f9006ecc83d038fb20ca047601370a603d7898251659866e789e4f5da89b8dc7"
+  },
+  "workspace_validation": {
+    "passed": 1290,
+    "failed": 0,
+    "ignored": 16,
+    "checks": [
+      {
+        "check": "fmt",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "build",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ],
+        "exit_code": 0,
+        "log_sha256": "4b395c9c76c7f7fb5221d30df7320c7a2387ff3842c426dbee6a59a54b5cffab"
+      },
+      {
+        "check": "clippy",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "clippy",
+          "--workspace",
+          "--all-targets",
+          "--locked",
+          "--offline",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log_sha256": "286357a26d63b1cfc9c703d432736ddc340a9f8def26f3d806022e73cafdb40d"
+      },
+      {
+        "check": "workspace",
+        "command": [
+          "python3",
+          "-B",
+          "tools/run_workspace_tests.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "1808ffb39f2ee731f76ba0d8b314f681bf51046c74da3961180476e4d3c41e7c"
+      }
+    ]
+  },
+  "deadline_rejection_control": {
+    "case": "Explicit TLS 1.3 ticket-enabled schedule",
+    "source_mutation": "Remove only socket.shutdown(Shutdown::Write) from the FIN peer, preserving acknowledgement and the read owner",
+    "failed": 1,
+    "observed": "Rejected at the before-deadline assertion, with elapsed 2.751914704 s; confirms deadline failure cannot qualify as prompt FIN handling",
+    "log_sha256": "82c658d9352dcef2fe27891f79963d4ce5201cc31d76bd9dcb5ab2c106dfa84b",
+    "restored_fin_tests_passed": 27,
+    "restored_log_sha256": "f891aeb59d725998ac46ef4be26ef9266519bb4967835a54d99c2a7cd2cf964b"
+  },
+  "fixture_model_correction": {
+    "initial": {
+      "passed": 16,
+      "failed": 11,
+      "log_sha256": "06d3ac3a437602a8f4b591e4bb7d98104ff32ddab668f3d68549642f1601fa9b",
+      "problem": "Initial fixture incorrectly expected no automatic replay on the native unpooled reused connection; its replay was left unanswered and reached the caller deadline"
+    },
+    "diagnostic": {
+      "passed": 0,
+      "failed": 1,
+      "observed": "SERVFAIL at 2.00264063 s with EDE 0 Waiting for resolver",
+      "log_sha256": "c9bbce9346d6d316d9f8aca50441c67a2f8b4bb54116e3a59bb6de097e2dd689"
+    },
+    "reproduction_gap": "The initial fixture runs used uncommitted changes on 983b1c0e. Their exact first-run test source and executable hashes were not recorded at execution; logs retain outcomes only. Do not assign final candidate artifact hashes to them.",
+    "disposition": "Fixture expectation corrected against the existing independent NameServer::send_inner retry policy and NetError::is_connection_closed source. Production behavior remains unchanged. The final matrix requires the bounded replay, second FIN, timely failure and recovery.",
+    "diagnostic_invocation_error": {
+      "tests_run": 0,
+      "reason": "Unsupported cargo --exact option before the test-argument separator; corrected invocation was used for the diagnostic",
+      "log_sha256": "cdc62d97f9adf59a1b930116c204e5ffb2490c3414cb287151a017288e322470"
+    }
+  },
+  "ancillary_checks": [
+    {
+      "check": "plan",
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_migration_plan.py",
+        "--base",
+        "983b1c0e"
+      ],
+      "exit_code": 0,
+      "log_sha256": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43"
+    },
+    {
+      "check": "api",
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_api_plan.py"
+      ],
+      "exit_code": 0,
+      "log_sha256": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8"
+    },
+    {
+      "check": "q046",
+      "command": [
+        "python3",
+        "-B",
+        "tools/reference/verify_q046_current.py"
+      ],
+      "exit_code": 0,
+      "log_sha256": "8ad9d1b7462528b1b7446a2e6cc9f2cdeae4185ef85012f3b21ab16675dfe4f3"
+    },
+    {
+      "check": "q046-tests",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/reference",
+        "-p",
+        "test_verify_q046_current.py"
+      ],
+      "exit_code": 0,
+      "log_sha256": "f0c6b4a9cf263832580a2239fd517eef1c8fd37dc1526e19bd862ebf86c7c4d0"
+    },
+    {
+      "check": "runtime-source-tests",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/reference",
+        "-p",
+        "test_runtime_source.py"
+      ],
+      "exit_code": 0,
+      "log_sha256": "06d42bd0de13404a5d4ec8aaa34adcb2da386964cb4466f006ef8cf7b3b36f7a"
+    },
+    {
+      "check": "policy-source-tests",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/reference",
+        "-p",
+        "test_verify_policy_decisions.py"
+      ],
+      "exit_code": 0,
+      "log_sha256": "dd8cef97a7d0c9dc0ec9382204e626e606ca1faea3051c33dd8676aa968de24d"
+    },
+    {
+      "check": "freshness",
+      "command": [
+        "python3",
+        "-B",
+        "tools/reference/evidence_freshness.py",
+        "--committed-only"
+      ],
+      "exit_code": 0,
+      "log_sha256": "dbe6dad223a2247d805198b6953e09eed6a7a5bb2e04cb7ab13e389277f4c4db"
+    }
+  ],
+  "q046_current": {
+    "candidate_source_commit": "7581a1773fc849d702dc0bd6fc48d4a17cf4511c",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  },
+  "source_tests_passed": {
+    "q046": 19,
+    "runtime_source": 5,
+    "policy_source": 3
+  },
+  "freshness": {
+    "candidate": "89252587627f67324e84a7aa496c88cf08b8d3e2",
+    "campaign_status_counts": {
+      "requalification_required": 29
+    }
+  },
+  "build": {
+    "rustc_verbose": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "target": "x86_64-unknown-linux-gnu",
+    "features": "Default tdnsd dev-dependency unification for fixed integration tests; default workspace feature unification for the full suite. Separate default-feature standalone capture.",
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0"
+    },
+    "rustls_versions": [
+      "0.23.49"
+    ]
+  },
+  "incoming_merge": {
+    "tip": "07edaaf862479b0b9c31b2261fe4487c4fc440d3",
+    "commits": [
+      "3bec03e0d1cac2c83bea7010bf2092dd767a1a3c",
+      "8b00ac858e413e2ce1bbb0e3347bb60f4605a7c7",
+      "07edaaf862479b0b9c31b2261fe4487c4fc440d3"
+    ],
+    "scope": "Q046 source projection and source tests plus scoped UDP evidence; no Rust runtime changes"
+  },
+  "original_observation": "Pinned-original active-FIN counterparts are not captured. The independent frozen sequential connection-count expectations remain unchanged and separate.",
+  "historical_observer_gaps": "Both 60218123 no-reply and f6bb6db6 resource receive outcomes remain unclassified; these FIN schedules do not reconstruct their missing errors.",
+  "remaining": [
+    "Other active-close/write boundaries, including FIN before response DATA and during POST writes",
+    "Client-side TCP FIN versus deadline (MI-009), distinct from these upstream peer FIN schedules",
+    "ECS/cross-view/native trust lifecycle variants",
+    "Pinned-original FIN/lifecycle comparisons",
+    "Matched load and latency",
+    "MC/DC",
+    "Independent review",
+    "Slice acceptance"
+  ]
+}

@@ -320,3 +320,18 @@ schedules cover explicit forwarding only. At `dd714f96`, all 960 DoH executions
 and 1,263 workspace tests pass. Original lifecycle counterparts, native trust
 reload, broader variants, load, MC/DC and independent review remain open; this
 adds no S03 acceptance or campaign-baseline credit.
+
+## Active upstream FIN and bounded native replay
+
+The [active TCP FIN schedules](../s05/DOH-CONNECTION-PROFILE.md#active-tcp-fin-during-an-incomplete-response)
+witness valid DNS DATA without HTTP END_STREAM before a kernel TCP write-half
+shutdown. Managed routes fail without replay. Unpooled native routes preserve
+one automatic replay when a reused connection closes; a second FIN on the fresh
+connection must fail before the caller/worker deadlines without another replay.
+Both failed native TCP owners retire, unlike the application-reset schedule's
+lazy retained owner. Recovery, silent warm reads, UDP guards and labelled
+shutdown quiescence remain checked. TLS 1.3 and both TLS 1.2 mechanisms have
+independent handshake witnesses and disabled controls. At `89252587`, all
+1,500 DoH executions and 1,290 workspace tests pass. This adds candidate
+coverage for S03/S05; original comparisons, other boundaries, independent review,
+MC/DC and acceptance remain open. Client TCP FIN in MI-009 is a separate case.
