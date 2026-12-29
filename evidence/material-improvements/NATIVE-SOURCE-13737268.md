@@ -32,7 +32,9 @@ Two failures remain explicit:
   failing raw observation was not retained by the original workflow. The
   corrected artifact selection retains that comparison on the next run;
   reconcile the exact observation and intended profile before changing
-  assertions or regenerating this report.
+  assertions or regenerating this report. A [local repeat at `5e86237f`](ZERO-CAP-READINESS-5E86237F.md)
+  now records both readiness events and the harness's five-second kill,
+  confirming the obsolete rejection assumption.
 - The signed-negative comparator rejected the peer row shape/count. It
   published no replacement negative report. The corrected producer keeps
   both raw synthetic runs and provenance under the retained artifact tree

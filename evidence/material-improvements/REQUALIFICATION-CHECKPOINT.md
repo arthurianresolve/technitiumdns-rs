@@ -2,6 +2,27 @@
 
 ## Current replay
 
+The [corrected full replay at `5e86237f`](replay-5e86237f.json) ran all
+29 registered campaigns in a clean detached snapshot with sparse selection
+disabled. Five passed: native admission, cache state, adaptive-health
+regressions, native route pairs and diagnostic-only Q042 shared-host history.
+Twenty-two rejected stale source or producer bindings. S05 follow-ups
+reported one pass, zero failures and 42 stale captures whose archive checks
+all passed. Q042 target-host qualification remains unqualified with six
+missing input groups. There were no missing-file errors.
+
+Only the four newly replayed current-source campaigns advance their input
+baselines to `5e86237f`. Q042 history retains its diagnostic baseline and
+all other baselines remain unchanged. The full request remains 73 ledger
+items: implementation is recorded separately from these comparisons,
+outstanding timing/owner observations, independent review and acceptance.
+The zero-cap legacy readiness mismatch and signed-negative peer-row failure
+remain explicit in the [native follow-up record](NATIVE-SOURCE-13737268.md).
+The corrected diagnostic capture is run `52471061908`; its native step now
+correctly reports failure while retaining outputs for the separate signed
+step and artifact upload. No assertion was loosened to obtain these passes.
+
+
 The [native cache capture at `444142c3`](NATIVE-CACHE-444142C3.md) and
 [tenth route cohort](../s05/native-route-pairs-444142c3/README.md) passed their
 hosted audits and local current-source verifier chains. All 19 route/cache
