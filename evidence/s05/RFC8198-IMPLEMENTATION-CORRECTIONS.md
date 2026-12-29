@@ -5,7 +5,7 @@ This record follows the static review in [RFC8198-INDEPENDENT-AUDIT.md](RFC8198-
 | Finding | Disposition | Remaining evidence |
 | --- | --- | --- |
 | F1: selected NSEC3 opt-out dependence was lost before the AD decision. | Ordinary validation carries selected next-closer opt-out dependence into the response conclusion. Dependent denial and wildcard-expanded data are insecure and AD is clear; authenticated NSEC3 RRsets and selected signatures remain secure. | Check the unsigned referral and review opt-out handling. |
-| F2: a covering opt-out record could bypass the complete parent-side DS proof. | DS NODATA without an exact matching NSEC3 owner requires a complete closest-encloser and opt-out next-closer proof. | Exercise child-apex and mixed proofs with an integrated signed authority. |
+| F2: a covering opt-out record could bypass the complete parent-side DS proof. | DS NODATA without an exact matching NSEC3 owner requires a complete closest-encloser and opt-out next-closer proof. The signed regression at [`a7b412b6`](q040-multi-role-replay-a7b412b6/README.md) verifies complete and missing-closest-encloser cases, including one record satisfying the closest-encloser and next-closer roles. | Child-apex and mixed parent/child proofs with an integrated signed authority remain open. |
 | F3: a reused validation result could enlarge newly received DS or signature TTLs. | Corrected and published earlier in `6b4176ec`; signed regressions check fresh zero and shorter data/signature TTLs and monotonic proof age. | Independent review and structural coverage. |
 | F4: DNAME was treated as a parent-side delegation. | Delegation classification requires NS without SOA. A separate descendant-denial predicate retains restrictions at DNAME owners and cuts. | Check actual descendant redirection and denial at a CNAME target. |
 | F5: scalar validation results cannot authorize aggressive proof reuse. | No reusable proof token or proof store was added. Aggressive synthesis remains disabled. | George's review must approve proof ownership, identity, lifetime and role model before checked admission and synthesis are designed or integrated. |
@@ -24,6 +24,14 @@ On Rust 1.99.1, candidate source commit `bb03ab7b1bf3f94e780b5a3857d0a32a5565df0
 - `cargo test -p tdns-resolver --locked --jobs 1`: the full resolver package suite passed after F8, including 17 denial-review tests.
 - `cargo fmt --all -- --check` and corpus JSON parsing passed. The final resolver all-target Clippy retry did not complete: rebuilding `aws-lc-sys` ran out of space on the shared filesystem.
 - A one-job locked workspace test retry did not complete: linking the `hickory-proto` lib test exhausted the shared filesystem (47 MB remained) and `rust-lld` exited with a bus error. The full `tdns-resolver` package test suite passed separately.
+
+At candidate `a7b412b65d8d4f4d19d15de6d3a6584b9c28ccc4`, the expanded
+`cargo +1.99.1 test --locked -p tdns-resolver --test denial_review` run passed
+all 18 tests. The added `R8198-NSEC3-OPTOUT` regression confirms an
+authenticated single NSEC3 can satisfy both closest-encloser and next-closer
+roles when its interval permits, while the paired missing-closest-encloser
+case is rejected. This does not close the child-apex or mixed parent/child
+integration cases.
 
 Earlier workspace and all-target Clippy runs at candidate `c15174e8` are historical evidence and do not cover F7 or F8. Candidate tests are functional evidence only. The [subsequent workspace and integration results](COMPATIBILITY-ADJUDICATION.md#ordinary-dnssec-denial-validation) cover the retries and remaining limits. The ordinary denial tests are in [`denial_review.rs`](../../crates/tdns-resolver/tests/denial_review.rs); positive validation reuse is covered separately in [`validation_reuse.rs`](../../crates/tdns-resolver/tests/validation_reuse.rs).
 
