@@ -6172,6 +6172,9 @@ mod doh_raw_peer;
 #[path = "forwarding_config/doh_sessions.rs"]
 mod doh_sessions;
 
+#[path = "forwarding_config/doh_resumption.rs"]
+mod doh_resumption;
+
 #[test]
 fn s05_forward_004_padding_stays_on_the_encrypted_upstream_hop() {
     edns::padding_trials(&[(false, false), (true, true)]);

@@ -167,11 +167,13 @@ pub(super) struct Running {
     daemon: Daemon,
     pub(super) listener: SocketAddr,
     events: mpsc::Receiver<String>,
+    resource_prefix: &'static str,
 }
 
 impl Running {
     pub(super) fn start(config: &Path, ca: &Path, timeout_ms: &str, active: &str) -> Self {
-        let mut child = Command::new(DAEMON)
+        let mut command = Command::new(DAEMON);
+        command
             .args([
                 "--admin-listen",
                 "127.0.0.1:0",
@@ -189,7 +191,33 @@ impl Running {
             ])
             .arg(config)
             .arg("--forwarding-ca")
-            .arg(ca)
+            .arg(ca);
+        Self::spawn(command, "forwarder_resource_budget version=3 ")
+    }
+
+    pub(super) fn start_native(config: &Path, ca: &Path, authority: Option<&Path>) -> Self {
+        let mut command = Command::new(DAEMON);
+        command
+            .args([
+                "--admin-listen",
+                "127.0.0.1:0",
+                "--dns-listen",
+                "127.0.0.1:0",
+                "--dns-request-timeout-ms",
+                "3000",
+                "--resource-report",
+                "--resolver-config",
+            ])
+            .arg(config)
+            .env("SSL_CERT_FILE", ca);
+        if let Some(authority) = authority {
+            command.arg("--authority-config").arg(authority);
+        }
+        Self::spawn(command, "native_resource_budget version=4 ")
+    }
+
+    fn spawn(mut command: Command, resource_prefix: &'static str) -> Self {
+        let mut child = command
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
@@ -208,6 +236,7 @@ impl Running {
             daemon,
             listener,
             events,
+            resource_prefix,
         }
     }
 
@@ -238,7 +267,7 @@ impl Running {
         let until = Instant::now() + WAIT;
         loop {
             self.signal("-USR1");
-            let report = self.event("forwarder_resource_budget version=3 ");
+            let report = self.event(self.resource_prefix);
             if fields.iter().all(|(key, value)| {
                 let expected = format!("{key}={value}");
                 report
@@ -263,7 +292,7 @@ impl Running {
                 .split_ascii_whitespace()
                 .any(|token| token == "phase=shutdown")
         );
-        let report = self.event("forwarder_resource_budget version=3 ");
+        let report = self.event(self.resource_prefix);
         assert!(
             report
                 .split_ascii_whitespace()
@@ -319,6 +348,7 @@ pub(super) fn check_reply(
     ttl: std::ops::RangeInclusive<u32>,
 ) {
     assert_eq!(reply.metadata.id, expected.metadata.id);
+    assert_eq!(reply.metadata.message_type, MessageType::Response);
     assert_eq!(
         reply.metadata.response_code,
         ResponseCode::NoError,
@@ -353,4 +383,36 @@ pub(super) fn tcp(daemon: &Running, query: &Message) -> TcpStream {
         .unwrap();
     client.write_all(&wire).unwrap();
     client
+}
+
+pub(super) fn failure(client: &UdpSocket, daemon: &Running, expected: &Message) -> Message {
+    let mut packet = [0; 4096];
+    let (size, source) = client.recv_from(&mut packet).unwrap();
+    assert_eq!(source, daemon.listener);
+    let reply = Message::from_vec(&packet[..size]).unwrap();
+    assert_eq!(reply.metadata.id, expected.metadata.id);
+    assert_eq!(reply.queries, expected.queries);
+    assert_eq!(reply.metadata.message_type, MessageType::Response);
+    assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
+    assert_eq!(
+        reply.metadata.recursion_desired,
+        expected.metadata.recursion_desired
+    );
+    assert!(reply.metadata.recursion_available);
+    assert!(!reply.metadata.authentic_data && !reply.metadata.truncation);
+    assert!(
+        reply.answers.is_empty() && reply.authorities.is_empty() && reply.additionals.is_empty()
+    );
+    reply
+}
+
+pub(super) fn no_reply(client: &UdpSocket) {
+    client
+        .set_read_timeout(Some(Duration::from_millis(50)))
+        .unwrap();
+    let mut packet = [0; 4096];
+    assert!(
+        matches!(client.recv_from(&mut packet), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
+    );
+    client.set_read_timeout(Some(WAIT)).unwrap();
 }

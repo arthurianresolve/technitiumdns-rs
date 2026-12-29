@@ -1,0 +1,292 @@
+//! S05-FORWARD-003: resumed authentication cannot revive an incomplete HTTP answer.
+use super::doh_peer::{NEW, OLD, Running, config, failure, no_reply, query, receive, send, udp};
+use super::doh_raw_peer::{Identity, RawPeer};
+use super::*;
+use rustls::HandshakeKind::{Full, Resumed};
+
+fn explicit_trial(tickets: usize) {
+    let identity = Identity::tls13(tickets);
+    let peer = RawPeer::start(&identity);
+    let scratch = Scratch::new();
+    let path = scratch.0.join("forwarding.json");
+    let ca = scratch.0.join("ca.pem");
+    config(&path, peer.address);
+    std::fs::write(&ca, &identity.ca).unwrap();
+    let daemon = Running::start(&path, &ca, "3000", "1");
+    let client = udp();
+    let prime = query(34801, "prime.lifecycle.example.");
+    send(&client, &daemon, &prime);
+    let request = peer.receive("prime.lifecycle.example.");
+    assert_eq!(request.connection, 1);
+    request.answer(OLD);
+    receive(&client, daemon.listener, &prime, OLD);
+    peer.handshakes(&[(1, Full)]);
+
+    let interrupted = query(34802, "reset.lifecycle.example.");
+    send(&client, &daemon, &interrupted);
+    let request = peer.receive("reset.lifecycle.example.");
+    assert_eq!(request.connection, 1);
+    let (observed, reset) = request.hold_end(NEW);
+    observed.blocking_recv().unwrap();
+    daemon.sample(&[
+        ("active_in_use", 1),
+        ("single_flights", 1),
+        ("waiters_in_use", 1),
+    ]);
+    no_reply(&client);
+    reset.send(()).unwrap();
+    failure(&client, &daemon, &interrupted);
+    daemon.sample(&[
+        ("active_in_use", 0),
+        ("single_flights", 0),
+        ("managed_connections_claimed", 0),
+    ]);
+    peer.idle(1, 1, 0);
+    peer.quiet();
+
+    let retried = query(34803, "reset.lifecycle.example.");
+    send(&client, &daemon, &retried);
+    let request = peer.receive("reset.lifecycle.example.");
+    assert_eq!(request.connection, 2);
+    request.answer(OLD);
+    receive(&client, daemon.listener, &retried, OLD);
+    peer.handshakes(&[(1, Full), (2, if tickets == 0 { Full } else { Resumed })]);
+    let warm = query(34804, "reset.lifecycle.example.");
+    send(&client, &daemon, &warm);
+    receive(&client, daemon.listener, &warm, OLD);
+    peer.posts(3, 3);
+    peer.quiet();
+    daemon.stop();
+    peer.idle(2, 2, 0);
+    peer.quiet();
+}
+
+#[derive(Clone, Copy)]
+enum Route {
+    Default,
+    Conditional,
+    Named,
+}
+
+fn native_config(
+    path: &Path,
+    peer: SocketAddr,
+    unused: SocketAddr,
+    route: Route,
+) -> Option<PathBuf> {
+    let secure = serde_json::json!({"mode":"https","address":peer,"tls_name":"localhost",
+        "source":"127.0.0.1","validate":false,"connection_pool":{
+            "maxConnections":1,"maxIdle":1,"idleTimeoutMs":10000,"maxAgeMs":60000}});
+    let fallback = serde_json::json!({"mode":"udp","address":unused,"validate":false});
+    let view = match route {
+        Route::Default => serde_json::json!({"clients":"127.0.0.0/8","default":secure}),
+        Route::Conditional => serde_json::json!({"clients":"127.0.0.0/8","default":fallback,
+            "rules":[{"domains":["*.lifecycle.example"],"target":secure}]}),
+        Route::Named => serde_json::json!({"clients":"127.0.0.0/8","default":fallback,
+            "forwarders":[{"name":"secure","target":secure}]}),
+    };
+    std::fs::write(
+        path,
+        serde_json::json!({"views":[view],"limits":{
+        "workers":1,"queue":0,"waiters":4,"entries":16,"failure_secs":1,
+        "client_ms":2000,"worker_ms":3000}})
+        .to_string(),
+    )
+    .unwrap();
+    if matches!(route, Route::Named) {
+        let authority = path.with_file_name("authority.json");
+        std::fs::write(
+            &authority,
+            serde_json::json!({"generation":1,"zones":[{
+            "origin":"lifecycle.example.","serial":1,"forwarder":"secure","records":[]}]})
+            .to_string(),
+        )
+        .unwrap();
+        Some(authority)
+    } else {
+        None
+    }
+}
+
+fn native_trial(route: Route, tickets: usize) {
+    let identity = Identity::tls13(tickets);
+    let peer = RawPeer::start(&identity);
+    let scratch = Scratch::new();
+    let path = scratch.0.join("resolver.json");
+    let ca = scratch.0.join("ca.pem");
+    let guard = UdpSocket::bind("127.0.0.1:0").unwrap();
+    guard.set_nonblocking(true).unwrap();
+    let authority = native_config(&path, peer.address, guard.local_addr().unwrap(), route);
+    std::fs::write(&ca, &identity.ca).unwrap();
+    let daemon = Running::start_native(&path, &ca, authority.as_deref());
+    let client = udp();
+    let prime = query(34901, "prime.lifecycle.example.");
+    send(&client, &daemon, &prime);
+    let request = peer.receive("prime.lifecycle.example.");
+    assert_eq!(request.connection, 1);
+    request.answer(OLD);
+    receive(&client, daemon.listener, &prime, OLD);
+    peer.handshakes(&[(1, Full)]);
+
+    let interrupted = query(34902, "reset.lifecycle.example.");
+    send(&client, &daemon, &interrupted);
+    let request = peer.receive("reset.lifecycle.example.");
+    assert_eq!(request.connection, 1);
+    let (observed, reset) = request.hold_end(NEW);
+    observed.blocking_recv().unwrap();
+    daemon.sample(&[
+        ("workers_in_use", 1),
+        ("flights", 1),
+        ("waiters_in_use", 1),
+        ("managed_connections_claimed", 1),
+    ]);
+    no_reply(&client);
+    reset.send(()).unwrap();
+    assert!(ede_details(&failure(&client, &daemon, &interrupted)).is_empty());
+    daemon.sample(&[
+        ("workers_in_use", 0),
+        ("flights", 0),
+        ("waiters_in_use", 0),
+        ("managed_connections_claimed", 0),
+        ("failure_entries", 1),
+        ("cache_entries", 1),
+    ]);
+    peer.idle(1, 1, 0);
+    peer.quiet();
+    let cached_failure = query(34903, "reset.lifecycle.example.");
+    send(&client, &daemon, &cached_failure);
+    assert!(ede_details(&failure(&client, &daemon, &cached_failure)).is_empty());
+    peer.quiet();
+
+    let recovery = query(34904, "recovery.lifecycle.example.");
+    send(&client, &daemon, &recovery);
+    let request = peer.receive("recovery.lifecycle.example.");
+    assert_eq!(request.connection, 2);
+    request.answer(NEW);
+    receive(&client, daemon.listener, &recovery, NEW);
+    peer.handshakes(&[(1, Full), (2, if tickets == 0 { Full } else { Resumed })]);
+    let warm = query(34905, "recovery.lifecycle.example.");
+    send(&client, &daemon, &warm);
+    receive(&client, daemon.listener, &warm, NEW);
+    peer.posts(3, 3);
+    peer.quiet();
+
+    // The failed question has a declared one-second suppression interval.
+    // Only after that interval may a new caller fetch and cache its answer.
+    thread::sleep(Duration::from_millis(1100));
+    let retried = query(34906, "reset.lifecycle.example.");
+    send(&client, &daemon, &retried);
+    let request = peer.receive("reset.lifecycle.example.");
+    assert_eq!(request.connection, 2);
+    request.answer(OLD);
+    receive(&client, daemon.listener, &retried, OLD);
+    let warm = query(34907, "reset.lifecycle.example.");
+    send(&client, &daemon, &warm);
+    receive(&client, daemon.listener, &warm, OLD);
+    daemon.sample(&[
+        ("workers_in_use", 0),
+        ("flights", 0),
+        ("failure_entries", 0),
+        ("cache_entries", 3),
+    ]);
+    peer.posts(4, 4);
+    peer.quiet();
+    daemon.stop();
+    peer.idle(2, 2, 0);
+    peer.quiet();
+    assert!(
+        matches!(guard.recv_from(&mut [0; 4096]), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
+    );
+}
+
+#[test]
+fn s05_forward_003_explicit_doh_resumes_after_incomplete_response_reset() {
+    explicit_trial(2);
+}
+
+#[test]
+fn s05_forward_003_explicit_doh_without_tickets_uses_full_reauthentication() {
+    explicit_trial(0);
+}
+
+#[test]
+fn s05_forward_003_native_default_doh_resumes_and_preserves_failure_suppression() {
+    native_trial(Route::Default, 2);
+}
+
+#[test]
+fn s05_forward_003_native_conditional_doh_resumes_and_preserves_failure_suppression() {
+    native_trial(Route::Conditional, 2);
+}
+
+#[test]
+fn s05_forward_003_native_named_doh_resumes_and_preserves_failure_suppression() {
+    native_trial(Route::Named, 2);
+}
+
+#[test]
+fn s05_forward_003_native_doh_without_tickets_uses_full_reauthentication() {
+    native_trial(Route::Default, 0);
+}
+
+#[test]
+fn s05_forward_003_explicit_doh_trust_reload_rejects_a_previously_resumed_identity() {
+    let old = Identity::tls13(2);
+    let new = Identity::tls13(2);
+    let peer = RawPeer::start(&old);
+    let scratch = Scratch::new();
+    let path = scratch.0.join("forwarding.json");
+    let ca = scratch.0.join("ca.pem");
+    config(&path, peer.address);
+    std::fs::write(&ca, &old.ca).unwrap();
+    let daemon = Running::start(&path, &ca, "3000", "1");
+    let client = udp();
+    let prime = query(35001, "prime.lifecycle.example.");
+    send(&client, &daemon, &prime);
+    peer.receive("prime.lifecycle.example.").answer(OLD);
+    receive(&client, daemon.listener, &prime, OLD);
+
+    let interrupted = query(35002, "reset.lifecycle.example.");
+    send(&client, &daemon, &interrupted);
+    peer.receive("reset.lifecycle.example.").reset();
+    failure(&client, &daemon, &interrupted);
+    peer.idle(1, 1, 0);
+    peer.quiet();
+    let retry = query(35003, "reset.lifecycle.example.");
+    send(&client, &daemon, &retry);
+    let request = peer.receive("reset.lifecycle.example.");
+    assert_eq!(request.connection, 2);
+    request.answer(OLD);
+    receive(&client, daemon.listener, &retry, OLD);
+    peer.handshakes(&[(1, Full), (2, Resumed)]);
+
+    std::fs::write(&ca, &new.ca).unwrap();
+    daemon.signal("-HUP");
+    daemon.event("tdnsd: forwarding published generation=2");
+    let rejected = query(35004, "rejected.lifecycle.example.");
+    send(&client, &daemon, &rejected);
+    assert_eq!(
+        ede_details(&failure(&client, &daemon, &rejected)),
+        vec![(23, "Upstream TLS certificate rejected".to_owned())]
+    );
+    peer.idle(3, 2, 1);
+    peer.posts(3, 3);
+    peer.quiet();
+
+    peer.rotate(&new);
+    let recovered = query(35005, "reset.lifecycle.example.");
+    send(&client, &daemon, &recovered);
+    let request = peer.receive("reset.lifecycle.example.");
+    assert_eq!(request.connection, 4);
+    request.answer(NEW);
+    receive(&client, daemon.listener, &recovered, NEW);
+    peer.handshakes(&[(1, Full), (2, Resumed), (4, Full)]);
+    let warm = query(35006, "reset.lifecycle.example.");
+    send(&client, &daemon, &warm);
+    receive(&client, daemon.listener, &warm, NEW);
+    peer.posts(4, 4);
+    peer.quiet();
+    daemon.stop();
+    peer.idle(4, 3, 1);
+    peer.quiet();
+}

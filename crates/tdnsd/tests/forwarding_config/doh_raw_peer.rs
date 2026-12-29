@@ -22,6 +22,14 @@ pub(super) struct Identity {
 
 impl Identity {
     pub(super) fn new() -> Self {
+        Self::configured(rustls::DEFAULT_VERSIONS, 2)
+    }
+
+    pub(super) fn tls13(tickets: usize) -> Self {
+        Self::configured(&[&rustls::version::TLS13], tickets)
+    }
+
+    fn configured(versions: &[&'static rustls::SupportedProtocolVersion], tickets: usize) -> Self {
         let pair = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
         let ca = format!(
             "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
@@ -30,7 +38,7 @@ impl Identity {
         let mut config = ServerConfig::builder_with_provider(Arc::new(
             rustls::crypto::aws_lc_rs::default_provider(),
         ))
-        .with_safe_default_protocol_versions()
+        .with_protocol_versions(versions)
         .unwrap()
         .with_no_client_auth()
         .with_single_cert(
@@ -39,6 +47,7 @@ impl Identity {
         )
         .unwrap();
         config.alpn_protocols = vec![b"h2".to_vec()];
+        config.send_tls13_tickets = tickets;
         Self {
             ca,
             config: Arc::new(config),
@@ -54,6 +63,7 @@ struct Counts {
     live: AtomicUsize,
     headers: AtomicUsize,
     complete: AtomicUsize,
+    handshakes: std::sync::Mutex<Vec<(usize, rustls::ProtocolVersion, rustls::HandshakeKind)>>,
 }
 
 struct Owner(Arc<Counts>);
@@ -293,6 +303,11 @@ impl RawPeer {
                                         _ => { tally.rejected.fetch_add(1, Ordering::SeqCst); return; }
                                     };
                                     assert_eq!(stream.get_ref().1.alpn_protocol(), Some(b"h2".as_slice()));
+                                    tally.handshakes.lock().unwrap().push((
+                                        id,
+                                        stream.get_ref().1.protocol_version().unwrap(),
+                                        stream.get_ref().1.handshake_kind().unwrap(),
+                                    ));
                                     tally.authenticated.fetch_add(1, Ordering::SeqCst);
                                     let progress = Arc::new(Progress::default());
                                     let stream = Observed { stream, frames: Frames { header: [0; 9], used: 0, remaining: 0, data: false, settings: false, progress: progress.clone() }};
@@ -330,6 +345,14 @@ impl RawPeer {
 
     pub(super) fn partial(&self) -> PartialPost {
         self.partial.recv_timeout(WAIT).unwrap()
+    }
+
+    pub(super) fn handshakes(&self, kinds: &[(usize, rustls::HandshakeKind)]) {
+        let expected = kinds
+            .iter()
+            .map(|(connection, kind)| (*connection, rustls::ProtocolVersion::TLSv1_3, *kind))
+            .collect::<Vec<_>>();
+        assert_eq!(*self.counts.handshakes.lock().unwrap(), expected);
     }
 
     pub(super) fn posts(&self, headers: usize, complete: usize) {

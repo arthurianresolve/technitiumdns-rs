@@ -1,32 +1,9 @@
 //! S05-FORWARD-003: ambiguous POST failure and trust rotation must retire old sessions.
 use super::doh_peer::{
-    NEW, OLD, Running, WAIT, check_reply, config, query, receive, send, tcp, udp,
+    NEW, OLD, Running, check_reply, config, failure, no_reply, query, receive, send, tcp, udp,
 };
 use super::doh_raw_peer::{Identity, RawPeer};
 use super::*;
-
-fn failure(client: &UdpSocket, daemon: &Running, expected: &Message) -> Message {
-    let mut packet = [0; 4096];
-    let (size, source) = client.recv_from(&mut packet).unwrap();
-    assert_eq!(source, daemon.listener);
-    let reply = Message::from_vec(&packet[..size]).unwrap();
-    assert_eq!(reply.metadata.id, expected.metadata.id);
-    assert_eq!(reply.queries, expected.queries);
-    assert_eq!(reply.metadata.response_code, ResponseCode::ServFail);
-    assert!(reply.answers.is_empty());
-    reply
-}
-
-fn no_reply(client: &UdpSocket) {
-    client
-        .set_read_timeout(Some(Duration::from_millis(50)))
-        .unwrap();
-    let mut packet = [0; 4096];
-    assert!(
-        matches!(client.recv_from(&mut packet), Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut))
-    );
-    client.set_read_timeout(Some(WAIT)).unwrap();
-}
 
 fn reset_trial(after_data: bool) {
     let identity = Identity::new();
