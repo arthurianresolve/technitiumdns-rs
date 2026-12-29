@@ -1,5 +1,13 @@
 # Complementary Q040 ordinary-path observations
 
+The [handoff at `ad6263d4`](ad6263d4-report.json.gz) used the
+[stock build from `e0250dfb`](../denial-corpus-e0250dfb/build.json)
+shared with the [signed comparisons](../signed-original-ad6263d4/README.md).
+The 26 questions ran in both orders, followed by 14 iteration controls.
+Three differences and seven scope gaps remain open.
+
+## Before process descriptor reporting
+
 The [post-admission replay](444c2cfe-report.json.gz) used the
 [stock daemon](../denial-corpus-7212323b/build.json) from `7212323b`.
 It repeated all 26 questions in both orders and the 14 iteration controls.

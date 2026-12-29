@@ -1,5 +1,13 @@
 # Independent insecure-child completion control
 
+The [control at `ad6263d4`](ad6263d4-report.json.gz) used the
+[stock build from `e0250dfb`](../denial-corpus-e0250dfb/build.json)
+shared with the [signed comparisons](../signed-original-ad6263d4/README.md).
+Eight daemons reproduced 40 resolver replies, 40 local controls and
+104 peer exchanges. The bare-referral difference remains open.
+
+## Before process descriptor reporting
+
 The [post-admission control](444c2cfe-report.json.gz) shares the
 [audited build](../denial-corpus-7212323b/build.json) with the
 [signed comparisons](../signed-original-444c2cfe/README.md). Eight new

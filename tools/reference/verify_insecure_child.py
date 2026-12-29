@@ -15,13 +15,13 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import objects
 
 
-CAPTURE = '444c2cfe9d8ffc4e7ddbf43df2d42a2a633f1daa'
-REPORT = FOLDER / '444c2cfe-report.json.gz'
+CAPTURE = 'ad6263d41cdb154d25613daa16d7ff14de238541'
+REPORT = FOLDER / 'ad6263d4-report.json.gz'
 PRE_RELOAD_BUILD = FOLDER / '0ffdc971-build.json'
 PRE_RELOAD_BUILD_SHA = '45491fe7499e1c9b438512744985225b303637be15b8a68d18f8f501104f3d9b'
-BUILD = ROOT / 'evidence/s05/denial-corpus-7212323b/build.json'
-BUILD_SHA = '7418b43eb7d5fb6370ad86af6deb48030b4292115000975216bd467a5aeaf9eb'
-REPORT_SHA = '107a627e4028a5b4ab8569f23afccee6325f4d7165d53f6e8b77e485b57aa8dd'
+BUILD = ROOT / 'evidence/s05/denial-corpus-e0250dfb/build.json'
+BUILD_SHA = 'cdc0e3ff7cfdd72555d7dbd8b52ee6c4f0990bdf2a48ecba45849799d0609fc0'
+REPORT_SHA = '81a66596753a328b250ed323938792702e6419d54422124dbffde73a3dcc410a'
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,9 @@ class Cohort:
 
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA),
+    'pre-descriptors': Cohort('444c2cfe9d8ffc4e7ddbf43df2d42a2a633f1daa',
+        FOLDER / '444c2cfe-report.json.gz', '107a627e4028a5b4ab8569f23afccee6325f4d7165d53f6e8b77e485b57aa8dd',
+        ROOT / 'evidence/s05/denial-corpus-7212323b/build.json', '7418b43eb7d5fb6370ad86af6deb48030b4292115000975216bd467a5aeaf9eb'),
     'pre-admission': Cohort('1029825ca24d30e259478778b705466b249deb31',
         FOLDER / '1029825c-report.json.gz', 'ff6e39d66740c83f57e2333094128c08ec2a8a12ddafbf6667e8f8ef16b593de',
         FOLDER / '1029825c-build.json', 'd9dabd15335d7cc974ea4563cf76b88b7c1229e72e29e038221752be00065595'),

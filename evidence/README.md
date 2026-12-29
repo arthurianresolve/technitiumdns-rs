@@ -16,6 +16,12 @@ replay command](../tools/reference/replay_campaigns.py) runs the selected
 checks through completion and preserves each failure. The [Q046 pair](material-improvements/q046-ownership-follow-up.md)
 matched all 13 mapped fields. Independent review remains open.
 
+The [signed reference replay](s05/signed-original-ad6263d4/README.md)
+covers the admission source at `e0250dfb`. Run
+`python3 -B tools/reference/verify_s05_followups.py --signed-reference`
+to check the nine Q027 and Q040 comparisons. Omit the flag for the full
+S05 follow-up suite.
+
 ## Post-reload evidence before the admission fix
 
 The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)

@@ -11,7 +11,8 @@ from native_stock_build import validate as validate_stock
 from runtime_source import objects
 
 PRIOR_BUILD_SHA = '3a9f52718c44c56f0a71c4aada98833dd7f184feb434c6bd4b40808f293e6d8a'
-CAPTURE = '444c2cfe9d8ffc4e7ddbf43df2d42a2a633f1daa'
+CAPTURE = 'ad6263d41cdb154d25613daa16d7ff14de238541'
+PRE_DESCRIPTORS = ROOT / 'evidence/s05/denial-corpus-7212323b'
 PRE_RELOAD = ROOT / 'evidence/s05/denial-corpus-0ffdc971'
 PRE_RELOAD_BUILD = (PRE_RELOAD / 'build.json', '9491cc0af430d41d441f2ebdcb53c95bc8bc8035a877aafeab7c3dacd01cd229')
 PRE_RELOAD_CORPUS = '2a8d8bb182911181df12d7da728e62c053fbf895'
@@ -20,6 +21,8 @@ PRE_Q046_CORPUS = 'a7330b6f5d464a352272f6fbd762f3308f0cf8ea'
 PRIOR_CORPUS = '830ca55dab211cce26deb3f6f8f6c2d6b1599f25'
 PRIOR_BOUNDS = 'aaa6cdc3c66dbbe1ce011c0be2989c7ab3713140'
 ARCHIVED_CAPTURES = {
+    '444c2cfe9d8ffc4e7ddbf43df2d42a2a633f1daa': (
+        PRE_DESCRIPTORS / 'build.json', '7418b43eb7d5fb6370ad86af6deb48030b4292115000975216bd467a5aeaf9eb'),
     PRE_RELOAD_CORPUS: PRE_RELOAD_BUILD,
     PRE_RELOAD_BOUNDS: PRE_RELOAD_BUILD,
     PRIOR_CORPUS: (FOLDER / 'build.json', PRIOR_BUILD_SHA),
