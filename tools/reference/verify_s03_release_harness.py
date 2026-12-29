@@ -49,8 +49,10 @@ PRE_SCHEMA_SEVEN = ROOT / 'evidence/s03/release-harness-current-4d5426ec'
 PRE_SCHEMA_SEVEN_SHA = '2591d4daae47d2ccc19098fcd294d5f817f0f0c6d7afc75243c9e9fd238c2809'
 PRE_ACCOUNTING = ROOT / 'evidence/s03/release-harness-current-bc8be5d9'
 PRE_ACCOUNTING_SHA = 'd1d9a5b0fe2f8afb76b23bdf13184603e47de4fec2003f7c54daf54245fc6c56'
-FOLDER = ROOT / 'evidence/s03/release-harness-current-989de08f'
-GROUP_SHA = 'de55fed98e8510cdd9b10c6051fe244e75189f871aeabcef06b445fbd2a2e51f'
+PRE_HTTPS_ORIGIN = ROOT / 'evidence/s03/release-harness-current-989de08f'
+PRE_HTTPS_ORIGIN_SHA = 'de55fed98e8510cdd9b10c6051fe244e75189f871aeabcef06b445fbd2a2e51f'
+FOLDER = ROOT / 'evidence/s03/release-harness-current-7664bbfc'
+GROUP_SHA = '6eb3f5a255b0552bb99b5a2a7f7da39573ebadc53f6983ad7edb5df853ff8644'
 CONTROLS = ['wrong binary', 'same case', 'reused profile', 'wrong occurrence',
             'lost outcome', 'failed application', 'merged cases']
 SCOPE = ('Separate release-profile harness binary; not tdnsd release coverage '
@@ -182,7 +184,8 @@ def verify():
                            (PRE_ROUTE_SHARING, PRE_ROUTE_SHARING_SHA),
                            (PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA),
                            (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA),
-                           (PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)):
+                           (PRE_ACCOUNTING, PRE_ACCOUNTING_SHA),
+                           (PRE_HTTPS_ORIGIN, PRE_HTTPS_ORIGIN_SHA)):
         archived = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, archived, digest, folder.name)
         validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)

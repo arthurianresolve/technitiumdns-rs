@@ -1835,7 +1835,9 @@
         "evidence/s03/release-harness-current-bc8be5d9/a.json",
         "evidence/s03/release-harness-current-bc8be5d9/b.json",
         "evidence/s03/release-harness-current-989de08f/a.json",
-        "evidence/s03/release-harness-current-989de08f/b.json"
+        "evidence/s03/release-harness-current-989de08f/b.json",
+        "evidence/s03/release-harness-current-7664bbfc/a.json",
+        "evidence/s03/release-harness-current-7664bbfc/b.json"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
     },
@@ -1899,7 +1901,9 @@
         "evidence/s03/receive-harness-bc8be5d9/a.json",
         "evidence/s03/receive-harness-bc8be5d9/b.json",
         "evidence/s03/receive-harness-989de08f/a.json",
-        "evidence/s03/receive-harness-989de08f/b.json"
+        "evidence/s03/receive-harness-989de08f/b.json",
+        "evidence/s03/receive-harness-7664bbfc/a.json",
+        "evidence/s03/receive-harness-7664bbfc/b.json"
       ],
       "checker": "tools/reference/verify_s03_receive_harness.py"
     },
@@ -1957,7 +1961,9 @@
         "evidence/s03/listener-tls-current-bc8be5d9/a.json",
         "evidence/s03/listener-tls-current-bc8be5d9/b.json",
         "evidence/s03/listener-tls-current-989de08f/a.json",
-        "evidence/s03/listener-tls-current-989de08f/b.json"
+        "evidence/s03/listener-tls-current-989de08f/b.json",
+        "evidence/s03/listener-tls-current-7664bbfc/a.json",
+        "evidence/s03/listener-tls-current-7664bbfc/b.json"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
     },
