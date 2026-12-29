@@ -90,7 +90,15 @@ struct Counts {
     headers: AtomicUsize,
     complete: AtomicUsize,
     handshakes: std::sync::Mutex<Vec<(usize, rustls::ProtocolVersion, rustls::HandshakeKind)>>,
-    disconnects: std::sync::Mutex<std::collections::HashMap<usize, oneshot::Sender<()>>>,
+    disconnects: std::sync::Mutex<std::collections::HashMap<usize, oneshot::Sender<Close>>>,
+}
+
+#[derive(Debug)]
+enum Close {
+    #[cfg(target_os = "linux")]
+    Drop,
+    #[cfg(target_os = "linux")]
+    Fin(oneshot::Sender<()>),
 }
 
 struct Owner(Arc<Counts>, usize);
@@ -284,17 +292,22 @@ pub(super) struct RawPeer {
 
 impl RawPeer {
     pub(super) fn start(identity: &Identity) -> Self {
-        Self::start_inner(identity, None)
+        Self::start_inner(identity, None, false)
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn with_tcp_fin(identity: &Identity) -> Self {
+        Self::start_inner(identity, None, true)
     }
 
     /// Hold the second POST on connection one at the declared stream window.
     /// A priming exchange establishes the window before that POST is issued.
     pub(super) fn with_incomplete_post(identity: &Identity, window: u32) -> Self {
         assert!(window <= 1);
-        Self::start_inner(identity, Some(window))
+        Self::start_inner(identity, Some(window), false)
     }
 
-    fn start_inner(identity: &Identity, window: Option<u32>) -> Self {
+    fn start_inner(identity: &Identity, window: Option<u32>, allow_fin: bool) -> Self {
         let configuration = Arc::new(RwLock::new(identity.config.clone()));
         let current = configuration.clone();
         let counts = Arc::new(Counts::default());
@@ -328,6 +341,15 @@ impl RawPeer {
                                 tasks.spawn(async move {
                                     tally.live.fetch_add(1, Ordering::SeqCst);
                                     let _owner = Owner(tally.clone(), id);
+                                    // Retain a separate read owner only for the FIN schedules.
+                                    // Dropping the TLS task must not reset unread TCP bytes.
+                                    let (stream, fin_socket) = if allow_fin {
+                                        let stream = stream.into_std().unwrap();
+                                        let owner = stream.try_clone().unwrap();
+                                        (tokio::net::TcpStream::from_std(stream).unwrap(), Some(owner))
+                                    } else {
+                                        (stream, None)
+                                    };
                                     let stream = match timeout(WAIT, acceptor.accept(stream)).await {
                                         Ok(Ok(stream)) => stream,
                                         _ => { tally.rejected.fetch_add(1, Ordering::SeqCst); return; }
@@ -341,9 +363,23 @@ impl RawPeer {
                                     tally.authenticated.fetch_add(1, Ordering::SeqCst);
                                     let progress = Arc::new(Progress::default());
                                     let stream = Observed { stream, frames: Frames { header: [0; 9], used: 0, remaining: 0, data: false, settings: false, progress: progress.clone() }};
-                                    tokio::select! {
-                                        _ = disconnected => {}
-                                        _ = stream::serve(stream, id, window, tally.clone(), seen, partial, progress) => {}
+                                    let close = tokio::select! {
+                                        command = disconnected => command.ok(),
+                                        _ = stream::serve(stream, id, window, tally.clone(), seen, partial, progress) => None,
+                                    };
+                                    match close {
+                                        #[cfg(target_os = "linux")]
+                                        Some(Close::Fin(acknowledged)) => {
+                                            // The HTTP/2 task is gone, so neither RST_STREAM nor
+                                            // TLS close_notify can accompany this TCP half-close.
+                                            let socket = fin_socket.unwrap();
+                                            socket.shutdown(std::net::Shutdown::Write).unwrap();
+                                            acknowledged.send(()).unwrap();
+                                            let mut socket = tokio::net::TcpStream::from_std(socket).unwrap();
+                                            let drained = timeout(WAIT, tokio::io::copy(&mut socket, &mut tokio::io::sink())).await.unwrap();
+                                            assert!(drained.is_ok() || matches!(drained, Err(error) if error.kind() == std::io::ErrorKind::ConnectionReset));
+                                        }
+                                        _ => drop(fin_socket),
                                     }
                                 });
                             }
@@ -432,8 +468,24 @@ impl RawPeer {
             .unwrap()
             .remove(&connection)
             .unwrap()
-            .send(())
+            .send(Close::Drop)
             .unwrap();
+    }
+
+    /// Half-close TCP without TLS close_notify or an HTTP/2 stream reset.
+    /// The peer keeps reading until the daemon closes its side of the connection.
+    #[cfg(target_os = "linux")]
+    pub(super) fn fin(&self, connection: usize) {
+        let (acknowledged, finished) = oneshot::channel();
+        self.counts
+            .disconnects
+            .lock()
+            .unwrap()
+            .remove(&connection)
+            .unwrap()
+            .send(Close::Fin(acknowledged))
+            .unwrap();
+        finished.blocking_recv().unwrap();
     }
 
     pub(super) fn idle(&self, accepted: usize, authenticated: usize, rejected: usize) {

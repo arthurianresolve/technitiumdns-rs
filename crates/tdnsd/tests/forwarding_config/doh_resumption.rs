@@ -39,9 +39,48 @@ impl Sessions {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Interruption {
+    Reset,
+    TcpFin,
+}
+
+impl Interruption {
+    fn peer(self, identity: &Identity) -> RawPeer {
+        match self {
+            Self::Reset => RawPeer::start(identity),
+            Self::TcpFin => RawPeer::with_tcp_fin(identity),
+        }
+    }
+
+    fn release(self, peer: &RawPeer, reset: tokio::sync::oneshot::Sender<()>) {
+        match self {
+            Self::Reset => reset.send(()).unwrap(),
+            Self::TcpFin => {
+                peer.fin(1);
+                drop(reset);
+            }
+        }
+    }
+
+    fn before_deadline(self, started: Instant, deadline: Duration) {
+        if matches!(self, Self::TcpFin) {
+            assert!(
+                started.elapsed() < deadline,
+                "TCP FIN result must precede the configured caller/worker deadlines: {:?}",
+                started.elapsed()
+            );
+        }
+    }
+}
+
 fn explicit_trial(sessions: Sessions) {
+    explicit_interruption_trial(sessions, Interruption::Reset);
+}
+
+fn explicit_interruption_trial(sessions: Sessions, interruption: Interruption) {
     let identity = sessions.identity();
-    let peer = RawPeer::start(&identity);
+    let peer = interruption.peer(&identity);
     let scratch = Scratch::new();
     let path = scratch.0.join("forwarding.json");
     let ca = scratch.0.join("ca.pem");
@@ -58,6 +97,7 @@ fn explicit_trial(sessions: Sessions) {
     sessions.handshakes(&peer, &[(1, Full)]);
 
     let interrupted = query(34802, "reset.lifecycle.example.");
+    let started = Instant::now();
     send(&client, &daemon, &interrupted);
     let request = peer.receive("reset.lifecycle.example.");
     assert_eq!(request.connection, 1);
@@ -69,8 +109,9 @@ fn explicit_trial(sessions: Sessions) {
         ("waiters_in_use", 1),
     ]);
     no_reply(&client);
-    reset.send(()).unwrap();
+    interruption.release(&peer, reset);
     failure(&client, &daemon, &interrupted);
+    interruption.before_deadline(started, Duration::from_secs(2));
     daemon.sample(&[
         ("active_in_use", 0),
         ("single_flights", 0),
@@ -154,11 +195,11 @@ fn native_config(
     }
 }
 
-fn native_peer(identity: &Identity) -> (RawPeer, UdpSocket) {
+fn native_peer_for(identity: &Identity, interruption: Interruption) -> (RawPeer, UdpSocket) {
     // TCP and UDP have independent ephemeral port spaces. Reserve both before
     // starting the daemon, retrying only a collision with another UDP owner.
     for _ in 0..16 {
-        let peer = RawPeer::start(identity);
+        let peer = interruption.peer(identity);
         match UdpSocket::bind(peer.address) {
             Ok(guard) => return (peer, guard),
             Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {}
@@ -182,8 +223,17 @@ fn control_udp_guard(guard: &UdpSocket) {
 }
 
 fn native_trial(route: Route, sessions: Sessions, pooling: Pooling) {
+    native_interruption_trial(route, sessions, pooling, Interruption::Reset);
+}
+
+fn native_interruption_trial(
+    route: Route,
+    sessions: Sessions,
+    pooling: Pooling,
+    interruption: Interruption,
+) {
     let identity = sessions.identity();
-    let (peer, plain_guard) = native_peer(&identity);
+    let (peer, plain_guard) = native_peer_for(&identity, interruption);
     let scratch = Scratch::new();
     let path = scratch.0.join("resolver.json");
     let ca = scratch.0.join("ca.pem");
@@ -209,6 +259,7 @@ fn native_trial(route: Route, sessions: Sessions, pooling: Pooling) {
     sessions.handshakes(&peer, &[(1, Full)]);
 
     let interrupted = query(34902, "reset.lifecycle.example.");
+    let started = Instant::now();
     send(&client, &daemon, &interrupted);
     let request = peer.receive("reset.lifecycle.example.");
     assert_eq!(request.connection, 1);
@@ -232,8 +283,28 @@ fn native_trial(route: Route, sessions: Sessions, pooling: Pooling) {
         ("udp_sockets", 0),
     ]);
     no_reply(&client);
-    reset.send(()).unwrap();
-    assert!(ede_details(&failure(&client, &daemon, &interrupted)).is_empty());
+    interruption.release(&peer, reset);
+    // Hickory replays once when a reused connection closes. A second FIN on
+    // that fresh connection must terminate the lookup without another replay.
+    let replayed =
+        matches!(pooling, Pooling::Hickory) && matches!(interruption, Interruption::TcpFin);
+    if replayed {
+        let replay = peer.receive("reset.lifecycle.example.");
+        assert_eq!(replay.connection, 2);
+        let (observed, reset) = replay.hold_end(NEW);
+        observed.blocking_recv().unwrap();
+        no_reply(&client);
+        peer.fin(2);
+        drop(reset);
+    }
+    let failed = failure(&client, &daemon, &interrupted);
+    let diagnostics = ede_details(&failed);
+    assert!(
+        diagnostics.is_empty(),
+        "unexpected native failure after {:?}: {diagnostics:?}",
+        started.elapsed()
+    );
+    interruption.before_deadline(started, Duration::from_millis(1500));
     daemon.sample(&[
         ("workers_in_use", 0),
         ("flights", 0),
@@ -242,15 +313,16 @@ fn native_trial(route: Route, sessions: Sessions, pooling: Pooling) {
         ("failure_entries", 1),
         ("cache_entries", 1),
     ]);
-    if matches!(pooling, Pooling::Managed) {
-        peer.idle(1, 1, 0);
+    let failed_connections = if replayed { 2 } else { 1 };
+    if matches!(pooling, Pooling::Managed) || replayed {
+        peer.idle(failed_connections, failed_connections, 0);
     } else {
         peer.counts(1, 1, 0);
     }
     daemon.sample_sockets(&[
         (
             "tcp_streams",
-            usize::from(matches!(pooling, Pooling::Hickory)),
+            usize::from(matches!(pooling, Pooling::Hickory) && !replayed),
         ),
         ("tcp_connecting", 0),
         ("udp_sockets", 0),
@@ -264,22 +336,28 @@ fn native_trial(route: Route, sessions: Sessions, pooling: Pooling) {
     let recovery = query(34904, "recovery.lifecycle.example.");
     send(&client, &daemon, &recovery);
     let request = peer.receive("recovery.lifecycle.example.");
-    assert_eq!(request.connection, 2);
+    let recovery_connection = failed_connections + 1;
+    assert_eq!(request.connection, recovery_connection);
     request.answer(NEW);
     receive(&client, daemon.listener, &recovery, NEW);
-    sessions.handshakes(&peer, &[(1, Full), (2, sessions.reconnect())]);
-    peer.owners(2, 2, 0, 1);
+    let mut expected = vec![(1, Full)];
+    if replayed {
+        expected.push((2, sessions.reconnect()));
+    }
+    expected.push((recovery_connection, sessions.reconnect()));
+    sessions.handshakes(&peer, &expected);
+    peer.owners(recovery_connection, recovery_connection, 0, 1);
     let warm = query(34905, "recovery.lifecycle.example.");
     send(&client, &daemon, &warm);
     receive(&client, daemon.listener, &warm, NEW);
-    peer.posts(3, 3);
+    peer.posts(recovery_connection + 1, recovery_connection + 1);
     peer.quiet();
 
     if matches!(pooling, Pooling::Hickory) {
-        // Hickory marks the reset session failed and retires it at the next
-        // cold lookup. Now close the healthy replacement between queries.
-        peer.disconnect(2);
-        peer.idle(2, 2, 0);
+        // Reset and FIN have different failed-owner lifetimes, checked above.
+        // Now close the healthy replacement between queries.
+        peer.disconnect(recovery_connection);
+        peer.idle(recovery_connection, recovery_connection, 0);
         daemon.sample_sockets(&[
             ("tcp_streams", 0),
             ("tcp_connecting", 0),
@@ -295,22 +373,17 @@ fn native_trial(route: Route, sessions: Sessions, pooling: Pooling) {
     send(&client, &daemon, &retried);
     let request = peer.receive("reset.lifecycle.example.");
     let recovered_connection = if matches!(pooling, Pooling::Managed) {
-        2
+        recovery_connection
     } else {
-        3
+        recovery_connection + 1
     };
     assert_eq!(request.connection, recovered_connection);
     request.answer(OLD);
     receive(&client, daemon.listener, &retried, OLD);
-    let reconnect_kind = sessions.reconnect();
-    if matches!(pooling, Pooling::Managed) {
-        sessions.handshakes(&peer, &[(1, Full), (2, reconnect_kind)]);
-    } else {
-        sessions.handshakes(
-            &peer,
-            &[(1, Full), (2, reconnect_kind), (3, reconnect_kind)],
-        );
+    if matches!(pooling, Pooling::Hickory) {
+        expected.push((recovered_connection, sessions.reconnect()));
     }
+    sessions.handshakes(&peer, &expected);
     let warm = query(34907, "reset.lifecycle.example.");
     send(&client, &daemon, &warm);
     receive(&client, daemon.listener, &warm, OLD);
@@ -320,7 +393,7 @@ fn native_trial(route: Route, sessions: Sessions, pooling: Pooling) {
         ("failure_entries", 0),
         ("cache_entries", 3),
     ]);
-    peer.posts(4, 4);
+    peer.posts(recovery_connection + 2, recovery_connection + 2);
     peer.quiet();
     daemon.stop();
     peer.idle(recovered_connection, recovered_connection, 0);
@@ -559,3 +632,6 @@ fn s05_forward_003_native_unpooled_named_doh_tls12_tickets_recover_reset_and_idl
 fn s05_forward_003_explicit_doh_tls12_tickets_trust_reload_rejects_a_previously_resumed_identity() {
     trust_reload_trial(Sessions::Tls12Tickets);
 }
+
+#[path = "doh_resumption/tcp_fin.rs"]
+mod tcp_fin;
