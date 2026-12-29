@@ -415,9 +415,21 @@ earns no accepted MC/DC pairs; it does not cover false predicate combinations.
 
 The report keeps client admission separate, labels missing or busy samples as
 unavailable, and identifies RSS as sampled with an unconfigured budget. The
-managed counters cover project-owned reservations and claims; default Hickory
-pools, other upstream sockets and process-wide physical socket totals remain
-unmeasured.
+native socket counters cover default Hickory TCP, DoT and DoH/2 stream
+ownership only in the linked schedules. Internal Hickory cache residency,
+unexercised default-pool lifetimes, other upstream socket owners and
+process-wide physical socket totals remain unmeasured.
+
+## Native shared-flight deviation disposition
+
+The [disposition record](S01-RESOURCE-NATIVE-REPEAT-DISPOSITION.md) supersedes
+only the proposed post-release extra-work exception. Both retained original
+observations report no extra peer queries after release; the two current
+candidate captures also report zero post-release queries. The candidate uses
+five iterative bootstrap queries and a separate warm-read schedule, so its
+total request counts and warm behavior do not establish original parity.
+Independent review withdrew the extra-work exception while leaving Q046's
+owner-coverage, deadline, transport, performance and MC/DC gaps open.
 
 ## Reproduction
 
