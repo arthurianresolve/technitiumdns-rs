@@ -20,6 +20,7 @@ from compare_policy_lists import require
 from verify_foundation import verify_foundation
 from verify_native_route_pairs import verify as verify_native_route_pairs
 from verify_current_transport import verify_current_transport
+from verify_feed_transitions import verify as verify_feed_transitions
 from archived_s03_fixture import archived_root
 from compare_resolver_pressure_reuse import verify_record as verify_pressure_reuse
 from replay_capped_dot_ecs import verify_pair as verify_capped_dot_pair
@@ -463,6 +464,7 @@ fixture_paths = [p for pattern in ('*-inputs.json', '*-reference.json') for p in
 verify_group(ROOT, fixture_paths, '6e37faa67f8f2174fae2be01981f7d2c852f86a83652a58e362c716317fcca1c',
              'S04 reviewed fixture set')
 verify_s04_refresh(ROOT, verify_s04_decisions(ROOT))
+print(verify_feed_transitions())
 print('S04 test builds reproduced 13 pairs. The release feed checks reproduced four additional pairs.')
 
 verify_s05_summaries(ROOT)

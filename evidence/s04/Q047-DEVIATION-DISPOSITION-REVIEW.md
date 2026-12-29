@@ -52,3 +52,17 @@ publication boundary, original API build, or either collector changes.
 Evidence: [URL edits during a held download](FEED-PUBLICATION.md#url-edits-during-a-held-download) ·
 [original capture](feed-status/original-url-edits.json) ·
 [feed regression](../../crates/tdns-engine/tests/feed_refresh.rs).
+
+## Subsequent evidence awaiting review
+
+The historical findings above describe `d0483cb9`; the independent decision
+has not expanded. At `02105809`, the five
+[held parser/enable/ABA/no-op regressions](../../crates/tdns-engine/tests/feed_refresh/configuration.rs)
+start from accepted rules and cover cache identity, validators and recovery.
+The [new original comparison](FEED-PUBLICATION.md#held-parser-and-enabled-state-transitions)
+identifies equivalent `!URL` and `#URL` settings with a second active feed,
+correcting the earlier missing-control assumption. Ten observations use 20
+fresh processes and retain exact original expectations. Their disposition is
+**pending independent review**. Automatic refresh, S09 transactions, measured
+current structural coverage and slice acceptance remain open. The
+[acceptance checklist](ACCEPTANCE-CHECKLIST.md) records those obligations.
