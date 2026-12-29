@@ -8,6 +8,21 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 TLS 1.2 qualification](s05/DOH-CONNECTION-PROFILE.md#tls-12-stateful-and-stateless-resumption)
+at `dd714f96` adds nineteen stateful/session-ticket/disabled-control schedules.
+All 960 fixed-artifact DoH executions and 1,263 workspace tests pass, with
+16 ignored checks; 140 additional fixed-artifact resource-counter executions
+pass after sharing the proven UDP observer with that fixture. The failed
+pre-fix resource receive lacks an error kind and remains unclassified;
+locked offline Rust 1.99.1 build, Clippy and formatting pass.
+The [record](s05/doh-tls12-resumption-dd714f96.json) preserves pre-merge results
+and Q046/Q047 revision corrections with both questions open. The
+[fresh sequential comparison](s05/doh-reuse-original-comparison/current-dd714f96/README.md)
+retains frozen originals, counts of 1/4/2 and all 24 rejection controls.
+Original lifecycle counterparts, the historical unclassified receive outcome,
+remaining lifecycle variants, load, MC/DC, independent review and acceptance
+remain open. All 29 registered campaigns require requalification.
+
 The [MI-003 UDP observer correction](s05/DOH-CONNECTION-PROFILE.md#interrupted-udp-observations)
 at `9962a029` fixes independently reproduced EINTR failures in the development
 fixture without extending observation deadlines. Three real-socket controls

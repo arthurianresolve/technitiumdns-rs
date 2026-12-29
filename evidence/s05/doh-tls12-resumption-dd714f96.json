@@ -1,0 +1,1563 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "support_cases": [
+    "S03-POOL-LIFECYCLE-001",
+    "S05-FAILURE-001",
+    "S01-RESOURCE-001"
+  ],
+  "source_commit": "dd714f962bd98ee848dfc704956b71a5f2d8c17e",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "de3f4665f9c64e78f967a731a09c797093d8c75e",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "tools/run_workspace_tests.py": "7fda46d563cc2c73634e1e8b52bc7824227c1a278a4487187c0acd7f7a3a9db8",
+    "crates/tdnsd/tests/forwarding_config.rs": "d61fefc49845e34cc664aa5b74dda7a21745f43a0021bf084daea4e1d3203f87",
+    "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "4335c973887c8a7dbdbd494e26ef8898f6f458e60ed7e95c5bfc8cc213f713c1",
+    "crates/tdnsd/tests/forwarding_config/doh_resumption.rs": "e71dbc21b0e14c7edccfb32c58f9e88d97cd6e2f4fdb720aca60b7df11ecd491",
+    "crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs": "690bba865c4de08ca0c1094089488b972e3784cd122c351b55a77aced44b909c",
+    "crates/tdnsd/tests/forwarding_config/doh_raw_peer/stream.rs": "1835cdc1ee5cee2c59d8ed9ceec328231aac8235a6748e3676da97bff3497c9b",
+    "crates/tdns-resolver/src/backend.rs": "47bd11b6bdec565e44870f7425d2907a20cab3cac85db611c56e2039a71cda02",
+    "crates/tdns-resolver/src/backend/tls.rs": "f448b1eb1f3d6165d0e968a9e741cff4d31ee725797d7514f448def29ad2bd37",
+    "crates/tdns-resolver/src/backend/encrypted.rs": "26c641ce23e8fb202104f0c4e1676bfba1373fe6c21f92ac1784d8c2da0876a4",
+    "crates/tdns-transport/src/egress.rs": "8cd27c98717af8fefc25bd3a9605acadfbcc949d5ff46a24c3e9aa2b2cb4824e",
+    "crates/tdns-transport/src/doh_pool.rs": "e16d7b6f8de2966e37dad339490cc91891ac35fb2d30790b66df1b64244e030b",
+    "crates/tdnsd/tests/support/udp_observation.rs": "c07ec71c2b218e612f749700a61bf033c99fb508b58e244798199e0655d18196",
+    "crates/tdnsd/tests/transport_counters.rs": "f49814e3c4404c2dcb619dd0802c3bfb7a0ce797f57a85b30fb1f4319e0edc4d"
+  },
+  "scope": "Nineteen Linux TLS 1.2 lifecycle schedules added. Shared drivers retain the existing eleven TLS 1.3 schedules. Production TLS policy, DNS behavior, dependencies and frozen original expectations are unchanged.",
+  "protocol_witness": "Actual server-side rustls ProtocolVersion and HandshakeKind after successful authentication; failed handshakes counted separately. HTTP/2 ALPN is asserted.",
+  "resumption_controls": {
+    "stateful_session_ids": "TLS-1.2-only peer; eight-entry ServerSessionMemoryCache; stateless ticketer asserted disabled",
+    "stateless_tickets": "TLS-1.2-only peer; NoServerSessionStorage with can_cache() asserted false; stock rustls aws-lc Ticketer asserted enabled",
+    "full_handshake_control": "TLS-1.2-only peer with both zero server session cache and disabled stateless ticketer; shared controls cover explicit, managed-native default and unpooled-native default paths",
+    "tls13_baseline": "Existing TLS-1.3-only ticket-enabled and ticket-disabled schedules retain their actual version/kind assertions"
+  },
+  "scenarios": [
+    {
+      "test": "s05_forward_003_explicit_doh_tls12_resumes_after_incomplete_response_reset",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "server_session_cache_entries": 8,
+      "stateless_ticketer_enabled": false,
+      "route": "explicit",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "test": "s05_forward_003_explicit_doh_tls12_without_cache_uses_full_reauthentication",
+      "protocol": "TLSv1_2",
+      "mechanism": "disabled",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": false,
+      "route": "explicit",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Full"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_default_doh_tls12_resumes_after_incomplete_response_reset",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "server_session_cache_entries": 8,
+      "stateless_ticketer_enabled": false,
+      "route": "default",
+      "managed_pool": true,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_conditional_doh_tls12_resumes_after_incomplete_response_reset",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "server_session_cache_entries": 8,
+      "stateless_ticketer_enabled": false,
+      "route": "conditional",
+      "managed_pool": true,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_named_doh_tls12_resumes_after_incomplete_response_reset",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "server_session_cache_entries": 8,
+      "stateless_ticketer_enabled": false,
+      "route": "named",
+      "managed_pool": true,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_doh_tls12_without_cache_uses_full_reauthentication",
+      "protocol": "TLSv1_2",
+      "mechanism": "disabled",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": false,
+      "route": "default",
+      "managed_pool": true,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Full"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_unpooled_default_doh_tls12_recovers_reset_and_idle_peer_close",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "server_session_cache_entries": 8,
+      "stateless_ticketer_enabled": false,
+      "route": "default",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_attempt": 3,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 3,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_unpooled_conditional_doh_tls12_recovers_reset_and_idle_peer_close",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "server_session_cache_entries": 8,
+      "stateless_ticketer_enabled": false,
+      "route": "conditional",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_attempt": 3,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 3,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_unpooled_named_doh_tls12_recovers_reset_and_idle_peer_close",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "server_session_cache_entries": 8,
+      "stateless_ticketer_enabled": false,
+      "route": "named",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_attempt": 3,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 3,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_unpooled_doh_tls12_without_cache_uses_full_reauthentication",
+      "protocol": "TLSv1_2",
+      "mechanism": "disabled",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": false,
+      "route": "default",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 3,
+          "kind": "Full"
+        }
+      ],
+      "asserted_tcp_attempts": 3,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "test": "s05_forward_003_explicit_doh_tls12_trust_reload_rejects_a_previously_resumed_identity",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateful session IDs",
+      "server_session_cache_entries": 8,
+      "stateless_ticketer_enabled": false,
+      "route": "explicit",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_attempt": 4,
+          "kind": "Full"
+        }
+      ],
+      "asserted_tcp_attempts": 4,
+      "asserted_rejected_handshakes": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "test": "s05_forward_003_explicit_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless tickets",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": true,
+      "route": "explicit",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_default_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless tickets",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": true,
+      "route": "default",
+      "managed_pool": true,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_conditional_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless tickets",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": true,
+      "route": "conditional",
+      "managed_pool": true,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_named_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless tickets",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": true,
+      "route": "named",
+      "managed_pool": true,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 2,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_unpooled_default_doh_tls12_tickets_recover_reset_and_idle_peer_close",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless tickets",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": true,
+      "route": "default",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_attempt": 3,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 3,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_unpooled_conditional_doh_tls12_tickets_recover_reset_and_idle_peer_close",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless tickets",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": true,
+      "route": "conditional",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_attempt": 3,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 3,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "test": "s05_forward_003_native_unpooled_named_doh_tls12_tickets_recover_reset_and_idle_peer_close",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless tickets",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": true,
+      "route": "named",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_attempt": 3,
+          "kind": "Resumed"
+        }
+      ],
+      "asserted_tcp_attempts": 3,
+      "asserted_rejected_handshakes": 0,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "test": "s05_forward_003_explicit_doh_tls12_tickets_trust_reload_rejects_a_previously_resumed_identity",
+      "protocol": "TLSv1_2",
+      "mechanism": "stateless tickets",
+      "server_session_cache_entries": 0,
+      "stateless_ticketer_enabled": true,
+      "route": "explicit",
+      "managed_pool": false,
+      "asserted_successful_handshakes": [
+        {
+          "tcp_attempt": 1,
+          "kind": "Full"
+        },
+        {
+          "tcp_attempt": 2,
+          "kind": "Resumed"
+        },
+        {
+          "tcp_attempt": 4,
+          "kind": "Full"
+        }
+      ],
+      "asserted_tcp_attempts": 4,
+      "asserted_rejected_handshakes": 1,
+      "complete_post_connections": [
+        1,
+        1,
+        2,
+        4
+      ]
+    }
+  ],
+  "shared_assertions": {
+    "reset_schedules": "Valid NEW DNS DATA without HTTP END_STREAM remains pending through a DATA/PING witness and a 50 ms no-reply window. Reset yields SERVFAIL; a later caller refetches OLD and its warm repeat is silent.",
+    "native_failure_cache": "One-second failure suppression, no immediate retry POST, distinct-key recovery, failed-key refetch after 1100 ms; positive entries progress 1 to 3 and failure entries return to zero; reset EDE empty",
+    "unpooled_lifetime": "Failed Hickory session retained until next cold lookup; replacement uses connection 2; later idle peer close drains native TCP owners before a caller authenticates on connection 3",
+    "trust_reload": "Initial full and observed resumed handshakes, then CA-only explicit reload. Old certificate rejected before POST on TCP attempt 3 with EDE 23. Peer rotation permits Full on attempt 4; old-generation cached name refetched as NEW and served warm without POST.",
+    "trust_reload_initial_reset": "Trust-reload schedules reset a fully received POST before a response body; the DATA-without-END_STREAM witness belongs to the separate reset schedules.",
+    "native_ownership": "Native non-pool TCP owners and managed reservations checked separately. Two positive-controlled UDP guards observe the HTTPS port and unused route through shutdown.",
+    "shutdown": "Labelled shutdown, managed/native socket quiescence and zero live peer TCP owners",
+    "platform_trust": "Native fixtures retain Linux platform certificate verification with a fresh synthetic CA supplied via SSL_CERT_FILE; immutable setup does not imply native configuration reload."
+  },
+  "fixed_artifact_verification": {
+    "source_commit": "dd714f962bd98ee848dfc704956b71a5f2d8c17e",
+    "build_command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "--test",
+      "transport_counters",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "executable_sha256": {
+      "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+      "forwarding_config": "92f7a9b4ffcb67f7ac97a0e3ac6ecb3501bdba959d572dc608585bc776641084",
+      "transport_counters": "0e7d59c3e0d399bd7dcf811bfa634e156168978c621504badc9b7ffb38e7b9ad"
+    },
+    "executions": [
+      {
+        "execution": 1,
+        "exit_code": 0
+      },
+      {
+        "execution": 2,
+        "exit_code": 0
+      },
+      {
+        "execution": 3,
+        "exit_code": 0
+      },
+      {
+        "execution": 4,
+        "exit_code": 0
+      },
+      {
+        "execution": 5,
+        "exit_code": 0
+      },
+      {
+        "execution": 6,
+        "exit_code": 0
+      },
+      {
+        "execution": 7,
+        "exit_code": 0
+      },
+      {
+        "execution": 8,
+        "exit_code": 0
+      },
+      {
+        "execution": 9,
+        "exit_code": 0
+      },
+      {
+        "execution": 10,
+        "exit_code": 0
+      },
+      {
+        "execution": 11,
+        "exit_code": 0
+      },
+      {
+        "execution": 12,
+        "exit_code": 0
+      },
+      {
+        "execution": 13,
+        "exit_code": 0
+      },
+      {
+        "execution": 14,
+        "exit_code": 0
+      },
+      {
+        "execution": 15,
+        "exit_code": 0
+      },
+      {
+        "execution": 16,
+        "exit_code": 0
+      },
+      {
+        "execution": 17,
+        "exit_code": 0
+      },
+      {
+        "execution": 18,
+        "exit_code": 0
+      },
+      {
+        "execution": 19,
+        "exit_code": 0
+      },
+      {
+        "execution": 20,
+        "exit_code": 0
+      }
+    ],
+    "test_filter": "doh_",
+    "tests": [
+      "doh_lifecycle::s05_forward_003_doh_daemon_detached_tcp_caller_keeps_shared_work",
+      "doh_lifecycle::s05_forward_003_doh_daemon_reconnects_after_peer_idle_close",
+      "doh_lifecycle::s05_forward_003_doh_daemon_reload_isolates_a_held_old_generation",
+      "doh_lifecycle::s05_forward_003_doh_daemon_reload_keeps_queued_work_after_caller_expiry",
+      "doh_raw_peer::s05_forward_003_data_witness_excludes_headers_and_control_frames",
+      "doh_raw_peer::s05_forward_003_settings_witness_requires_complete_non_ack_frame",
+      "doh_resumption::s05_forward_003_explicit_doh_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_explicit_doh_tls12_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_explicit_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_explicit_doh_tls12_tickets_trust_reload_rejects_a_previously_resumed_identity",
+      "doh_resumption::s05_forward_003_explicit_doh_tls12_trust_reload_rejects_a_previously_resumed_identity",
+      "doh_resumption::s05_forward_003_explicit_doh_tls12_without_cache_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_explicit_doh_trust_reload_rejects_a_previously_resumed_identity",
+      "doh_resumption::s05_forward_003_explicit_doh_without_tickets_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_conditional_doh_resumes_and_preserves_failure_suppression",
+      "doh_resumption::s05_forward_003_native_conditional_doh_tls12_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_conditional_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_default_doh_resumes_and_preserves_failure_suppression",
+      "doh_resumption::s05_forward_003_native_default_doh_tls12_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_default_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_doh_tls12_without_cache_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_doh_without_tickets_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_named_doh_resumes_and_preserves_failure_suppression",
+      "doh_resumption::s05_forward_003_native_named_doh_tls12_resumes_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_named_doh_tls12_tickets_resume_after_incomplete_response_reset",
+      "doh_resumption::s05_forward_003_native_unpooled_conditional_doh_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_conditional_doh_tls12_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_conditional_doh_tls12_tickets_recover_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_default_doh_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_default_doh_tls12_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_default_doh_tls12_tickets_recover_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_doh_tls12_without_cache_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_unpooled_doh_without_tickets_uses_full_reauthentication",
+      "doh_resumption::s05_forward_003_native_unpooled_named_doh_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_named_doh_tls12_recovers_reset_and_idle_peer_close",
+      "doh_resumption::s05_forward_003_native_unpooled_named_doh_tls12_tickets_recover_reset_and_idle_peer_close",
+      "doh_sessions::s05_forward_003_doh_reset_after_data_cannot_publish_without_end_stream",
+      "doh_sessions::s05_forward_003_doh_reset_after_headers_retires_session_without_sending_data",
+      "doh_sessions::s05_forward_003_doh_reset_after_post_is_not_replayed_automatically",
+      "doh_sessions::s05_forward_003_doh_reset_during_flow_controlled_post_retires_session",
+      "doh_sessions::s05_forward_003_doh_trust_reload_preserves_old_work_and_queues_reauthentication",
+      "doh_sessions::s05_forward_003_doh_trust_reload_reauthenticates_the_same_endpoint",
+      "doh_udp_observation::s05_forward_003_udp_observer_checks_queued_packet_at_zero_budget",
+      "doh_udp_observation::s05_forward_003_udp_observer_detects_a_reply_after_real_signal_interruptions",
+      "doh_udp_observation::s05_forward_003_udp_observer_keeps_deadline_across_real_signal_interruptions",
+      "s05_forward_002_doh_age_daemon_replays_pinned_reference",
+      "s05_forward_002_hostname_only_doh_deviation_rejects_before_readiness",
+      "s05_forward_003_doh_reuse_daemon_reuses_only_within_the_same_view"
+    ],
+    "processes": 20,
+    "schedule_executions": 960,
+    "passed": 960,
+    "failed": 0,
+    "hashes_checked_after_each_process": true,
+    "log_sha256": "d1302ddc68cbfbf06f8c83a4bdbfac67eb24e6f84f9844ef167d5e01253c8aab",
+    "artifact_manifest_sha256": "c30ea64bad122bb691919cbb5c04ba21801e9e340d014346685f505693127186",
+    "build_log_sha256": "940df1189fcaa747cc13845dbd7d4b527897a57c447543a51a11044246a456fb"
+  },
+  "workspace_validation": {
+    "passed": 1263,
+    "failed": 0,
+    "ignored": 16,
+    "checks": [
+      {
+        "check": "fmt",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "build",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ],
+        "exit_code": 0,
+        "log_sha256": "40108eb5c2e432741fc7f36afdf5c793ec02b19e7b1ce5e51bdd2ba377bd26cb"
+      },
+      {
+        "check": "clippy",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "clippy",
+          "--workspace",
+          "--all-targets",
+          "--locked",
+          "--offline",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log_sha256": "59809f7a8b66e02d35b73ff7874cf9506b84a49090d1dd42e9cfb80ae44c97bc"
+      },
+      {
+        "check": "workspace",
+        "command": [
+          "python3",
+          "-B",
+          "tools/run_workspace_tests.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "1f710f775e167a753660935f461bdb9452755b249feb137be877d3aa73800c05"
+      }
+    ]
+  },
+  "build": {
+    "rustc_verbose": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "target": "x86_64-unknown-linux-gnu",
+    "features": "Default tdnsd features with dev-dependency unification for fixed integration tests; default workspace feature unification for the full suite. Standalone captures are separate.",
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0"
+    },
+    "rustls_versions": [
+      "0.23.49"
+    ]
+  },
+  "failed_merged_workspace_qualification": {
+    "source_commit": "f6bb6db67d3161bc537abe0a92da97dc8ee46600",
+    "checks": [
+      {
+        "check": "fmt",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0
+      },
+      {
+        "check": "build",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ],
+        "exit_code": 0
+      },
+      {
+        "check": "clippy",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "clippy",
+          "--workspace",
+          "--all-targets",
+          "--locked",
+          "--offline",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0
+      },
+      {
+        "check": "workspace",
+        "command": [
+          "python3",
+          "-B",
+          "tools/run_workspace_tests.py"
+        ],
+        "exit_code": 101
+      }
+    ],
+    "workspace_partial_totals": [
+      1214,
+      1,
+      16
+    ],
+    "workspace_log_sha256": "4484895aeef57fdf891648146eeb33f92815bb734eff5bb220163a1e5bb3d0a1",
+    "failed_test": "s01_resource_001_explicit_forwarder_reports_shared_work_cache_and_shutdown",
+    "site": "crates/tdnsd/tests/transport_counters.rs:315",
+    "observation": "A direct receive returned an error other than WouldBlock or TimedOut. Its exact kind was not printed and cannot be classified retrospectively. No product failure follows from this fixture assertion.",
+    "fixed_doh_verification": {
+      "source_commit": "f6bb6db67d3161bc537abe0a92da97dc8ee46600",
+      "build_command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd",
+        "--test",
+        "forwarding_config",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "executable_sha256": {
+        "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+        "forwarding_config": "f40ff1a1e616a782579e41603f3021103d6df6da0acce1168daa8c600d9dd04c"
+      },
+      "executions": [
+        {
+          "execution": 1,
+          "exit_code": 0
+        },
+        {
+          "execution": 2,
+          "exit_code": 0
+        },
+        {
+          "execution": 3,
+          "exit_code": 0
+        },
+        {
+          "execution": 4,
+          "exit_code": 0
+        },
+        {
+          "execution": 5,
+          "exit_code": 0
+        },
+        {
+          "execution": 6,
+          "exit_code": 0
+        },
+        {
+          "execution": 7,
+          "exit_code": 0
+        },
+        {
+          "execution": 8,
+          "exit_code": 0
+        },
+        {
+          "execution": 9,
+          "exit_code": 0
+        },
+        {
+          "execution": 10,
+          "exit_code": 0
+        },
+        {
+          "execution": 11,
+          "exit_code": 0
+        },
+        {
+          "execution": 12,
+          "exit_code": 0
+        },
+        {
+          "execution": 13,
+          "exit_code": 0
+        },
+        {
+          "execution": 14,
+          "exit_code": 0
+        },
+        {
+          "execution": 15,
+          "exit_code": 0
+        },
+        {
+          "execution": 16,
+          "exit_code": 0
+        },
+        {
+          "execution": 17,
+          "exit_code": 0
+        },
+        {
+          "execution": 18,
+          "exit_code": 0
+        },
+        {
+          "execution": 19,
+          "exit_code": 0
+        },
+        {
+          "execution": 20,
+          "exit_code": 0
+        }
+      ]
+    },
+    "fixed_doh_log_sha256": "82d6856e66a16b8c3d1887fc7c5d169f9bf407dec0018e4d997a34303be7cfb9",
+    "scope": "960 DoH executions passed; full workspace qualification failed before completion. Final corrected-source qualification is separate.",
+    "artifact_gap": "The failing resource test has a retained post-failure executable digest. The failure run did not guard its test/daemon hashes before and after execution; do not infer those from the later focused artifacts.",
+    "retained_test_artifact": {
+      "executable_name": "transport_counters-85f4428c26353ba5",
+      "sha256": "28010259bbf60393cabfaf91c6f99ab8e9339e15d4b2f030f0c44ca76950226e",
+      "recording": "Copied and hashed after failure; mtime precedes the failed workspace log. Focused rebuild used a different feature-unified artifact path. No pre-run hash guard is claimed."
+    }
+  },
+  "resource_observer_followup": {
+    "source_commit": "dd714f962bd98ee848dfc704956b71a5f2d8c17e",
+    "implementation": "crates/tdnsd/tests/support/udp_observation.rs",
+    "scope": "Extract the existing DoH recv_for body unchanged; use it for all blocking UDP reads and three 100 ms no-datagram windows in transport_counters. The separate immediate nonblocking check remains unchanged. Restore original socket timeouts after negative windows.",
+    "original_failure": "The f6bb6db6 workspace failed a one-shot negative receive assertion. Its exact error was not printed and remains unclassified; do not identify it as EINTR retrospectively.",
+    "controlled_reproduction": "A one-shot policy that restores the prior timeout fails both real-signal controls with OS error 4, Interrupted. Shared helper passes all three real-socket controls.",
+    "focused_resource_tests": 7,
+    "focused_resource_log_sha256": "eaf6927a67de27b0c9e8f58b780e9090c5c8f6a0d15caf4ce424a4c495886b30",
+    "one_shot_control": {
+      "failed_tests": 2,
+      "log_sha256": "692cbe655c0155f4f207c7f14bdff3713c6acdd4303ab20654954c1caf053a39"
+    },
+    "initial_one_shot_control": {
+      "failed_tests": 2,
+      "reason": "Rejected at timeout-restoration assertion before reporting receive error; superseded by the restoring mutant for the EINTR claim",
+      "log_sha256": "552c79a1b32d92c08029773c5aad4dfdf961fbeb966f1b7b52bacdb162f86cf2"
+    },
+    "restored_helper_controls": {
+      "passed_tests": 3,
+      "log_sha256": "80747d0c4512b7ebd8ccd06facb68688a4dc11a0805c4bf2020846a7c66ad280"
+    },
+    "fixed_artifact_verification": {
+      "source_commit": "dd714f962bd98ee848dfc704956b71a5f2d8c17e",
+      "executable_sha256": {
+        "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+        "forwarding_config": "92f7a9b4ffcb67f7ac97a0e3ac6ecb3501bdba959d572dc608585bc776641084",
+        "transport_counters": "0e7d59c3e0d399bd7dcf811bfa634e156168978c621504badc9b7ffb38e7b9ad"
+      },
+      "executions": [
+        {
+          "execution": 1,
+          "exit_code": 0
+        },
+        {
+          "execution": 2,
+          "exit_code": 0
+        },
+        {
+          "execution": 3,
+          "exit_code": 0
+        },
+        {
+          "execution": 4,
+          "exit_code": 0
+        },
+        {
+          "execution": 5,
+          "exit_code": 0
+        },
+        {
+          "execution": 6,
+          "exit_code": 0
+        },
+        {
+          "execution": 7,
+          "exit_code": 0
+        },
+        {
+          "execution": 8,
+          "exit_code": 0
+        },
+        {
+          "execution": 9,
+          "exit_code": 0
+        },
+        {
+          "execution": 10,
+          "exit_code": 0
+        },
+        {
+          "execution": 11,
+          "exit_code": 0
+        },
+        {
+          "execution": 12,
+          "exit_code": 0
+        },
+        {
+          "execution": 13,
+          "exit_code": 0
+        },
+        {
+          "execution": 14,
+          "exit_code": 0
+        },
+        {
+          "execution": 15,
+          "exit_code": 0
+        },
+        {
+          "execution": 16,
+          "exit_code": 0
+        },
+        {
+          "execution": 17,
+          "exit_code": 0
+        },
+        {
+          "execution": 18,
+          "exit_code": 0
+        },
+        {
+          "execution": 19,
+          "exit_code": 0
+        },
+        {
+          "execution": 20,
+          "exit_code": 0
+        }
+      ],
+      "processes": 20,
+      "tests_per_process": 7,
+      "passed": 140,
+      "failed": 0,
+      "hashes_checked_after_each_process": true,
+      "log_sha256": "41be9cf30d1125af33b27eec20da5fd70ff28bd54cc765d8f39deab618c06619"
+    }
+  },
+  "preliminary_complete_qualification": {
+    "source_commit": "c8ea406541d1d6f596ef5e302025a5d801e41360",
+    "workspace_totals": [
+      1260,
+      0,
+      16
+    ],
+    "checks": [
+      {
+        "check": "fmt",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "fmt",
+          "--all",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "check": "build",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ],
+        "exit_code": 0,
+        "log_sha256": "0066faadfd8b759c020f0ba8abc1fd87eeb84b7561ac8cba1139ef9d2b073610"
+      },
+      {
+        "check": "clippy",
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "clippy",
+          "--workspace",
+          "--all-targets",
+          "--locked",
+          "--offline",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "log_sha256": "c168699dba512294be35bbdad5b4a79c235b0de4f012e143f4e2974f0b3d7029"
+      },
+      {
+        "check": "workspace",
+        "command": [
+          "python3",
+          "-B",
+          "tools/run_workspace_tests.py"
+        ],
+        "exit_code": 0,
+        "log_sha256": "48343a5dec32e4f1c70000495850a44efbd89dd3538a3262d032e87168928718"
+      }
+    ],
+    "fixed_artifact_verification": {
+      "source_commit": "c8ea406541d1d6f596ef5e302025a5d801e41360",
+      "build_command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd",
+        "--test",
+        "forwarding_config",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "executable_sha256": {
+        "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+        "forwarding_config": "f40ff1a1e616a782579e41603f3021103d6df6da0acce1168daa8c600d9dd04c"
+      },
+      "executions": [
+        {
+          "execution": 1,
+          "exit_code": 0
+        },
+        {
+          "execution": 2,
+          "exit_code": 0
+        },
+        {
+          "execution": 3,
+          "exit_code": 0
+        },
+        {
+          "execution": 4,
+          "exit_code": 0
+        },
+        {
+          "execution": 5,
+          "exit_code": 0
+        },
+        {
+          "execution": 6,
+          "exit_code": 0
+        },
+        {
+          "execution": 7,
+          "exit_code": 0
+        },
+        {
+          "execution": 8,
+          "exit_code": 0
+        },
+        {
+          "execution": 9,
+          "exit_code": 0
+        },
+        {
+          "execution": 10,
+          "exit_code": 0
+        },
+        {
+          "execution": 11,
+          "exit_code": 0
+        },
+        {
+          "execution": 12,
+          "exit_code": 0
+        },
+        {
+          "execution": 13,
+          "exit_code": 0
+        },
+        {
+          "execution": 14,
+          "exit_code": 0
+        },
+        {
+          "execution": 15,
+          "exit_code": 0
+        },
+        {
+          "execution": 16,
+          "exit_code": 0
+        },
+        {
+          "execution": 17,
+          "exit_code": 0
+        },
+        {
+          "execution": 18,
+          "exit_code": 0
+        },
+        {
+          "execution": 19,
+          "exit_code": 0
+        },
+        {
+          "execution": 20,
+          "exit_code": 0
+        }
+      ],
+      "processes": 20,
+      "schedule_executions": 960,
+      "log_sha256": "49d67192c6b5c03a54fc506ad57a470999bf259b2375e1dacee7d44e3f0349f4"
+    },
+    "scope": "Completed before merging 4c827355 and 26a2b3ee; final merged qualification recorded separately."
+  },
+  "policy_source_tests_passed": 2,
+  "policy_source_tests_log_sha256": "b623fbf0a59cd818607a4b0a03a31c2b1977374cbbc8fce638eca7146c4ba9f2",
+  "preliminary_stateful_qualification": {
+    "source_commit": "8df3b0bd33d0d79869da4bc2181594b1c76cd17c",
+    "fixed": {
+      "source_commit": "8df3b0bd33d0d79869da4bc2181594b1c76cd17c",
+      "build_command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd",
+        "--test",
+        "forwarding_config",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "executable_sha256": {
+        "tdnsd": "d87346494f71287e3e7a8b0cc3d504a2ba4bb2b0b158d086f61645fcd10794ab",
+        "forwarding_config": "d2a9880269377b63e697f7c54282e501b6bfbf9cceaed177294df0630771b076"
+      },
+      "executions": [
+        {
+          "execution": 1,
+          "exit_code": 0
+        },
+        {
+          "execution": 2,
+          "exit_code": 0
+        },
+        {
+          "execution": 3,
+          "exit_code": 0
+        },
+        {
+          "execution": 4,
+          "exit_code": 0
+        },
+        {
+          "execution": 5,
+          "exit_code": 0
+        },
+        {
+          "execution": 6,
+          "exit_code": 0
+        },
+        {
+          "execution": 7,
+          "exit_code": 0
+        },
+        {
+          "execution": 8,
+          "exit_code": 0
+        },
+        {
+          "execution": 9,
+          "exit_code": 0
+        },
+        {
+          "execution": 10,
+          "exit_code": 0
+        },
+        {
+          "execution": 11,
+          "exit_code": 0
+        },
+        {
+          "execution": 12,
+          "exit_code": 0
+        },
+        {
+          "execution": 13,
+          "exit_code": 0
+        },
+        {
+          "execution": 14,
+          "exit_code": 0
+        },
+        {
+          "execution": 15,
+          "exit_code": 0
+        },
+        {
+          "execution": 16,
+          "exit_code": 0
+        },
+        {
+          "execution": 17,
+          "exit_code": 0
+        },
+        {
+          "execution": 18,
+          "exit_code": 0
+        },
+        {
+          "execution": 19,
+          "exit_code": 0
+        },
+        {
+          "execution": 20,
+          "exit_code": 0
+        }
+      ]
+    },
+    "workspace": {
+      "passed": 1251,
+      "failed": 0,
+      "ignored": 16
+    },
+    "scope": "Initial stateful TLS 1.2 matrix; the later candidate adds stateless-ticket schedules.",
+    "logs_sha256": {
+      "repeats": "d95d5c6ed3244139e9cc2151dbcfda05f3e1753cea2b458197af1ba5f4c66574",
+      "workspace": "9739372942209b441a378ed35dac3b1ff94a3066b10dc2e733cfcc91a57a13d3",
+      "build": "b9232a73ed50176163844dc2d974ea305c0d4bdb2df5ebfbc57b3ec8faeca32d",
+      "clippy": "628542452d33ff01a8880bb691e7e43c87f1aea7651879d7d6cfaf693c125a0f",
+      "fmt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "plan_revision_failure_log_sha256": "f2204477c5ab62515e39b54671cf38f722a01108763ea82f4f53f1fc0e976662",
+    "corrected_plan_log_sha256": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43"
+  },
+  "plan_revision_corrections": {
+    "Q046": {
+      "failure_source_commit": "8df3b0bd33d0d79869da4bc2181594b1c76cd17c",
+      "previous_revision": 21,
+      "corrected_revision": 22,
+      "state": "open",
+      "trigger": "Incoming native UDP-to-TCP probe text changed without its revision increase",
+      "failure_log_sha256": "f2204477c5ab62515e39b54671cf38f722a01108763ea82f4f53f1fc0e976662"
+    },
+    "Q047": {
+      "failure_source_commit": "477a9343beae9087a56f05f735551aee0be2e6d2",
+      "previous_revision": 3,
+      "corrected_revision": 4,
+      "state": "open",
+      "trigger": "Incoming scoped feed-review probe text changed without its revision increase",
+      "failure_log_sha256": "5a880329e1904fd053157fe639deddc30bf3c9460cd13fd35b80e965e3bda5a5"
+    },
+    "corrected_check": {
+      "exit_code": 0,
+      "log_sha256": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43"
+    }
+  },
+  "ancillary_checks": [
+    {
+      "check": "plan",
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_migration_plan.py",
+        "--base",
+        "49f7de9a"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "api",
+      "command": [
+        "python3",
+        "-B",
+        "tools/check_api_plan.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "q046",
+      "command": [
+        "python3",
+        "-B",
+        "tools/reference/verify_q046_current.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "q046-tests",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/reference",
+        "-p",
+        "test_verify_q046_current.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "runtime-source-tests",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/reference",
+        "-p",
+        "test_runtime_source.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "policy-source-tests",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/reference",
+        "-p",
+        "test_verify_policy_decisions.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "check": "freshness",
+      "command": [
+        "python3",
+        "-B",
+        "tools/reference/evidence_freshness.py",
+        "--committed-only"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "q046_current": {
+    "candidate_source_commit": "7581a1773fc849d702dc0bd6fc48d4a17cf4511c",
+    "field_mappings": 13,
+    "candidate_captures": 2,
+    "candidate_controls_rejected": 43,
+    "original_controls_rejected": 14,
+    "independent_review": "pending"
+  },
+  "q046_scope_tests_passed": 7,
+  "q046_scope_tests_log_sha256": "4f065243b3cdfa148d648c1c7b03344c1379ce4d52a20a87726739975162b615",
+  "runtime_source_tests_passed": 5,
+  "runtime_source_tests_log_sha256": "631cf1311f45c1eaa4d6d4763117aa481ec9eaef6cd2ce0fdb21297501176802",
+  "freshness": {
+    "candidate": "dd714f962bd98ee848dfc704956b71a5f2d8c17e",
+    "campaign_status_counts": {
+      "requalification_required": 29
+    }
+  },
+  "original_observation": "Original TLS 1.2 reset/resumption and resumed CA-reload counterparts are not captured. The independent frozen sequential connection-count expectations remain unchanged and separate.",
+  "historical_observer_gap": "The earlier 60218123 no_reply receive outcome remains unclassified. The 9962a029 EINTR fixture correction and its real-signal controls remain separately recorded; no retrospective classification is inferred.",
+  "remaining": [
+    "Original lifecycle comparisons",
+    "Active-request immediate FIN and other socket-write boundaries",
+    "ECS/cross-view/native trust lifecycle variants",
+    "Matched load and latency",
+    "MC/DC",
+    "Independent review",
+    "Slice acceptance"
+  ]
+}

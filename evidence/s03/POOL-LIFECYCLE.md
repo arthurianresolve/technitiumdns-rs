@@ -307,3 +307,16 @@ adds real-signal controls for the shared development fixture. EINTR retries use
 the remaining observation budget; an expired budget still checks queued data.
 The native and managed DoH schedules are included in its 580 passing test
 executions. This changes neither production pool ownership nor acceptance.
+
+## Native DoH TLS 1.2 mechanisms
+
+The [TLS 1.2 qualification](../s05/DOH-CONNECTION-PROFILE.md#tls-12-stateful-and-stateless-resumption)
+extends the same native managed/unpooled default, conditional and named route
+drivers to stateful session IDs and stateless tickets independently. Default
+controls disable both mechanisms and require full authentication. Incomplete
+HTTP bodies remain unpublished, failure suppression and cache recovery persist,
+and both socket accounting domains quiesce at shutdown. The separate CA-reload
+schedules cover explicit forwarding only. At `dd714f96`, all 960 DoH executions
+and 1,263 workspace tests pass. Original lifecycle counterparts, native trust
+reload, broader variants, load, MC/DC and independent review remain open; this
+adds no S03 acceptance or campaign-baseline credit.

@@ -492,3 +492,93 @@ reset/resumption counterparts, TLS 1.2, further active-close/trust variants,
 matched load, MC/DC, independent review and acceptance remain open. No campaign
 baseline advances; all 29 registered input sets require requalification at this
 candidate.
+
+## TLS 1.2 stateful and stateless resumption
+
+Nineteen Linux schedules extend `S05-FORWARD-003` / MI-003 using the
+[shared resumption drivers](../../crates/tdnsd/tests/forwarding_config/doh_resumption.rs)
+and [controlled TLS peer](../../crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs).
+The peer requires TLS 1.2 and HTTP/2 ALPN, then records the actual negotiated
+protocol and rustls handshake kind after successful authentication. Production
+TLS policy, DNS behavior, dependencies and frozen original expectations are
+unchanged.
+
+| Peer configuration | Schedules | Resumption witness |
+| --- | ---: | --- |
+| Eight-entry stateful session cache; stateless tickets disabled | 8 | Full then Resumed, using session IDs |
+| No server session cache; stock rustls aws-lc stateless ticketer enabled | 8 | Full then Resumed, using tickets |
+| Neither session cache nor tickets | 3 | Full on every successful authentication |
+
+Each positive mechanism covers explicit reset/retry, native managed and
+unpooled default/conditional/named routes, and explicit CA reload after an
+observed resumption. The three shared full-handshake controls cover explicit,
+managed-native default and unpooled-native default paths. They do not add
+conditional/named or CA-reload controls with resumption disabled.
+
+Reset schedules retain the DATA/PING witness and 50 ms no-reply window: valid
+NEW DNS DATA without HTTP END_STREAM cannot publish. Reset yields SERVFAIL;
+a later caller fetches OLD and its warm repeat is silent. Explicit POSTs use
+connections `1, 1, 2`. Native managed POSTs use `1, 1, 2, 2`, with one-second
+failure suppression, distinct-key recovery and expired failed-key refetch.
+Unpooled POSTs use `1, 1, 2, 3`: the failed Hickory session retires on a later
+cold acquire, then an idle peer close requires another connection. Its
+successful handshake kinds are Full/Resumed/Resumed, or Full/Full/Full in the
+disabled control. Native tests retain separate managed/native socket accounting,
+positive-controlled UDP guards at the HTTPS port and unused route, cache
+transitions and labelled shutdown quiescence.
+
+The explicit trust schedule first authenticates Full then Resumed. After a
+CA-only reload, the old certificate fails before POST on TCP attempt three
+with EDE 23. Peer rotation permits Full on attempt four, refetches an
+old-generation cached name as NEW and supplies a silent warm read. Its four
+complete POSTs use connections `1, 1, 2, 4`. The initial reset in this trust
+schedule occurs after the POST and before response DATA; the incomplete-DATA
+witness belongs to the separate reset schedules. Native fixtures use immutable
+platform trust setup; they supply no native trust-reload evidence.
+
+At merged candidate `dd714f96`, all 48 DoH-focused tests passed twenty processes
+of fixed integration-test and daemon artifacts: **960 passing executions**,
+with hashes checked after each process. The locked offline Rust 1.99.1 workspace
+passed **1,263 tests, zero failures and 16 ignored checks**. Build, all-target
+Clippy and formatting passed. The [execution record](doh-tls12-resumption-dd714f96.json)
+pins source objects, scenarios, artifacts, log digests and both completed
+preliminary qualifications at `8df3b0bd` and `c8ea4065`. The final run includes
+incoming `4c827355` and `26a2b3ee`; the latter splits native socket tests without
+changing the production UDP projection. No old execution is relabelled.
+
+The first merged workspace run at `f6bb6db6` passed 1,214 tests, failed the
+resource fixture
+`s01_resource_001_explicit_forwarder_reports_shared_work_cache_and_shutdown`,
+and stopped with 16 ignores. Its direct negative receive returned an error
+other than WouldBlock/TimedOut; the kind was not printed and remains
+unclassified. The record preserves that failed run, its log digest and the
+post-failure retained test artifact without claiming a pre-run hash guard.
+
+The final source extracts the existing `recv_for` body unchanged into
+[shared test support](../../crates/tdnsd/tests/support/udp_observation.rs).
+[Resource-counter fixtures](../../crates/tdnsd/tests/transport_counters.rs) now
+use it for all blocking UDP reads and three 100 ms no-datagram windows,
+restoring the previous timeout afterward. Unexpected observations include the
+error or received bytes. The separate immediate nonblocking check remains.
+A one-shot policy with timeout restoration fails both real-signal controls
+with kernel EINTR; the restored shared helper passes all three controls.
+An initial mutant failed first at timeout restoration and is retained without
+EINTR credit. These controls demonstrate a fixture weakness; they do not
+classify the unlogged workspace error. The final candidate also passes
+**140 resource-counter test executions across twenty fixed-artifact processes**.
+
+The plan checker exposed incoming Q046 and Q047 probe edits without revision
+increments. Their revisions are corrected from 21 to 22 and 3 to 4, respectively;
+both remain open. The record retains the failing-source and failure-log digests.
+The corrected plan/API checks, Q046 verifier, seven Q046 scope tests, five runtime
+source tests and two incoming S04 source-check tests pass.
+
+The [fresh sequential comparison](doh-reuse-original-comparison/current-dd714f96/README.md)
+retains both frozen originals and four new default-feature Rust processes;
+counts remain original/default/reuse = 1/4/2. All 24 comparator rejection
+controls pass. This does not provide original TLS 1.2 reset/resumption or
+resumed CA-reload counterparts. The historical `60218123` receive outcome stays
+unclassified. Active-request immediate FIN, other socket-write boundaries,
+ECS/cross-view/native trust lifecycle variants, original lifecycle comparisons,
+matched load, MC/DC, independent review and slice acceptance remain open.
+All 29 registered campaigns require requalification; no baseline advances.

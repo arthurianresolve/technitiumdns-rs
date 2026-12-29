@@ -1,7 +1,8 @@
 # Pinned-original DoH connection comparison
 
-The [current candidate qualification at `9962a029`](current-9962a029/README.md)
+The [current candidate qualification at `dd714f96`](current-dd714f96/README.md)
 retains these original observations unchanged and refreshes the Rust runs.
+The [earlier `9962a029` checkpoint](current-9962a029/README.md) remains retained.
 The [earlier `95232e6b` checkpoint](current-95232e6b/README.md) remains retained.
 The [earlier `d30a3e5b` checkpoint](current-d30a3e5b/README.md) remains retained.
 The [earlier `7581a177` checkpoint](current-7581a177/README.md) remains retained.
@@ -58,7 +59,7 @@ python3 -B tools/reference/capture_doh_reuse.py \
   --reference-root "$TDNS_REFERENCE_ROOT" --runner "$TDNS_DOH_RUNNER" \
   --daemon "$TDNS_DAEMON" --output "$TDNS_CAPTURE_OUT"
 python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison --archived
-python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison/current-9962a029
+python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison/current-dd714f96
 python3 -B -m unittest discover -s tools/reference -p test_compare_doh_reuse.py
 ```
 
@@ -70,6 +71,7 @@ Its `--archived` option checks retained observations without current-source
 credit. No registered campaign baseline advances; all 29 registered campaign input sets now require requalification. The separate
 [TLS 1.3/native pooled-route schedules](../DOH-CONNECTION-PROFILE.md#tls-13-resumption-and-native-pooled-route-recovery)
 add candidate coverage. The [unpooled native reset and idle-close schedules](../DOH-CONNECTION-PROFILE.md#unpooled-native-reset-and-idle-close)
-extend that coverage separately. TLS 1.2, active-request immediate FIN,
+extend that coverage separately. The [TLS 1.2 schedules](../DOH-CONNECTION-PROFILE.md#tls-12-stateful-and-stateless-resumption)
+add stateful IDs, stateless tickets and disabled controls. Active-request immediate FIN,
 other socket-write failures, broader resumed-session permutations,
 matched load, MC/DC, independent review and slice acceptance remain open.

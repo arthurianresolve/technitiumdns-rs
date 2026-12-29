@@ -1,5 +1,40 @@
 # Requalification checkpoint
 
+## MI-003 TLS 1.2 qualification at `dd714f96`
+
+The [TLS 1.2 extension](../s05/DOH-CONNECTION-PROFILE.md#tls-12-stateful-and-stateless-resumption)
+adds nineteen schedules: eight stateful session-ID positives, eight stateless
+ticket positives and three controls with both mechanisms disabled. Actual peer
+protocol/handshake observations distinguish resumption from full authentication.
+Shared drivers retain eleven TLS 1.3 schedules and the interrupted-read observer
+controls. Explicit and native managed/unpooled reset recovery, native failure
+suppression and explicit-only CA reload retain their separate assertions.
+
+After merging `4c827355` and `26a2b3ee`, candidate `dd714f96` passed 960 fixed-artifact
+DoH executions and 1,263 workspace tests, with zero failures and 16 ignored
+checks. Rust 1.99.1 locked offline build, all-target Clippy and formatting passed.
+The [normalized record](../s05/doh-tls12-resumption-dd714f96.json) preserves both
+preliminary qualifications, artifact and log hashes, and the Q046/Q047 plan
+revision failures and corrections. Q046 revision 22 and Q047 revision 4 remain
+open. Plan/API consistency, current Q046, seven Q046 scope tests, five runtime
+source tests and two S04 checker tests pass. Production UDP projection remains
+identical to `49f7de9a`; the incoming socket changes only split tests. The first
+merged workspace failed one resource-fixture no-datagram assertion after
+1,214 passes; its unlogged error remains unclassified. Shared deadline-bounded
+UDP observation now covers that fixture. Two real-signal controls reject a
+one-shot policy with actual EINTR, all three restored observer controls pass,
+and twenty fixed resource-counter processes pass 140 test executions. The
+record preserves the failed run and both mutation-control attempts separately.
+
+The [sequential comparison](../s05/doh-reuse-original-comparison/current-dd714f96/README.md)
+uses four fresh Rust processes and unchanged frozen originals. Counts remain
+1/4/2; all 48 client replies match and all 24 comparator rejection controls pass.
+Original reset/resumption/reload counterparts remain uncaptured. The older
+`60218123` receive outcome stays unclassified. Active-close and socket-write
+boundaries, broader ECS/cross-view/native trust variants, matched load, MC/DC,
+independent review and slice acceptance remain open. All 29 campaigns require
+requalification; none advances its baseline.
+
 ## S04 source checks after `6971f6da`
 
 The S04 policy checker keeps each measured source blob pinned to its original
