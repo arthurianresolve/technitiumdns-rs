@@ -8,6 +8,11 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [shared reply checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#shared-reply-cache-at-7581a177)
+records fresh Q046, DoH, cache admission, cache-state and adaptive health
+results. The integrated forwarder still rejects the older runtime binding.
+Earlier entries describe the revisions they name.
+
 At the [reconciled `a390bd40` publication](material-improvements/REQUALIFICATION-CHECKPOINT.md#reconciled-doh-publication-at-a390bd40),
 the DoH comparison still passes its current-source check and four comparator
 test methods. Runtime and producer inputs match the recorded `80925c08`
@@ -167,7 +172,11 @@ for the cost of the evidence tooling.
 
 The [registry](campaign-inputs.json) lists the inputs for each campaign.
 Run `python3 -B tools/reference/replay_campaigns.py --snapshot` to check a
-fixed revision while the branch advances. Use
+fixed revision while the branch advances. Add `--jobs 2` through `--jobs 4`
+to overlap independent checker processes. The default runs one campaign
+at a time. Reports and diagnostics follow registry order. The two Q042
+rows share one execution and retain separate qualification decisions.
+Use
 `python3 -B tools/reference/verify_s05_followups.py --signed-reference`
 for the nine Q027 and Q040 checks. Omit the flag for all 43 follow-ups.
 The [signed reference replay](s05/signed-original-e2446ad6/README.md)

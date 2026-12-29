@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 NATIVE_ROUTE_PAIRS = '228c44ed7689e10e4f9cd89b31c5cfe0bf178e01'
-NATIVE_CACHE = TRANSPORT_HARNESSES = 'a807b76241ac6d325362a48509cbd4246bdcff90'
+NATIVE_CACHE = 'cbe4bad0a1862f6aedde488b68b3162b053bf044'
+TRANSPORT_HARNESSES = 'a807b76241ac6d325362a48509cbd4246bdcff90'
 # Archived forwarder and cache controls still use the descriptor-reporting tree.
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'
 FORWARDER = INTEGRATED_FORWARDER = REQUALIFIED = DESCRIPTOR_REPORTING
@@ -44,10 +45,14 @@ def checkout(commit):
     elif commit != ROUTES:
         # Only the broad ECS tests need the large route and view matrices.
         patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
-        if commit in (NATIVE_ROUTE_PAIRS, NATIVE_CACHE):
+        if commit in (NATIVE_ROUTE_PAIRS, NATIVE_CACHE, TRANSPORT_HARNESSES):
             patterns.append('!/evidence/s15/')
-        if commit == NATIVE_ROUTE_PAIRS:
-            patterns.extend(['!/evidence/s03/', '!/evidence/s05/*/', '/evidence/s05/native-route-pairs-*/'])
+        if commit in (NATIVE_ROUTE_PAIRS, NATIVE_CACHE):
+            patterns.extend(['!/evidence/s03/', '!/evidence/s05/*/'])
+            if commit == NATIVE_ROUTE_PAIRS:
+                patterns.append('/evidence/s05/native-route-pairs-*/')
+            else:
+                patterns.extend(['/evidence/s05/admission-cache-*/', '/evidence/s05/cache-state-*/'])
         subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*', *patterns],
                        cwd=root, check=True, capture_output=True)
     subprocess.run(['git', 'reset', '--quiet', '--hard', commit], cwd=root, check=True, capture_output=True)
