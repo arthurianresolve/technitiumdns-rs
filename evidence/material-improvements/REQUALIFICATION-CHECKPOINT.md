@@ -1,5 +1,21 @@
 # Requalification checkpoint
 
+## Fresh forwarding cohort at `d063d3e0`
+
+The [new cohort](../s05/integrated-forwarder-d063d3e0/README.md)
+passes 134 release forwarding tests and 162 distinct daemon processes:
+94 authority controls, 512 signed ECS replies, 256 snapshots and 16 denial
+publications. Five executable roles each rebuilt 12 repository artifacts.
+The [execution record](integrated-forwarder-d063d3e0-execution.json)
+records all 118 source inputs and private log digests. No workload attempts
+failed. Frozen originals and archived producer identities are unchanged.
+
+Aggregate verification passes Q046/Q045 and forwarding, then rejects stale
+S03 refresh-inventory source. All campaign baselines remain unchanged pending
+clean-snapshot replay. FIN needs current-runtime candidates; S03 still needs
+a complete matching cohort. Independent review, MC/DC, broader lifecycle
+counterparts and slice acceptance remain open.
+
 ## Ownership merge and provenance corrections at `61ac5547`
 
 At `61ac5547`, the merged ownership-reporting runtime passes all **1,292

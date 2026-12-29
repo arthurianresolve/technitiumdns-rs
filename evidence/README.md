@@ -8,6 +8,16 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [fresh forwarding cohort at `d063d3e0`](s05/integrated-forwarder-d063d3e0/README.md)
+passes 134 release tests and the complete 162-daemon integrated comparison.
+The [execution record](material-improvements/integrated-forwarder-d063d3e0-execution.json)
+binds five separately rebuilt roles and 118 inputs, including 82 forwarding
+test and fixture inputs. The aggregate gate now passes forwarding and stops
+at stale S03 refresh-inventory source. Campaign replay is pending; independent
+review, FIN requalification, MC/DC and slice acceptance remain open.
+
+### Prior ownership verification
+
 At `61ac5547`, the merged ownership-reporting runtime passes all **1,292
 workspace tests**, with zero failures and 16 ignores, plus formatting, locked
 offline Rust 1.99.1 build and all-target Clippy with warnings denied. The
