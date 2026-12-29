@@ -1,5 +1,13 @@
 # Requalification checkpoint
 
+Current scoped result: the [original S04 periodic-edit publication](../s04/periodic-edits-23cf44db/README.md)
+completes ten real-hour trials with twenty distinct original processes.
+The [latest selected replay](replay-7c937733.json) passes 29 of 30 campaigns;
+integrated-forwarder needs zero-denial source requalification after the new
+transport regression. The full integrated gate passes S04 and stops at the
+stale `bc8be5d` MTL fork record. Followup, target-host and independent-review
+requirements remain open. See [final qualification](periodic-publication-7c937733-qualification.json).
+
 ## CI and resolver verification after the HTTPS changes
 
 [Verify 52612613481](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52612613481)
@@ -2546,3 +2554,41 @@ README/REUSE reports and their original scopes remain unchanged.
 The later incoming Q040 closure-text update is retained with Q040 revision 26,
 preserving this branch's prior revision 25 correction. Q047 retains revision 10
 and the completed original periodic-edit observations.
+
+## Published hourly evidence and final source checks
+
+The corrected integrated run at `8364bfe8` passes the S03 release-inventory fix
+and the newly required S04 periodic-edit publication. Its next failure is
+`pq-dnssec-mtl-forks-bc8be5d.json`: the old producer runtime differs from the
+current candidate. The failed run and its first mismatch are retained. The
+full registered run at that revision has 29 passes, a native FIN capture-source
+refusal, stale S05 followups and unqualified target-host inputs.
+
+Incoming `51635809` provides fresh native FIN and VM108 cohorts. After merging
+those records, [all 30 selected campaigns pass at `67da2214`](replay-67da2214.json).
+The missing Q042 latency document then arrives in `cf3f6868`; its six offline
+rejection tests and shared-host-history replay pass. Q042 revision 27 records
+the resolved publication gap while retaining the historical gap, measured
+limits and pending target qualification. No performance adoption is implied.
+
+The incoming DoH shared-cache regression in `32f5d7e3` passes a new locked,
+offline MSRV execution: one passed, twenty-one filtered. Eleven DoH, twenty
+VM108, seventeen PQ policy and seventeen reference-integrity tests also pass.
+The [latest selected replay at `7c937733`](replay-7c937733.json) passes 29 of
+30 campaigns, including S04 and native FIN. Integrated-forwarder refuses the
+zero-denial export's older `crates/tdns-transport/tests/encrypted.rs` digest.
+That original report/pin remains intact and needs fresh owning requalification.
+Only the 29 passing campaign baselines advance to the tested commit.
+
+Disk exhaustion interrupted the first final test/replay attempts. All 179
+private/ignored files were preserved by verified atomic rename before removing
+the redundant, clean task-owned checkout; no shared checkout or external
+source/capture was removed. The final Rust test and campaign reports are from
+the subsequent completed retry.
+
+[Qualification](periodic-publication-7c937733-qualification.json) retains all
+failed and corrected run hashes, source identities, previous baselines,
+unselected campaigns and review limits. S04/Q047 acceptance, current MTL and
+zero-denial requalification, remaining followups and target-host inputs remain
+open. No expected result, producer identity or independent disposition was
+changed to obtain these passes.
