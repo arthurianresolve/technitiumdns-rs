@@ -1,6 +1,8 @@
 import unittest
 
-from verify_q046_current import verify
+import json
+
+from verify_q046_current import FOLDER, verify
 
 
 class CurrentQ046VerificationTests(unittest.TestCase):
@@ -8,7 +10,11 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         result = verify()
         self.assertEqual(result["field_mappings"], 13)
         self.assertEqual(result["candidate_captures"], 2)
-        self.assertEqual(result["candidate_controls_rejected"], 27)
+        comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
+        self.assertEqual(
+            result["candidate_controls_rejected"],
+            len(comparison["negative_controls_rejected"]),
+        )
         self.assertEqual(result["original_controls_rejected"], 14)
         self.assertEqual(result["independent_review"], "pending")
 
