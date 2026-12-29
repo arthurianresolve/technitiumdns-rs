@@ -29,7 +29,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 
 ## Campaign freshness
 
-**All 29 campaigns require requalification at `b8027786`.** The [committed-input check](../tools/reference/evidence_freshness.py) found changed inputs in every campaign, including the shared-host Q042 history, and zero missing registered paths. It did not rerun the workloads or advance a baseline.
+**All 29 campaigns require requalification at `b0c51037`.** The [committed-input check](../tools/reference/evidence_freshness.py) found changed inputs in every campaign, including the shared-host Q042 history, and zero missing registered paths. It did not rerun the workloads or advance a baseline.
 
 **Historical replay results** below describe the earlier 28 of 29 campaigns requiring requalification. The clean replay at [`2c46096e`](https://github.com/arthurianresolve/technitiumdns-rs/commit/2c46096ec4e990f6834933a19ef789306de6f2a5) reproduced all 29 results in the [published replay at `889f6ffc`](../evidence/material-improvements/replay-889f6ffc.json). No baseline advanced.
 
@@ -42,7 +42,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only` to check a revision. Follow the [replay instructions](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) to rerun affected campaigns and the [S05 verifier](../evidence/README.md#offline-verification) to interpret individual captures.
 
-**Focused checks** have narrower coverage. The [Q045 two-interface runs](../evidence/s03/multi-interface-udp/README.md#requalification-at-c1ee97d7) preserved all 16 queried endpoints. The [Q046 captures at `7581a177`](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#shared-cache-replies-at-7581a177) passed the scoped source check again at `b8027786`. Both comparisons reuse retained Technitium observations outside the registry.
+**Focused checks** have narrower coverage. The [Q045 two-interface runs](../evidence/s03/multi-interface-udp/README.md#requalification-at-c1ee97d7) preserved all 16 queried endpoints. The [Q046 captures at `7581a177`](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#shared-cache-replies-at-7581a177) passed the scoped source check again at `b0c51037` after the DoH test changes. Both comparisons reuse retained Technitium observations outside the registry.
 
 The [native refresh](../evidence/s05/native-source-c2d4fbab/README.md) covered 19 schedules, unsolicited ECS and signed denials. Peer request counts still differ in two signed-denial cases. The [DoH pool](../evidence/s05/DOH-CONNECTION-PROFILE.md#live-cancellation-and-peer-idle-close) and [daemon trials](../evidence/s05/DOH-CONNECTION-PROFILE.md#live-daemon-disconnect-reconnect-and-reload) covered cancellation and recovery. [Reset and trust-reload tests](../evidence/s05/DOH-CONNECTION-PROFILE.md#post-resets-and-same-endpoint-trust-rotation) cover four schedules. The [request-write extension](../evidence/s05/DOH-CONNECTION-PROFILE.md#resets-before-post-body-completion) adds resets after headers with no DATA and after one flow-controlled body byte. At `62763f96`, all six schedules passed 120 fixed-artifact executions and all 1,223 default workspace tests passed. No campaign baseline advances. See [MI-003](#check-003) for the remaining comparisons.
 

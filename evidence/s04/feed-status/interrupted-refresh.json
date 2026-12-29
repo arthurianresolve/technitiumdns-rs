@@ -4,11 +4,11 @@
   "build": {
     "schema": 1,
     "role": "stock",
-    "source_commit": "dea8fbe39b02d14b385e4aa86347b3cd18bb76bb",
+    "source_commit": "b0c510371943f7fad7b8e8c2415bb16072f00dee",
     "runtime_source": {
       "schema": 1,
       "objects": {
-        "crates": "406592f24d687e272adf14fc9a720170b69502e5",
+        "crates": "028e696018df40ef69032f44a5281a0ca8b2026f",
         "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
         "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
         "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
@@ -99,8 +99,8 @@
         "fresh": false
       }
     ],
-    "clean_log_sha256": "1ae0d7b33b29fd2dcdbebeb1e5cdeea51e96c8967e63e0d394bc70244bce1b0c",
-    "source_root_sha256": "1f2c7cd5b597d27119b5f5f4d337f2ffec46f8ac4ad8f1945643dfeece5d8025",
+    "clean_log_sha256": "1c588ddafe1d64ae9d9b55c67064f10127b4656c87ae35ddb77874e24e6daf58",
+    "source_root_sha256": "5b421d43137daf4bdec845bb38db04e9a6c249992f42924fff07a601ae8099bc",
     "binary_sha256": "d2d1d9df574cd902a24723dfa6dec7ea4c5cf161205abedc548779415faa551a",
     "cargo_lock_sha256": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
@@ -126,8 +126,8 @@
     ],
     "isolated_target": true,
     "exit_code": 0,
-    "build_log_sha256": "2cc745ddd26a84b2bdf46b9eba32703a8db2d4ebf31d5e8c36d162b79d1b6d27",
-    "artifact_sha256": "e8acab54c34b542e51bfa7c6cea1edeb1fad5a939a2be46a39d0ae6af467fa7e"
+    "build_log_sha256": "f7b9a6105951e41b0e4fe8c1d7fea52be35d3537bdd5b5a3b34c6461f62ec68e",
+    "artifact_sha256": "7b0e5a03a13381adc8e7f144c51347ce171d0002b3fdbd6db366bb85bcd17f7a"
   },
   "sources": {
     "replay_interrupted_feed.py": "1830d7eec81455489ab4607e04dedc56ee202d62b8355fcdd3a0a06ef3a95d04",
@@ -137,19 +137,19 @@
     "verify_feed_decisions.py": "996a8c08e054a580c4e3c24114c91fc6e1d9ba5b7189bdae5709be1269b4821d",
     "native_stock_build.py": "a55674a75a330fe1d1c92dabee18f536eec906defea9477f53c1ef06603d3715"
   },
-  "collector_commit": "8af3c5ece8def10a28b7aaa9a9db409b27284525",
+  "collector_commit": "b0c510371943f7fad7b8e8c2415bb16072f00dee",
   "dnspython": "2.9.2",
   "runs": [
     {
       "slots": {
-        "a": "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9",
-        "b": "a.1-83e591390a3b462f72f653d66f7c2dcb4784014d089603c345aded61b08a53e4"
+        "a": "a.1-216fd34ec7fc00e1614a2e5fc1d8c74cf732b7fef569d6814832b911b72b2bda",
+        "b": "a.1-41bcaf93557537b2214938a2a27a4e5494c86960afa4707268e572afc196cc49"
       },
       "processes": [
         {
           "source": "a",
           "stop": "TERM",
-          "pid": 2582534,
+          "pid": 2624235,
           "validators": [],
           "before": [
             "REFUSED",
@@ -162,7 +162,7 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69"
+            "a.1-216fd34ec7fc00e1614a2e5fc1d8c74cf732b7fef569d6814832b911b72b2bda": "61b7cfaf208130bf3003792526f1f7de074579a055b09a92b4b539a1f5b58401"
           },
           "interrupted_validators": [
             "Mon, 01 Jan 2024 00:00:00 GMT"
@@ -181,20 +181,20 @@
               "digest": "none"
             },
             {
-              "attempt_ns": 1798543004361086738,
-              "published_ns": 1798543004000000000,
+              "attempt_ns": 1798544519834830911,
+              "published_ns": 1798544519000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             }
           ],
           "after_exit": {
-            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69"
+            "a.1-216fd34ec7fc00e1614a2e5fc1d8c74cf732b7fef569d6814832b911b72b2bda": "61b7cfaf208130bf3003792526f1f7de074579a055b09a92b4b539a1f5b58401"
           }
         },
         {
           "source": "b",
           "stop": "TERM",
-          "pid": 2582536,
+          "pid": 2624240,
           "validators": [],
           "before": [
             "REFUSED",
@@ -207,8 +207,8 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69",
-            "a.1-83e591390a3b462f72f653d66f7c2dcb4784014d089603c345aded61b08a53e4": "553eb0a45632d9e5f0ba9b53aec7225825a1487a7a8600a24b46a462b3ceb3ff"
+            "a.1-216fd34ec7fc00e1614a2e5fc1d8c74cf732b7fef569d6814832b911b72b2bda": "61b7cfaf208130bf3003792526f1f7de074579a055b09a92b4b539a1f5b58401",
+            "a.1-41bcaf93557537b2214938a2a27a4e5494c86960afa4707268e572afc196cc49": "3526d206e5d9938d91ec9ca5892d73bab3eb6f071eec124579efe4f8e42f2183"
           },
           "exit_code": 0,
           "statuses": [
@@ -219,21 +219,21 @@
               "digest": "none"
             },
             {
-              "attempt_ns": 1798543005574318703,
-              "published_ns": 1798543005000000000,
+              "attempt_ns": 1798544520929255661,
+              "published_ns": 1798544520000000000,
               "pending": false,
               "digest": "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
             }
           ],
           "after_exit": {
-            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69",
-            "a.1-83e591390a3b462f72f653d66f7c2dcb4784014d089603c345aded61b08a53e4": "553eb0a45632d9e5f0ba9b53aec7225825a1487a7a8600a24b46a462b3ceb3ff"
+            "a.1-216fd34ec7fc00e1614a2e5fc1d8c74cf732b7fef569d6814832b911b72b2bda": "61b7cfaf208130bf3003792526f1f7de074579a055b09a92b4b539a1f5b58401",
+            "a.1-41bcaf93557537b2214938a2a27a4e5494c86960afa4707268e572afc196cc49": "3526d206e5d9938d91ec9ca5892d73bab3eb6f071eec124579efe4f8e42f2183"
           }
         },
         {
           "source": "a",
           "stop": "TERM",
-          "pid": 2582538,
+          "pid": 2624244,
           "validators": [
             "Mon, 01 Jan 2024 00:00:00 GMT"
           ],
@@ -248,41 +248,41 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69",
-            "a.1-83e591390a3b462f72f653d66f7c2dcb4784014d089603c345aded61b08a53e4": "553eb0a45632d9e5f0ba9b53aec7225825a1487a7a8600a24b46a462b3ceb3ff"
+            "a.1-216fd34ec7fc00e1614a2e5fc1d8c74cf732b7fef569d6814832b911b72b2bda": "61b7cfaf208130bf3003792526f1f7de074579a055b09a92b4b539a1f5b58401",
+            "a.1-41bcaf93557537b2214938a2a27a4e5494c86960afa4707268e572afc196cc49": "3526d206e5d9938d91ec9ca5892d73bab3eb6f071eec124579efe4f8e42f2183"
           },
           "exit_code": 0,
           "statuses": [
             {
               "attempt_ns": null,
-              "published_ns": 1798543004000000000,
+              "published_ns": 1798544519000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             },
             {
-              "attempt_ns": 1798543005713901046,
-              "published_ns": 1798543004000000000,
+              "attempt_ns": 1798544520989039335,
+              "published_ns": 1798544519000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             }
           ],
           "after_exit": {
-            "a.1-9033e0542bf89a30c6f0eb5067e5044a7a63b6ec12c52721edc90405b816f5b9": "c1313b046f12995ebba2820836bf6a6eb5da1b6f609cdc5fc44c0c94141bfa69",
-            "a.1-83e591390a3b462f72f653d66f7c2dcb4784014d089603c345aded61b08a53e4": "553eb0a45632d9e5f0ba9b53aec7225825a1487a7a8600a24b46a462b3ceb3ff"
+            "a.1-216fd34ec7fc00e1614a2e5fc1d8c74cf732b7fef569d6814832b911b72b2bda": "61b7cfaf208130bf3003792526f1f7de074579a055b09a92b4b539a1f5b58401",
+            "a.1-41bcaf93557537b2214938a2a27a4e5494c86960afa4707268e572afc196cc49": "3526d206e5d9938d91ec9ca5892d73bab3eb6f071eec124579efe4f8e42f2183"
           }
         }
       ]
     },
     {
       "slots": {
-        "a": "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f",
-        "b": "a.1-4334f58261f85c5313627b4cb94fc9d670a892a07d766f4109178697414dd50f"
+        "a": "a.1-9ab8636ba95a2a5c9d2c29e3dd180c48d8c2d57da7f167fe7ee68a839ce90088",
+        "b": "a.1-7cfd13e5bd3b57a6aa76644cee36d86b21ecace6271934a11718cdb48500c3c7"
       },
       "processes": [
         {
           "source": "a",
           "stop": "KILL",
-          "pid": 2582540,
+          "pid": 2624246,
           "validators": [],
           "before": [
             "REFUSED",
@@ -295,7 +295,7 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+            "a.1-9ab8636ba95a2a5c9d2c29e3dd180c48d8c2d57da7f167fe7ee68a839ce90088": "7c1ee5e79f5936e99b33bb18bfb7f56a012e818ae9494048ae347d4faf666f90"
           },
           "interrupted_validators": [
             "Mon, 01 Jan 2024 00:00:00 GMT"
@@ -314,20 +314,20 @@
               "digest": "none"
             },
             {
-              "attempt_ns": 1798543005849482195,
-              "published_ns": 1798543005000000000,
+              "attempt_ns": 1798544521051053934,
+              "published_ns": 1798544521000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             }
           ],
           "after_exit": {
-            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+            "a.1-9ab8636ba95a2a5c9d2c29e3dd180c48d8c2d57da7f167fe7ee68a839ce90088": "7c1ee5e79f5936e99b33bb18bfb7f56a012e818ae9494048ae347d4faf666f90"
           }
         },
         {
           "source": "b",
           "stop": "TERM",
-          "pid": 2582544,
+          "pid": 2624250,
           "validators": [],
           "before": [
             "REFUSED",
@@ -340,8 +340,8 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-4334f58261f85c5313627b4cb94fc9d670a892a07d766f4109178697414dd50f": "7d142dab0c35ac143ee9d0809ac365b605363dc0c83abb1f6932867feb7c992d",
-            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+            "a.1-9ab8636ba95a2a5c9d2c29e3dd180c48d8c2d57da7f167fe7ee68a839ce90088": "7c1ee5e79f5936e99b33bb18bfb7f56a012e818ae9494048ae347d4faf666f90",
+            "a.1-7cfd13e5bd3b57a6aa76644cee36d86b21ecace6271934a11718cdb48500c3c7": "6818356247ed9f006f69b7faa4b6c781683a0ffdc195aec998406e513bd6f51f"
           },
           "exit_code": 0,
           "statuses": [
@@ -352,21 +352,21 @@
               "digest": "none"
             },
             {
-              "attempt_ns": 1798543007013767776,
-              "published_ns": 1798543007000000000,
+              "attempt_ns": 1798544522142145299,
+              "published_ns": 1798544522000000000,
               "pending": false,
               "digest": "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
             }
           ],
           "after_exit": {
-            "a.1-4334f58261f85c5313627b4cb94fc9d670a892a07d766f4109178697414dd50f": "7d142dab0c35ac143ee9d0809ac365b605363dc0c83abb1f6932867feb7c992d",
-            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+            "a.1-9ab8636ba95a2a5c9d2c29e3dd180c48d8c2d57da7f167fe7ee68a839ce90088": "7c1ee5e79f5936e99b33bb18bfb7f56a012e818ae9494048ae347d4faf666f90",
+            "a.1-7cfd13e5bd3b57a6aa76644cee36d86b21ecace6271934a11718cdb48500c3c7": "6818356247ed9f006f69b7faa4b6c781683a0ffdc195aec998406e513bd6f51f"
           }
         },
         {
           "source": "a",
           "stop": "TERM",
-          "pid": 2582546,
+          "pid": 2624252,
           "validators": [
             "Mon, 01 Jan 2024 00:00:00 GMT"
           ],
@@ -381,41 +381,41 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-4334f58261f85c5313627b4cb94fc9d670a892a07d766f4109178697414dd50f": "7d142dab0c35ac143ee9d0809ac365b605363dc0c83abb1f6932867feb7c992d",
-            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+            "a.1-9ab8636ba95a2a5c9d2c29e3dd180c48d8c2d57da7f167fe7ee68a839ce90088": "7c1ee5e79f5936e99b33bb18bfb7f56a012e818ae9494048ae347d4faf666f90",
+            "a.1-7cfd13e5bd3b57a6aa76644cee36d86b21ecace6271934a11718cdb48500c3c7": "6818356247ed9f006f69b7faa4b6c781683a0ffdc195aec998406e513bd6f51f"
           },
           "exit_code": 0,
           "statuses": [
             {
               "attempt_ns": null,
-              "published_ns": 1798543005000000000,
+              "published_ns": 1798544521000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             },
             {
-              "attempt_ns": 1798543007138914240,
-              "published_ns": 1798543005000000000,
+              "attempt_ns": 1798544522201531270,
+              "published_ns": 1798544521000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             }
           ],
           "after_exit": {
-            "a.1-4334f58261f85c5313627b4cb94fc9d670a892a07d766f4109178697414dd50f": "7d142dab0c35ac143ee9d0809ac365b605363dc0c83abb1f6932867feb7c992d",
-            "a.1-08876c6c784a26535c0a11272aaef3b07726708351d348ee251c51e35aebf82f": "2a2b10a3cde61e54deea83ee992e87859a15ea1416fcebb6b8c0e0815006956c"
+            "a.1-9ab8636ba95a2a5c9d2c29e3dd180c48d8c2d57da7f167fe7ee68a839ce90088": "7c1ee5e79f5936e99b33bb18bfb7f56a012e818ae9494048ae347d4faf666f90",
+            "a.1-7cfd13e5bd3b57a6aa76644cee36d86b21ecace6271934a11718cdb48500c3c7": "6818356247ed9f006f69b7faa4b6c781683a0ffdc195aec998406e513bd6f51f"
           }
         }
       ]
     },
     {
       "slots": {
-        "a": "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547",
-        "b": "a.1-efcf6ec44213e938ff848528e9ca7cdd0cdfdaf94cda62c939feecb901ad0f15"
+        "a": "a.1-2d04e4ae073bd2950613a050a11c50df3e64bb5099e8024f6a88c61978b5338f",
+        "b": "a.1-bee5260c6b506690b746a89ba535f7201da856c373ea917af52c1a6d171f4a85"
       },
       "processes": [
         {
           "source": "a",
           "stop": "KILL",
-          "pid": 2582548,
+          "pid": 2624254,
           "validators": [],
           "before": [
             "REFUSED",
@@ -428,7 +428,7 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+            "a.1-2d04e4ae073bd2950613a050a11c50df3e64bb5099e8024f6a88c61978b5338f": "8b8493dddd68542324453e59e1f12c56777c46b47563f55d53442da501a52d63"
           },
           "interrupted_validators": [
             "Mon, 01 Jan 2024 00:00:00 GMT"
@@ -447,20 +447,20 @@
               "digest": "none"
             },
             {
-              "attempt_ns": 1798543007248175057,
-              "published_ns": 1798543007000000000,
+              "attempt_ns": 1798544522260133610,
+              "published_ns": 1798544522000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             }
           ],
           "after_exit": {
-            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+            "a.1-2d04e4ae073bd2950613a050a11c50df3e64bb5099e8024f6a88c61978b5338f": "8b8493dddd68542324453e59e1f12c56777c46b47563f55d53442da501a52d63"
           }
         },
         {
           "source": "b",
           "stop": "TERM",
-          "pid": 2582550,
+          "pid": 2624285,
           "validators": [],
           "before": [
             "REFUSED",
@@ -473,8 +473,8 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-efcf6ec44213e938ff848528e9ca7cdd0cdfdaf94cda62c939feecb901ad0f15": "b594d15ae584219cee8433ff3b255e9d40493b17b1042f1ab2433833544244b9",
-            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+            "a.1-2d04e4ae073bd2950613a050a11c50df3e64bb5099e8024f6a88c61978b5338f": "8b8493dddd68542324453e59e1f12c56777c46b47563f55d53442da501a52d63",
+            "a.1-bee5260c6b506690b746a89ba535f7201da856c373ea917af52c1a6d171f4a85": "27bd732320866197f943f94872970b4d66565e82c4d374d573689dbdbe9d2ea2"
           },
           "exit_code": 0,
           "statuses": [
@@ -485,21 +485,21 @@
               "digest": "none"
             },
             {
-              "attempt_ns": 1798543008380957803,
-              "published_ns": 1798543008000000000,
+              "attempt_ns": 1798544523351276319,
+              "published_ns": 1798544523000000000,
               "pending": false,
               "digest": "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
             }
           ],
           "after_exit": {
-            "a.1-efcf6ec44213e938ff848528e9ca7cdd0cdfdaf94cda62c939feecb901ad0f15": "b594d15ae584219cee8433ff3b255e9d40493b17b1042f1ab2433833544244b9",
-            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+            "a.1-2d04e4ae073bd2950613a050a11c50df3e64bb5099e8024f6a88c61978b5338f": "8b8493dddd68542324453e59e1f12c56777c46b47563f55d53442da501a52d63",
+            "a.1-bee5260c6b506690b746a89ba535f7201da856c373ea917af52c1a6d171f4a85": "27bd732320866197f943f94872970b4d66565e82c4d374d573689dbdbe9d2ea2"
           }
         },
         {
           "source": "a",
           "stop": "TERM",
-          "pid": 2582552,
+          "pid": 2624287,
           "validators": [
             "Mon, 01 Jan 2024 00:00:00 GMT"
           ],
@@ -514,41 +514,41 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-efcf6ec44213e938ff848528e9ca7cdd0cdfdaf94cda62c939feecb901ad0f15": "b594d15ae584219cee8433ff3b255e9d40493b17b1042f1ab2433833544244b9",
-            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+            "a.1-2d04e4ae073bd2950613a050a11c50df3e64bb5099e8024f6a88c61978b5338f": "8b8493dddd68542324453e59e1f12c56777c46b47563f55d53442da501a52d63",
+            "a.1-bee5260c6b506690b746a89ba535f7201da856c373ea917af52c1a6d171f4a85": "27bd732320866197f943f94872970b4d66565e82c4d374d573689dbdbe9d2ea2"
           },
           "exit_code": 0,
           "statuses": [
             {
               "attempt_ns": null,
-              "published_ns": 1798543007000000000,
+              "published_ns": 1798544522000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             },
             {
-              "attempt_ns": 1798543008506080521,
-              "published_ns": 1798543007000000000,
+              "attempt_ns": 1798544523409974042,
+              "published_ns": 1798544522000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             }
           ],
           "after_exit": {
-            "a.1-efcf6ec44213e938ff848528e9ca7cdd0cdfdaf94cda62c939feecb901ad0f15": "b594d15ae584219cee8433ff3b255e9d40493b17b1042f1ab2433833544244b9",
-            "a.1-48388af22020937ded9f6212f6d4a2fcd573e9a1a7bd17c470bbd288931d8547": "78b9d2e220ffc298a92a3332c7e10784d0f0c990b8566c320c34e9bbf250142d"
+            "a.1-2d04e4ae073bd2950613a050a11c50df3e64bb5099e8024f6a88c61978b5338f": "8b8493dddd68542324453e59e1f12c56777c46b47563f55d53442da501a52d63",
+            "a.1-bee5260c6b506690b746a89ba535f7201da856c373ea917af52c1a6d171f4a85": "27bd732320866197f943f94872970b4d66565e82c4d374d573689dbdbe9d2ea2"
           }
         }
       ]
     },
     {
       "slots": {
-        "a": "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153",
-        "b": "a.1-447d03de79378d81f3495c14fb15e25be8afea785d62dfe91adfed67a7ce8396"
+        "a": "a.1-2511ff826c854ecac7568501bae43dfbfb279db7aae9105d163b2c85004923b0",
+        "b": "a.1-6cfa67f91fadd2917bdd77c750d2a7185f00e92aa3c939b127c31933dc301dde"
       },
       "processes": [
         {
           "source": "a",
           "stop": "TERM",
-          "pid": 2582554,
+          "pid": 2624289,
           "validators": [],
           "before": [
             "REFUSED",
@@ -561,7 +561,7 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+            "a.1-2511ff826c854ecac7568501bae43dfbfb279db7aae9105d163b2c85004923b0": "2d8bc53955f23667477b2de5f39e08fc1982d441804dcafeddca035e7a5477c8"
           },
           "interrupted_validators": [
             "Mon, 01 Jan 2024 00:00:00 GMT"
@@ -580,20 +580,20 @@
               "digest": "none"
             },
             {
-              "attempt_ns": 1798543008628165896,
-              "published_ns": 1798543008000000000,
+              "attempt_ns": 1798544523469853001,
+              "published_ns": 1798544523000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             }
           ],
           "after_exit": {
-            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+            "a.1-2511ff826c854ecac7568501bae43dfbfb279db7aae9105d163b2c85004923b0": "2d8bc53955f23667477b2de5f39e08fc1982d441804dcafeddca035e7a5477c8"
           }
         },
         {
           "source": "b",
           "stop": "TERM",
-          "pid": 2582556,
+          "pid": 2624321,
           "validators": [],
           "before": [
             "REFUSED",
@@ -606,8 +606,8 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-447d03de79378d81f3495c14fb15e25be8afea785d62dfe91adfed67a7ce8396": "aa6d5eff03f34ca24518f6d2e895af57c7755f415cb802f5e7e6c535e97c4950",
-            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+            "a.1-2511ff826c854ecac7568501bae43dfbfb279db7aae9105d163b2c85004923b0": "2d8bc53955f23667477b2de5f39e08fc1982d441804dcafeddca035e7a5477c8",
+            "a.1-6cfa67f91fadd2917bdd77c750d2a7185f00e92aa3c939b127c31933dc301dde": "1bb5252c19fc4c21b17ecd0fe29a2960c84eb61f15543a83893d5e49f396ce22"
           },
           "exit_code": 0,
           "statuses": [
@@ -618,21 +618,21 @@
               "digest": "none"
             },
             {
-              "attempt_ns": 1798543009787173661,
-              "published_ns": 1798543009000000000,
+              "attempt_ns": 1798544524561442574,
+              "published_ns": 1798544524000000000,
               "pending": false,
               "digest": "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc"
             }
           ],
           "after_exit": {
-            "a.1-447d03de79378d81f3495c14fb15e25be8afea785d62dfe91adfed67a7ce8396": "aa6d5eff03f34ca24518f6d2e895af57c7755f415cb802f5e7e6c535e97c4950",
-            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+            "a.1-2511ff826c854ecac7568501bae43dfbfb279db7aae9105d163b2c85004923b0": "2d8bc53955f23667477b2de5f39e08fc1982d441804dcafeddca035e7a5477c8",
+            "a.1-6cfa67f91fadd2917bdd77c750d2a7185f00e92aa3c939b127c31933dc301dde": "1bb5252c19fc4c21b17ecd0fe29a2960c84eb61f15543a83893d5e49f396ce22"
           }
         },
         {
           "source": "a",
           "stop": "TERM",
-          "pid": 2582558,
+          "pid": 2624323,
           "validators": [
             "Mon, 01 Jan 2024 00:00:00 GMT"
           ],
@@ -647,27 +647,27 @@
             "REFUSED"
           ],
           "files": {
-            "a.1-447d03de79378d81f3495c14fb15e25be8afea785d62dfe91adfed67a7ce8396": "aa6d5eff03f34ca24518f6d2e895af57c7755f415cb802f5e7e6c535e97c4950",
-            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+            "a.1-2511ff826c854ecac7568501bae43dfbfb279db7aae9105d163b2c85004923b0": "2d8bc53955f23667477b2de5f39e08fc1982d441804dcafeddca035e7a5477c8",
+            "a.1-6cfa67f91fadd2917bdd77c750d2a7185f00e92aa3c939b127c31933dc301dde": "1bb5252c19fc4c21b17ecd0fe29a2960c84eb61f15543a83893d5e49f396ce22"
           },
           "exit_code": 0,
           "statuses": [
             {
               "attempt_ns": null,
-              "published_ns": 1798543008000000000,
+              "published_ns": 1798544523000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             },
             {
-              "attempt_ns": 1798543009923191518,
-              "published_ns": 1798543008000000000,
+              "attempt_ns": 1798544524620338970,
+              "published_ns": 1798544523000000000,
               "pending": false,
               "digest": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2"
             }
           ],
           "after_exit": {
-            "a.1-447d03de79378d81f3495c14fb15e25be8afea785d62dfe91adfed67a7ce8396": "aa6d5eff03f34ca24518f6d2e895af57c7755f415cb802f5e7e6c535e97c4950",
-            "a.1-74627fcd821b41556669a8a6e90455cf771d2a66caf8930c977fb6686707a153": "435f90779b3d3e9f698e86e8525a9d8068bae972868d363199a6571fbfeb5696"
+            "a.1-2511ff826c854ecac7568501bae43dfbfb279db7aae9105d163b2c85004923b0": "2d8bc53955f23667477b2de5f39e08fc1982d441804dcafeddca035e7a5477c8",
+            "a.1-6cfa67f91fadd2917bdd77c750d2a7185f00e92aa3c939b127c31933dc301dde": "1bb5252c19fc4c21b17ecd0fe29a2960c84eb61f15543a83893d5e49f396ce22"
           }
         }
       ]

@@ -68,8 +68,9 @@ cargo +1.99.1 audit --deny warnings
 
 The [MI-063 replay](feed-status/interrupted-refresh.json) covers the
 restart part of `S04-LISTS-001` under Q047. The
-[collector](../../tools/reference/replay_interrupted_feed.py) at `8af3c5ec`
-used the stock Rust 1.99.1 fixture-root build at `dea8fbe3`. Four schedules
+[collector](../../tools/reference/replay_interrupted_feed.py) at `b0c51037`
+used the stock Rust 1.99.1 fixture-root build from the same commit. It
+reproduced the executable digest from `dea8fbe3`. Four schedules
 ran in a disposable loopback namespace. Each used a fresh directory, a
 controlled HTTP peer, three successive daemon processes and the same feed
 ID. Two schedules used SIGTERM and two used SIGKILL during the second A
@@ -86,14 +87,52 @@ REFUSED and a blocked marker returned NXDOMAIN.
 All 84 marker replies across 12 processes matched. The held HTTP connection
 was still open immediately before termination. This measures interruption
 before publication. Crash durability between rename and directory sync,
-concurrent group transactions, removal, a matching original interruption
-and independent review remain open.
+concurrent group transactions, removal and independent review remain open.
+
+### Incomplete bodies on the pinned original
+
+The [original API service](feed-status/original-interrupted.json) and Rust
+both kept the accepted rules, file digest and HTTP validator when one
+declared response byte was missing. Technitium also kept a separate
+`.downloading` file after interruption, restart and HTTP 304 in all four
+schedules. A later successful HTTP 200 replaced the active file and cleared
+the staging path. Rust had no extra file after exit. The observation
+concerns the staging path’s presence. It does not establish how many
+pending bytes reached disk.
+
+The [collector](../../tools/reference/compare_interrupted_original.py) at
+`f2a4c267` reused the [URL edit probe](#url-edits-during-a-held-download) and its
+verified executable. It persisted A before a manual refresh and kept A
+selected through restart. The peer sent the complete obsolete marker line
+and withheld a further byte. Each run checked that the staging path
+appeared while the old rules were active and the HTTP connection was open.
+The four schedules used 12 processes and 44 management readbacks. Six
+controls rejected changed termination, reused processes, replaced cache
+bytes, missing staging state, publication of the incomplete body and an
+incorrect validator after restart. A repeat produced identical observations
+after excluding process IDs.
+
+Each side had two SIGKILL schedules. For the other two schedules, the
+original probe closed its command stream and awaited
+`DnsWebService.StopAsync`. The Rust daemon received SIGTERM. In the first
+two exploratory attempts, SIGTERM alone left the original probe waiting
+for a command after eight seconds. Those attempts were discarded. The
+original service manager’s SIGTERM handling remains unmeasured.
+
+This comparison covers incomplete-body recovery. Rust additionally used
+B between the two A processes and different marker names. The original
+used Core list queries and the Rust replay used live DNS packets. The
+separate [URL edit trial](#url-edits-during-a-held-download) covers
+completed, delayed downloads across edits.
 
 Use the [verification dependencies](../../tools/reference/requirements-verify.txt)
 for offline verification. For a fresh capture use unused paths.
 
 ```sh
 python3 -B tools/reference/replay_interrupted_feed.py
+python3 -B tools/reference/compare_interrupted_original.py
+python3 -B tools/reference/compare_interrupted_original.py --capture .reference \
+  --report .reference/original-interrupted.json
 python3 -B tools/reference/native_stock_build.py .reference/feed-stock --target .reference/feed-target
 unshare -Urn python3 -B tools/reference/replay_interrupted_feed.py \
   --stock .reference/feed-stock --report .reference/interrupted-refresh.json
@@ -143,8 +182,8 @@ At `b8027786`, six [Rust feed tests](../../crates/tdns-engine/tests/feed_refresh
 passed on locked offline Rust 1.99.1, including both URL schedules and
 the parser change. The seventh entry is the ignored restart helper that
 the Q022 loopback test launches in a separate process. The original Core
-URL setting has no per-feed parser
-or enable switch equivalent to the Rust library controls. Those differences
+URL setting has no per-feed parser or enable switch equivalent to the
+Rust library controls. Those differences
 and automatic refresh remain unqualified. S09 must still check group
 membership, removal, concurrent writers and durable configuration changes.
 
