@@ -88,6 +88,10 @@ samples do not isolate cache allocation or kernel socket memory. Keep MI-028
 open until representative scope, hit and churn distributions and target-load
 tail latency and memory are measured.
 
+The recorded [release profile](../../evidence/s05/ecs-daemon-profile/README.md)
+passed the full verifier. Its individual samples and exact peer counts remain
+in the linked report; the measurements are not production qualification.
+
 To inspect archived DoT measurements independently:
 
 ```sh

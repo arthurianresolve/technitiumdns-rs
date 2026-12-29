@@ -33,6 +33,16 @@ class EcsDaemonProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'upstream ECS differs'):
             profile.answer_wire(wrong_scope_query, 'ipv6')
 
+    def test_wire_observer_accepts_remaining_cache_ttl(self):
+        query = profile.query_wire(9, 'ecs.profile.example.', 'ipv4', 2)
+        response = bytearray(profile.answer_wire(query, 'ipv4'))
+        answer_ttl = profile.question_end(response) + 2 + 4
+        struct.pack_into('!I', response, answer_ttl, 59)
+        profile.verify_response(bytes(response), 9, 'ecs.profile.example.', 'ipv4', 2)
+        struct.pack_into('!I', response, answer_ttl, 0)
+        with self.assertRaisesRegex(ValueError, 'DNS answer content differs'):
+            profile.verify_response(bytes(response), 9, 'ecs.profile.example.', 'ipv4', 2)
+
     def test_nearest_rank_percentiles_and_empty_input(self):
         self.assertEqual(profile.percentile([7, 1, 5, 3], 0.50), 3)
         self.assertEqual(profile.percentile([7, 1, 5, 3], 0.95), 7)
@@ -62,6 +72,7 @@ class EcsDaemonProfileTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 profile.write_report(path, {'schema': 2})
             self.assertEqual(path.read_text(), '{\n  "schema": 1\n}\n')
+            self.assertEqual(list(path.parent.iterdir()), [path])
 
 
 if __name__ == '__main__':

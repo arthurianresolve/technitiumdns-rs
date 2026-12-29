@@ -10,13 +10,14 @@ The daemon also emits a separate [`dnscrypt_state_ownership` record](../../crate
 when DNSCrypt is enabled. It reports active decrypted reply owners and bounded
 shared-key and replay-nonce entry counts using atomic counters; it does not
 retain the key state or report its byte or socket residency. The default-feature
-schema-7 pair below does not exercise DNSCrypt.
+schema-7 pair below does not exercise DNSCrypt request ownership.
 
-## Schema-7 explicit-peer ownership at `4bd0c3b0`
+<a name="current-schema-7-pair"></a>
+## Current schema-7 pair at `f65296ac`
 
 The [candidate A](candidate-resource-report-a.json) and
 [candidate B](candidate-resource-report-b.json) captures bind to
-`4bd0c3b0b761bc063408ec019f453b22763b8fe6`. Both used Rust 1.99.1 on Linux
+`f65296ac7e3876b86fb1cf0f121639a98d55b775`. Both used Rust 1.99.1 on Linux
 x86-64 in separate network namespaces and checked 42 lifecycle checkpoints.
 The comparator matched 13 original fields, recorded 25 candidate-only owner
 fields and rejected 63 candidate controls and 14 original controls. Both

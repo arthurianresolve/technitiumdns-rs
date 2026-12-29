@@ -176,7 +176,7 @@ def verify_response(response: bytes, ident: int, name: str, family: str, subnet:
     kind, dns_class, ttl, size = struct.unpack_from('!HHIH', response, offset)
     offset += 10
     data = response[offset:offset + size]
-    if (kind, dns_class, ttl, data) != (1, 1, 60, ANSWER):
+    if (kind, dns_class, data) != (1, 1, ANSWER) or not 1 <= ttl <= 60:
         raise ValueError('DNS answer content differs')
     offset += size
     if response[offset] != 0:
@@ -519,18 +519,17 @@ def write_report(path: Path, report: dict) -> None:
     """Publish a complete measurement record without replacing an earlier run."""
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = (json.dumps(report, indent=2) + '\n').encode()
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    descriptor, temporary = tempfile.mkstemp(prefix=f'.{path.name}.', dir=path.parent)
+    temporary_path = Path(temporary)
     try:
+        os.fchmod(descriptor, 0o644)
         with os.fdopen(descriptor, 'wb') as output:
             output.write(payload)
             output.flush()
             os.fsync(output.fileno())
-    except BaseException:
-        try:
-            path.unlink()
-        except OSError:
-            pass
-        raise
+        os.link(temporary_path, path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def main() -> int:
