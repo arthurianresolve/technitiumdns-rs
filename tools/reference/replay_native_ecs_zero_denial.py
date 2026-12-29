@@ -7,6 +7,7 @@ typed/hash evidence. Use --verify-export OUTPUT_DIR for offline verification.
 
 import argparse
 import copy
+from functools import lru_cache
 import hashlib
 import ipaddress
 import json
@@ -196,8 +197,21 @@ def source_identity():
     return commit, not dirty, digests
 
 
+@lru_cache(maxsize=8192)
+def _committed_digest(root, commit, path):
+    """Cache immutable blobs only; working-tree bytes are checked on every call."""
+    blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=root,
+                          capture_output=True, check=False)
+    return digest(blob.stdout) if blob.returncode == 0 else None
+
+
 def validate_sources(commit, digests, *, require_current=True):
-    require(type(commit) is str and len(commit) == 40 and
+    require(type(commit) is str and len(commit) == 40
+            and all(character in '0123456789abcdef' for character in commit),
+            'native zero-denial source identity differs')
+    resolved = subprocess.run(['git', 'rev-parse', '--verify', f'{commit}^{{commit}}'],
+                              cwd=ROOT, capture_output=True, check=False)
+    require(resolved.returncode == 0 and resolved.stdout.strip() == commit.encode() and
             subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                            cwd=ROOT, check=False, capture_output=True).returncode == 0 and
             set(digests) == set(source_paths() if require_current else source_paths(commit)),
@@ -208,9 +222,8 @@ def validate_sources(commit, digests, *, require_current=True):
                                         cwd=ROOT, text=True).strip()
         require(not dirty, 'native zero-denial crates tree is dirty or has untracked source')
     for path, expected in digests.items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              capture_output=True, check=False)
-        require(blob.returncode == 0 and digest(blob.stdout) == expected and
+        committed = _committed_digest(ROOT, commit, path)
+        require(committed is not None and committed == expected and
                 (not require_current or sha(ROOT / path) == expected),
                 f'native zero-denial source digest differs: {path}')
 

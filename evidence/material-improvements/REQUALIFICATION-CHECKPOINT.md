@@ -1,12 +1,12 @@
 # Requalification checkpoint
 
-Current scoped result: the [original S04 periodic-edit publication](../s04/periodic-edits-23cf44db/README.md)
-completes ten real-hour trials with twenty distinct original processes.
-The [latest selected replay](replay-7c937733.json) passes 29 of 30 campaigns;
-integrated-forwarder needs zero-denial source requalification after the new
-transport regression. The full integrated gate passes S04 and stops at the
-stale `bc8be5d` MTL fork record. Followup, target-host and independent-review
-requirements remain open. See [final qualification](periodic-publication-7c937733-qualification.json).
+Current runtime qualification is reopened by DNSCrypt payload reporting in
+`97b09ef5`. The [supplemental denial observations](../s05/integrated-denial-962e356f/README.md)
+pass in their recorded pre-change scope, with four fresh daemons and sixteen
+cache publications. Pinned tests reproduce that scope; the current-source gate
+correctly refuses the changed runtime. The DNSCrypt library passes all fifteen
+locked/offline MSRV tests. Existing S04 observations, original differences,
+target-host gaps and independent-review obligations retain their own scopes.
 
 ## CI and resolver verification after the HTTPS changes
 
@@ -2592,3 +2592,68 @@ unselected campaigns and review limits. S04/Q047 acceptance, current MTL and
 zero-denial requalification, remaining followups and target-host inputs remain
 open. No expected result, producer identity or independent disposition was
 changed to obtain these passes.
+
+## Independent current zero-denial pair at `962e356f`
+
+[Four fresh stock/observer daemons](../s05/integrated-denial-962e356f/README.md)
+now repeat the zero-denial fixture after the DoH client-view test-source edit.
+Actual retained images, compiler artifacts, build/clean logs and the observer
+overlay match the original `6e772bdb` build records. All private stock packets
+were audited before normalization. The captures use new process/state/namespace
+instances and preserve actual build identities. Both stock trials and sixteen
+observer cache publications pass; the eighteen original differences remain.
+
+The concurrent `e306c919` primary pair is preserved. Default integrated checks
+now require both current pairs, matching executable roles and disjoint PIDs.
+The primary 162-process scope and supplemental four-process scope are reported
+separately. Six new tests and the current integrated verifier pass, including
+134 existing forwarding tests recorded by the retained primary build. Raw
+traces remain private. Q027 advances to revision 57 and stays open.
+
+[Qualification](integrated-denial-962e356f-qualification.json) binds the retained
+physical-build audit, actual commands, normalized reports and failed/corrected
+run hashes. This closes the test-source requalification failure without a
+source waiver, altered expectations, new approval or new coverage claim.
+
+### DNSCrypt runtime change reopens qualification
+
+Production commit `97b09ef5` adds logical DNSCrypt certificate/shared-key/nonce
+payload ownership and an explicitly component-scoped socket count. Review of
+the incoming change preserved its scope: inline payload counts exclude Arc
+headers, allocator metadata, spare capacity and request/response buffers.
+Rotation and failed/evicted reply lifetimes retain the existing crypto APIs.
+All fifteen library tests pass on locked offline Rust 1.99.1, including the
+new retained-cipher and reply-lifetime checks.
+
+That source change invalidates the older whole-runtime binding, including both
+denial pairs. The current integrated verifier rejects it as required. Six
+supplemental and twelve integrated rejection/regression tests pass against
+the explicit pre-change `a62cb377` fixture. The shared checker fixture now
+contains the supplemental records; no current source check was relaxed.
+Q027 advances to revision 58 and remains open. Incoming Q046 changed its
+behavioral record without advancing revision 26; revision 27 fixes that
+bookkeeping and preserves its open status. Current daemon requalification
+and independent disposition remain required.
+
+### Bounded committed-source digest cache
+
+The zero-denial reader now caches at most 8,192 committed blob digests, keyed
+by repository root, exact commit object identity and path. Each validation still
+checks commit identity, ancestry, the source path set, dirty crates and current
+working-tree bytes. Missing blobs cannot match null expected digests. Moving
+references, including hexadecimal branch aliases, are rejected before cache use.
+
+The [controlled count comparison](denial-source-cache-verification.json) uses
+the same 244-field report and unchanged harness for both reader versions.
+Both accept the two valid historical validations and reject the altered
+`Cargo.lock` expectation with the same reason. The second validation drops from
+244 `git show` invocations to zero; the first still performs 244 reads. This is
+only a subprocess-count result, with one sample per reader and no elapsed-time,
+CPU, daemon or target-host performance claim. Seven focused cache tests and
+twelve observer tests pass after the change. All eighteen supplemental and
+integrated verifier tests also pass with the final reader against the pinned
+pre-DNSCrypt `a62cb377` fixture. Both real stock reports, all nine
+controls and both cache observers also pass archival validation. The separate
+191-test shared-fixture run preceded this cache change and carries no final-cache
+execution credit. Recorded source hashes remain unchanged; current runtime and
+capture-source qualification still require fresh evidence.

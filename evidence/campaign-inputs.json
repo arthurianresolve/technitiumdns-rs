@@ -1113,7 +1113,8 @@
         "evidence/s05/integrated-forwarder-97b09ef5/integrated-a.json",
         "evidence/s05/integrated-forwarder-97b09ef5/integrated-b.json",
         "evidence/s05/integrated-forwarder-97b09ef5/run-a.json",
-        "evidence/s05/integrated-forwarder-97b09ef5/run-b.json"
+        "evidence/s05/integrated-forwarder-97b09ef5/run-b.json",
+        "evidence/s05/integrated-denial-962e356f"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py",
       "exclude_inputs": [

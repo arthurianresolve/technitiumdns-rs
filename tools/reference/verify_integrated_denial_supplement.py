@@ -1,0 +1,77 @@
+"""Verify the second current stock/observer denial pair without replacing its builds."""
+
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+from compare_policy_lists import require
+from observe_cache import verify_pair
+import replay_native_ecs_zero_denial as denial
+from runtime_qualification import qualify_runtime_source
+
+ROOT = Path(__file__).resolve().parents[2]
+FOLDER = ROOT / 'evidence/s05/integrated-denial-962e356f'
+SOURCE = '962e356f6c0f28d469d8eb6416e7612a6f4db50d'
+MANIFEST_SHA = '836dc8e7e8deeec19771df78b7f5f3e35a42ca0d4f7643015455e2f2a183bec3'
+FILES = ('candidate-a.json', 'candidate-b.json', 'comparison.json', 'cache.json')
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def verify(build=None, excluded_pids=()):
+    raw = (FOLDER / 'manifest.json').read_bytes()
+    require(sha(raw) == MANIFEST_SHA, 'supplemental denial manifest differs')
+    manifest = json.loads(raw)
+    require(type(manifest['schema']) is int and manifest['schema'] == 1
+            and manifest['case'] == denial.CASE and manifest['capture_commit'] == SOURCE
+            and set(manifest['files']) == set(FILES), 'supplemental denial identity or file set differs')
+    for name in FILES:
+        require(sha((FOLDER / name).read_bytes()) == manifest['files'][name],
+                'supplemental denial observation differs')
+    reference = manifest['build_record']
+    require(reference['commit'] == SOURCE
+            and reference['path'] == 'evidence/s05/integrated-forwarder-6e772bdb/build.json',
+            'supplemental denial retained build reference differs')
+    raw = subprocess.check_output(['git', 'show', SOURCE + ':' + reference['path']], cwd=ROOT)
+    require(sha(raw) == reference['sha256'], 'supplemental denial retained build changed')
+    frozen = json.loads(raw)
+    require(manifest['actual_build_source'] == frozen['source_commit']
+            and manifest['stock_sha256'] == frozen['stock']['binary_sha256']
+            and manifest['observer_sha256'] == frozen['observer']['binary_sha256'],
+            'supplemental denial actual build identity differs')
+    if build is not None:
+        require(all(build[role]['binary_sha256'] == frozen[role]['binary_sha256']
+                    for role in ('stock', 'observer')), 'supplemental denial parent images differ')
+    for role in ('stock', 'observer'):
+        info = frozen[role]
+        qualify_runtime_source(info.get('runtime_source', frozen['runtime_source']),
+                               ROOT, info['source_commit'])
+    stocks = [FOLDER / f'candidate-{part}.json' for part in 'ab']
+    reports = [json.loads(path.read_bytes()) for path in stocks]
+    observers = json.loads((FOLDER / 'cache.json').read_bytes())
+    pids = [report['process_id'] for report in reports] + [report['pid'] for report in observers]
+    require(len(pids) == 4 and len(set(pids)) == 4
+            and all(type(pid) is int and pid > 0 for pid in pids)
+            and pids == manifest['process_ids'] and set(pids).isdisjoint(excluded_pids),
+            'supplemental denial process identity reused')
+    require(all(report['provenance']['source_commit'] == SOURCE
+                and report['provenance']['daemon_executable_sha256'] == manifest['stock_sha256']
+                for report in reports), 'supplemental denial stock producer or image differs')
+    require(all(report['source'] == SOURCE and report['binary'] == manifest['observer_sha256']
+                and report['instrumented_pool'] == frozen['observer']['overlay_sha256']
+                and report['probe'] == frozen['observer']['probe_sha256'] for report in observers),
+            'supplemental denial observer producer or image differs')
+    spec, original = denial.inputs_and_reference()
+    denial.verify_export(FOLDER, spec, original, require_current=True)
+    verify_pair(FOLDER / 'cache.json', spec, stocks)
+    comparison = json.loads((FOLDER / 'comparison.json').read_bytes())
+    return dict(processes=4, cache_publications=sum(len(report['rows']) for report in observers),
+                original_differences=len(comparison['differences_from_original']),
+                accepted_pairs=0, review='pending independent review')
+
+
+if __name__ == '__main__':
+    print(verify())

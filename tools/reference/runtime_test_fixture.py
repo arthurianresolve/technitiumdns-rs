@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 # The same runtime passed the transport, forwarder and cache checks in this tree.
-REPLAY_FIXTURE = 'e9215ce19f59def1dcfee7161026e1101ea343bd'
+REPLAY_FIXTURE = 'a62cb377d75a752230b353d684b8e8dffd9faadd'
 
 
 @cache

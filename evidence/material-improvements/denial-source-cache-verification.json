@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "scope": "Committed-blob read subprocess count in historical source validation; no timing, CPU, resolver or target-host performance claim",
+  "baseline_commit": "e72cca4b9437b9ff411007b06bfad270cf2be9be",
+  "candidate_identity": "Reader SHA-256 below; uncommitted source-cache change on the baseline commit",
+  "input": "evidence/s05/integrated-denial-962e356f/candidate-a.json",
+  "harness_sha256": "f9aca507cc0661d9bce8ef243c5f74bd09d5878acafed18abe49261dc98a9dba",
+  "environment": {
+    "python": "3.13.5",
+    "system": "Linux",
+    "machine": "x86_64",
+    "tempdir": "/var/tmp",
+    "compiler_and_cpu_settings": "Not applicable to the counted subprocess metric; no Rust build or timing measurement"
+  },
+  "method": {
+    "order": "baseline, candidate",
+    "sample_count_per_reader": 1,
+    "calls_per_sample": "two identical valid historical source validations, then one corrupted Cargo.lock expected digest",
+    "warmup": "empty committed-digest cache on candidate; first validation warms it",
+    "metric": "git show subprocess invocations per valid validation",
+    "other_git_checks": "Not counted and remain enabled",
+    "harness_changed": false,
+    "exit_codes": {
+      "baseline": 0,
+      "candidate": 0
+    }
+  },
+  "baseline": {
+    "scope": "Historical committed-source validation only; current working-tree guards tested separately; no elapsed-time or target performance claim",
+    "input_sha256": "60315a56d0bcf74dce9805f013070acb39b7a4b5eb90f1d6789de205d3cf4419",
+    "producer": "962e356f6c0f28d469d8eb6416e7612a6f4db50d",
+    "source_fields": 244,
+    "reader_sha256": "d4c1e3dd07ea50a6ea81629ba7d90f770893431e93f4e988a7a1dad8640a48ec",
+    "verdicts": [
+      {
+        "case": "valid-source-1",
+        "result": "passed",
+        "git_show_calls": 244
+      },
+      {
+        "case": "valid-source-2",
+        "result": "passed",
+        "git_show_calls": 244
+      },
+      {
+        "case": "changed-expected-digest",
+        "result": "rejected",
+        "message": "native zero-denial source digest differs: Cargo.lock"
+      }
+    ]
+  },
+  "candidate": {
+    "scope": "Historical committed-source validation only; current working-tree guards tested separately; no elapsed-time or target performance claim",
+    "input_sha256": "60315a56d0bcf74dce9805f013070acb39b7a4b5eb90f1d6789de205d3cf4419",
+    "producer": "962e356f6c0f28d469d8eb6416e7612a6f4db50d",
+    "source_fields": 244,
+    "reader_sha256": "41b2afe2567c107b487311aa512e3c0e4a8c502de90990c8f5af7e5b588a211e",
+    "verdicts": [
+      {
+        "case": "valid-source-1",
+        "result": "passed",
+        "git_show_calls": 244
+      },
+      {
+        "case": "valid-source-2",
+        "result": "passed",
+        "git_show_calls": 0
+      },
+      {
+        "case": "changed-expected-digest",
+        "result": "rejected",
+        "message": "native zero-denial source digest differs: Cargo.lock"
+      }
+    ]
+  },
+  "correctness": "Identical valid/corrupted-input verdicts and rejection reason. Separate unit tests check current working bytes, reference identity and commit changes; real stock/cache pair archival validation passes. Current daemon requalification remains required.",
+  "cache_scope": {
+    "maxsize": 8192,
+    "key": [
+      "repository root",
+      "full lowercase commit object identity",
+      "path"
+    ],
+    "cached_value": "committed blob SHA-256 only",
+    "uncached_checks": [
+      "commit object identity",
+      "ancestry",
+      "source path set",
+      "dirty crate status",
+      "working-tree file digests"
+    ]
+  },
+  "private_log_sha256": {
+    "tdns-denial-source-cache-publish-tests.log": "ffaf8347f7e1862bf96d180a130c69d3e55b66048fec84cb67a23bfeb6eddee5",
+    "tdns-denial-observer-post-cache-tests.log": "19a31079ded05e9b0cb6ecb66bc9a778e226e3cb2f13ca597b93c10f688d70e1",
+    "tdns-denial-cache-real-archive-verification.log": "31b7877d4c50a080c61e0be35b8fdab6e01eb8bba8ac3dcaaa1f33382388e058",
+    "tdns-shared-replay-fixture-a62cb377-tests.log": "5034c24d9dc636084f90f821fb8e8ed3b053bebbe5ce37e8364f261472d6c082",
+    "tdns-denial-post-cache-integration-tests.log": "0a250a0502b593e102a34687caf6426110345605c8d2935a31f31cdd4a6bffdc",
+    "tdns-denial-final-current-refusal.log": "f1cf12c435e3a93053489ccaca8fbf230247668231c7de3f2a7026a9c009458d"
+  },
+  "review_status": "Pending independent review; no slice acceptance, deviation approval or current-runtime credit",
+  "tests": {
+    "post_cache_focused": {
+      "passed": 7,
+      "failed": 0
+    },
+    "post_cache_observer": {
+      "passed": 12,
+      "failed": 0
+    },
+    "pre_cache_shared_fixture": {
+      "passed": 191,
+      "failed": 0,
+      "scope": "Executed before source-cache change; no final-cache execution credit"
+    },
+    "post_cache_pinned_integration": {
+      "passed": 18,
+      "failed": 0,
+      "fixture": "a62cb377d75a752230b353d684b8e8dffd9faadd",
+      "scope": "Historical pre-DNSCrypt runtime, final reader implementation"
+    }
+  },
+  "current_runtime_gate": {
+    "command": "python3 -B tools/reference/verify_integrated_forwarder.py",
+    "exit_code": 1,
+    "reason": "runtime source differs from current committed source",
+    "status": "requalification_required"
+  }
+}
