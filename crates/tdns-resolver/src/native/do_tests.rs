@@ -35,6 +35,22 @@ fn request_type(id: u16, dnssec_ok: bool, kind: RecordType) -> (Datagram, Messag
     (datagram, message)
 }
 
+#[test]
+fn generic_bogus_failure_uses_dnssec_bogus_ede() {
+    let mut request = Message::query();
+    request.add_query(Query::query(
+        Name::from_ascii("child.example.").unwrap(),
+        RecordType::DS,
+    ));
+    request.set_edns(Edns::new());
+
+    let reply = reply::render(&request, Err(Failure::Bogus), true).unwrap();
+    assert_eq!(reply.response_code(), ResponseCode::ServFail);
+    let mut ede = reply.response_ede();
+    assert_eq!(ede.next(), Some(&[0, 6][..]));
+    assert!(ede.next().is_none());
+}
+
 fn signature(name: &Name, covered: RecordType) -> Record {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
