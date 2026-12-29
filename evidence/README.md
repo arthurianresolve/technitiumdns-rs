@@ -8,6 +8,16 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [native socket extension](material-improvements/Q046-NATIVE-SOCKETS.md)
+was checked on the `efee20a1` Rust tree, with Q046 capture and current-scope
+verification at `7cf91d8e`. The fresh schema-4 pair retains 13 original field
+mappings and rejects 43 candidate plus 14 original controls. Native non-pool
+UDP/TCP ownership is reported separately from managed reservations. Earlier
+runtime qualifications below retain their recorded source scope and require
+requalification for this production change. Full-suite and independent-review
+obligations remain open.
+
+
 Three of 29 campaigns passed the [replay at `143fba4d`](material-improvements/replay-143fba4d.json).
 They cover the [native route collector](s05/native-route-pairs-90c79f6e/README.md),
 adaptive health and Q042 shared-host history. Two Q046 test files

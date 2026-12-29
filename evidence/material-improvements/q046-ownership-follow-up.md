@@ -1,7 +1,14 @@
 # Q046 ownership follow-up
 
+The [native socket ownership extension](Q046-NATIVE-SOCKETS.md) records the
+current schema-4 pair at `7cf91d8e`: 13 original field mappings, 43 candidate
+and 14 original controls. It adds candidate-only native UDP/TCP and connecting
+ownership, including default DoT/DoH2 reuse and shutdown checks. Remaining
+transports, internal Hickory caches, MC/DC and independent review remain open.
+
+
 The [warning-free iterative replay](Q046-WARNING-FREE-REPLAY.md) records the
-current pair at `47a34919`: 13 field mappings, 34 candidate rejection controls
+earlier pair at `47a34919`: 13 field mappings, 34 candidate rejection controls
 and 14 original controls. The [descriptor and namespace correction](Q046-DESCRIPTOR-AVAILABILITY.md)
 retains its earlier `c43e137d` scope. Earlier observations below retain their
 recorded revisions. Independent review remains open.
@@ -434,7 +441,7 @@ python3 -B tools/reference/compare_q046_resource_reporting.py \
 cmp "$base/candidate-resource-comparison.json" "$out/candidate-resource-comparison.json"
 ```
 
-Each current candidate run samples 42 checkpoints and the replay rejects 34
+Each current candidate run samples 42 checkpoints and the replay rejects 43
 candidate mutations and 14 original mutations. The [checkpoint](REQUALIFICATION-CHECKPOINT.md)
 records the workspace checks. Independent review, unmeasured owners,
 condition-level coverage and S01 acceptance remain open.

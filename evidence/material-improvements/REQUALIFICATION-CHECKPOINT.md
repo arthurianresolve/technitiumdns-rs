@@ -2,6 +2,23 @@
 
 ## Current replay
 
+The [native socket ownership extension](Q046-NATIVE-SOCKETS.md) adds real
+runtime code at `d0d65d05`, integrated at `efee20a1`, and the stricter Q046
+scope check at `7cf91d8e`. Two fresh schema-4 captures retain 13 original field
+mappings and reject 43 candidate plus 14 original controls. Native non-pool
+UDP/TCP counters are candidate-only observations. The same Rust tree passed
+161 resolver tests (one profiling test remains ignored), 26 daemon unit tests,
+all eight connection-pool integration tests, and all 21 focused MI regressions.
+Default and DNSCrypt-enabled all-target Clippy passed on Rust 1.99.1 with debug
+information and incremental compilation disabled. Four DNSCrypt-enabled socket
+unit tests passed. Full workspace tests and independent review remain open.
+
+The runtime change reopens affected source qualification below. The focused
+records do not advance registered campaign baselines or close Q046/S01.
+The current adaptive-health pointer selects the `efee20a1` repeat.
+
+### Earlier registered replay at `143fba4d`
+
 The [detached replay at `143fba4d`](replay-143fba4d.json) ran all 29
 registered campaigns. Three passed. No registered input path was missing.
 The [earlier replay at `5b3e8045`](replay-5b3e8045.json) passed 27 of 29

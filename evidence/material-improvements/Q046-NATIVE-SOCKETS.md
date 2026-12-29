@@ -1,0 +1,94 @@
+# Q046 native socket ownership
+
+MI-073 / S01-RESOURCE-001. The Rust implementation at `d0d65d05`, integrated
+with the current qualification records at `efee20a1`, adds lifetime-based
+ownership sampling for the native resolver's non-pool UDP/TCP transports.
+The Q046 comparison at `7cf91d8e` also requires the new observation scope;
+an older comparison schema cannot satisfy the current verifier.
+
+## Operator-visible behavior
+
+With `--resource-report`, running and shutdown reports include:
+
+```text
+native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true other_transports=unavailable
+```
+
+`udp_sockets` counts bound sockets retained by the native runtime or its
+direct UDP forwarder. `tcp_streams` counts established streams, including
+default Hickory TCP, DoT and DoH/2 connections and UDP-to-TCP fallback.
+`tcp_connecting` counts polled, unfinished connection attempts. It is not a
+physical descriptor count. Unpolled attempts contribute nothing.
+
+The counters follow the IO owner's lifetime. Cloned runtimes share counters;
+cloned references to one socket count once. Write-side TCP shutdown retains
+the stream count until the stream is dropped. A monitor retains only the
+three counters, not a connection pool, socket or runtime task handle. The IO
+owner is dropped before its accounting lease. Cancelled or failed attempts
+release their attempt count.
+
+The existing native budget record remains version 4 and keeps its managed-pool
+scope. Managed encrypted-pool reservations are not counted again in the new
+record. Daemon shutdown samples both scopes within the existing 100 ms settling
+window. Absent native mode reports `native_socket_ownership unavailable=true`.
+The sampler stores no names, addresses, client labels or credentials.
+
+These are independently sampled ownership gauges, not new configured limits
+or process-wide FD totals. DNSCrypt/QUIC, unmanaged explicit-peer transport
+ownership and internal Hickory cache residency remain outside this new scope.
+`other_transports=unavailable` must not be interpreted as zero.
+
+## Implementation and regression evidence
+
+The [runtime adapter](../../crates/tdns-resolver/src/native_sockets.rs) delegates
+IO, source binding, timers and task spawning to the existing Tokio provider.
+The [direct UDP transport](../../crates/tdns-resolver/src/backend/udp.rs) uses
+the same counters and releases UDP ownership before a correlated TC reply
+starts TCP fallback. The existing `futures-util` dependency explicitly enables
+its IO trait feature; no dependency version or lockfile changed.
+
+Locked offline Rust 1.99.1 checks used default features, debug information and
+incremental compilation disabled, two Cargo jobs and a private build overlay:
+
+| Check | Observed result |
+|---|---|
+| Resolver library | 161 passed, zero failed, one existing ignored profiling test (`profile_native_cache_admission`). Includes held/cancelled UDP, TCP fallback, socket aliases, pending/failed connects and write shutdown. |
+| Daemon unit tests | All 26 passed, including existing authority, lifecycle and resource-report checks. |
+| Connection-pool integration | All eight passed. The new default-pool test covers DoT and DoH/2 reuse, one accepted connection, retained stream ownership and zero ownership plus peer EOF at shutdown. Managed-pool tests still pass. |
+| Default workspace build | Passed with `cargo +1.99.1 build --workspace --locked --offline` and the recorded profile. |
+| Default workspace/all-target Clippy | Passed with `-D warnings`. |
+| DNSCrypt-enabled workspace/all-target Clippy | Passed with `-D warnings`. |
+| DNSCrypt-enabled socket unit tests | All four passed. This checks feature compatibility, not DNSCrypt socket attribution. |
+| MI-067 / MI-070 / MI-071 | [6 reload](../s05/forwarding-reload-current-efee20a1.json), [14 health](../s05/adaptive-health-regressions-efee20a1.json), and [1 distinct-EDNS](../s05/resolver-multi-target-option-sharing-candidate-current-efee20a1.json) regressions passed on the same Rust tree. |
+
+The first new TC fixture used a relative name. Its wire-decoded response had
+an absolute name, so the existing correlation check rejected it and the test
+timed out. Fixture assertions identified that mismatch. Using an explicitly
+absolute fixture name corrected the test; no correlation rule was weakened.
+That failing development fixture was not committed as a product baseline.
+Initial sparse-checkout Clippy attempts also lacked committed TTL fixtures;
+the fixtures were restored from Git before the successful checks.
+
+Two fresh isolated Q046 captures retain all 13 original configured-route
+mappings and check native socket ownership across all 42 checkpoints. The
+[schema-4 comparison](candidate-resource-comparison.json) rejects 43 candidate
+and 14 original controls. A held native UDP flight owns one socket; release,
+warm reuse and shutdown leave none. Managed native DoT contributes zero to
+this separate scope. Inactive native mode stays unavailable. The new gauges
+are candidate-only observations: the pinned original does not expose an
+equivalent native socket-ownership sample.
+
+## Open qualification
+
+The implementation does not close Q046 or S01. Original iterative timeout
+parity, the remaining unmeasured owners, full workspace tests, performance
+qualification and independent review remain open. The previous full workspace
+test attempt exhausted build storage; the package checks above do not replace
+that full-suite obligation.
+
+The three conditions in `NativeSocketSnapshot::quiescent` and their added
+shutdown use need mapping to actual compiled occurrences in each declared
+configuration. Their functional truth cases are not measured or independently
+accepted MC/DC pairs. The S01 resource decision area retains that obligation.
+Existing campaign and structural reports keep their recorded source scope;
+this runtime change requires affected campaigns to be requalified.

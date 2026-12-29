@@ -12,7 +12,7 @@ import sys
 from runtime_source import objects, validate_runtime_source
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-47a34919.json"
+DEFAULT_REPORT = ROOT / "evidence/s05/adaptive-health-regressions-efee20a1.json"
 INPUTS = (
     "crates/tdns-resolver/src/health/adaptive.rs",
     "crates/tdns-resolver/tests/adaptive_forwarding.rs",

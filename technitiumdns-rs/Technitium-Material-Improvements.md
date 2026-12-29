@@ -9,7 +9,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 | Slice | Work | Evidence or implementation | Remaining work |
 |---|---|---|---|
 | S00 | Campaign freshness | The [registry](../evidence/campaign-inputs.json) tracks 29 campaigns and their inputs. | Repeat affected runs. Keep missing historical host identities explicit. |
-| S01 | Resource reporting | [Q046](#resource-reports) distinguishes limits, ownership and missing samples. | Review the paired fields and account for default Hickory pools and other unmeasured owners. |
+| S01 | Resource reporting | [Q046](#resource-reports) distinguishes limits, ownership and missing samples; [native UDP/TCP ownership](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md) now includes default DoT/DoH2 streams. | Review the new scope and account for remaining Hickory cache/pool residency, DNSCrypt/QUIC and explicit-peer non-pool owners. |
 | S02 | Expand codec property testing and fuzzing | A deterministic 10,000-example test checks ANAME, FWD and APP fields and opaque extensions through decode and re-encode. | Independent signed-message and transfer-boundary extensions belong to S07. Existing bounded fuzz targets remain available. |
 | S03 | DoT handshake | The [listener TLS campaign](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) isolated deadline expiry and handshake success in 20 profiles across two builds. | Independently review four candidate pairs. Q037 and daemon coverage remain open. |
 | S04 | Feed refresh | [Q047](#feed-configuration-and-resource-diagnostics) rejects obsolete downloads after edits. | Review concurrent edits and add atomic group and configuration changes in S09. |
@@ -31,6 +31,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 
 | Revision and scope | Result | What it establishes |
 |---|---|---|
+| [`efee20a1` native ownership and focused checks](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md) | The new runtime counters passed resolver/daemon/pool regressions and all 21 focused MI checks. Q046 at `7cf91d8e` retains 13 mappings and rejects 43 candidate plus 14 original controls. | Native socket gauges are candidate-only. This production change reopens affected earlier campaign qualification; no baseline or independent-review decision is advanced. |
 | [`143fba4d` replay](../evidence/material-improvements/replay-143fba4d.json) | Three of 29 passed. Twenty-four rejected an earlier runtime. One S05 check passed and 42 passed archive controls only. Q042 deployment remains unqualified. | The [native route pairs](../evidence/s05/native-route-pairs-90c79f6e/README.md), adaptive health and shared-host Q042 history passed. The Q046 tests changed the pinned `crates` tree. |
 | [`5b3e8045` replay](../evidence/material-improvements/replay-5b3e8045.json) | On the `c1ee97d7` runtime, 27 of 29 passed. S05 had 24 passes and 19 stale reports. Q042 lacked six target input groups. | The [nine signed comparisons](../evidence/s05/signed-original-e2446ad6/README.md) passed on that build. Their signature, lifetime and upstream DO differences still need review. |
 | [`47a34919` focused checks](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) | The repeat passed all 21 locked candidate regressions after the Q046 assertion and documentation changes. MI-067 covered six reload tests, MI-070 covered 14 health tests and MI-071 covered distinct EDNS options. | Earlier runs at `881ed37d` and `a6c4c725` covered the same cases. Original-server comparisons and independent review remain open. |
@@ -38,7 +39,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 | [`915bc8ff` replay](../evidence/material-improvements/replay-915bc8ff.json) | Q042 history passed. Twenty-six campaigns rejected older sources, 42 S05 checks need new observations and Q042 deployment remains unqualified. | The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) distinguishes current results from archived controls. |
 | [`5769b4bf` replay](../evidence/material-improvements/replay-5769b4bf.json) | Five of 29 passed. Twenty-three checks stopped on source mismatches. Q042 deployment remained unqualified. | The passes covered integrated forwarding, denial handoff, insecure-child completion, adaptive health and shared-host Q042 history. |
 | [`9998cac5` input check](https://github.com/arthurianresolve/technitiumdns-rs/commit/9998cac53890c91d109c4ce7695b77b960cb974e) | Only shared-host Q042 history had unchanged inputs. The other 28 campaigns require requalification. | Changes to the [transport source comments](https://github.com/arthurianresolve/technitiumdns-rs/commit/30c89937d84561ac3f144023f2e3df837ae177a6) affect 27 campaigns. The Q042 deployment plan has separate input changes. This check compares inputs only. |
-| Separate Q045 and Q046 checks | The [Q045 two-interface runs](../evidence/s03/multi-interface-udp/README.md#requalification-at-c1ee97d7) at `c1ee97d7` preserved all 16 queried endpoints. The [Q046 schema-3 comparison](#resource-reports) at `47a34919` covers 13 mapped fields and an isolated iterative lifecycle. It rejects 34 candidate and 14 original controls. | These comparisons reuse retained Technitium observations and sit outside the 29 campaigns. The iterative schedule does not claim query-count, warm-read or timeout parity. |
+| Separate Q045 and Q046 checks | The [Q045 two-interface runs](../evidence/s03/multi-interface-udp/README.md#requalification-at-c1ee97d7) at `c1ee97d7` preserved all 16 queried endpoints. The [Q046 schema-4 comparison](#resource-reports) at `7cf91d8e` retains 13 original mappings and adds native non-pool UDP/TCP observations. It rejects 43 candidate and 14 original controls. | These comparisons reuse retained Technitium observations and sit outside the 29 campaigns. The iterative schedule does not claim query-count, warm-read or timeout parity. |
 | S05 follow-ups on the `a286832d` runtime | The [nine signed comparisons](../evidence/s05/signed-original-1618ca97/README.md) and original waiter lifecycle passed. The other 33 of 43 checks require new observations. | Review signature, lifetime and upstream DO differences separately from matching client replies. |
 
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only` to check a revision. The [replay instructions](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) explain how to rerun affected campaigns. The [S05 verifier](../evidence/README.md#offline-verification) marks a mismatched runtime `STALE` and continues with archived controls. Only `PASS` counts for the candidate. `ARCHIVE PASS` leaves requalification open.
@@ -103,6 +104,15 @@ tdnsd authority approve --online --state STATE_DIR --manifest CANDIDATE_JSON --s
 [`ManagedFeed::reconfigure`](../crates/tdns-engine/src/feeds.rs#L128-L220) lets edits proceed during HTTP refresh. Publication rechecks the configuration generation under the writer lock, so even an A-to-B-to-A edit invalidates an old download. Disabling hides the rules but retains the cache. Re-enabling the same source restores them. A different source uses separate validators and cache files. S09 owns persistence of the configuration.
 
 ## Resource reports
+
+The [native ownership extension](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md)
+adds `native_socket_ownership version=1`: native non-pool UDP sockets,
+established TCP streams and polled connection attempts. Managed reservations
+remain separate. Monitors retain counters only; absent native mode is unavailable.
+The schema-4 Q046 pair at `7cf91d8e` retains 13 original mappings and rejects
+43 candidate and 14 original controls. These new gauges have no equivalent
+original attribution. Remaining owners and independent review stay open.
+
 
 Enable `--resource-report` for Q046 (`S01-RESOURCE-001`). On Linux, [`SIGUSR1`](../crates/tdnsd/src/main.rs#L1017-L1028) adds a running report to standard error. At shutdown the daemon [waits up to 100 ms](../crates/tdnsd/src/main.rs#L1041-L1054) for monitored work to settle after services join. Both reports are opt-in.
 
