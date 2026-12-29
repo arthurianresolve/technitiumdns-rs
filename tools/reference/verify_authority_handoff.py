@@ -4,6 +4,7 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_corpus_cases import ROOT, sha
 from denial_replay import pinned
+from handoff_budget import check_dnscrypt_ownership
 from handoff_cases import ROUTES, orders, sources
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
@@ -37,9 +38,12 @@ PRE_DOH_WRITE_CAPTURE = 'd6f5698051106494fc0ed7c0199a3ffbd8b2685b'
 PRE_SCHEMA_SIX = ROOT / 'evidence/s06/authority-handoff/bf58869f-report.json.gz'
 PRE_SCHEMA_SIX_SHA = 'a1bccbca89b2d2543afbeef731793b5eb436958c18b0149fbf25ca888bcd1b0a'
 PRE_SCHEMA_SIX_CAPTURE = 'bf58869fa2c46b5e9db5c4754aa408e362c40453'
-REPORT = ROOT / 'evidence/s06/authority-handoff/bc8be5d9-report.json.gz'
-REPORT_SHA = '196fffb067b0f6188b4f75e076a904c3bfe69cb58cebf270925dfbb9f1d3f611'
-CAPTURE = 'bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408'
+PRE_DOH_BODY = ROOT / 'evidence/s06/authority-handoff/bc8be5d9-report.json.gz'
+PRE_DOH_BODY_SHA = '196fffb067b0f6188b4f75e076a904c3bfe69cb58cebf270925dfbb9f1d3f611'
+PRE_DOH_BODY_CAPTURE = 'bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408'
+REPORT = ROOT / 'evidence/s06/authority-handoff/6e772bdb-report.json.gz'
+REPORT_SHA = '26906a19a61b3327b921fbbd7707e36e6dcf6f1da698d5041492e8aced3f69b2'
+CAPTURE = '6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64'
 SECOND = 10**9
 ZERO = ('stale_responses', 'prefetch_started', 'refresh_started', 'worker_failures', 'refresh_failures',
         'worker_queue_full', 'waiter_limit', 'background_limit', 'prefetch_limit', 'refresh_limit')
@@ -49,8 +53,9 @@ def equal(actual, expected, message):
     require(same_record(actual, expected), message)
 
 
-def budget(sample, version, worker=0, waiters=0, entries=1, charge=None):
-    equal({k: v for k, v in sample.items() if k != 'cache_reserved_bytes'},
+def budget(sample, version, worker=0, waiters=0, entries=1, charge=None, *, dnscrypt_reported):
+    check_dnscrypt_ownership(sample, reported=dnscrypt_reported)
+    equal({k: v for k, v in sample.items() if k not in ('cache_reserved_bytes', 'dnscrypt_state_ownership')},
           dict(version=version, workers_in_use=worker, flights=worker, waiters_in_use=waiters, cache_entries=entries,
                cache_expiry_reclaims=0, cache_fifo_evictions=0,
                failure_entries=0, worker_acquisition_waiters=0, quiescent=str(not worker).lower()),
@@ -62,7 +67,7 @@ def budget(sample, version, worker=0, waiters=0, entries=1, charge=None):
         equal(value, charge, 'cache charge changed across refill')
 
 
-def check_lifecycle(row, budget_version):
+def check_lifecycle(row, budget_version, dnscrypt_reported):
     enabled = row['report']
     require(type(enabled) is bool, 'resource report flag differs')
     expected = (
@@ -85,7 +90,8 @@ def check_lifecycle(row, budget_version):
               f'{phase} caller/worker/counter reconciliation differs')
         equal('budget' in sample, enabled, 'resource report flag ignored')
         if enabled:
-            budget(sample['budget'], budget_version, worker, waiters, entries, charge if entries else None)
+            budget(sample['budget'], budget_version, worker, waiters, entries, charge if entries else None,
+                   dnscrypt_reported=dnscrypt_reported)
             if entries:
                 charge = sample['budget']['cache_reserved_bytes']
     answers = row['answers']
@@ -96,7 +102,7 @@ def check_lifecycle(row, budget_version):
         require(answer[0] == address and type(answer[1]) is int and 0 <= answer[1] <= maximum,
                 'shared, warm or replacement answer differs')
     if enabled:
-        budget(row['shutdown'], budget_version, charge=charge)
+        budget(row['shutdown'], budget_version, charge=charge, dnscrypt_reported=dnscrypt_reported)
     else:
         equal(row['shutdown'], None, 'disabled telemetry produced a shutdown sample')
 
@@ -134,7 +140,7 @@ def check_catalogue(row):
     require(len(row['generations']) == len(set(row['generations'])) == 4, 'catalogue generations differ')
 
 
-def check_route(row, profile, budget_version):
+def check_route(row, profile, budget_version, dnscrypt_reported):
     equal(row['profile'], list(profile), 'route schedule differs')
     mode, position, override, stale = profile
     equal(row['local'], ['192.0.2.41', 60], 'concurrent local authority differs')
@@ -167,11 +173,11 @@ def check_route(row, profile, budget_version):
             prefetch_limit=0, refresh_limit=0, upstream_exchange_attempts=attempts, tcp_timeout=0)
         equal({k: v for k, v in sample.items() if k != 'budget'}, expected_counters,
               'referral counter delta differs from callers and peer traffic')
-        budget(sample['budget'], budget_version, charge=charge)
+        budget(sample['budget'], budget_version, charge=charge, dnscrypt_reported=dnscrypt_reported)
         charge = sample['budget']['cache_reserved_bytes']
         require(type(current['start_ns']) is int and type(current['finish_ns']) is int and
                 0 <= current['start_ns'] < current['finish_ns'], 'invalid phase timing')
-    budget(row['shutdown'], budget_version, charge=charge)
+    budget(row['shutdown'], budget_version, charge=charge, dnscrypt_reported=dnscrypt_reported)
     prime, referral, backoff, recovery, warm = row['phases']
     require(all(a['finish_ns'] < b['start_ns'] for a, b in zip(row['phases'], row['phases'][1:])),
             'nonsequential phase timing')
@@ -206,14 +212,14 @@ def validate(record, *, require_current=True, archive_commit=None):
           'handoff harness or input digest differs')
     equal(record['versions'], dict(dnspython='2.9.2', h2='4.3.0'), 'capture dependencies differ')
     require(len(record['passes']) == 2, 'missing independent capture pass')
-    budget_version = 6 if archive_commit is None else 4
+    budget_version = 6 if archive_commit in (None, PRE_DOH_BODY_CAPTURE) else 4
     processes = []
     for current, (order, profiles) in zip(record['passes'], orders(ROUTES), strict=True):
         equal(current['order'], order, 'capture pass order differs')
         reverse = order == 'reverse'
         equal([r['report'] for r in current['lifecycle']], [reverse, not reverse], 'report modes differ')
         for row in current['lifecycle']:
-            check_lifecycle(row, budget_version)
+            check_lifecycle(row, budget_version, archive_commit is None)
             processes.append(row['process'])
         for key, check, count in (('views', lambda r: check_views(r, reverse), 3),
                                   ('approvals', check_approvals, 3), ('catalogue', check_catalogue, 2)):
@@ -223,7 +229,7 @@ def validate(record, *, require_current=True, archive_commit=None):
             processes.extend(row['processes'])
         require(len(current['routes']) == len(profiles), 'missing route or TTL profile')
         for row, profile in zip(current['routes'], profiles, strict=True):
-            check_route(row, profile, budget_version)
+            check_route(row, profile, budget_version, archive_commit is None)
             processes.append(row['process'])
     require(len(processes) == len(set(processes)) == 212 and
             all(type(p) is str and len(p) == 64 and all(c in '0123456789abcdef' for c in p) for p in processes),
@@ -241,6 +247,7 @@ def verify(*, require_current=True):
     validate(pinned(PRE_DOH_SESSIONS, PRE_DOH_SESSIONS_SHA), require_current=False, archive_commit=PRE_DOH_SESSIONS_CAPTURE)
     validate(pinned(PRE_DOH_WRITE, PRE_DOH_WRITE_SHA), require_current=False, archive_commit=PRE_DOH_WRITE_CAPTURE)
     validate(pinned(PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA), require_current=False, archive_commit=PRE_SCHEMA_SIX_CAPTURE)
+    validate(pinned(PRE_DOH_BODY, PRE_DOH_BODY_SHA), require_current=False, archive_commit=PRE_DOH_BODY_CAPTURE)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

@@ -2062,7 +2062,8 @@
         "evidence/s06/authority-handoff/9ee95f12-report.json.gz",
         "evidence/s06/authority-handoff/d6f56980-report.json.gz",
         "evidence/s06/authority-handoff/bf58869f-report.json.gz",
-        "evidence/s06/authority-handoff/bc8be5d9-report.json.gz"
+        "evidence/s06/authority-handoff/bc8be5d9-report.json.gz",
+        "evidence/s06/authority-handoff/6e772bdb-report.json.gz"
       ],
       "checker": "tools/reference/verify_authority_handoff.py",
       "exclude_inputs": [
@@ -2109,7 +2110,8 @@
         "evidence/s05/denial-handoff/bf58869f-report.json.gz",
         "evidence/s05/denial-handoff/bc8be5d9-report.json.gz",
         "evidence/s05/denial-handoff/ff1933d3-report.json.gz",
-        "evidence/s05/denial-handoff/37f77426-report.json.gz"
+        "evidence/s05/denial-handoff/37f77426-report.json.gz",
+        "evidence/s05/denial-handoff/6e772bdb-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py",
       "exclude_inputs": [
@@ -2167,7 +2169,9 @@
         "evidence/s05/insecure-child-control/bf58869f-report.json.gz",
         "evidence/s05/insecure-child-control/bc8be5d9-build.json",
         "evidence/s05/insecure-child-control/bc8be5d9-report.json.gz",
-        "evidence/s05/insecure-child-control/ff1933d3-report.json.gz"
+        "evidence/s05/insecure-child-control/ff1933d3-report.json.gz",
+        "evidence/s05/insecure-child-control/6e772bdb-build.json",
+        "evidence/s05/insecure-child-control/6e772bdb-report.json.gz"
       ],
       "checker": "tools/reference/verify_insecure_child.py",
       "exclude_inputs": [

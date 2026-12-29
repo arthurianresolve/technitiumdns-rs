@@ -9,19 +9,22 @@ import struct
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_replay import pinned
+from handoff_budget import check_dnscrypt_ownership
 from insecure_child_cases import ROOT, FOLDER, INPUTS_SHA, inputs, orders, sha, sources
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
 from runtime_source import same_runtime_source
 
 
-CAPTURE = 'ff1933d3bfde5d0b6c70cdd92ff1a6fdbfe2b33c'
-REPORT = ROOT / 'evidence/s05/insecure-child-control/ff1933d3-report.json.gz'
+CAPTURE = '6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64'
+REPORT = ROOT / 'evidence/s05/insecure-child-control/6e772bdb-report.json.gz'
 PRE_RELOAD_BUILD = FOLDER / '0ffdc971-build.json'
 PRE_RELOAD_BUILD_SHA = '45491fe7499e1c9b438512744985225b303637be15b8a68d18f8f501104f3d9b'
-BUILD = ROOT / 'evidence/s05/insecure-child-control/bc8be5d9-build.json'
-BUILD_SHA = '6d9bc10e838f213cd4a5f9c45081ba7564d9c08b048bb827309eeaa7c128e040'
-REPORT_SHA = '6c35de984dbbbd064bc3f8bdaa55019ec97ad5c393e32d06e484fc72d5da6c33'
+PRE_DOH_BODY_BUILD = ROOT / 'evidence/s05/insecure-child-control/bc8be5d9-build.json'
+PRE_DOH_BODY_BUILD_SHA = '6d9bc10e838f213cd4a5f9c45081ba7564d9c08b048bb827309eeaa7c128e040'
+BUILD = ROOT / 'evidence/s05/insecure-child-control/6e772bdb-build.json'
+BUILD_SHA = '703ec55556edd40ce5ed716ebc9c13aeba938bf9ad8fd52d4d95b94190bac516'
+REPORT_SHA = '6cf8cf0294bc94be056e808d96909fc244c3ea41c15338d1425446279823146c'
 
 
 @dataclass(frozen=True)
@@ -38,14 +41,19 @@ class Cohort:
     build: Path
     build_digest: str
     budget_version: int = 4
+    dnscrypt_reported: bool = False
 
 
 COHORTS = {
-    'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA, budget_version=6),
+    'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA, budget_version=6, dnscrypt_reported=True),
+    'pre-doh-body': Cohort('ff1933d3bfde5d0b6c70cdd92ff1a6fdbfe2b33c',
+        ROOT / 'evidence/s05/insecure-child-control/ff1933d3-report.json.gz',
+        '6c35de984dbbbd064bc3f8bdaa55019ec97ad5c393e32d06e484fc72d5da6c33',
+        PRE_DOH_BODY_BUILD, PRE_DOH_BODY_BUILD_SHA, budget_version=6),
     'before-corpus-refresh': Cohort('bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408',
         ROOT / 'evidence/s05/insecure-child-control/bc8be5d9-report.json.gz',
         'a6bb9a849edbbdd334b29839dd81523c70ecc38bac06d24b6a3cfa187fba32e9',
-        BUILD, BUILD_SHA, budget_version=6),
+        PRE_DOH_BODY_BUILD, PRE_DOH_BODY_BUILD_SHA, budget_version=6),
     'pre-schema-six': Cohort('bf58869fa2c46b5e9db5c4754aa408e362c40453',
         ROOT / 'evidence/s05/insecure-child-control/bf58869f-report.json.gz',
         'b67cb01ec95e6760a9ad6e071cc3ad0a7900b1037a98006ee82294064f60088d',
@@ -133,17 +141,18 @@ def quiescent(sample, entries, budget_version):
             'insecure-child cache charge differs')
 
 
-def settled_observation(sample, observations, budget_version):
+def settled_observation(sample, observations, cohort):
     """Keep intermediate busy or unavailable samples distinct from measured zero."""
     require(type(observations) is list and 0 < len(observations) <= 512 and
             same_record(observations[-1], sample), 'insecure-child settled sample is not observed')
     for row in observations:
         require(type(row) is dict and type(row.get('budget')) is dict and
-                row['budget']['version'] == budget_version and
+                row['budget']['version'] == cohort.budget_version and
                 row['budget']['quiescent'] in ('true', 'false') and
                 all(value is None or type(value) is int and value >= 0
-                    for key, value in row['budget'].items() if key != 'quiescent'),
+                    for key, value in row['budget'].items() if key not in ('quiescent', 'dnscrypt_state_ownership')),
                 'insecure-child resource observation differs')
+        check_dnscrypt_ownership(row['budget'], reported=cohort.dnscrypt_reported)
 
 
 def fixture(row, profile, plan):
@@ -208,12 +217,13 @@ def check_peers(events, signatures, plan):
                     'unsigned-child control supplied a signature')
 
 
-def check_trial(row, profile, order, ordinal, plan, budget_version):
+def check_trial(row, profile, order, ordinal, plan, cohort):
+    budget_version = cohort.budget_version
     equal(row['profile'], profile['id'], 'insecure-child profile order differs')
     require(digest(row['process']), 'insecure-child process identity missing')
     signatures = fixture(row, profile, plan)
     initial = row['initial']
-    settled_observation(initial, row['initial_observations'], budget_version)
+    settled_observation(initial, row['initial_observations'], cohort)
     equal((initial['requests'], initial['cache_hits'], initial['cache_misses'], initial['upstream_exchange_attempts']),
           (0, 0, 0, 0), 'insecure-child initial sample is not a measured zero')
     quiescent(initial['budget'], 0, budget_version)
@@ -269,8 +279,8 @@ def check_trial(row, profile, order, ordinal, plan, budget_version):
         else:
             equal(work, [], 'insecure-child warm read refetched')
         sample = reply['sample']
-        settled_observation(sample, reply['sample_observations'], budget_version)
-        settled_observation(reply['after_local'], reply['after_local_observations'], budget_version)
+        settled_observation(sample, reply['sample_observations'], cohort)
+        settled_observation(reply['after_local'], reply['after_local_observations'], cohort)
         equal((sample['requests'], sample['cache_misses'], sample['cache_hits'], sample['upstream_exchange_attempts']),
               (index + 1, misses, index + 1 - misses, len(all_peers)),
               'insecure-child cache or physical peer accounting differs')
@@ -283,6 +293,7 @@ def check_trial(row, profile, order, ordinal, plan, budget_version):
               'local authority changed resolver counters')
         quiescent(reply['after_local']['budget'], misses, budget_version)
     equal(row['peer'], all_peers, 'insecure-child phase and physical transcripts differ')
+    check_dnscrypt_ownership(row['shutdown'], reported=cohort.dnscrypt_reported)
     quiescent(row['shutdown'], misses, budget_version)
     return len(row['replies']), len(all_peers)
 
@@ -319,7 +330,7 @@ def validate(record, *, require_current=True, cohort='current'):
         equal(current['order'], order['name'], 'insecure-child pass order differs')
         require(len(current['rows']) == len(profiles), 'insecure-child trial missing')
         for ordinal, (row, profile) in enumerate(zip(current['rows'], profiles, strict=True)):
-            count, exchanges = check_trial(row, profile, order, ordinal, plan, selected.budget_version)
+            count, exchanges = check_trial(row, profile, order, ordinal, plan, selected)
             replies += count
             peers += exchanges
             processes.append(row['process'])
