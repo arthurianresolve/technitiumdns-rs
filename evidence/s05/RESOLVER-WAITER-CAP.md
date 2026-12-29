@@ -40,7 +40,7 @@ pending independent adjudication and current integrated S05 acceptance.
 
 ## Current default-worker schedule
 
-The [32-process deadline comparison](waiter-deadlines-c354f47f/report.json)
+The [32-process deadline comparison](waiter-deadlines-df0cf46b/report.json)
 uses an explicit 6,000 ms worker budget. The separate
 [retry comparison](waiter-retry-deadlines/README.md#twelve-second-worker-replay)
 omits that override and observes the 12,000 ms default. Its 48 deadline trials

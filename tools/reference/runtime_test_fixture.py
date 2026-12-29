@@ -20,7 +20,7 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-NATIVE_ROUTE_PAIRS = '4a8358b37c7f2c7cad28119860ed0027408e709e'
+NATIVE_ROUTE_PAIRS = '228c44ed7689e10e4f9cd89b31c5cfe0bf178e01'
 NATIVE_CACHE = TRANSPORT_HARNESSES = 'a807b76241ac6d325362a48509cbd4246bdcff90'
 # Archived forwarder and cache controls still use the descriptor-reporting tree.
 DESCRIPTOR_REPORTING = 'e4764c1dc8ce09f4b5cdc273d2bea84e1a466c85'

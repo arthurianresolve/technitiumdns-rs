@@ -2,9 +2,9 @@
 
 ## Twelve-second worker replay
 
-The [4a8358b3 report](../waiter-retry-deadlines-4a8358b3/report.json) uses the
-[version 2 schedule](../waiter-retry-deadlines-4a8358b3/inputs.json) and the
-[32-process deadline parent](../waiter-deadlines-c354f47f/report.json).
+The [228c44ed report](../waiter-retry-deadlines-228c44ed/report.json) uses the
+[version 2 schedule](../waiter-retry-deadlines-228c44ed/inputs.json) and the
+[32-process deadline parent](../waiter-deadlines-df0cf46b/report.json).
 The native resolver uses its 12,000 ms worker default. Its 11,750 ms peer
 budget allows a 5,875 ms first EDNS attempt. The original probe uses the same
 first-attempt interval. Each caller has 6,000 ms and ingress allows 7,000 ms.
