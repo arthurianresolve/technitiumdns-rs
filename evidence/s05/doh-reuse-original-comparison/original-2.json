@@ -1,0 +1,362 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "mode": "original",
+  "namespace": "net:[4026532987]",
+  "outer_namespace": "net:[4026531840]",
+  "queries": [
+    {
+      "phase": "cold",
+      "source": "127.0.0.1",
+      "name": "one-a.reuse.example.",
+      "id": 8001,
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "one-a.reuse.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "cold",
+      "source": "127.0.0.1",
+      "name": "one-b.reuse.example.",
+      "id": 8002,
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "one-b.reuse.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "cold",
+      "source": "127.0.0.2",
+      "name": "two-a.reuse.example.",
+      "id": 8003,
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "two-a.reuse.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "cold",
+      "source": "127.0.0.2",
+      "name": "two-b.reuse.example.",
+      "id": 8004,
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "two-b.reuse.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "warm",
+      "source": "127.0.0.1",
+      "name": "one-a.reuse.example.",
+      "id": 8005,
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "one-a.reuse.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 0
+    },
+    {
+      "phase": "warm",
+      "source": "127.0.0.1",
+      "name": "one-b.reuse.example.",
+      "id": 8006,
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "one-b.reuse.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 0
+    },
+    {
+      "phase": "warm",
+      "source": "127.0.0.2",
+      "name": "two-a.reuse.example.",
+      "id": 8007,
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "two-a.reuse.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 0
+    },
+    {
+      "phase": "warm",
+      "source": "127.0.0.2",
+      "name": "two-b.reuse.example.",
+      "id": 8008,
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "two-b.reuse.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 0
+    }
+  ],
+  "quiet_ms": 150,
+  "reference_files_sha256": {
+    "TechnitiumLibrary": "940f5c5273c6a9ef69a4bb6c08ddd741e5679a2353a655f76acd1850b2e38bc1",
+    "TechnitiumLibrary.IO": "4d2e35729078cdd0640bf166e4a24b1164f1fa035863576ab2cee411524803c1",
+    "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+    "TechnitiumLibrary.ByteTree": "7c73213b425773fb47f141ba99d1e2943ad36b195708090ea52d1f2cdc7da1a8",
+    "TechnitiumLibrary.Security.OTP": "c94cfeb484c88d6481a74cd132a0f090d401049594fc0ba0973755afddbd8e7e",
+    "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+    "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+    "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+  },
+  "process": 1977057,
+  "assemblies": {
+    "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+    "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+    "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+    "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+  },
+  "runtime": "10.0.16",
+  "runner_sha256": "b21ec366e9e2d0a028945b12ac6a8d7cd4f324a8f19b50b4a7d1b4a2b03dcc3d",
+  "peer_requests": [
+    {
+      "connection": 1,
+      "name": "one-a.reuse.example.",
+      "remote": "127.0.0.1",
+      "method": "POST",
+      "path": "/dns-query",
+      "alpn": "h2",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "question_type": 1,
+      "question_class": 1,
+      "authority": "peer.lab.example.com:8854",
+      "content_type": "application/dns-message",
+      "accept": "application/dns-message",
+      "body_bytes": 48,
+      "declared_length": 48
+    },
+    {
+      "connection": 1,
+      "name": "one-b.reuse.example.",
+      "remote": "127.0.0.1",
+      "method": "POST",
+      "path": "/dns-query",
+      "alpn": "h2",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "question_type": 1,
+      "question_class": 1,
+      "authority": "peer.lab.example.com:8854",
+      "content_type": "application/dns-message",
+      "accept": "application/dns-message",
+      "body_bytes": 48,
+      "declared_length": 48
+    },
+    {
+      "connection": 1,
+      "name": "two-a.reuse.example.",
+      "remote": "127.0.0.1",
+      "method": "POST",
+      "path": "/dns-query",
+      "alpn": "h2",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "question_type": 1,
+      "question_class": 1,
+      "authority": "peer.lab.example.com:8854",
+      "content_type": "application/dns-message",
+      "accept": "application/dns-message",
+      "body_bytes": 48,
+      "declared_length": 48
+    },
+    {
+      "connection": 1,
+      "name": "two-b.reuse.example.",
+      "remote": "127.0.0.1",
+      "method": "POST",
+      "path": "/dns-query",
+      "alpn": "h2",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "question_type": 1,
+      "question_class": 1,
+      "authority": "peer.lab.example.com:8854",
+      "content_type": "application/dns-message",
+      "accept": "application/dns-message",
+      "body_bytes": 48,
+      "declared_length": 48
+    }
+  ],
+  "tls_connections": 1,
+  "live_tls_before_shutdown": 1,
+  "handshakes": [
+    {
+      "connection": 1,
+      "version": "TLSv1.3",
+      "resumed": false
+    }
+  ],
+  "live_tls_after_shutdown": 0,
+  "peer_errors": []
+}

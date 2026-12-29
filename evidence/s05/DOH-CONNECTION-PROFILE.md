@@ -263,3 +263,23 @@ five scope regressions pass without recapture. The
 retains source, runtime, toolchain, executable and log identities, including
 the initial fixture failure. No registered campaign baseline advances;
 28 of 29 campaign inputs still require requalification.
+
+## Pinned-original sequential connection comparison
+
+The [new paired observation](doh-reuse-original-comparison/README.md) runs the
+pinned original with Advanced Forwarding, Rust default and Rust opt-in reuse
+against the same controlled authenticated HTTP/2 peer. Two fresh processes
+per mode execute four distinct cold names across two configured client groups
+and four warm reads. The original uses one TLS connection, Rust default four,
+and Rust reuse two. All modes make four POSTs, warm reads add none, and peer
+TLS ownership reaches zero after process shutdown. All 48 parsed replies
+match the declared client fields within bounded TTL aging.
+
+The original shares its connection across these groups; Rust retains its
+per-view separation. This narrows the original-count evidence gap without
+claiming a connection or latency advantage over the original. The
+[execution record](doh-reuse-original-comparison/execution.json) pins the
+producer, binaries, loaded/available reference identities, environment and
+observations. Its comparator and 24 mutation controls pass. This remains a
+sequential functional comparison; native/resumed-session permutations,
+matched load and independent review remain open under `S05-DOH-REUSE`.

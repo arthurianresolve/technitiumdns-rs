@@ -1,0 +1,223 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "improvement": "MI-003",
+  "source_commit": "aaf22e8c8c72de0eea24745f98c051324d9854a4",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "40f6e9b1a52563c1348d123b84fa36b67f9ccfc4",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "source_sha256": {
+    "evidence/s00/review-2026-12-15/reproduction.json": "d4a0ede31a20afb5a13e0dbf0ea9cda7fb8da1590427fe46112e0dbf3147f92e",
+    "evidence/s04/core-wire-reference.json": "0052dbe5430d4557aa6960fe572ea94df8256b1cb3f29e578cd7de04076bff48",
+    "tools/reference/ResolverReply/ResolverEcsUnsolicitedQuic.cs": "790537fcdd3cc036a6d8c2480a83d994e10747d96a8626991f248a5dda1aaa36",
+    "tools/reference/ResolverViews/ForwarderTrial.cs": "1e3395c249b127ba3639b2689a81e32204d76c35a4d4c5535a58031cfb219181",
+    "tools/reference/ResolverViews/Program.cs": "4426138984cd394cdb9af0db90f9634ddfd65bd43946e223671d4f07b3b0bdfb",
+    "tools/reference/ResolverViews/ResolverDohForwarding.cs": "acf1d1bc1b0ec885ffb3496ca18d4644ca1b49b23eb79717f5815af129c87fbe",
+    "tools/reference/ResolverViews/ResolverDotForwarding.cs": "ea0362a434a58c92152c72396bffa79015a9c2827f678a7abf9a63f1443d7eb9",
+    "tools/reference/ResolverViews/ResolverEcsJoint.cs": "54d06b5a270f2cdedc157d5014d61b4959761659745e3ffee99e832dc3e26c0c",
+    "tools/reference/ResolverViews/ResolverMultiCap.cs": "ff294f1a1115611a88c05ff72fd7804232cc7328904c7e8d96f4eb30734d8983",
+    "tools/reference/ResolverViews/ResolverMultiEcsMixedIo.cs": "e00001d5ac16fdc4db45fa776e32bc76989f000bceee5e7c89011aa76b889e2f",
+    "tools/reference/ResolverViews/ResolverMultiEcsUnsolicited.cs": "48f1d8e8bc9aa55657cb9b4084c595b547c23efa9ada4805a6b06a063ac3811b",
+    "tools/reference/ResolverViews/ResolverMultiStale.cs": "1eaffb878f492b72079aa38dde63db9dba2c8a3429f4adf99c56766e7e42c70c",
+    "tools/reference/ResolverViews/ResolverMultiStaleDisconnect.cs": "dea893b02548e6bb24d5f591d397501e77ce955e33d764228de3c786bf1d0c9d",
+    "tools/reference/ResolverViews/ResolverMultiStaleViews.cs": "06bda5ebcd9e2b096cf7ded18f718104acbcef2b93e6d0f548ea71e57112826a",
+    "tools/reference/ResolverViews/ResolverMultiTarget.cs": "167c71595973a0eaf230e073eb71ead17e7f06dc68a95a03507b4298d563ea8c",
+    "tools/reference/ResolverViews/ResolverMultiTargetSharing.cs": "00f1bf27fe661e8fe28a9c6595802044c67f09c4a7b72065862898fddaec3bcb",
+    "tools/reference/ResolverViews/ResolverPadding.cs": "04df40a37d9dca9e87c233a1b6ee6d52fe118cf9de25e98b2962dd1b5ad6c38b",
+    "tools/reference/ResolverViews/ResolverViewAdmission.cs": "90a6a4b306ccc9ef946937fdc85051f42443d882fd27ebe4e25179a83890cdad",
+    "tools/reference/ResolverViews/ResolverViews.csproj": "fa61f72ead9a1f87c300af4676a479efa4ba076677dd4b1946157a5b8f6a360a",
+    "tools/reference/capture_doh_reuse.py": "4a727e489a3753c7f2f8d21a8b9fe069bd34ccd99eb88d5c73c00a9da55dca95",
+    "tools/reference/compare_doh_reuse.py": "9a33575ed99a1422a80f87b510541153bd5fa0b0a5f5b4148770b8ca4c4a01b0",
+    "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
+    "tools/reference/compare_resolver_multi_target.py": "a712a60a1e8a85c6e78bdd3549f7a7ee3e81160afe5623d9638e452737c12340",
+    "tools/reference/compare_resolver_views.py": "2f17c6571b4899d9684118f3b34960f499846c4374b64f810057a3279f0d5422",
+    "tools/reference/doh_reuse_peer.py": "c168632d60c0e44125f7eaecb224c697678650648bb07ea3a47cc208275f9356",
+    "tools/reference/replay_daemon_dnssec.py": "d9f17636a23cd7f26d5987c37bdbffab88d3b469385dd35c852fc59140578d9b",
+    "tools/reference/requirements-doh-reuse.txt": "275c71157505e4dfc04e95989887d4def02c65dd36c2fde7687ad171616df085",
+    "tools/reference/requirements-verify.txt": "46501356799e12aeb2965bf0dd7d51635828899acdd20a868bdda51921b45784",
+    "tools/reference/test_compare_doh_reuse.py": "6f9d3491ec681bc20c7366c544b8a41139c34d5d81add1ecf56128d0020f8cf7"
+  },
+  "observation_sha256": {
+    "original-1.json": "4864baa7ba570402c96f31442cf391ad8e2c7944055caed17359b46398dc37b9",
+    "original-2.json": "10e56f4b5b0437e7be334307c021ab2348e77c7b2334eb1bbcd015c91eb306da",
+    "rust-default-1.json": "c83937f9bd63b8656a6627c31543e07a95550b12134c03dc97bc32dafb31b189",
+    "rust-default-2.json": "440d49a5df9571844c021d35b9e6dd89183decd483a8b528ffc8b249e60557c4",
+    "rust-reuse-1.json": "e6da46474546981179a5ead7a9712fdd48edb4f2206e00fe9ee2c2c07965f85a",
+    "rust-reuse-2.json": "e915141379cbfb4361210704963447c4d6b81366b6bfb6266520d54d6168b505"
+  },
+  "daemon_sha256": "2a8d491157a67ab75a2a70b481963508d4787d25056544e4f3e536b7b75fdd6b",
+  "runner_sha256": "b21ec366e9e2d0a028945b12ac6a8d7cd4f324a8f19b50b4a7d1b4a2b03dcc3d",
+  "reference_source_pins": {
+    "DnsServer": "9c16176002f17d88a255180d2668169411dc39e7",
+    "TechnitiumLibrary": "e977ca5c56e0eda080b17fcd6eb4291c108be7db"
+  },
+  "reference_runner_build": {
+    "source_commit": "60f143ff3b75c59a142d4f7d58e42d14d21d235a",
+    "source_relation": "Reference runner source files are unchanged at the capture candidate; all available original DLLs match frozen manifests before and after each reference process, with four loaded identities checked by the runner.",
+    "dotnet_sdk": "10.0.405",
+    "runtime": "10.0.16",
+    "configuration": "Release; RestoreLockedMode=true; Deterministic=true; EnableSourceLink=false",
+    "build_log_sha256": "2665d4c3b8e9c866147bb7cf6a581e43dca0cacc894f7cd48157a07da782859e",
+    "warnings": "10 pre-existing CA1416 platform warnings in the unused QUIC capture source; zero build errors."
+  },
+  "daemon_build": {
+    "source_commit": "aaf22e8c8c72de0eea24745f98c051324d9854a4",
+    "runtime_relation": "Fresh standalone default-feature daemon build on the merged candidate; artifact matches the pre-merge default-feature daemon byte for byte.",
+    "command": [
+      "cargo",
+      "+1.99.1",
+      "build",
+      "-p",
+      "tdnsd",
+      "--bin",
+      "tdnsd",
+      "--locked",
+      "--offline",
+      "--message-format=json"
+    ],
+    "features": "default tdnsd features",
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0"
+    },
+    "rustc_verbose": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "artifact_manifest_sha256": "6ec03b5de35732555c55da7b40b3534e6001a49dd0029b980ad89045d7b76a89",
+    "build_log_sha256": "59e339d2aa27cd2222fead9549dbc67b0a6e0d10e368fb0ddf49b9c9ba0ac0a3"
+  },
+  "prior_workspace_verification": {
+    "source_commit": "62763f965eb9a7f2e466be5cda23a59844b29339",
+    "passed": 1223,
+    "failed": 0,
+    "ignored": 16,
+    "runtime_and_fixture_objects_match": false,
+    "record": "../doh-request-write-boundaries-62763f96.json",
+    "qualification": "Historical; incoming ECS example changed the complete crates object. The merged candidate is checked separately."
+  },
+  "scope": "48 parsed client replies and 24 cold POSTs in six isolated processes. Four distinct names across two source-selected views; sequential cold misses and warm reads. Successful TLS connections are observed after authenticated HTTP/2 handshakes; unsuccessful TCP/TLS attempts are not counted. No pinned load/latency claim, exhaustive transport/resumption coverage, independent review, MC/DC or slice acceptance. No registered campaign baseline advances.",
+  "deviation": {
+    "id": "S05-DOH-REUSE",
+    "original_tls_connections": 1,
+    "rust_default_tls_connections": 4,
+    "rust_reuse_tls_connections": 2,
+    "reason": "Rust reuse retains policy-view isolation, while the pinned original shares one HTTP/2 connection across these groups.",
+    "review_status": "pending independent review"
+  },
+  "raw_log_sha256": {
+    "original-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "original-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rust-default-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rust-default-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rust-reuse-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rust-reuse-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "verification": {
+    "comparator_exit_code": 0,
+    "unittest_methods_passed": 4,
+    "mutation_controls_rejected": 24,
+    "comparison_log_sha256": "f76ee6280e9b9af63b067f25b5a0258084c5eb8acd3ffba17c2959f40ab68b3e",
+    "test_log_sha256": "b447673467de6e875ff3540180d0afdf3c3c9ba37ffbad827b4cb2a075505ede",
+    "q046_current": {
+      "candidate_source_commit": "2254d3c60c6ce16c9a50c41b43dafe9b88799bd3",
+      "field_mappings": 13,
+      "candidate_captures": 2,
+      "candidate_controls_rejected": 43,
+      "original_controls_rejected": 14,
+      "independent_review": "pending"
+    },
+    "q046_verifier_tests_passed": 5,
+    "incoming_ecs_checker_tests_passed": 5
+  },
+  "capture_command": [
+    "python3",
+    "-B",
+    "tools/reference/capture_doh_reuse.py",
+    "--reference-root",
+    "<frozen-reference-root>",
+    "--runner",
+    "<ResolverViews.dll>",
+    "--daemon",
+    "<immutable-tdnsd>",
+    "--output",
+    "<private-new-output-directory>"
+  ],
+  "capture_environment": {
+    "python": "3.13.5",
+    "openssl": "OpenSSL 3.5.10 1 Dec 2026",
+    "packages": {
+      "dnspython": "2.9.2",
+      "h2": "4.3.0",
+      "hpack": "4.2.0",
+      "hyperframe": "6.2.1",
+      "cryptography": "51.0.1"
+    }
+  },
+  "freshness": {
+    "candidate": "aaf22e8c8c72de0eea24745f98c051324d9854a4",
+    "campaign_status_counts": {
+      "requalification_required": 29
+    }
+  },
+  "pre_merge_comparison": {
+    "source_commit": "d8c94f3a98fa1f19b0532c6cc0567739b4eefba8",
+    "observation_sha256": {
+      "original-1.json": "9a0d022e76b768943c1ad359065fd5d4fd6959af664e63cbc0db4426bb73e8e8",
+      "original-2.json": "b58d061fc1ecbc0f76e5ad1f5dacf1f48e44f41c2eb111272f726f751587385e",
+      "rust-default-1.json": "76e21b030150957947ad407adc8a11ef7d28b8102199faead8cd83cdfe36c649",
+      "rust-default-2.json": "27d2d6ed6420c8c8f8d66b893bedabcb8dc9c30addfb942c334dd974a6d53393",
+      "rust-reuse-1.json": "d1516a9941149503b176ae256e6941ae1fd7de89594b734fbfbba6d37457cda7",
+      "rust-reuse-2.json": "25a2ca0e09705587b2bff5b7044221c787c69d1a5ed116c0920045dd453a77f2"
+    },
+    "result": "Same original/default/reuse connection counts of 1/4/2, four POSTs per run, silent warm reads and matching client fields. Incoming changes added an ECS profiling example, leaving production sources and this capture producer unchanged."
+  },
+  "workspace_verification": {
+    "source_commit": "aaf22e8c8c72de0eea24745f98c051324d9854a4",
+    "passed": 1223,
+    "failed": 0,
+    "ignored": 16,
+    "command": [
+      "python3",
+      "-B",
+      "tools/run_workspace_tests.py"
+    ],
+    "exit_code": 0,
+    "log_sha256": "303c8652eba5331bd460774ab7c4bb8d4052a0dea969625cdcca580a6e316bea",
+    "clippy": {
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "log_sha256": "263de29ebbb86f9805c977db7dbedfa0bf22f8c832a4c06deb2a0f2a34135f1a"
+    },
+    "formatting": {
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

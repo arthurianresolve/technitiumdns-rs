@@ -8,6 +8,20 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 pinned-original connection comparison](s05/doh-reuse-original-comparison/README.md)
+at `aaf22e8c` observes one original TLS connection across two configured client
+groups, four for Rust default and two for Rust opt-in reuse. Two independent
+processes per mode produce 48 matching parsed client replies and 24 cold POSTs;
+warm reads add none, and peer TLS ownership reaches zero after shutdown.
+The original shares a session across these groups; Rust retains per-view
+separation. The comparator and 24 rejection controls pass. This is a sequential
+functional comparison, with the count difference pending independent review.
+Matched-load latency and remaining transport variants stay open; no campaign
+baseline advances. The merged candidate passed all 1,223 workspace tests,
+with 16 ignored, all-target Clippy and formatting. The incoming ECS example
+changed the complete source snapshot; all six captures were repeated and all
+29 registered campaign input sets now require requalification.
+
 The [MI-003 request-write boundaries](s05/DOH-CONNECTION-PROFILE.md#resets-before-post-body-completion)
 at `62763f96` verify reset retirement after headers with zero DATA and after
 one flow-controlled body byte. Six reset/trust schedules passed 120

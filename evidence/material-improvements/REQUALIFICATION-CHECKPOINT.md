@@ -1,5 +1,34 @@
 # Requalification checkpoint
 
+## MI-003 pinned-original connection comparison at `aaf22e8c`
+
+The [new original/Rust comparison](../s05/doh-reuse-original-comparison/README.md)
+uses one controlled authenticated HTTP/2 peer and the same sequential traffic
+for the pinned original with Advanced Forwarding, Rust default and Rust reuse.
+Two independent processes per mode resolve four distinct cold names across
+two configured client groups, then repeat all names. Each original process
+uses one successful TLS connection, Rust default four and Rust reuse two.
+Warm reads add no POSTs; all peer TLS owners retire after process shutdown.
+All 48 parsed replies match the declared client fields within bounded TTL
+aging. The original shares one session across these groups, while Rust keeps
+the declared per-view isolation. This explicit count difference remains pending
+independent review rather than being presented as original parity or an
+advantage over the original.
+
+The source-bound comparator passes, as do four test methods exercising 24
+rejection controls. Eight available reference DLLs match frozen manifests
+before and after each original capture, and the runner checks four loaded
+assembly identities. The [execution record](../s05/doh-reuse-original-comparison/execution.json)
+pins producer source, runtime, toolchain, dependencies, artifacts and all six
+synthetic observations. The merged candidate passed all 1,223 workspace tests with
+16 ignored, all-target Clippy and formatting. Incoming work added an ECS
+profiling example, so all six captures were repeated on the changed complete
+source snapshot; the production sources and daemon artifact stayed unchanged.
+Q046's scoped-source verifier and five regressions pass. No campaign baseline
+advances; all 29 campaign input sets now require requalification. Native/resumed-session variants,
+immediate FIN, other socket-write failures, matched load, integrated replay,
+MC/DC, independent review and slice acceptance remain open.
+
 ## DoH request-write boundaries at `62763f96`
 
 Two [MI-003 daemon regressions](../s05/DOH-CONNECTION-PROFILE.md#resets-before-post-body-completion)
