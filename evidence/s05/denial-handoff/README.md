@@ -239,12 +239,15 @@ resolver result with a same-client live local-authority reply. Fourteen
 iteration-boundary controls ran in both orders and added 28 replies and 84
 upstream exchanges.
 
-The current checker reports three differences and seven Q040 scope gaps.
-It accepts no new corpus IDs. The handoff closes the current-candidate
-local-authority comparison gap for the DS-cut cases, including
-`child-apex-no-ds` and `mixed-parent-child`. Pinned-original comparison for
-those cases, the remaining Q040 work, independent DNSSEC review, and slice
-acceptance remain open. Aggressive RFC 8198 synthesis remains disabled.
+The current checker reports three corpus differences and seven Q040 scope
+gaps. It accepts no new corpus IDs. The handoff closes the local-authority
+comparison gap for the DS-cut cases, including `child-apex-no-ds` and
+`mixed-parent-child`. Their [pinned-original comparison](DS-CUT-ORIGINAL-COMPARISON.md)
+shows matching SERVFAIL/AD state, with different EDE and cold peer work. That
+comparison is against the frozen candidate handoff; its exact source
+fingerprint has not been refreshed to the current checkout. Remaining Q040
+work, independent DNSSEC review and slice acceptance remain open. Aggressive
+RFC 8198 synthesis remains disabled.
 
 The current daemon added a separate DNSCrypt ownership sample ahead of the
 resource-budget frame. The Q040 observer now retains that sample and then
