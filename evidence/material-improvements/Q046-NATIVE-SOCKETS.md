@@ -184,12 +184,9 @@ candidate controls and 14 rejected original controls. No candidate recapture
 was needed: the added code is test-only and the production runtime projection
 remained identical.
 
-The Q046 source projection removes only the `#[cfg(test)] mod tests` body from
-`crates/tdns-resolver/src/backend/udp.rs`; a brace-aware lexer skips Rust
-comments and literals while finding its end. Scope regression tests prove that
-test-only edits remain outside the release-runtime fingerprint, production
-owner edits remain in scope, and a missing or duplicated test module fails
-closed. The existing Q046 pair still passes its current-source verifier.
+At `26a2b3ee`, the projection excluded the inline unit tests in
+`crates/tdns-resolver/src/backend/udp.rs`. The [current boundary](#current-source-input-boundary)
+applies that rule to the other reviewed runtime modules as well.
 This regression is candidate-only evidence: it does not establish
 original-server parity. Together with the existing direct-UDP and pending-connect
 tests, cancellation now has candidate regressions at all three transport phases.
@@ -227,17 +224,43 @@ the measured resource owner.
 The recorded Q046 schedule uses one configured target and does not enable
 adaptive target health. Accordingly, unrelated health and multi-target tests
 are outside this resource-counter comparison. The Rust projection removes
-comments and normalizes whitespace, omits only tagged multi-target cap and
-error-only rejection regions in the two shared route files, and removes the
-single test-only module in `crates/tdns-resolver/src/backend/udp.rs`. It still
-checks the shared route files' remaining resource and route code and all UDP
-production tokens. Marker counts and the test-module boundary are validated,
-so a moved, missing or duplicated boundary fails closed.
-Regression controls prove that health, S05 test-only cap changes, and the
-explicitly excluded multi-target cap regions stay fresh while a native
-resource-owner edit invalidates the pair. Changes to listed non-Rust build or
-observer inputs and runtime-relevant Rust tokens still require current-source
-requalification.
+comments and normalizes whitespace. In the two shared route files it also
+omits the tagged multi-target cap and error-only rejection regions after
+checking the marker names and counts.
+
+The [Q046 capture](../../tools/reference/capture_q046_candidate_resource.sh)
+builds the daemon and its dependencies without `cfg(test)`. Its
+[inventory](../../tools/reference/q046_source_scope.py) covers 61 test-only
+items in 44 runtime files. The checker omits the bodies of 39 inline modules,
+eight helpers, two standalone `#[test]` functions and the block that flushes
+pending tasks in Hickory's `ResponseCache::entry_count`. It also omits the
+names inside one test-only Tokio time import and the wiring of ten external
+unit test modules. Changing a test path or the reviewed Clippy allowance
+therefore preserves the fingerprint.
+
+The checker requires the reviewed gates, names, order and enclosing blocks.
+It preserves the declarations of inline items and the surrounding production
+code. Nine Hickory modules and three helpers use `cfg(all(test, ...))`, which
+requires the test harness. The five `cfg(any(test, feature = "tokio"))`
+items in Hickory's runtime can compile in production and remain in scope,
+as does the `cfg(not(test))` import of the standard clock. Missing, duplicate
+or malformed boundaries fail verification.
+The integration test and its peer run during capture, so changes to their
+executable code still require recapture. The [S04 policy checker](../../tools/reference/verify_policy_decisions.py)
+shares only the [Rust lexer](../../tools/reference/rust_source_projection.py)
+and whitespace normalization. It checks executable tokens inside those modules.
+
+At `26a2b3ee`, adding an inline unit test to either shared S05 route file or
+`native_sockets.rs` incorrectly invalidated the pair. All 21 additional
+test-only edits to the real owner sources changed the `3bec03e0` fingerprint.
+None changed the revised fingerprint. The
+[scope regressions](../../tools/reference/test_verify_q046_current.py)
+exercise all 61 items, production edits on both sides of a test item and a
+worktree revert that masks a committed owner change. All 38 Q046 tests and
+three S04 source checks passed. The verifier reused both `7581a177`
+captures, retaining 13 field mappings and rejecting all 43
+candidate and 14 original controls. Independent review and S01 remain open.
+
 The cache-scan boundary tests at `5ca9deca` and multi-target cap regressions at
 `69e3c9d2` changed only the two excluded test files. The Q046 pair still passes
 its scoped verifier on `aae20e43`. The

@@ -7,7 +7,7 @@ import subprocess
 
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
-from q046_source_scope import project_source
+from rust_source_projection import normalize_rust
 
 
 def checked_sources(root, report, current):
@@ -21,7 +21,7 @@ def checked_sources(root, report, current):
         if current:
             current_data = (root / path).read_bytes()
             if path.endswith('.rs'):
-                require(project_source(path, current_data) == project_source(path, data),
+                require(normalize_rust(path, current_data.decode()) == normalize_rust(path, data.decode()),
                         f'{path} has code changes since S04 measurement')
             else:
                 require(current_data == data, f'{path} changed since S04 measurement')

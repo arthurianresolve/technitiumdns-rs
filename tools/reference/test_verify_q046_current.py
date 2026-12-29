@@ -2,6 +2,7 @@ import unittest
 
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -10,11 +11,14 @@ from q046_source_scope import (
     ROOT,
     SOURCE_PATHS,
     SCOPED_PATHS,
-    TEST_MODULE_PATHS,
+    EXTERNAL_TEST_MODULES,
+    INLINE_TEST_MODULES,
+    TEST_BODIES,
     SourceScopeError,
     check_source_freshness,
     project_source,
 )
+from rust_source_projection import normalize_rust
 
 
 def git(root: Path, *args: str) -> str:
@@ -22,6 +26,20 @@ def git(root: Path, *args: str) -> str:
         ["git", *args], cwd=root, text=True, capture_output=True, check=True
     )
     return result.stdout.strip()
+
+
+def fixture_item(item) -> str:
+    body = "Duration, Instant};" if item.header.endswith("::{") else " const TEST: u8 = 0; }"
+    return " ".join((*item.parents, item.header + body)) + " }" * len(item.parents)
+
+
+def fixture_items(path: str) -> str:
+    items = [fixture_item(item) for item in TEST_BODIES.get(path, ())]
+    for name in INLINE_TEST_MODULES.get(path, ()):
+        items.append(f"#[cfg(test)]\nmod {name} {{ fn cap_fixture() {{}} }}")
+    for name in EXTERNAL_TEST_MODULES.get(path, ()):
+        items.append(f'#[cfg(test)]\n#[path = "{name}.rs"]\nmod {name};')
+    return "\n".join(items)
 
 
 def source_fixture(root: Path) -> str:
@@ -54,19 +72,11 @@ def source_fixture(root: Path) -> str:
         "crates/tdns-resolver/src/pool/tests.rs": "S05 cache cap test v1\n",
         "crates/tdns-resolver/tests/multi_target.rs": "S05 target cap test v1\n",
         "crates/tdns-resolver/src/health.rs": "unmeasured health v1\n",
-        "crates/tdns-resolver/src/backend/udp.rs": (
-            "fn runtime_owner() {}\n"
-            "#[cfg(test)]\n"
-            "mod tests {\n"
-            "    fn timeout_fixture() { let _ = \"}\"; /* { ignored */ }\n"
-            "}\n"
-            "fn runtime_after_tests() {}\n"
-        ),
     })
     for path, content in files.items():
         full_path = root / path
         full_path.parent.mkdir(parents=True, exist_ok=True)
-        full_path.write_text(content)
+        full_path.write_text(content + fixture_items(path))
     git(root, "init", "-q")
     git(root, "config", "user.name", "Q046 scope test")
     git(root, "config", "user.email", "q046-scope@example.invalid")
@@ -93,9 +103,12 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 "crates/tdnsd/src/forwarding.rs",
             },
         )
+        self.assertTrue(INLINE_TEST_MODULES.keys().isdisjoint(EXTERNAL_TEST_MODULES))
+        for inventory in (INLINE_TEST_MODULES, EXTERNAL_TEST_MODULES, TEST_BODIES):
+            self.assertTrue(inventory.keys() <= set(SOURCE_PATHS))
+            self.assertTrue(all("/src/" in path for path in inventory))
         self.assertEqual(
-            TEST_MODULE_PATHS,
-            {"crates/tdns-resolver/src/backend/udp.rs"},
+            INLINE_TEST_MODULES["crates/tdns-resolver/src/lib.rs"], ("invalid_response_cache_tests",)
         )
         for path in SCOPED_PATHS:
             self.assertNotIn(
@@ -103,27 +116,213 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 project_source(path, (ROOT / path).read_bytes()),
             )
 
-    def test_udp_test_module_is_outside_runtime_projection(self):
+    def test_each_reviewed_test_body_is_outside_runtime_projection(self):
+        for path, modules in INLINE_TEST_MODULES.items():
+            source = (ROOT / path).read_bytes()
+            baseline = project_source(path, source)
+            for name in modules:
+                with self.subTest(path=path, module=name):
+                    header = f"mod {name} {{".encode()
+                    edited = source.replace(header, header + b"\n    #[test] fn cap_only() {}", 1)
+                    self.assertNotEqual(source, edited)
+                    self.assertEqual(baseline, project_source(path, edited))
+
+    def test_helpers_blocks_imports_and_combined_gates_on_real_sources(self):
+        for path, items in TEST_BODIES.items():
+            source = normalize_rust(path, (ROOT / path).read_text())
+            baseline = project_source(path, source.encode())
+            for item in items:
+                with self.subTest(path=path, header=item.header):
+                    self.assertEqual(source.count(item.header), 1)
+                    extra = "Sleep, " if item.header.endswith("::{") else " const EXTRA: u8 = 2;"
+                    changed = source.replace(item.header, item.header + extra)
+                    self.assertEqual(baseline, project_source(path, changed.encode()))
+
+    def test_each_test_item_keeps_adjacent_runtime_code_and_requires_its_context(self):
+        for path, items in TEST_BODIES.items():
+            source = fixture_items(path)
+            for item in items:
+                original = fixture_item(item)
+                wrapped = "const BEFORE: u8 = 1;\n" + original + "\nconst AFTER: u8 = 2;"
+                bounded = source.replace(original, wrapped)
+                baseline = project_source(path, bounded.encode())
+                for owner in ("BEFORE", "AFTER"):
+                    with self.subTest(path=path, header=item.header, owner=owner):
+                        changed = bounded.replace(owner, "CHANGED")
+                        self.assertNotEqual(baseline, project_source(path, changed.encode()))
+                for invalid in (
+                    "",
+                    original + "\n" + original,
+                    original.replace("test", "not(test)", 1),
+                    "mod nested { " + original + " }",
+                    "emit!(" + original + ");",
+                    "/* " + original + " */",
+                    'const FAKE: &str = r###"' + original + '"###;',
+                    original.replace(item.header, item.header + "]"),
+                ):
+                    with self.subTest(path=path, header=item.header, invalid=invalid):
+                        with self.assertRaises(SourceScopeError):
+                            project_source(path, source.replace(original, invalid).encode())
+
+    def test_production_alternative_feature_gates_and_observers_stay_bound(self):
+        for path, before, after in (
+            ("vendor/hickory-net/src/runtime.rs", "use tokio::runtime::Runtime;",
+             "use tokio::runtime::Handle;"),
+            ("vendor/hickory-resolver/src/name_server.rs", "use std::time::{Duration, Instant};",
+             "use std::time::{Duration, SystemTime};"),
+            ("vendor/hickory-resolver/src/cache.rs", "self.cache.entry_count()", "0"),
+            ("crates/tdns-resolver/src/pool.rs", "Event::Requests", "Event::CacheHits"),
+            ("crates/tdnsd/tests/q046_resource_comparison.rs", "TDNS_Q046_INCLUDE_ITERATIVE",
+             "DISABLE_ITERATIVE"),
+            ("crates/tdnsd/tests/support/q046_peer.rs", "from_millis(500)", "from_millis(250)"),
+        ):
+            with self.subTest(path=path):
+                source = (ROOT / path).read_bytes()
+                changed = source.replace(before.encode(), after.encode(), 1)
+                self.assertNotEqual(project_source(path, source), project_source(path, changed))
+
+    def test_cache_test_block_cannot_move_into_another_method_or_macro(self):
+        path = "vendor/hickory-resolver/src/cache.rs"
+        source = fixture_items(path)
+        for invalid in (
+            source.replace("entry_count", "other_count"),
+            source.replace("impl ResponseCache", "impl AnotherCache"),
+            source.replace("#[cfg(test)] {", "macro_call! { #[cfg(test)] {", 1) + " }",
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(SourceScopeError):
+                project_source(path, invalid.encode())
+
+    def test_external_test_paths_can_change_but_runtime_modules_stay_bound(self):
+        for path, modules in EXTERNAL_TEST_MODULES.items():
+            source = (ROOT / path).read_bytes()
+            baseline = project_source(path, source)
+            for name in modules:
+                with self.subTest(path=path, module=name):
+                    edited = re.sub(
+                        rb'(?:#\[path\s*=\s*"[^"\n]+"\]\s*)?mod\s+' + name.encode() + rb'\s*;',
+                        f'#[path = "moved/{name}.rs"]\nmod {name};'.encode(),
+                        source,
+                        count=1,
+                    )
+                    self.assertNotEqual(source, edited)
+                    self.assertEqual(baseline, project_source(path, edited))
+                    self.assertNotEqual(baseline, project_source(path, edited + b"\nmod runtime;"))
+
+    def test_external_test_declarations_require_ordered_direct_test_gates(self):
+        path = "vendor/hickory-net/src/tcp/mod.rs"
+        gate = b"#[cfg(test)]\n"
+        lint = b"#[allow(clippy::print_stdout)]\n"
+        declaration = b"mod tests;\n"
+        self.assertEqual(
+            project_source(path, gate + lint + declaration),
+            project_source(path, gate + declaration),
+        )
+        for invalid in (
+            lint + declaration,
+            gate + b"mod changed;",
+            gate + declaration + gate + declaration,
+            b"mod outer { " + gate + declaration + b"}",
+            b"macro!(" + gate + declaration + b");",
+            gate + b'#[path = "moved.rs"]\nmod tests {}',
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(SourceScopeError):
+                project_source(path, invalid)
+        with self.assertRaises(SourceScopeError):
+            project_source(
+                "crates/tdns-resolver/src/native.rs",
+                gate + b"mod do_tests;\n" + gate + b"mod ecs_tests;\n",
+            )
+
+    def test_test_module_boundaries_keep_runtime_and_ignore_literal_braces(self):
         path = "crates/tdns-resolver/src/backend/udp.rs"
         source = (
             "fn runtime_owner() {}\n"
             "#[cfg(test)]\n"
             "mod tests {\n"
-            "    fn timeout_fixture() { let _ = \"}\"; /* { ignored */ }\n"
+            "    fn timeout_fixture() { let _ = \"}\"; /* { /* } */ ( */ }\n"
+            "    const X: &str = r##\"}\n#[cfg(test)]\nmod tests {\"##;\n"
+            "    const Y: char = '}'; // } ] )\n"
             "}\n"
             "fn runtime_after_tests() {}\n"
         )
         baseline = project_source(path, source.encode())
         changed_test = source.replace("timeout_fixture", "timeout_fixture_changed")
         self.assertEqual(baseline, project_source(path, changed_test.encode()))
+        shifted = source.replace("#[cfg(test)]\n", "#[cfg(test)]\n/* unit tests */\n", 1)
+        self.assertEqual(baseline, project_source(path, shifted.encode()))
 
-        changed_runtime = source.replace("runtime_owner", "runtime_owner_changed")
-        self.assertNotEqual(baseline, project_source(path, changed_runtime.encode()))
+        for changed in (
+            source.replace("runtime_owner", "runtime_owner_changed"),
+            source.replace("runtime_after_tests", "new_owner"),
+            source.replace("}\nfn runtime_after_tests() {}", "fn runtime_after_tests() {}\n}"),
+            source.replace("fn runtime_owner() {}\n", "").replace(
+                "mod tests {", "mod tests { fn runtime_owner() {}", 1
+            ),
+        ):
+            self.assertNotEqual(baseline, project_source(path, changed.encode()))
 
-        with self.assertRaisesRegex(SourceScopeError, "expected one"):
-            project_source(path, b"fn runtime_owner() {}\n")
-        with self.assertRaisesRegex(SourceScopeError, "found 2"):
-            project_source(path, (source + source).encode())
+    def test_missing_duplicate_nested_and_malformed_modules_fail_closed(self):
+        path = "crates/tdns-resolver/src/backend/udp.rs"
+        module = "#[cfg(test)]\nmod tests {}\n"
+        for invalid in (
+            "fn runtime_owner() {}\n",
+            module + module,
+            module.replace("mod tests", "mod changed"),
+            module.replace("cfg(test)", "cfg(not(test))"),
+            "mod outer {\n" + module + "}",
+            "call!(\n" + module + ");",
+            "/*\n" + module + "*/",
+            'const DATA: &str = r#"\n' + module + '"#;',
+            module.replace("{}", "{"),
+            module.replace("{}", "{ ( ] }"),
+            module.replace("{}", "{ /* }"),
+            module.replace("{}", '{ r##" }'),
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(SourceScopeError):
+                project_source(path, invalid.encode())
+
+    def test_nested_modules_macro_inputs_literals_and_observers_stay_bound(self):
+        path = "crates/tdns-resolver/src/native_sockets.rs"
+        module = "#[cfg(test)]\nmod tests { fn observe() {} }\n"
+        for wrapper in ("mod outer {\n%s}", "emit![\n%s];", 'const S: &str = r#"\n%s"#;'):
+            source = (wrapper % module) + "\n" + module
+            edited = source.replace("observe", "changed", 1)
+            self.assertNotEqual(
+                project_source(path, source.encode()), project_source(path, edited.encode())
+            )
+        for observer in (
+            "crates/tdnsd/tests/q046_resource_comparison.rs",
+            "crates/tdnsd/tests/support/q046_peer.rs",
+        ):
+            self.assertIn(observer, SOURCE_PATHS)
+            self.assertNotEqual(
+                project_source(observer, module.encode()),
+                project_source(observer, module.replace("observe", "changed").encode()),
+            )
+
+    def test_tokio_feature_alone_keeps_production_code_in_scope(self):
+        path = "vendor/hickory-net/src/tcp/tcp_stream.rs"
+        gate = b'#[cfg(feature = "tokio")]\n'
+        runtime = gate + b"mod runtime { fn connect() {} }\n"
+        tests = b"#[cfg(test)]\n" + gate + b"mod tests { fn fixture() {} }\n"
+        baseline = project_source(path, runtime + tests)
+        self.assertEqual(baseline, project_source(path, runtime + tests.replace(b"fixture", b"new")))
+        self.assertNotEqual(
+            baseline, project_source(path, runtime.replace(b"connect", b"disconnect") + tests)
+        )
+        with self.assertRaises(SourceScopeError):
+            project_source(path, runtime + tests.removeprefix(b"#[cfg(test)]\n"))
+
+    def test_comments_and_indentation_preserve_strings_and_token_boundaries(self):
+        path = "crates/tdns-resolver/src/backend/tls.rs"
+        original = b'fn owner() {\n    record("a // b", r#"x /* } */"#);\n}\n'
+        shifted = b"/// New owner docs\n" + original.replace(b"    ", b"  /* note */  ")
+        self.assertEqual(project_source(path, original), project_source(path, shifted))
+        for token in (b"a // b", b"x /* } */", b"record"):
+            self.assertNotEqual(
+                project_source(path, original), project_source(path, original.replace(token, b"z"))
+            )
+        self.assertNotEqual(project_source(path, b"a/**/b"), project_source(path, b"ab"))
 
     def test_unrelated_health_and_cap_edits_do_not_stale_after_commit(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -133,11 +332,17 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             health.write_text("unrelated health change\n")
             cache_tests = root / "crates/tdns-resolver/src/pool/tests.rs"
             cache_tests.write_text("S05 cache cap test changed\n")
+            pool = root / "crates/tdns-resolver/src/pool.rs"
+            pool.write_text(
+                pool.read_text().replace('"tests.rs"', '"pool/tests.rs"')
+                .replace("const TEST: u8 = 0", "const TEST: u8 = 1")
+            )
             multi_target_tests = root / "crates/tdns-resolver/tests/multi_target.rs"
             multi_target_tests.write_text("S05 target cap test changed\n")
             lib = root / "crates/tdns-resolver/src/lib.rs"
             lib.write_text(
                 lib.read_text().replace("target cap v0", "target cap edited")
+                .replace("cap_fixture", "changed_cap_fixture")
             )
             forwarding = root / "crates/tdnsd/src/forwarding.rs"
             forwarding.write_text(
@@ -145,6 +350,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 .replace("target cap v1", "target cap edited")
                 .replace("target count v1", "target count edited")
                 .replace("invalid config error v1", "invalid config error edited")
+                .replace("cap_fixture", "changed_cap_fixture")
             )
             check_source_freshness(root, source_commit)
 
@@ -152,6 +358,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             # with these unrelated S05 cap changes and prove the Q046 pair's
             # scoped inputs remain identical across the new HEAD.
             git(root, "add", "--", "crates/tdns-resolver/src/health.rs",
+                "crates/tdns-resolver/src/pool.rs",
                 "crates/tdns-resolver/src/pool/tests.rs",
                 "crates/tdns-resolver/tests/multi_target.rs",
                 "crates/tdns-resolver/src/lib.rs",
@@ -175,8 +382,22 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             root = Path(temporary)
             source_commit = source_fixture(root)
             pool = root / "crates/tdns-resolver/src/pool.rs"
-            pool.write_text("resource owner changed\n")
-            with self.assertRaisesRegex(SourceScopeError, "pool.rs"):
+            pool.write_text(pool.read_text().replace("resource owner v1", "resource owner changed"))
+            with self.assertRaisesRegex(SourceScopeError, "relevant worktree edits: .*pool.rs"):
+                check_source_freshness(root, source_commit)
+
+    def test_dirty_revert_cannot_mask_committed_owner_change(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_commit = source_fixture(root)
+            path = "crates/tdnsd/src/forwarding.rs"
+            owner = root / path
+            original = owner.read_text()
+            owner.write_text(original.replace("valid route path", "changed route path"))
+            git(root, "add", "--", path)
+            git(root, "commit", "-qm", "Change production forwarding")
+            owner.write_text(original)
+            with self.assertRaisesRegex(SourceScopeError, "changed after capture: .*forwarding.rs"):
                 check_source_freshness(root, source_commit)
 
     def test_legacy_schema_cannot_omit_current_native_socket_obligations(self):

@@ -96,3 +96,30 @@ unchanged.
 Run `python3 tools/decision-coverage/s03_daemon_udp_destination.py` and replay
 the printed run directory with `--replay`. Raw profiles remain ignored under
 `.reference`; the committed record is normalized synthetic evidence only.
+
+## Current-source release requalification at `3bec03e0`
+
+The [current-source record](udp-destination-daemon-current-3bec03e0.json)
+builds the default-feature `tdnsd` in optimized release mode with the isolated
+`nightly-2026-11-09` condition instrumentation. Two independent wildcard and
+concrete IPv4 repetitions returned the same 30-byte REFUSED response from the
+queried address and port and exited cleanly. The collector maps the current
+source lines and compiled occurrences for D01–D03:
+
+| Site | Wildcard | Concrete | Observations |
+| --- | ---: | ---: | --- |
+| D01 · `Destination::new` | 2/0 | 0/2 | Two evaluations per daemon in each repetition |
+| D02 · `Destination::receive` | 3/0 | 0/3 | Three evaluations per daemon; individual invocation attribution remains open |
+| D03 · `Destination::send` | 1/0 | 0/1 | One evaluation per daemon in each repetition |
+
+Each row names one compiled occurrence across both listener modes and both
+repetitions. These are candidate branch pairs only. LLVM emitted no MC/DC
+records, independent review is pending, and this focused run is not the full
+release denominator. D04–D10, other compiled paths in the adapter, source-only
+obligations and non-Linux configurations remain open. Replay the committed
+record while its ignored binary and profiles are present with:
+
+```sh
+python3 -B tools/decision-coverage/s03_udp_destination_current_release.py \
+  --replay evidence/s03/udp-destination-daemon-current-3bec03e0.json
+```
