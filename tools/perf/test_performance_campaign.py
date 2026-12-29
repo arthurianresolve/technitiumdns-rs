@@ -21,8 +21,8 @@ class PerformanceCampaignTests(unittest.TestCase):
         self.assertEqual(result['target_qualification_credit'], 0)
         self.assertEqual(result['missing_target_inputs'], 6)
         self.assertEqual(result['warm_cache_replies'], 4000)
-        self.assertEqual(result['repeated_warm_cache_replies'], 4000)
-        self.assertEqual(result['q042_loopback_replies'], 195210)
+        self.assertEqual(result['repeated_warm_cache_replies'], 12000)
+        self.assertEqual(result['q042_loopback_replies'], 325350)
 
     def test_reference_proposal_and_loopback_records_are_pinned(self):
         changed = copy.deepcopy(self.plan)

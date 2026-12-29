@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -64,10 +65,44 @@ def sha(path):
         return hashlib.file_digest(binary, 'sha256').hexdigest()
 
 
-def build(folder):
+INPUTS = ('crates/tdns-transport/src/lib.rs', 'crates/tdns-transport/src/ingress.rs',
+          'crates/tdns-engine/src/lib.rs')
+RECEIVER = 'crates/tdns-transport/src/receiver.rs'
+
+
+def receipt(source, binary):
+    """Bind the disposable daemon to the patched files used to compile it."""
+    return dict(binary=sha(binary), patcher=sha(Path(__file__)), lock=sha(source / 'Cargo.lock'),
+                commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+                sources={name: sha(source / name) for name in (*INPUTS, RECEIVER)})
+
+
+def verify_receipt(manifest, binary):
+    """Reapply the patch to clean inputs independently of the original build directory."""
+    with tempfile.TemporaryDirectory() as work:
+        source = Path(work)
+        for name in (*INPUTS, 'Cargo.lock'):
+            target = source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, target)
+        install(source)
+        if manifest != receipt(source, binary):
+            raise ValueError('overlay identity differs')
+
+
+def clean_commit():
+    """Reject ignored Cargo overrides as well as edited runtime inputs."""
     if subprocess.check_output(['git', 'status', '--porcelain', '--', 'crates', 'vendor',
                                 'Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', '.cargo'], cwd=ROOT):
         raise ValueError('build requires a clean runtime tree')
+    if subprocess.check_output(['git', 'ls-files', '--others', '--ignored', '--exclude-standard', '--', '.cargo'],
+                               cwd=ROOT):
+        raise ValueError('build requires a clean Cargo configuration')
+    return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+
+
+def build(folder):
+    commit = clean_commit()
     folder = folder.resolve()
     folder.mkdir(parents=True)
     source = folder / 'source'
@@ -83,11 +118,10 @@ def build(folder):
                '--target-dir', str(folder / 'target')]
     subprocess.run(command, cwd=source, check=True)
     binary = folder / 'target/release/tdnsd'
-    files = [source / f'crates/tdns-{p}' for p in
-             ('transport/src/lib.rs', 'transport/src/ingress.rs', 'transport/src/receiver.rs', 'engine/src/lib.rs')]
-    manifest = dict(binary=sha(binary), patcher=sha(Path(__file__)), lock=sha(source / 'Cargo.lock'),
-                    commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
-                    sources={str(p.relative_to(source)): sha(p) for p in files})
+    manifest = receipt(source, binary)
+    if commit != clean_commit() or manifest['commit'] != commit:
+        raise ValueError('checkout changed during overlay build')
+    verify_receipt(manifest, binary)
     (folder / 'overlay.json').write_text(json.dumps(manifest, indent=2) + '\n')
 
 

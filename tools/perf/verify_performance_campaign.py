@@ -9,6 +9,7 @@ import sys
 
 from check_warm_cache_transports import validate_report
 from run_operational_trials import warm_cache_report
+from q042.schedule import COLUMNS, NATIVE, PAIRS, ROUNDS, SCOPES, VARIANTS, expectations, schedule
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -82,39 +83,126 @@ REPEATED_WARM = {
 }
 
 
-def verify_daemon_trials(root, evidence):
-    """Check all three Rust revisions and bind the controls to the corresponding daemons."""
-    folder = root / DAEMON_FOLDER
-    digest = hashlib.sha256()
-    for name in DAEMON_REPORTS:
-        require(str(DAEMON_FOLDER / name) in evidence, f'{name} missing from plan')
-        digest.update(hashlib.sha256((folder / name).read_bytes()).digest())
-    require(digest.hexdigest() == DAEMON_DIGEST, 'daemon or scoped referral evidence changed')
-    total = 0
-    reports = [json.loads((folder / name).read_bytes()) for name in DAEMON_REPORTS]
-    for summary in reports[:3]:
-        runs = summary['diagnostic']['runs']
-        verified = sum(sample[1] for run in runs for sample in run['samples'].values())
-        require(len(runs) == 60 and verified == 65070 and len(summary['referral']) == 2
-                and summary['manifest']['target_credit'] == 0, 'Q042 diagnostic coverage differs')
-        total += verified
-    for series, control in zip(reports[1:3], reports[3:5], strict=True):
-        require(control['binary'] == series['manifest']['binaries']['experiment']
-                and control['startup_rejected'] is True and control['restart'] == 'control'
-                and control['shutdown'] == list(series['diagnostic']['sockets']), 'wrong receiver control')
-    first, second = reports[-2:]
-    require(first['pid'] != second['pid'] and first['digests'] == second['digests']
-            and first['digests']['stock'] == reports[1]['manifest']['binaries']['stock'],
-            'downstream recovery controls differ')
-    warm = 0
-    for mode, expected in REPEATED_WARM.items():
-        path = DAEMON_FOLDER / mode / 'build-environment.json'
+# The first archive predates the seven-second reference profile. Its held
+# runs used a later managed host while retaining the same Rust executable.
+HELD_REFERENCE = '03c7030e847ba51bc394bfe057d9e8993f0612403c467a44e87699b917177002'
+
+
+def verify_series(summary):
+    """Check each observation against the schedule, including intentional nonresponses."""
+    manifest = summary['manifest']
+    env = summary['environment'].copy()
+    identity = env.pop('environment_id')
+    canonical = json.dumps(env, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+    require(identity == hashlib.sha256(canonical).hexdigest() == manifest['environment_id']
+            and env['source']['dirty']['clean'] is True and env['source']['commit'] == manifest['commit']
+            and env['scope'] == manifest['scope'] == 'shared-host-loopback-diagnostic'
+            and env['build']['profile'] == 'release'
+            and env['environment']['process_affinity'] == manifest['cpu_affinity']
+            and type(manifest['target_credit']) is int and manifest['target_credit'] == 0,
+            'diagnostic environment differs')
+    binaries = manifest['binaries']
+    require(set(binaries) == {'stock', 'technitium', 'experiment'}
+            and binaries == {k: v['sha256'] for k, v in env['build']['artifacts'].items()}
+            and binaries['experiment'] == manifest['overlay']['binary'] != binaries['stock']
+            and manifest['overlay']['lock'] == env['build']['cargo_lock_sha256'],
+            'diagnostic executable differs')
+    trial = summary['diagnostic']
+    require(manifest['pairs'] == PAIRS and manifest['rounds'] == ROUNDS
+            and trial['columns'] == COLUMNS and tuple(trial['sockets']) == VARIANTS
+            and len(summary['referral']) == 2, 'diagnostic schedule differs')
+    replied = 0
+    for run, (index, actor) in zip(trial['runs'], schedule(), strict=True):
+        phases = NATIVE if actor in VARIANTS else tuple(SCOPES)
+        require(type(run['index']) is int and run['index'] == index and run['actor'] == actor
+                and tuple(run['samples']) == phases, 'diagnostic actor or workload differs')
+        for name, row in run['samples'].items():
+            counts = list(map(sum, zip(*expectations(name))))
+            require(len(row) == len(COLUMNS) and all(type(n) is int and n >= 0 for n in row)
+                    and row[:3] == counts, f'{actor}/{name} accounting differs')
+            require(row[3] > 0 and row[4] <= row[5] <= row[6] <= row[3] // 1000 and row[8] > 0,
+                    f'{actor}/{name} timing or memory differs')
+            replied += row[1]
+    require(replied == 65070, 'diagnostic reply total differs')
+    return replied
+
+
+def verify_controls(series, control, held=None, *, managed=None):
+    """Bind the startup, shutdown and optional held-refresh controls to their build."""
+    manifest = series['manifest']
+    binaries = manifest['binaries']
+    require(control['binary'] == binaries['experiment'] and control['startup_rejected'] is True
+            and control['restart'] == 'control' and control['shutdown'] == list(VARIANTS),
+            'wrong receiver control')
+    if held is not None:
+        first, second = held
+        digests = first['digests']
+        require(first['pid'] != second['pid'] and digests == second['digests']
+                and digests['stock'] == binaries['stock'] and digests['original'] == binaries['technitium']
+                and digests['managed'] == (managed or manifest['original_dll']),
+                'downstream recovery controls differ')
+
+
+def verify_repeats(root, evidence, folder, series, modes):
+    manifest = series['manifest']
+    count = 0
+    for mode, expected in modes.items():
+        path = folder / mode / 'build-environment.json'
         require(str(path) in evidence, 'warm repeat missing from plan')
         build = json.loads((root / path).read_bytes())
-        require(build['environment_id'] == reports[2]['manifest']['environment_id'],
-                'warm repeat from another build')
-        warm += verify_warm_cache(folder / mode, expected)
-    require(warm == 4000, 'repeated warm-cache coverage differs')
+        key = 'binary_sha256' if mode == 'udp' else 'daemon_sha256'
+        require(build['environment_id'] == manifest['environment_id']
+                and build['candidate_commit'] == manifest['commit']
+                and build[key] == manifest['binaries']['stock'], 'warm repeat from another build')
+        count += verify_warm_cache(root / folder / mode, expected)
+    require(count == 4000, 'repeated warm-cache coverage differs')
+    return count
+
+
+def read_reports(root, evidence, folder, names, expected):
+    digest = hashlib.sha256()
+    reports = {}
+    for name in names:
+        require(str(folder / name) in evidence, f'{name} missing from plan')
+        raw = (root / folder / name).read_bytes()
+        digest.update(hashlib.sha256(raw).digest())
+        reports[name] = json.loads(raw)
+    require(digest.hexdigest() == expected, 'daemon or scoped referral evidence changed')
+    return reports
+
+
+REPLAY_REPORTS = ('summary.json', 'controls.json', 'held-a.json', 'held-b.json')
+REPLAYS = {
+    '22f5589d94465b74810bbf92624c8d91414a4c9b': (
+        'd0a2ef2f610eac175f983f6a1d0dcfba452f74ffe062a93a3fcaf998b612a4dd', {
+            'udp': '61916fae6e9c58b9efac059018fc53a7852f175dd04d2c9d7e8881ef8e6c76f8',
+            'encrypted-and-tcp': '2b4798cb5a8e01378a87b7396ca405dfb2b6581884000c5c1a7384adcb5302c0',
+        }),
+    '7212323b4e05c1e5013dd3c360d8ef0a9288646c': (
+        '958d5e85105c11a37d1c5869c00a081ec8418363c53c949652a88e4e9540add6', {
+            'udp': 'c4e4caf62682d7c55ca6c9b574f4c16c5e8f575e8dabcf5250283bada0386d66',
+            'encrypted-and-tcp': 'e76385f461229bc798d46772ccf7703e8651ca06ffabbbda11ee34bc006d6bc4',
+        }),
+}
+
+
+def verify_daemon_trials(root, evidence):
+    """Keep the original three-series archive independently pinned."""
+    archive = read_reports(root, evidence, DAEMON_FOLDER, DAEMON_REPORTS, DAEMON_DIGEST)
+    total = sum(verify_series(archive[name]) for name in ('summary.json', 'reload.json', 'refactor.json'))
+    verify_controls(archive['reload.json'], archive['controls.json'],
+                    (archive['held-a.json'], archive['held-b.json']), managed=HELD_REFERENCE)
+    verify_controls(archive['refactor.json'], archive['refactor-controls.json'])
+    warm = verify_repeats(root, evidence, DAEMON_FOLDER, archive['refactor.json'], REPEATED_WARM)
+    for commit, (digest, modes) in REPLAYS.items():
+        folder = Path('evidence/s15') / f'q042-{commit[:8]}'
+        reports = read_reports(root, evidence, folder, REPLAY_REPORTS, digest)
+        series = reports['summary.json']
+        require(series['manifest']['commit'] == series['manifest']['overlay']['commit'] == commit,
+                'wrong replay revision')
+        total += verify_series(series)
+        verify_controls(series, reports['controls.json'], (reports['held-a.json'], reports['held-b.json']))
+        warm += verify_repeats(root, evidence, folder, series, modes)
     return total, warm
 
 

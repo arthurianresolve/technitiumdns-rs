@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 
-from overlay import ROOT, sha
+from overlay import ROOT, sha, verify_receipt
 
 sys.path.insert(0, str(ROOT / 'tools/perf'))
 import record_environment
@@ -20,11 +20,7 @@ from socket_trial import (ADDRESSES, NAMES, NEGATIVE_ZONE, batch, channel, query
 from compare_policy_lists import require
 from replay_native_stale_referral import require_isolated_namespace
 
-VARIANTS = ('control', 'queue', 'pool', 'workers', 'single', 'single-queue', 'shared', 'reuseport', 'batch', 'batch-queue')
-PAIRS = 5
-ROUNDS = 16
-SCOPES = {'warm': ['warm'] * 8, 'negative': ['negative'] * 8, 'cold': ['cold'] * 8,
-          'mixed': ['warm', 'negative', 'warm', 'cold'] * 2}
+from q042.schedule import PAIRS, ROUNDS, SCOPES, VARIANTS, schedule
 
 
 @contextmanager
@@ -115,12 +111,9 @@ def main():
     if args.experiment:
         binaries['experiment'] = args.experiment.resolve(strict=True)
         overlay = json.loads((binaries['experiment'].parents[2] / 'overlay.json').read_bytes())
-        require(overlay['binary'] == sha(binaries['experiment'])
-                and overlay['patcher'] == sha(Path(__file__).with_name('overlay.py'))
-                and overlay['lock'] == sha(ROOT / 'Cargo.lock')
-                and overlay['sources']['crates/tdns-transport/src/receiver.rs'] ==
-                sha(Path(__file__).with_name('receiver.rs')), 'overlay identity differs')
+        verify_receipt(overlay, binaries['experiment'])
     identity = {k: sha(v) for k, v in binaries.items()}
+    require(len(set(identity.values())) == len(identity), 'comparison binaries must be distinct')
     commands = ['cargo +1.99.1 build --release --locked --offline -p tdnsd -p tdns-cache']
     if args.experiment:
         commands.append('python3 -B tools/perf/q042/overlay.py <new-directory>')
@@ -129,10 +122,12 @@ def main():
     environment = record_environment.collect(binaries.items(), scope='shared-host-loopback-diagnostic',
                                              profile='release', build_commands=commands,
                                              rustflags=os.environ.get('RUSTFLAGS', ''))
+    require(environment['source']['dirty']['clean'] is True, 'unclean diagnostic checkout')
     (args.output / 'environment.json').write_text(json.dumps(environment, indent=2) + '\n')
     manifest = dict(schema=1, scope='shared-host-loopback-diagnostic', target_credit=0,
                     commit=environment['source']['commit'], environment_id=environment['environment_id'],
-                    binaries=identity, harness=sha(Path(__file__)), ticks_per_second=os.sysconf('SC_CLK_TCK'),
+                    binaries=identity, harness=sha(Path(__file__)),
+                    schedule=sha(Path(__file__).with_name('schedule.py')), ticks_per_second=os.sysconf('SC_CLK_TCK'),
                     cpu_affinity=sorted(os.sched_getaffinity(0)), rounds=ROUNDS, pairs=PAIRS)
     if args.experiment:
         manifest['overlay'] = overlay
@@ -145,25 +140,26 @@ def main():
             raw.flush()
             print(index, actor, flush=True)
 
-        if args.original:
-            actors = ['technitium', 'stock']
-            for index in range(PAIRS):
-                for actor in actors:
-                    save(index, actor, compare(actor, binaries[actor], args.outer_namespace))
-                actors.reverse()
-        if args.experiment:
-            for index in range(PAIRS):
-                order = VARIANTS[index:] + VARIANTS[:index]
-                for actor in (order if index % 2 == 0 else reversed(order)):
-                    os.environ['Q042_VARIANT'] = actor
-                    with tempfile.TemporaryDirectory() as work:
-                        path = Path(work) / 'receiver'
-                        os.environ['Q042_RECORD'] = str(path)
-                        result = ingress_cases(binaries['experiment'], Path(work))
-                        mode, rx, tx, count = path.read_text().split()
-                        require(mode == actor, 'wrong receiver')
-                        result['socket'] = dict(receive=int(rx), send=int(tx), receivers=int(count))
-                        save(index, actor, result)
+        for index, actor in schedule():
+            if actor in VARIANTS:
+                if not args.experiment:
+                    continue
+                os.environ['Q042_VARIANT'] = actor
+                with tempfile.TemporaryDirectory() as work:
+                    path = Path(work) / 'receiver'
+                    os.environ['Q042_RECORD'] = str(path)
+                    result = ingress_cases(binaries['experiment'], Path(work))
+                    mode, rx, tx, count = path.read_text().split()
+                    require(mode == actor, 'wrong receiver')
+                    result['socket'] = dict(receive=int(rx), send=int(tx), receivers=int(count))
+                    save(index, actor, result)
+            elif args.original:
+                save(index, actor, compare(actor, binaries[actor], args.outer_namespace))
+    if args.original:
+        require(manifest['original_dll'] == sha(binaries['technitium'].with_suffix('.dll')),
+                'managed reference changed during trial')
+    require(manifest['schedule'] == sha(Path(__file__).with_name('schedule.py'))
+            and manifest['harness'] == sha(Path(__file__)), 'diagnostic source changed during trial')
     require(identity == {k: sha(v) for k, v in binaries.items()}, 'binary changed during trial')
     (args.output / 'complete.json').write_text(json.dumps(dict(raw=sha(args.output / 'raw.jsonl'),
                                                              manifest=sha(args.output / 'manifest.json'))))

@@ -1,0 +1,60 @@
+"""Verify S05-ECS-001 and S05-NEG-MINIMIZED-001 against one pinned runtime."""
+
+import json
+from pathlib import Path
+
+import check_iterative_ecs_candidate as ecs
+import check_iterative_nxdomain as negative
+from compare_policy_lists import require
+import replay_native_ecs_cap_zero as cap
+from reviewed_evidence import verify_group
+
+
+ROOT = Path(__file__).resolve().parents[2]
+# Append one complete capture at a time. Only the last one can supply current evidence.
+COHORTS = (
+    ('7212323b4e05c1e5013dd3c360d8ef0a9288646c', 'a21404b87cb7db47159998e920461038f62c62642db73e346d3a8a4cf48a0b79'),
+)
+PAIRS = ('cap-zero', 'iterative-ecs', 'iterative-nxdomain')
+
+
+def check_builds(commit, zero, iterative, denial):
+    """Reject individually valid pairs from different builds or reused processes."""
+    require(zero['source_commit'] == iterative['source_commit'] == denial[0]['source_commit'] == commit,
+            'route pair revisions differ')
+    require(iterative['daemon_executable_sha256'] == denial[0]['daemon_sha256']
+            and iterative['peer_executable_sha256'] == denial[0]['peer_sha256']
+            and zero['daemon_executable_sha256'] != denial[0]['daemon_sha256'],
+            'ordinary or fixture-root executable differs')
+    ids = zero['process_ids'] + iterative['process_ids']
+    for run in denial:
+        ids.append(run['runner_pid'])
+        ids.extend(pid for case in run['cases'] for pid in (case['daemon_pid'], case['peer_pid']))
+    require(len(ids) == len(set(ids)) and all(type(pid) is int and pid > 0 for pid in ids),
+            'process reused across route pairs')
+
+
+def compare(folder, commit, *, current=True):
+    """Recompute pair summaries from the six normalized observations."""
+    def pair(name):
+        return [folder / f'{name}-{part}.json' for part in 'ab']
+
+    zero = cap.compare_independent(*pair('cap-zero'), require_current=current, expected_do=True)
+    iterative = ecs.compare_independent(*pair('iterative-ecs'), ROOT, require_current=current)
+    denial = [json.loads(path.read_bytes()) for path in pair('iterative-nxdomain')]
+    negative.verify_pair(*denial, require_current=current)
+    negative.controls(*denial)
+    check_builds(commit, zero, iterative, denial)
+
+
+def verify():
+    for index, (commit, digest) in enumerate(COHORTS):
+        folder = ROOT / 'evidence/s05' / f'native-route-pairs-{commit[:8]}'
+        paths = [folder / f'{name}-{part}.json' for name in PAIRS for part in 'ab']
+        verify_group(ROOT, paths, digest, f'S05 native route pairs at {commit[:8]}')
+        compare(folder, commit, current=index == len(COHORTS) - 1)
+    return 'S05 cap-zero, unsolicited ECS and minimized NS denial pairs verified.'
+
+
+if __name__ == '__main__':
+    print(verify())

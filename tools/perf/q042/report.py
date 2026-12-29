@@ -8,29 +8,10 @@ from diagnostic import PAIRS, ROUNDS, ROOT, SCOPES, VARIANTS, require, sha
 from referral import validate
 from prepare_q042 import digest, read
 
-REGULAR = ('authority', 'policy', 'warm', 'cold', 'negative', 'mixed')
-NATIVE = (*REGULAR, 'single', 'distributed', 'recovery')
-COLUMNS = ['offered', 'replies', 'peer', 'elapsed_ns', 'p50_us', 'p95_us', 'p99_us', 'cpu_ticks', 'peak_kib']
+from q042.schedule import COLUMNS, NATIVE, expectations, schedule
 
 
-def schedule():
-    for index in range(PAIRS):
-        for actor in (('stock', 'technitium') if index % 2 else ('technitium', 'stock')):
-            yield index, actor
-    for index in range(PAIRS):
-        order = VARIANTS[index:] + VARIANTS[:index]
-        for actor in (reversed(order) if index % 2 else order):
-            yield index, actor
-
-
-def expectations(name):
-    """Use the declared admission caps, never infer them from the observed replies."""
-    if name in ('single', 'distributed'):
-        limit = 16 if name == 'single' else 128
-        return [(n, min(n, limit), min(n, limit)) for n in (limit - 1, limit, limit + 1)]
-    if name == 'recovery':
-        return [(1, 1, 1)]
-    return [(8, 8, {'cold': 8, 'mixed': 2}.get(name, 0))] * ROUNDS
+REFERRALS = [('technitium', 30), ('stock', 30), ('stock', 0), ('stock', 7), ('stock', 86400)]
 
 
 def reduce_phase(name, result, start):
@@ -96,7 +77,9 @@ def collect(directory, referrals):
     require(identity == digest(env) == manifest['environment_id'] and env['source']['dirty']['clean'] is True
             and env['source']['commit'] == manifest['commit'] and env['build']['profile'] == 'release'
             and env['scope'] == manifest['scope'] == 'shared-host-loopback-diagnostic'
-            and manifest['target_credit'] == 0 and manifest['pairs'] == PAIRS and manifest['rounds'] == ROUNDS
+            and type(manifest['target_credit']) is int and manifest['target_credit'] == 0
+            and manifest.get('schedule') == sha(Path(__file__).with_name('schedule.py'))
+            and manifest['pairs'] == PAIRS and manifest['rounds'] == ROUNDS
             and manifest['harness'] == sha(Path(__file__).with_name('diagnostic.py')), 'capture identity differs')
     binaries = manifest['binaries']
     require(set(binaries) == {'stock', 'experiment', 'technitium'} and
@@ -105,10 +88,9 @@ def collect(directory, referrals):
     with (directory / 'raw.jsonl').open() as source:
         report = reduce_runs(map(json.loads, source), manifest['ticks_per_second'])
     controls = []
-    profiles = [('technitium', 30), ('stock', 30), ('stock', 0), ('stock', 7), ('stock', 86400)]
     for path in referrals:
         rows = []
-        for line, (actor, ttl) in zip(path.read_text().splitlines(), profiles, strict=True):
+        for line, (actor, ttl) in zip(path.read_text().splitlines(), REFERRALS, strict=True):
             row = json.loads(line)
             require(row.pop('binary') == binaries[actor], 'referral binary differs')
             validate(row, actor, ttl)
