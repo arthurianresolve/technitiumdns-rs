@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from functools import cache
 import hashlib
 from pathlib import Path
 import re
@@ -323,6 +324,10 @@ _GATED_TEST_FN = re.compile(
     r'#\[cfg\(test\)\]\s*(?:(?:#\[tokio::test\]\s*)?async\s+)?'
     r'fn\s+([a-zA-Z_]\w*)\(\)\s*(?:->\s*[a-zA-Z_]\w*\s*)?\{'
 )
+# A single private import with its own gate. Keep aliases, groups and globs.
+_GATED_TEST_IMPORT = re.compile(
+    r'#\[cfg\(test\)\]\s*use\s+(?:[a-zA-Z_]\w*::)+([a-zA-Z_]\w*)\s*;'
+)
 _IMPORT_NAMES = re.compile(r"\s*[a-zA-Z_]\w*(?:\s*,\s*[a-zA-Z_]\w*)*\s*,?\s*\}\s*;")
 
 
@@ -425,12 +430,13 @@ def _project_runtime_items(path: str, source: str, four_entry_cache: bool, unsig
                 or _EXTERNAL_TEST_MODULE.match(source, pos)
                 or _STANDALONE_TEST.match(source, pos)
                 or _GATED_TEST_FN.match(source, pos)
+                or _GATED_TEST_IMPORT.match(source, pos)
             ):
                 name = item[1]
-                external = item[0].endswith(";")
+                declaration = item[0].endswith(";")
                 required = item.re in (_INLINE_TEST_MODULE, _EXTERNAL_TEST_MODULE) and name in expected
                 if required:
-                    if external != (path in EXTERNAL_TEST_MODULES):
+                    if declaration != (path in EXTERNAL_TEST_MODULES):
                         raise SourceScopeError(f"Q046 test module changed form in {path}: {name}")
                     found.append(name)
                 elif pos and not source.endswith((";", "}", "; ", "} "), 0, pos):
@@ -441,9 +447,9 @@ def _project_runtime_items(path: str, source: str, four_entry_cache: bool, unsig
                     raise SourceScopeError(f"duplicate test item in {path}: {name}")
                 seen.add(name)
                 header_end = item.end()
-                if external or not required:
+                if declaration or not required:
                     removed_item = True
-                if external:
+                if declaration:
                     parts.append(source[start:pos])
                     start = header_end
                     continue
@@ -693,30 +699,43 @@ def check_source_freshness(
         )
     except ValueError as error:
         raise SourceScopeError(str(error)) from error
-    observer = project_source(_OBSERVER, committed.get(_OBSERVER, b""))
-    default_daemon = all(
-        hashlib.sha256(committed.get(path, b"")).hexdigest() == digest
-        for path, digest in _DEFAULT_DAEMON.items()
-    )
-    unsigned = (
-        default_daemon and hashlib.sha256(observer).hexdigest() == _SAMPLE_OBSERVER
-        and all(hashlib.sha256(captured.get(path, b"")).hexdigest() == digest
-                for path, digest in _UNSIGNED_ROUTES.items())
-    )
+
+    @cache
+    def profile() -> tuple[bytes, bool, bool]:
+        observer = project_source(_OBSERVER, committed.get(_OBSERVER, b""))
+        default_daemon = all(
+            hashlib.sha256(committed.get(path, b"")).hexdigest() == digest
+            for path, digest in _DEFAULT_DAEMON.items()
+        )
+        unsigned = (
+            default_daemon and hashlib.sha256(observer).hexdigest() == _SAMPLE_OBSERVER
+            and all(hashlib.sha256(captured.get(path, b"")).hexdigest() == digest
+                    for path, digest in _UNSIGNED_ROUTES.items())
+        )
+        return observer, default_daemon, unsigned
 
     def project(path: str, content: bytes) -> bytes:
+        if path == _OBSERVER and content == committed[path]:
+            return profile()[0]
+        if path not in (_MAIN, _DNS, _DNSSEC, _NATIVE_POOL, _SCOPED_CACHE):
+            return project_source(path, content)
+        observer, default_daemon, unsigned = profile()
         return project_source(path, content, observer=observer, default_daemon=default_daemon,
                               unsigned=unsigned)
 
     for path in paths:
+        working = _working_file(root, path)
         if path in REPLAY_PATHS:
-            if _working_file(root, path) != committed[path]:
+            if working != committed[path]:
                 raise SourceScopeError(f"Q046 replay input differs from HEAD: {path}")
+            continue
+        # Identical bytes already prove equivalence. Parse only when an edit
+        # needs a scoped comparison, sharing the HEAD projection across both.
+        if captured[path] == committed[path] == working:
             continue
         expected = project(path, committed[path])
         if captured[path] != committed[path] and project(path, captured[path]) != expected:
             raise SourceScopeError(f"Q046 runtime or observer input changed after capture: {path}")
-        working = _working_file(root, path)
         if working != committed[path] and project(path, working) != expected:
             raise SourceScopeError(f"Q046 runtime or observer input has relevant worktree edits: {path}")
 
