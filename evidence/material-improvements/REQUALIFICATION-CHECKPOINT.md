@@ -2,11 +2,38 @@
 
 ## Current replay
 
+At candidate `0901609b`, `evidence_freshness.py --committed-only` marks all
+29 registered campaigns as requiring requalification; none has missing
+registry inputs. The three focused candidate records below do not advance
+those campaign baselines.
+
+The Q046 checker still passes against the current runtime source tree: its
+two captures at `6aea7979` match 13 mapped fields and reject 27 candidate plus
+14 original controls. Independent review and the unmeasured-owner follow-up
+remain open.
+
+Focused MI candidate checks were repeated at `0901609b` with Rust 1.99.1:
+
+| Recommendation | Current result | Qualification still open |
+|---|---|---|
+| MI-067 | [Six forwarding reload daemon tests](../s05/forwarding-reload-current-0901609b.json) passed. | Original-server reload comparison, performance threshold, MC/DC and independent review. |
+| MI-070 | [Six physical-peer and eight resolver-health tests](../s05/adaptive-health-regressions-0901609b.json) passed. | Original-server comparison, matched load, client TTL disposition and independent review. |
+| MI-071 | [Distinct-EDNS full-daemon regression](../s05/resolver-multi-target-option-sharing-candidate-current-0901609b.json) passed. | Independent compatibility review, signed-request parity and original same-client policy-view comparison. |
+
+MI-066's latest committed paired candidate report remains at `a286832d`; the pinned
+Q045 report checker passes, but no new daemon capture was made at `0901609b`.
+The current-source capture attempt stopped before collection because the
+runner's `unshare --net` call was denied with `Operation not permitted`. The
+reproduction gap is retained outside Git; no raw capture was produced.
+MI-068's latest committed warm-cache multi-transport runs remain tied to their
+cited earlier builds. They establish no latency or capacity claim.
+
+### Historical registered replay at `915bc8ff`
+
 The [detached replay at `915bc8ff`](replay-915bc8ff.json) checked all 29
 registered campaigns after the [descriptor reporting change](../../crates/tdnsd/src/main.rs#L1165-L1187)
-at `6aea7979`. The [previous Q046 pair](q046-30c89937/README.md)
-covers the transport documentation change at `30c89937`. Of the 29
-campaigns, 28 had changed inputs and none had missing registry paths.
+at `6aea7979`. Of those 29 campaigns, 28 had changed inputs and none had
+missing registry paths.
 
 | Result | Campaigns | Meaning |
 |---|---:|---|
@@ -20,7 +47,8 @@ matched 13 fields in two runs at `6aea7979` and rejected 27 candidate
 and 14 original controls. Process-wide descriptor samples remain outside
 the paired fields. Independent review remains open. The [Q045 checker](../../tools/transport/check_paired_interface_udp.py)
 verified the pinned reports through [`a286832d`](../s03/multi-interface-udp/README.md#connection-pool-documentation-at-a286832d).
-All 16 Rust replies preserved the queried endpoints on that build.
+All 16 Rust replies preserved the queried endpoints on that build. The
+current-source Q045 candidate replay remains open.
 
 The [comparisons-only verifier](../../tools/reference/verify_evidence.py)
 passed Q046 and Q045, then stopped at [integrated forwarding](../s05/integrated-forwarder-1618ca97/README.md).
