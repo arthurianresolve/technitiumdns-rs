@@ -6,11 +6,39 @@
 - **Candidate-only change.** Use the frozen reviewed baseline and rerun the affected cases and slice suite. Keep expected data outside the candidate's write path. Record candidate commit, dirty state, toolchain, lockfile digest, target, features and input digests.
 - **Initial capture or changed baseline.** Use the pinned C# source in a separate development environment. When an upstream, fixture, setup or comparator changes, compare old and new reference runs on common inputs before Rust replay. Version replacements, explain retired cases and reopen affected conclusions. Never regenerate expected values from candidate output.
 
+## Check a plan edit
+
+Record `BASE_SHA` before editing. In a `dev` checkout, follow `technitiumdns-rs/README.md` and run the applicable offline checks from the repository root.
+
+```sh
+python3 -B tools/check_migration_plan.py --base "$BASE_SHA"
+python3 -B tools/check_api_plan.py
+python3 -B tools/reference/evidence_freshness.py
+python3 -B tools/reference/verify_q046_current.py
+```
+
+The base comparison catches question edits without revision increments. Omit `--base` for a standalone consistency check. For upstream API review use the [source checks](slice-checks.md#api-and-release-checks). On standalone `plan` use its own README, available checkers and pinned evidence links. Verify local anchors and pinned targets at their respective revisions. Report checks unavailable on that branch.
+
+## Requalify campaigns
+
+Use `evidence/README.md`, `evidence/campaign-inputs.json` and `evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md` to identify the relevant campaigns, input baselines and last tested builds. A report named `current` can describe an older runtime.
+
+1. **Check inputs.** Run `python3 -B tools/reference/evidence_freshness.py` including local changes, or add `--committed-only` for a committed candidate. Inspect each campaign's changed, uncommitted and missing inputs. The default exit code can be zero when requalification is required. `--require-unchanged` makes drift fail the command. Neither mode compares behaviour.
+2. **Replay a fixed candidate.** For a requested replay, use a clean checkout with Git history and the dependencies in `tools/reference/requirements-verify.txt`. Run `python3 -B tools/reference/replay_campaigns.py --snapshot`. Repeat `--only ID` to select affected campaigns, or omit it for the full registry. The temporary worktree needs space for a checkout. Dirty files and ignored Cargo configuration can block startup. Preserve them and use a separate clean checkout of the intended commit.
+3. **Account for every selected ID.** Record the candidate SHA and each JSON `inputs` and `result` separately. Exit 1 means one or more checks failed, lack inputs, require requalification or remain unqualified. Exit 2 means no consistent report. Keep interrupted and unrun work visible. A source mismatch alone establishes no product regression. A focused pass leaves other campaigns and their baselines unchanged.
+4. **Follow the specialist checks.** Use the table below for the affected claims. Check the registry at the selected revision before assuming a campaign covers a separate requirement.
+
+| Claim | Command and scope |
+|---|---|
+| S05 follow-ups | `python3 -B tools/reference/verify_s05_followups.py` diagnoses all follow-ups. `--signed-reference` limits it to the Q027/Q040 signed subset. Exit 3 means archived checks passed with stale inputs. Exit 1 indicates a failure. Use `--jobs 1` to isolate worker effects. |
+| Q045 reply endpoints | `python3 -B tools/transport/check_paired_interface_udp.py` checks pinned two-interface reports. A new daemon capture needs the isolated network setup. Record a denied namespace or missing peer as a reproduction gap. |
+| Q046 resource ownership | `python3 -B tools/reference/verify_q046_current.py` checks source applicability, paired fields and rejection controls. Name unmapped owners, separate lifecycle work and outstanding review. |
+
 ## Plan the verification work
 
 Trace changed code, features and fixtures to the affected assertions, build parents, capture scripts and checks in `tools/reference/verify_evidence.py`. Check the slice's shared requirements as well as each adjudication row. An em dash can leave shared qualifications open. Group cases that can reuse an identical build, topology and observer. Keep the required independent executions and per-case verdicts.
 
-When the main verifier stops early, use the individual checkers to identify other affected evidence before a costly rerun. Distinguish an intentional rejection of stale inputs from a product failure. Rebuild changed parents before dependent captures, run the focused checks, then repeat the applicable integrated verifier. Preserve the failing run and its first mismatch. A replacement digest needs a fresh measurement or a documented requalification showing that the relevant inputs and observations still match.
+If the integrated verifier stops early, use the campaign results to identify other affected evidence. Rebuild changed parents before dependent captures, run the focused checks, then repeat the applicable integrated verifier. Preserve the failing run and its first mismatch. A replacement digest needs a fresh measurement or a documented requalification showing that the relevant inputs and observations still match. When optimising a checker, [compare its verdicts](qualification.md#verifier-optimisation).
 
 ## Execute a corpus
 
@@ -60,13 +88,14 @@ Use the independently reviewed digest of the exact expected bytes for replay. A 
 
 ## Rust verification
 
-Run the repository's targeted tests first and the required checks for the selected features. From the workspace root use the pinned toolchain for ordinary verification.
+Follow `.github/workflows/verify.yml` at the candidate revision. After fetching locked dependencies, run focused tests first with `python3 -B tools/run_workspace_tests.py -- -p "$PACKAGE" "$FILTER"`. On Linux the runner checks a short, private temporary path for Unix sockets and runs locked offline tests. Reproduce the ordinary workspace checks below and run the required feature combinations separately.
 
 ```sh
+cargo +1.99.1 fetch --locked
 cargo +1.99.1 fmt --all -- --check
-cargo +1.99.1 build --workspace --locked
-cargo +1.99.1 test --workspace --locked
-cargo +1.99.1 clippy --workspace --all-targets --locked
+cargo +1.99.1 build --workspace --locked --offline
+cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings
+python3 -B tools/run_workspace_tests.py
 ```
 
 Only claim checks actually run. Record unavailable tools, missing dependencies and skipped configurations. Keep any instrumented compiler and output directory separate from the MSRV build. Reproduce the first different assertion on the affected revision and on the correction. Retain the original observation. An intentional difference needs a case, field, original and intended values, reason, reviewer decision, regression and recheck condition. A subsequent change, including a return to the reference behaviour, reopens review.

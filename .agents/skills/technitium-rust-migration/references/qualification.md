@@ -16,9 +16,23 @@ Keep instrumented builds separate from locked MSRV verification. Evaluate `rust-
 
 Read the relevant workload plan, Q042 when applicable, and the linked collector and verifier. Identify the baseline, candidate, workload, threshold and required repetitions before measuring. Where a threshold is absent, report the measurement and leave the acceptance decision open.
 
+For Q042 use `tools/perf/Q042.md` and `evidence/performance/q042-qualification-plan.json`. State which decision the run supports.
+
+| Level | Evidence and limits |
+|---|---|
+| Regression | Synthetic loopback or shared-host trials can expose wrong replies, unexpected peer work, loss and recovery failures. Rehearsal data tests the collector itself. |
+| Dedicated reference | On the same dedicated host, compare Technitium with stock Rust, then ordinary Rust sockets with the proposed change. Label the proposed workload and limits. |
+| Deployment | Bind the approved workload and service limits to the actual host, external generator and independent observer. Name missing prerequisites. A valid plan or a reference result gives no deployment credit. |
+
 Match host, CPU allocation, build settings, queue capacity, traffic mix, cache state and offered load. Isolate competing work or record its effect. Use paired schedules and retain each result, including misses and rejected trials. Measure the applicable latency percentiles, throughput, loss, CPU, peak memory and recovery. Profile allocations separately.
 
 Check each threshold at its specified load. A throughput gain can coexist with a tail-latency or loss regression. If a tuning change also changes queue capacity, repeat with matched queues to isolate the effect. Identify adapter, daemon and deployment results explicitly and limit conclusions to the tested configurations.
+
+## Verifier optimisation
+
+Freeze the input reports, source revisions, selected IDs and build settings. Compare the old and new verifier on identical valid, stale and deliberately damaged inputs. Check per-ID verdicts, decision-relevant output, rejection reasons, skipped checks and process exit codes. A faster run that drops work or accepts stale evidence fails this comparison.
+
+Run historical modules in isolated interpreters or restore their imports and state between checks. Compare serial, parallel and reordered runs when sharing work. Keep caches scoped to immutable inputs. Bound concurrency by memory, temporary storage and CPU. Record timings on matched workloads only after equivalent results, and preserve the first failing case when they differ.
 
 ## Review and acceptance
 

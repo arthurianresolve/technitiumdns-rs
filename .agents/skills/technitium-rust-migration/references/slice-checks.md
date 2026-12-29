@@ -17,15 +17,20 @@ Use this index to find the relevant project files. Derive required cases, integr
 | Authority, zone transfers, signing and sockets | `Authority-Checks.md` and the owning gate in `Behaviour-Questions.tsv` |
 | Resolver algorithm interoperability | `PQ-DNSSEC.md` and the linked source-bound replays |
 | Wildcard UDP reply source and interface scope | Q045, `evidence/s03/WILDCARD-UDP.md` and `evidence/s03/multi-interface-udp/README.md` |
+| Q046 resource ownership | `technitiumdns-rs/Technitium-Material-Improvements.md` resource reports and `evidence/material-improvements/q046-ownership-follow-up.md`. Separate configured limits, observed ownership, iterative retries and shutdown. |
+| Q047 feed generation | `DNS-Checks.md` feed edits during refresh. Check obsolete downloads, retained rules and restart state alongside Q022. |
+| Q048 and Q049 | `Authority-Checks.md` authority view and online publication extensions. Check destination and client isolation, preview, approval and atomic publication alongside Q011 and Q034. |
 | Structural evidence | `Decision-Scope.tsv` and `Decision-Coverage.md`. The area list guides review of actual Rust code |
 
 The question's gate is its first required decision. Keep later integration results separate under the same case ID with a backend and run identifier. Search the exit rows and specialist documents as well as the register. A slice without a new question can still have mandatory work.
 
 ## First checks and follow-through
 
-Check the slice's `evidence/sNN/OPERATIONAL-IMPROVEMENTS.md` when present. Reconcile its cases with the comparative matrix, current implementation and linked follow-ups. A recommendation may already have code while its integrated comparison, workload trial or review remains open.
+For recommendations, start with `technitiumdns-rs/Technitium-Material-Improvements.md`. Reconcile its MI rows and implementation summary with the comparative matrix, linked specialist evidence and each available `evidence/sNN/OPERATIONAL-IMPROVEMENTS.md`. Include separately tracked tasks such as the Q046 resource report when the request covers the whole ledger. For a matrix-only request, use the matrix IDs as the denominator.
 
-For a reopened slice, compare the earlier acceptance scope with the current exit row and questions. Name the trigger, carry forward valid observations and identify affected integration reruns. Check earlier gates even when a later slice has an acceptance record. For Q045, compare client bytes, source address, port, interface scope, handler counts and upstream changes separately.
+For each requested ID, trace the linked questions, cases and deviations to the implementation and regression. Report the stated implementation scope, evidence revision, [current qualification](evidence.md#requalify-campaigns) and next outstanding decision separately. A specialist case may have no question row. Keep every link when cases are shared or an ID names both a case and a deviation. Count each MI once and flag missing or conflicting status.
+
+For a reopened slice, compare the earlier acceptance scope with the current exit row and questions. Name the trigger, carry forward valid observations and identify affected integration reruns. Check earlier gates even when a later slice has an acceptance record. For Q045, compare client bytes, source address, port, interface scope, handler counts and upstream changes separately. Check `evidence/s03/Q045-DEVIATION-DISPOSITION-REVIEW.md` for the endpoint decision and its recheck conditions. Verify measured coverage and S03 acceptance independently.
 
 | Slice | Start here |
 |---|---|
