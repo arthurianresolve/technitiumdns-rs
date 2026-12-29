@@ -78,3 +78,60 @@ Reproduce the focused schedules with the locked MSRV runner:
 ```sh
 python3 -B tools/run_workspace_tests.py -- -p tdns-transport --test doh_pool_lifecycle
 ```
+
+## Live daemon disconnect, reconnect and reload
+
+The [daemon lifecycle module](../../crates/tdnsd/tests/forwarding_config/doh_lifecycle.rs)
+extends `S05-FORWARD-003` through the real process, classic TCP/UDP listeners,
+route reload task and opt-in DoH pool. A controlled TLS/HTTP2 peer publishes
+each complete POST to the test before it may answer. Its admission snapshot
+independently counts accepted connections and live streams. The daemon's
+SIGUSR1 resource samples provide a separate observation of active work,
+queued work, waiters and single flights.
+
+Every upstream endpoint permits one connection and one idle session. The
+fixtures authenticate ephemeral `localhost` certificates and check the
+loopback source. They assert the exact sequence of peer question names,
+client IDs, answers and diagnostic outcomes, and observe 50 ms quiet windows
+for unwanted POSTs after positive peer controls.
+
+| Schedule | Required observation |
+|---|---|
+| Sole TCP caller disconnects | The caller's waiter retires while one admitted worker and flight remain. A UDP client demonstrably joins that flight without another POST. Its result is cached; a distinct subsequent miss reuses the same TLS session. Three POSTs use one connection. |
+| Peer closes an idle session | After a successful query, the peer's two-second idle timer releases its connection and stream ownership. A new miss succeeds on the second connection; a warm read remains silent. Two POSTs use two connections. Warm TTL bounds use independently observed elapsed time. |
+| Reload with an old response held | Two worker seats allow old and new generations to overlap, each with a separate one-connection endpoint. Both flights are observed simultaneously. The new response completes first, the old TCP client still receives its original answer, and later reads retain the new generation's answer. Two POSTs at each endpoint use one connection per endpoint. |
+| Reload with one worker seat | The new-generation lookup queues behind the held old worker. Its caller receives SERVFAIL and EDE 0, `Waiting for resolver. Please try again.` The queued worker survives caller expiry. Releasing the old worker starts the new POST; a new UDP caller joins it and receives the new answer, which remains cached. Each endpoint receives one POST and one connection. |
+
+The initial reload fixture used one worker while expecting concurrent old/new
+completion. It received SERVFAIL, as bounded admission requires. The concurrent
+schedule now declares two worker seats, and the separate pressure schedule
+verifies the one-worker queue and recovery contract explicitly. This was a
+fixture-capacity correction, not a product regression or a relaxed response
+oracle. The original failing log digest is retained in the execution record.
+
+After completed work, SIGTERM must exit successfully, emit an explicitly
+labelled shutdown report with `quiescent=true`, and leave each peer with zero
+connection, stream and resolver-waiter ownership. The earlier unlabelled
+shutdown assertion was strengthened before final verification; its passing
+preliminary run retains its own source identity in the execution record.
+
+At `9ca2dcd5ad61384f548929a30d48f74b3632dd21`, all four schedules passed
+20 independent executions of fixed test and daemon executables: 80 schedule
+executions, with both executable hashes checked after every run. Twenty
+ordinary Cargo-runner executions also passed. All 1,215 default workspace
+tests passed, with zero failures and 16 ignored checks, alongside workspace
+build, all-target Clippy and formatting on Rust 1.99.1. The
+[execution record](doh-daemon-lifecycle-9ca2dcd5.json) retains source, toolchain,
+lockfile, executable and log identities and the preliminary fixture failure.
+Only normalized synthetic metadata is committed; raw logs and temporary
+certificates remain outside Git.
+
+These are Rust candidate process regressions. They do not measure immediate
+FIN handling independently of the listener deadline, a reset racing a POST,
+trust rotation, pinned-original connection counts, matched-load performance
+or independently accepted MC/DC. Those requirements and integrated S05 review
+remain open under `S05-DOH-REUSE`, Q033 and the shared-waiter timing decision.
+
+```sh
+python3 -B tools/run_workspace_tests.py -- -p tdnsd --test forwarding_config doh_lifecycle
+```
