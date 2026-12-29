@@ -1,17 +1,21 @@
 # Technitium DNS Server source audit for the Rust port
 
-[Source snapshots](#1-scope-and-provenance) · [Peer comparisons](#1a-comparative-dns-implementations) · [Hickory patches](#1b-hickory-in-the-rust-daemon) · [Findings A01–A14](#2-source-to-port-findings) · [Inventories](#3-audit-deliverables)
+[Audit rerun](#audit-rerun--29-december-2026) · [Peer comparisons](#1a-comparative-dns-implementations) · [Hickory patches](#1b-hickory-in-the-rust-daemon) · [Findings A01–A14](#2-source-to-port-findings) · [Inventories](#3-audit-deliverables)
 
 The **15 December 2026 audit** traces how Technitium handles DNS requests and stores state. A local answer, an application hook or a forwarding rule can change whether the resolver runs at all. The Rust [request engine contract](Technitium-Rust-Architecture.md#3-request-engine-contract) specifies the order to preserve.
 
 ## 1. Scope and provenance
 
-| Repository | Audited commit | Tracked files | Byte matches | Source files | Physical lines |
-|---|---|---:|---:|---:|---:|
-| DnsServer | [`9c16176`](https://github.com/TechnitiumSoftware/DnsServer/tree/9c16176002f17d88a255180d2668169411dc39e7) | 380 | 380 | 193 C# | 92,491 |
-| TechnitiumLibrary | [`e977ca5`](https://github.com/TechnitiumSoftware/TechnitiumLibrary/tree/e977ca5c56e0eda080b17fcd6eb4291c108be7db) | 196 | 196 | 176 C# | 49,708 |
-| Hickory DNS | [`cf46406`](https://github.com/hickory-dns/hickory-dns/tree/cf46406b24eea0c056d1689e73117c09d01edb80) | 539 | 537 | 372 Rust | 139,424 |
-| **Total** | | **1,115** | **1,113** | **741** | **281,623** |
+### Audit rerun — 29 December 2026
+
+**All 1,115 files matched the pinned Git trees.** Both Technitium default branches still pointed to the audited commits. [Hickory main](#hickory-upstream-changes--29-december-2026) had advanced by 67 commits.
+
+| Repository | Audited commit | Tracked files | Matches 15 Dec | Matches 29 Dec | Source files | Physical lines |
+|---|---|---:|---:|---:|---:|---:|
+| DnsServer | [`9c16176`](https://github.com/TechnitiumSoftware/DnsServer/tree/9c16176002f17d88a255180d2668169411dc39e7) | 380 | 380 | 380 | 193 C# | 92,491 |
+| TechnitiumLibrary | [`e977ca5`](https://github.com/TechnitiumSoftware/TechnitiumLibrary/tree/e977ca5c56e0eda080b17fcd6eb4291c108be7db) | 196 | 196 | 196 | 176 C# | 49,708 |
+| Hickory DNS | [`cf46406`](https://github.com/hickory-dns/hickory-dns/tree/cf46406b24eea0c056d1689e73117c09d01edb80) | 539 | 537 | 539 | 372 Rust | 139,424 |
+| **Total** | | **1,115** | **1,113** | **1,115** | **741** | **281,623** |
 
 Line counts include comments, blank lines and generated code. Of the 142,199 C# lines, 70,912 are in `DnsServerCore` and 17,097 in `Apps`.
 
@@ -23,10 +27,18 @@ Line counts include comments, blank lines and generated code. Of the 142,199 C# 
 
 ### Audit method and limits
 
-- The audit compared Git blob IDs for every path in the three complete GitHub trees. All 576 Technitium files matched.
-- Two Hickory fixtures under `crates/proto/tests/test-data/` failed verification. The tree lists 130 bytes each for `rfc4034-2.3.key` and `rfc4034-5.4.key`. Retrieval returned 191 and 192 bytes respectively. Neither counts as a byte match.
-- Automated scans classified 1,078 verified text files. The audit also examined excerpts from 32 of them and inventoried 35 binary assets by hash only.
-- The [file ledger](Technitium-Rust-File-Audit.tsv) records lexical matches and proposed slice assignments. Those matches can include comments and strings. The original audit did not execute code, assess vulnerabilities or measure performance.
+The rerun compared the [original ledger](Technitium-Rust-File-Audit.tsv) with the complete path and blob lists from `git ls-tree -r` at each pin. It read raw objects with `git cat-file --batch`, checked their sizes and recomputed each Git blob ID.
+
+The two Hickory fixtures below originally returned 191 and 192 bytes respectively. Both Git objects are 130 bytes and match the ledger. The original `MISMATCH` entries preserve the first retrieval result.
+
+| Recovered fixture | Verified Git blob ID |
+|---|---|
+| [`rfc4034-2.3.key`](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/proto/tests/test-data/rfc4034-2.3.key) | `5e10422a448858073b78ced35c4081b2bfccec83` |
+| [`rfc4034-5.4.key`](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/proto/tests/test-data/rfc4034-5.4.key) | `4b417cee187149e1c3c91e1204a1d24dbfa833f6` |
+
+Line counts matched for all 1,078 text files. The rerun found the recorded names at all 1,983 type and 8,964 method or function locations. This checks the original lexical scan for consistency. It cannot detect declarations the scan missed.
+
+The eight [legacy headers](#a08-legacy-files-carry-independent-versions), 146 [API registrations](#a09-management-api-methods-and-authentication) and 82 [standards entries](#3-audit-deliverables) matched their sources. These static checks do not establish runtime parity, conformance or performance.
 
 ## 1A. Comparative DNS implementations
 
@@ -95,6 +107,16 @@ The [workspace](../Cargo.toml) selects three local crates based on [Hickory 0.26
 ### MTL runtime supplement — 21 December 2026
 
 The [algorithm 19 verifier](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md) implements draft-07 of MTL-ML-DSA-44. It finds signed ladders across the response, restores complete proofs for caching and [removes repeated ladders on output](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication). The [interoperability replay](../evidence/s05/DNSSEC-REPLAY-0FFDC971.md) used experimental VeriSign forks, distinct from the NSD and Unbound snapshots in section 1A. Rust authoritative signing and key recovery remain S10 work.
+
+### Hickory upstream changes — 29 December 2026
+
+The [diff from `cf46406` to `457bce0`](https://github.com/hickory-dns/hickory-dns/compare/cf46406b24eea0c056d1689e73117c09d01edb80...457bce04609d92dc6735c24eb03d9c3c11837f4f) adds two paths, removes four and changes 95. The daemon still uses patched 0.26.4. Three changes matter before adopting a later release.
+
+| Change on Hickory main | Check before upgrading |
+|---|---|
+| The [caching client](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/resolver/src/caching_client.rs#L343-L429) now looks for a CNAME target only in the answer section. The [vendored code](../vendor/hickory-resolver/src/caching_client.rs#L365-L408) scans all sections. | Extend the [`S05-ECS-001` alias comparison](../evidence/s05/RESOLVER-CNAME-NEGATIVE.md) with a target address present only in the additional section. Compare follow-up queries, replies and warm cache entries. |
+| The recursor adds a [separate delegation cache](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/resolver/src/recursor/handle.rs#L620-L651) with a [default limit of 1,024 entries](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/resolver/src/recursor/mod.rs#L652-L685). | The [native adapter](../crates/tdns-resolver/src/backend.rs#L692-L697) sets the name server cache to 64 and the response cache to zero. Check the delegation limit, expiry and peer lookups in the [iterative recovery cases](../evidence/s05/iterative-recovery/README.md). |
+| The [network crate](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/net/src/lib.rs#L47-L55) now owns `DnsRequest` and [`ConnectionProvider::connect`](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/net/src/connection_provider.rs#L52-L74). Hickory also [removed `Name::append_domain`](https://github.com/hickory-dns/hickory-dns/commit/42bbff462f86109f19b31dfbc7d4e3c7c6e283f8). | Repeat [Q031 source binding](Technitium-Rust-Operational-Resilience.md#q031--outbound-source-selection) after adapting the [provider](../crates/tdns-resolver/src/backend.rs#L383-L407). Check that the [SOA mailbox](../crates/tdns-authority/src/zone.rs#L764-L770) remains fully qualified. |
 
 ## 2. Source-to-port findings
 
