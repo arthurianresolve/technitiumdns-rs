@@ -385,7 +385,7 @@ earlier forwarding build.
 
 The [checkpoint](REQUALIFICATION-CHECKPOINT.md) distinguishes historical
 qualification from the [current Q046 pair](candidate-resource-comparison.json)
-at `c43e137d`. Two isolated captures retain all 13 configured route mappings
+at `458cdc94`. Two isolated captures retain all 13 configured route mappings
 and the iterative root-to-leaf schedule. The [corrected comparator](Q046-DESCRIPTOR-AVAILABILITY.md)
 rejects 34 candidate and 14 original controls. The original observer revision
 remains `68857437`, separately recorded from the Rust candidate. The iterative
