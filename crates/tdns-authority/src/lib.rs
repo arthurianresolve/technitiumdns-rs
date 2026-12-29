@@ -10,7 +10,7 @@ pub use zone::{Delegation, LookupResult, MAX_BYTES, Snapshot, valid_forwarder_na
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// A reverse-label trie over absolute DNS names. Empty labels represent the root.
+/// ASCII-folded reverse-label trie. Empty slice denotes root.
 #[derive(Clone, Debug)]
 pub struct SuffixIndex<T> {
     root: Node<T>,
@@ -67,7 +67,7 @@ impl<T> SuffixIndex<T> {
         Ok(node.value.replace(value))
     }
 
-    /// Return the deepest matching ancestor and its value, including exact and root matches.
+    /// Deepest matching ancestor: matched label count and value. Root counts as zero.
     pub fn longest_match(&self, labels: &[&[u8]]) -> Result<Option<(usize, &T)>, LabelError> {
         validate(labels)?;
         let mut node = &self.root;

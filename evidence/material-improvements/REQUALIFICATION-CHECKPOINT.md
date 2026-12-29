@@ -29,6 +29,22 @@ advances; all 29 campaign input sets now require requalification. Native/resumed
 immediate FIN, other socket-write failures, matched load, integrated replay,
 MC/DC, independent review and slice acceptance remain open.
 
+## Doc-comment source refresh at `827fec39`
+
+Rust doc comments changed in seven files, without runtime code changes. The
+Q046 verifier passed on upstream `265e4aea` and rejected the new literal source
+bytes at `827fec39`. Two fresh isolated captures restored the scoped comparison:
+13 mapped fields, 42 owner checkpoints, 43 candidate and 14 original controls,
+plus 24 passing comparator/verifier regressions. The [record](q046-check-827fec39.json)
+retains the failing check and corrected runs. The [previous pair](q046-2254d3c6/README.md)
+is archived unchanged; original observations and verifier rules remain intact.
+
+Committed-input freshness reports all 29 registered campaigns requiring
+requalification both before and after the doc-comment commit. Twenty-seven
+campaigns gain changed source paths; this scoped Q046 recapture advances no
+campaign baseline. Independent review, wider qualification and slice acceptance
+remain open. Earlier checkpoint sections retain their recorded revision scope.
+
 ## DoH request-write boundaries at `62763f96`
 
 Two [MI-003 daemon regressions](../s05/DOH-CONNECTION-PROFILE.md#resets-before-post-body-completion)

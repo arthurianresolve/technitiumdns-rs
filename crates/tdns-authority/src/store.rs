@@ -11,8 +11,9 @@ use crate::{MAX_BYTES, Snapshot};
 const ACTIVE: &str = "authority.json";
 static SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
-/// A dedicated local state directory. Keep source configuration outside it.
-/// Only the writer touches the filesystem. Each query pins one complete generation.
+/// Locked authority state directory; keep source config elsewhere.
+/// Queries pin one generation. Readers switch only after directory sync.
+/// Publish errors may follow rename; restart may recover that generation.
 pub struct Store {
     path: PathBuf,
     directory: File,
@@ -75,6 +76,7 @@ impl Store {
         })
     }
 
+    /// Pin the current generation; later publications leave it unchanged.
     pub fn snapshot(&self) -> Arc<Snapshot> {
         Arc::clone(&self.active.read().unwrap_or_else(|e| e.into_inner()))
     }

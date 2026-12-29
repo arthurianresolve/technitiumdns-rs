@@ -88,7 +88,7 @@ pub struct TtlBaseline {
 }
 
 impl TtlBaseline {
-    /// Load only bytes matching the independently reviewed digests for this case set.
+    /// Verify supplied digests, case IDs and outcome kinds. Caller owns review.
     pub fn load(
         seeds: &[u8],
         expected: &[u8],
@@ -112,6 +112,7 @@ impl TtlBaseline {
         &self.inputs
     }
 
+    /// Compare exact outcomes by case ID; reject missing, extra or duplicate IDs.
     pub fn compare(&self, observed: &[u8]) -> Result<usize, ReplayError> {
         let observed = validate_outcomes(&self.inputs, observed)?;
         for case in &self.inputs {
@@ -208,6 +209,7 @@ pub enum ZeroCallVerdict {
     Missing,
 }
 
+/// Only a complete zero matches; any observed call disproves zero.
 pub fn compare_zero_calls(observed: Option<CallObservation>) -> ZeroCallVerdict {
     use CallObservation::{Complete, Interrupted};
     match observed {

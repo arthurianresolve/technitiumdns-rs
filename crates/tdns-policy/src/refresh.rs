@@ -80,6 +80,7 @@ pub struct FeedCache {
 
 impl FeedCache {
     /// Bind one cache slot to its source and parser so configuration edits start with the correct state.
+    /// Corrupt cache yields an empty slot plus warning; other I/O errors fail.
     pub fn open_for_source(
         slot: PathBuf,
         format: FeedFormat,
@@ -171,7 +172,9 @@ impl FeedCache {
         self.byte_limit
     }
 
-    /// Install a usable representation and acknowledge publication after syncing its directory.
+    /// Publish usable rules; confirm durability after directory sync.
+    /// Sync failure may leave new rules visible via [`Self::published`].
+    /// Next refresh retries pending sync before processing its fetch.
     pub fn refresh(
         &mut self,
         fetch: Fetch<'_>,

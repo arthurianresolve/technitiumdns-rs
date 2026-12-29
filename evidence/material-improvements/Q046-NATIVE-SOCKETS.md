@@ -6,6 +6,25 @@ ownership sampling for the native resolver's non-pool UDP/TCP transports.
 The Q046 verifier at `7cf91d8e` also requires the new observation scope;
 an older comparison schema cannot satisfy the current verifier.
 
+## Doc-comment recapture at `827fec39`
+
+The current [paired reports](candidate-resource-comparison.json) bind two fresh
+isolated captures to `827fec39d026a7be7ed336c30ed696280ba1818c` on Rust 1.99.1.
+That commit changes only Rust doc comments. The retained verifier passed at
+upstream `265e4aea`, then rejected the doc-comment tree because the literal
+source bytes in `crates/tdns-authority/src/lib.rs` changed. No source guard or
+expectation was relaxed.
+
+Both lifecycle captures passed. The verifier retains 13 mapped fields, 42
+native-owner checkpoints, 43 candidate and 14 original negative controls;
+all 24 Q046 regression tests passed. The [verification record](q046-check-827fec39.json)
+records the rejection and corrected run. The [previous pair](q046-2254d3c6/README.md)
+retains its original producer identity and bytes. Historical sections below
+retain their recorded revision scope.
+
+This refresh qualifies only the existing Q046 comparison. Campaign baselines,
+original observations, independent review and S01 acceptance remain unchanged.
+
 ## Recapture after live DoH lifecycle regressions
 
 A historical pair of fresh isolated captures at `a8413e1b216d5e7ceaaeaad50c0ed4e04705b25d`

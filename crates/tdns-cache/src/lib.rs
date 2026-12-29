@@ -72,6 +72,7 @@ impl<Q> Clone for IndexedScope<Q> {
 pub struct CacheHit<'a, V> {
     pub answer: &'a V,
     pub public_scope: Option<u8>,
+    /// Expiry minus now, in caller clock units; capped at `u32::MAX`.
     pub remaining_ttl: u32,
 }
 
@@ -95,6 +96,7 @@ pub const fn entry_overhead<V>() -> usize {
 
 /// Bounded resolver-answer storage. The caller owns positive or negative
 /// admission rules; failure outcomes require separate handling.
+/// All times share the caller's monotonic clock and unit.
 pub struct ScopedCache<Q, V> {
     limits: CacheLimits,
     entries: HashMap<Arc<CacheKey<Q>>, Vec<ScopedEntry<CacheValue<V>>>>,
@@ -411,6 +413,7 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         true
     }
 
+    /// Select a fresh scope; `client_source` is ECS source length, or `None` without ECS.
     pub fn lookup(
         &self,
         key: &CacheKey<Q>,
@@ -435,6 +438,8 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         })
     }
 
+    /// Select an expired scope within its stale window, only if no fresh scope matches.
+    /// Caller enforces stale policy and refresh backoff.
     pub fn lookup_stale(
         &self,
         key: &CacheKey<Q>,

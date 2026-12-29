@@ -38,7 +38,9 @@ fn truncate_any(kind: RecordType, transport: Transport) -> bool {
     matches!(transport, Transport::Udp | Transport::DnsCryptUdp) && kind == RecordType::ANY
 }
 
+/// Local authority boundary; misses permit recursive routing.
 pub trait Lookup: Send + Sync {
+    /// Return a local reply, or `None` for a miss.
     fn lookup(
         &self,
         request: &Datagram,
@@ -84,6 +86,7 @@ pub trait Resolve: Send + Sync {
         None
     }
 
+    /// Resolve the selected route; `None` becomes SERVFAIL through default adapters.
     fn resolve(
         &self,
         request: &Datagram,
@@ -120,8 +123,11 @@ pub trait Resolve: Send + Sync {
 
 pub enum ResolveOutcome {
     Answer(Datagram),
+    /// SERVFAIL, then reply hooks.
     Failure,
+    /// No reply; skip reply hooks.
     Drop,
+    /// SERVFAIL; add EDE 0 when EDNS was negotiated.
     ClientWaitTimedOut,
 }
 
@@ -244,6 +250,7 @@ where
         self
     }
 
+    /// Append a pre-routing hook; first drop/refusal stops dispatch.
     pub fn add_controller(
         &mut self,
         controller: impl Fn(&Datagram, Ingress) -> Control + Send + Sync + 'static,
@@ -251,6 +258,8 @@ where
         self.controllers.push(Box::new(controller));
     }
 
+    /// Append a reply hook; `None` suppresses the reply.
+    /// Decode errors, controller refusals and EDNS-version errors bypass these hooks.
     pub fn add_postprocessor(
         &mut self,
         postprocessor: impl Fn(&Datagram, Ingress, Datagram) -> Option<Datagram> + Send + Sync + 'static,
@@ -258,6 +267,7 @@ where
         self.postprocessors.push(Box::new(postprocessor));
     }
 
+    /// Return DNS payload without stream framing; `None` means no reply.
     pub async fn dispatch(&self, request: ClientRequest) -> Option<Vec<u8>> {
         let ClientRequest {
             ingress,

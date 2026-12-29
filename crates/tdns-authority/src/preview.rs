@@ -129,6 +129,7 @@ impl Store {
 
     /// The validation callback runs under the publication writer lock, after
     /// completing any pending directory sync and before staging a replacement.
+    /// Reject previews from another store or a replaced live snapshot.
     pub fn publish_preview(
         &self,
         preview: Preview,
