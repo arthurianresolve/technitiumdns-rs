@@ -193,6 +193,16 @@ tests, cancellation now has candidate regressions at all three transport phases.
 Unmeasured owners, compiled MC/DC, independent review, and S01 acceptance remain
 open.
 
+The focused quiescence-vector regression passes `(udp, tcp, connecting)` owner
+counts `(0, 0, 0)` to `true`, then each single-owner vector `(1, 0, 0)`,
+`(0, 1, 0)`, and `(0, 0, 1)` to `false` through the same
+`NativeSocketSnapshot::quiescent` body. This is candidate functional evidence,
+not compiled-condition coverage. An isolated nightly condition-instrumented
+attempt failed while building `quinn-proto` with `No space left on device`; it
+produced no coverage report or compiled occurrence IDs. Re-run the optional
+instrumented job when build storage is available. The [decision-scope entry](../../technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv)
+therefore remains open for all compiled occurrences and reviewed pairs.
+
 ## Current-source input boundary
 
 `tools/reference/q046_source_scope.py` is the canonical source list used by
