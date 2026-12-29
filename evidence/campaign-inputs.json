@@ -1756,7 +1756,8 @@
         "evidence/s03/udp-boundaries/requalification-1029825c",
         "evidence/s03/udp-boundaries/requalification-7212323b",
         "evidence/s03/udp-boundaries/requalification-2cb17e64",
-        "evidence/s04/core-wire-reference.json"
+        "evidence/s04/core-wire-reference.json",
+        "evidence/s03/udp-boundaries/requalification-c1ee97d7"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     },
@@ -1841,7 +1842,8 @@
         "evidence/s05/resolver-iterative-unsolicited-ecs-reference.json",
         "evidence/s05/native-route-pairs-2cb17e64",
         "evidence/s05/native-route-pairs-c1ee97d7",
-        "tools/reference/committed_sources.py"
+        "tools/reference/committed_sources.py",
+        "evidence/s05/native-route-pairs-87a08498"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     }

@@ -238,3 +238,16 @@ No runtime or observer change was necessary. The verifier checks all three
 records, and the same five unit controls apply to each cohort. These Rust-only
 observations supply no MC/DC pairs. The [paired observations and disposition](../Q045-REVIEW-HANDOFF.md)
 are recorded separately.
+
+## Paired candidate at `c1ee97d7`
+
+The [paired report](paired-interface-report-current-c1ee97d7.json) compares
+two fresh Rust runs with the retained original pair. All 16 client wire
+responses matched. Rust preserved the queried address and port for all 16
+replies, including eight scoped IPv6 replies. The original used an ephemeral
+port for all eight IPv6 replies and a different address for three of them.
+
+The private raw replay and the pinned report check both passed. This rerun
+used the same runtime sources as the blocked `0901609b` attempt, in an
+environment with network namespaces available. The earlier attempt produced
+no observations. Structural coverage and slice acceptance remain open.
