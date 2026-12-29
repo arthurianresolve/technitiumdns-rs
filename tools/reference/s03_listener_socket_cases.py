@@ -7,7 +7,7 @@ SOURCE = 'crates/tdns-policy/src/selector.rs'
 NAME = 'policy.lab.example.com'
 PORT = 54053
 QUIET_MS = 100
-SPANS = [[97, 8, 97, 28], [97, 32, 97, 64], [103, 13, 103, 41], [103, 45, 103, 85]]
+SPANS = [[98, 8, 98, 28], [98, 32, 98, 64], [104, 13, 104, 41], [104, 45, 104, 85]]
 EXPRESSIONS = ['expected.port() != 0', 'expected.port() != actual.port()',
                'expected.ip() == actual.ip()', 'expected.scope_id() == actual.scope_id()']
 COMMON_ARGV = ['--admin-listen', '127.0.0.1:0', '--dns-listen']
