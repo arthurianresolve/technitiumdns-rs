@@ -565,6 +565,8 @@ async fn s05_validation_002_ds_proof_rejects_child_apex_and_mixed_zones() {
     .unwrap();
     assert!(parent_only.metadata.authentic_data);
 
+    // S05-VALIDATION-002/R8198-DS-CUT/child-apex-no-ds: a child-signed apex
+    // NSEC3 cannot prove DS absence on the parent side of this direct cut.
     let child_apex = nsec3_in_zone(
         "c.example.",
         "x.example.",
@@ -610,6 +612,8 @@ async fn s05_validation_002_ds_proof_rejects_child_apex_and_mixed_zones() {
         &[RecordType::A],
         "c.example.",
     );
+    // S05-VALIDATION-002/R8198-DS-CUT/mixed-parent-child: even validly
+    // signed parent and child components cannot form one parent-side DS proof.
     assert!(
         configured_with_parent_and_child_nsec3(
             &query,
