@@ -196,6 +196,10 @@ class DenialHandoffTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'stock build differs'):
             validate(record, require_current=False)
 
+    def test_archive_version_cannot_replace_current_shutdown(self):
+        self.rejected('partial-admission', lambda row: row['shutdown'].update(version=4),
+                      'native report version differ')
+
     def test_historical_handoffs_have_no_current_source_credit(self):
         for name, cohort in COHORTS.items():
             if name == 'current':

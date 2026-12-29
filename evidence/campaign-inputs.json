@@ -69,7 +69,9 @@
         "evidence/s05/native-waiter-lifecycle-beb8f437/inputs.json",
         "evidence/s05/native-waiter-lifecycle-beb8f437/report.json",
         "evidence/s05/native-waiter-lifecycle-4d5426ec/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-4d5426ec/report.json"
+        "evidence/s05/native-waiter-lifecycle-4d5426ec/report.json",
+        "evidence/s05/native-waiter-lifecycle-bc8be5d9/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-bc8be5d9/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py",
       "exclude_inputs": [
@@ -204,7 +206,8 @@
         "evidence/s06/native-integration-228c44ed/report.json",
         "evidence/s05/waiter-deadlines-df0cf46b/report.json",
         "evidence/s05/waiter-deadlines-4d5426ec/report.json",
-        "evidence/s06/native-integration-732b59a2/report.json"
+        "evidence/s06/native-integration-732b59a2/report.json",
+        "evidence/s05/waiter-deadlines-bc8be5d9/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py",
       "exclude_inputs": [
@@ -298,7 +301,9 @@
         "evidence/s05/waiter-deadlines-df0cf46b/inputs.json",
         "evidence/s05/waiter-deadlines-df0cf46b/report.json",
         "evidence/s05/waiter-deadlines-4d5426ec/inputs.json",
-        "evidence/s05/waiter-deadlines-4d5426ec/report.json"
+        "evidence/s05/waiter-deadlines-4d5426ec/report.json",
+        "evidence/s05/waiter-deadlines-bc8be5d9/inputs.json",
+        "evidence/s05/waiter-deadlines-bc8be5d9/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py",
       "exclude_inputs": [
@@ -388,7 +393,8 @@
         "evidence/s05/waiter-deadlines-beb8f437/report.json",
         "evidence/s05/waiter-deadlines-4d5426ec/report.json",
         "evidence/s05/forwarding-index-732b59a2/inputs.json",
-        "evidence/s05/forwarding-index-732b59a2/report.json"
+        "evidence/s05/forwarding-index-732b59a2/report.json",
+        "evidence/s05/waiter-deadlines-bc8be5d9/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py",
       "exclude_inputs": [
@@ -1195,7 +1201,8 @@
         "evidence/s05/waiter-deadlines-df0cf46b/report.json",
         "evidence/s05/waiter-deadlines-4d5426ec/report.json",
         "evidence/s05/waiter-retry-deadlines-732b59a2/inputs.json",
-        "evidence/s05/waiter-retry-deadlines-732b59a2/report.json"
+        "evidence/s05/waiter-retry-deadlines-732b59a2/report.json",
+        "evidence/s05/waiter-deadlines-bc8be5d9/report.json"
       ],
       "checker": "tools/reference/verify_waiter_retry_deadlines.py",
       "exclude_inputs": [
@@ -1305,7 +1312,8 @@
         "evidence/s05/waiter-deadlines-df0cf46b/report.json",
         "evidence/s05/waiter-deadlines-4d5426ec/report.json",
         "evidence/s05/doq-views-732b59a2/inputs.json",
-        "evidence/s05/doq-views-732b59a2/report.json"
+        "evidence/s05/doq-views-732b59a2/report.json",
+        "evidence/s05/waiter-deadlines-bc8be5d9/report.json"
       ],
       "checker": "tools/reference/doq_views_evidence.py",
       "exclude_inputs": [
@@ -1431,7 +1439,9 @@
         "evidence/s05/native-waiter-lifecycle-4d5426ec/report.json",
         "evidence/s05/waiter-deadlines-4d5426ec/report.json",
         "evidence/s05/cache-maintenance-732b59a2/inputs.json",
-        "evidence/s05/cache-maintenance-732b59a2/report.json"
+        "evidence/s05/cache-maintenance-732b59a2/report.json",
+        "evidence/s05/native-waiter-lifecycle-bc8be5d9/report.json",
+        "evidence/s05/waiter-deadlines-bc8be5d9/report.json"
       ],
       "checker": "tools/reference/cache_maintenance_evidence.py",
       "exclude_inputs": [
@@ -1850,7 +1860,8 @@
         "evidence/s05/denial-handoff/e2446ad6-report.json.gz",
         "evidence/s05/denial-handoff/9ee95f12-report.json.gz",
         "evidence/s05/denial-handoff/d6f56980-report.json.gz",
-        "evidence/s05/denial-handoff/bf58869f-report.json.gz"
+        "evidence/s05/denial-handoff/bf58869f-report.json.gz",
+        "evidence/s05/denial-handoff/bc8be5d9-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py",
       "exclude_inputs": [
@@ -1903,7 +1914,9 @@
         "evidence/s05/insecure-child-control/d6f56980-build.json",
         "evidence/s05/insecure-child-control/d6f56980-report.json.gz",
         "evidence/s05/insecure-child-control/bf58869f-build.json",
-        "evidence/s05/insecure-child-control/bf58869f-report.json.gz"
+        "evidence/s05/insecure-child-control/bf58869f-report.json.gz",
+        "evidence/s05/insecure-child-control/bc8be5d9-build.json",
+        "evidence/s05/insecure-child-control/bc8be5d9-report.json.gz"
       ],
       "checker": "tools/reference/verify_insecure_child.py",
       "exclude_inputs": [

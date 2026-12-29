@@ -29,6 +29,11 @@ class InsecureChildTests(unittest.TestCase):
         self.rejected('complete', lambda row: row['replies'][0].update(
             flags=row['replies'][0]['flags'] | 0x20), 'unsigned child AD')
 
+    def test_archive_version_cannot_replace_current_observations(self):
+        self.rejected('complete', lambda row: row['shutdown'].update(version=4), 'owner sample differs')
+        self.rejected('complete', lambda row: row['initial_observations'].insert(
+            0, dict(budget=dict(version=4, quiescent='true'))), 'resource observation differs')
+
     def test_cd_first_data_cannot_supply_a_later_checked_success(self):
         def change(row):
             reply = row['replies'][2]
