@@ -20,6 +20,7 @@ artifact paths. Its scope is always `shared-host-loopback-diagnostic`.
 | S05-ADMISSION-001, S05-FAILURE-001 | PROXY client fairness and route health off/on | Answer and peer counts, unanswered requests, recovery time |
 | Q025 | 2,048 sequential cold lookups, 256 excess requests over eight windows | Existing recursive peer observer, p99, child RSS, recovered lookup |
 | S05-ECS-001, S05-CACHE-ADMISSION-001 | 20 family/size/insertion-order combinations and two synthetic positive records across restart | Nanoseconds per cache lookup, policy identity, remaining TTL and admission checks |
+| S05-ECS-001, MI-028 | Real `tdnsd` UDP resolution through a controlled synthetic peer, with 1/4/16/64 policy views, 1/2/4/16/64 ECS scopes, cold fill, warm hits, 90/10 warm/miss traffic and new-scope churn in IPv4 and IPv6 | Raw client latency, verified peer-query counts, process RSS and high-water RSS; diagnostic only |
 | S15-IO-001 diagnostic | Separate authority, policy, positive and negative warm, and cold batches, then an equal mix | 16 batches of eight per scenario, correlated DNS replies, question, flags, EDNS, TTL, source, upstream work, raw latency, CPU ticks and RSS |
 | S15-IO-001 warm-cache gate | Positive A and NXDOMAIN with SOA primed through controlled peers in two source-selected UDP views, then 100 timed reads per view and answer type | 400 verified client answers, zero timed peer queries per view and answer type, binary/source/harness identity and negative-control rejection |
 | S15-IO-001 diagnostic | Held cold requests at 15/16/17 from one IP and 127/128/129 from ten IPs, followed by a fresh lookup | Default ingress limits, 160 resolver workers, upstream admissions before release, unanswered IDs and recovery |
@@ -55,6 +56,41 @@ together after successful verification. An existing report directory is
 preserved. Failed producers leave partial records in `raw/` and return a
 nonzero exit. CI retains those records and the run log. Use a fresh directory
 for each invocation. [CI workflow](../../.github/workflows/performance-report.yml)
+
+### ECS live-daemon profile (MI-028)
+
+This profile sends synthetic UDP queries through the release `tdnsd` binary to
+a controlled local peer. It verifies every response and returned ECS scope.
+The default schedule covers both address families, four view counts, five ECS
+scope counts, cold fills, four warm reads per resident scope, a 90/10 warm/miss
+mix and new-scope churn. Two fresh daemon processes run the schedule with the
+family order reversed. The report retains individual latency samples, exact
+peer-query counts and RSS samples.
+
+Build from the committed runtime source, then capture to a fresh directory.
+The collector rejects dirty runtime inputs and will not replace an earlier
+report. The verifier binds the report to the current source, harness, lockfile
+and release binary.
+
+```sh
+cargo +1.99.1 build --release --locked --offline -p tdnsd --bin tdnsd
+record_dir=$(mktemp -d .reference/perf/ecs-daemon.XXXXXX)
+python3 -B tools/perf/ecs_daemon_profile.py --output "$record_dir/report.json"
+python3 -B tools/perf/verify_ecs_daemon_profile.py \
+  --report "$record_dir/report.json" --binary target/release/tdnsd
+```
+
+Reduced `--families`, `--views` or `--scopes` schedules are useful for
+harness smoke checks; the verifier intentionally accepts only the complete
+default workload matrix. This loopback profile is diagnostic. Its synthetic
+scope counts and hit rates do not describe deployment traffic, and its RSS
+samples do not isolate cache allocation or kernel socket memory. Keep MI-028
+open until representative scope, hit and churn distributions and target-load
+tail latency and memory are measured.
+
+The recorded [release profile](../../evidence/s05/ecs-daemon-profile/README.md)
+passed the full verifier. Its individual samples and exact peer counts remain
+in the linked report; the measurements are not production qualification.
 
 To inspect archived DoT measurements independently:
 

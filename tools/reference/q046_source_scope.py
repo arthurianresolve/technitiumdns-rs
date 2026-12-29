@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import hashlib
 from pathlib import Path
 import re
 import subprocess
@@ -439,7 +440,108 @@ def _project_runtime_items(path: str, source: str, four_entry_cache: bool) -> st
     return projected
 
 
-def project_source(path: str, content: bytes, *, observer: bytes = b"") -> bytes:
+# The 4bd0c3b0 capture builds tdnsd with its default features. Keep the
+# projection off for any unreviewed manifest or capture script.
+_DEFAULT_DAEMON = {
+    "crates/tdnsd/Cargo.toml": "4bd1771329a49a02cae827e98578bfffbf5283e13ddbe3120178375e7b1bc040",
+    "tools/reference/capture_q046_candidate_resource.sh":
+        "53c77913a26c14dc5d7129fa44434c7a3f6ae725d1e037bd7fd5edf62c86a297",
+}
+_MAIN = "crates/tdnsd/src/main.rs"
+_DNS = "crates/tdnsd/src/dns.rs"
+_DNSCRYPT = '#[cfg(feature = "dnscrypt")] '
+_FUNCTION = re.compile(r'(?:pub(?:\(crate\))? )?(?:async )?fn \w+\([^;{}"]*\)(?: -> [^;{}"]+)? \{')
+_BINDING = re.compile(r'let (?:mut )?\w+ = [\w.:?(), &]+;')
+_RUN = "async fn run(config: Args) -> io::Result<()> {"
+_REPORT = "if config.resource_report {"
+_RUN_CONTEXTS = {
+    "setup": (_RUN,),
+    "shutdown": (_RUN, _REPORT),
+    "running": (_RUN, "let first = loop {", "tokio::select! {", "_ = transport_stats.recv() => {", _REPORT),
+}
+
+# SHA-256 of the normalized 4bd0c3b0 observer. Daemon::sample discards this
+# diagnostic. Keep the default implementation and its two call sites coupled.
+_SAMPLE_OBSERVER = "10ea14df379fffa6e6542942fb5170414dceb68f1083a555712db79c69f10817"
+_DISABLED_CALL = '#[cfg(not(feature = "dnscrypt"))] let _ = write_dnscrypt_resource_report(&mut stderr, None); '
+_DISABLED_HELPER = (
+    '#[cfg(not(feature = "dnscrypt"))] fn write_dnscrypt_resource_report('
+    ' out: &mut impl io::Write, _monitor: Option<&()>, ) -> io::Result<()> {'
+    ' writeln!( out, "dnscrypt_state_ownership unavailable=true reason=feature_disabled" ) }'
+)
+_FORWARDER = "let forwarder = current_forwarder_monitor(&forwarder_resources); "
+_RUNNING = (
+    'let _ = write_resource_report(&mut stderr, ingress_limits, &clients,'
+    ' resources.as_ref(), forwarder.as_ref(), "running"); }'
+)
+_SHUTDOWN = (
+    'let _ = write_resource_report( &mut stderr, ingress_limits, &clients,'
+    ' resources.as_ref(), forwarder.as_ref(), "shutdown", ); }'
+)
+_LOCK = "let mut stderr = io::stderr().lock(); "
+
+
+def _run_context(source: str, stack: list[int]) -> str | None:
+    for name, headers in _RUN_CONTEXTS.items():
+        if len(stack) == len(headers) and all(
+            source.endswith(header, 0, opening + 1)
+            for header, opening in zip(headers, stack, strict=True)
+        ):
+            return name
+    return None
+
+
+def _project_default_daemon(path: str, source: str, observer: bytes) -> str:
+    """Omit direct disabled functions and simple bindings in reviewed contexts."""
+    # _project_runtime_items has already checked delimiter balance. Only open
+    # a gap at an item boundary, never between another attribute and its item.
+    stack: list[int] = []
+    parts: list[str] = []
+    diagnostic = []
+    start = 0
+    omit_depth = None
+    for pos, symbol in rust_symbols(path, source):
+        if symbol in _CLOSE:
+            stack.append(pos)
+        elif symbol != "#":
+            stack.pop()
+            if symbol == "}" and omit_depth == len(stack):
+                start = pos + 1
+                omit_depth = None
+        elif omit_depth is None and (not pos or source.endswith((";", "{", "}", "; ", "{ ", "} "), 0, pos)):
+            context = _run_context(source, stack) if path == _MAIN else None
+            if not stack and source.startswith(_DISABLED_HELPER, pos):
+                diagnostic.append("helper")
+            elif context and source.startswith(_DISABLED_CALL, pos):
+                diagnostic.append(context)
+            if not source.startswith(_DNSCRYPT, pos):
+                continue
+            item = pos + len(_DNSCRYPT)
+            listener = path == _DNS and len(stack) == 1 and source.endswith("impl Listener {", 0, stack[0] + 1)
+            if (not stack or listener) and _FUNCTION.match(source, item):
+                parts.append(source[start:pos])
+                omit_depth = len(stack)
+            elif context and (binding := _BINDING.match(source, item)):
+                parts.append(source[start:pos])
+                start = binding.end()
+    parts.append(source[start:])
+    source = normalize_rust(path, "".join(parts))
+    running = _FORWARDER + _DISABLED_CALL + _RUNNING
+    shutdown = _FORWARDER + _LOCK + _DISABLED_CALL + _SHUTDOWN
+    if (path == _MAIN and diagnostic == ["running", "shutdown", "helper"]
+            and hashlib.sha256(observer).hexdigest() == _SAMPLE_OBSERVER
+            and source.count("write_dnscrypt_resource_report") == 3
+            and running in source and shutdown in source):
+        source = source.replace(running, _FORWARDER + _RUNNING)
+        original = _SHUTDOWN.replace("&mut stderr", "&mut io::stderr().lock()")
+        source = source.replace(shutdown, _FORWARDER + original)
+        source = normalize_rust(path, source.replace(_DISABLED_HELPER, ""))
+    return source
+
+
+def project_source(
+    path: str, content: bytes, *, observer: bytes = b"", default_daemon: bool = False,
+) -> bytes:
     """Keep non-Rust inputs byte-exact and compare Rust outside comments."""
     if not path.endswith(".rs"):
         return content
@@ -457,6 +559,8 @@ def project_source(path: str, content: bytes, *, observer: bytes = b"") -> bytes
             path == _NATIVE_POOL and observer.count(b'"entries":') == 1 and _NATIVE_LIMITS in observer
         )
         source = _project_runtime_items(path, source, four_entry_cache)
+        if default_daemon and path in (_MAIN, _DNS):
+            source = _project_default_daemon(path, source, observer)
     return source.encode("utf-8")
 
 
@@ -492,17 +596,24 @@ def check_source_freshness(
     except ValueError as error:
         raise SourceScopeError(str(error)) from error
     observer = project_source(_OBSERVER, committed.get(_OBSERVER, b""))
+    default_daemon = all(
+        hashlib.sha256(committed.get(path, b"")).hexdigest() == digest
+        for path, digest in _DEFAULT_DAEMON.items()
+    )
+
+    def project(path: str, content: bytes) -> bytes:
+        return project_source(path, content, observer=observer, default_daemon=default_daemon)
+
     for path in paths:
         if path in REPLAY_PATHS:
             if _working_file(root, path) != committed[path]:
                 raise SourceScopeError(f"Q046 replay input differs from HEAD: {path}")
             continue
-        expected = project_source(path, committed[path], observer=observer)
-        if (captured[path] != committed[path]
-                and project_source(path, captured[path], observer=observer) != expected):
+        expected = project(path, committed[path])
+        if captured[path] != committed[path] and project(path, captured[path]) != expected:
             raise SourceScopeError(f"Q046 runtime or observer input changed after capture: {path}")
         working = _working_file(root, path)
-        if working != committed[path] and project_source(path, working, observer=observer) != expected:
+        if working != committed[path] and project(path, working) != expected:
             raise SourceScopeError(f"Q046 runtime or observer input has relevant worktree edits: {path}")
 
     ignored = _git(

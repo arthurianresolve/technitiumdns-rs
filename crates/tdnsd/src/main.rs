@@ -853,6 +853,10 @@ async fn run(config: Args) -> io::Result<()> {
     }
     let clients = tdns_transport::ClientAdmission::new(client_limits);
     let listeners = config.dns.bind(ingress_limits).await?;
+    #[cfg(feature = "dnscrypt")]
+    let dnscrypt_resources = listeners
+        .iter()
+        .find_map(dns::Listener::dnscrypt_resource_monitor);
     let limits = dns::DispatchLimits {
         ingress: ingress_limits,
         clients: clients.clone(),
@@ -1026,6 +1030,10 @@ async fn run(config: Args) -> io::Result<()> {
                 if let Some(counters) = &resolver_counters { let _ = counters.snapshot().write(&mut stderr); }
                 if config.resource_report {
                     let forwarder = current_forwarder_monitor(&forwarder_resources);
+                    #[cfg(feature = "dnscrypt")]
+                    let _ = write_dnscrypt_resource_report(&mut stderr, dnscrypt_resources.as_ref());
+                    #[cfg(not(feature = "dnscrypt"))]
+                    let _ = write_dnscrypt_resource_report(&mut stderr, None);
                     let _ = write_resource_report(&mut stderr, ingress_limits, &clients, resources.as_ref(), forwarder.as_ref(), "running");
                 }
             }
@@ -1058,8 +1066,13 @@ async fn run(config: Args) -> io::Result<()> {
     }
     if config.resource_report {
         let forwarder = current_forwarder_monitor(&forwarder_resources);
+        let mut stderr = io::stderr().lock();
+        #[cfg(feature = "dnscrypt")]
+        let _ = write_dnscrypt_resource_report(&mut stderr, dnscrypt_resources.as_ref());
+        #[cfg(not(feature = "dnscrypt"))]
+        let _ = write_dnscrypt_resource_report(&mut stderr, None);
         let _ = write_resource_report(
-            &mut io::stderr().lock(),
+            &mut stderr,
             ingress_limits,
             &clients,
             resources.as_ref(),
@@ -1075,6 +1088,32 @@ fn current_forwarder_monitor(
 ) -> Option<tdns_resolver::ForwarderResourceMonitor> {
     let slot = resources.as_ref()?;
     slot.lock().ok()?.clone()
+}
+
+#[cfg(feature = "dnscrypt")]
+fn write_dnscrypt_resource_report(
+    out: &mut impl io::Write,
+    monitor: Option<&tdns_dnscrypt::ResourceMonitor>,
+) -> io::Result<()> {
+    if let Some(monitor) = monitor {
+        monitor.write(out)
+    } else {
+        writeln!(
+            out,
+            "dnscrypt_state_ownership unavailable=true reason=not_configured"
+        )
+    }
+}
+
+#[cfg(not(feature = "dnscrypt"))]
+fn write_dnscrypt_resource_report(
+    out: &mut impl io::Write,
+    _monitor: Option<&()>,
+) -> io::Result<()> {
+    writeln!(
+        out,
+        "dnscrypt_state_ownership unavailable=true reason=feature_disabled"
+    )
 }
 
 /// Write separate process, client, native-resolver and explicit-forwarder records.
@@ -1495,6 +1534,28 @@ mod tests {
         assert_eq!(
             String::from_utf8(report).unwrap(),
             "client_admission unavailable=true reason=busy_or_poisoned\n"
+        );
+    }
+
+    #[cfg(feature = "dnscrypt")]
+    #[test]
+    fn s01_resource_001_dnscrypt_state_is_unavailable_without_listener() {
+        let mut report = Vec::new();
+        write_dnscrypt_resource_report(&mut report, None).unwrap();
+        assert_eq!(
+            String::from_utf8(report).unwrap(),
+            "dnscrypt_state_ownership unavailable=true reason=not_configured\n"
+        );
+    }
+
+    #[cfg(not(feature = "dnscrypt"))]
+    #[test]
+    fn s01_resource_001_dnscrypt_state_is_unavailable_without_feature() {
+        let mut report = Vec::new();
+        write_dnscrypt_resource_report(&mut report, None).unwrap();
+        assert_eq!(
+            String::from_utf8(report).unwrap(),
+            "dnscrypt_state_ownership unavailable=true reason=feature_disabled\n"
         );
     }
 

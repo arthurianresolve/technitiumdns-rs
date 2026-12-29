@@ -107,6 +107,66 @@ fn overlap_and_replay_survive_replacement() {
     };
     assert_eq!(txt.txt_data.concat(), second[..124]);
 }
+
+#[test]
+fn resource_monitor_tracks_reply_lifetime_and_shared_replay_state() {
+    let t = now().unwrap();
+    let entry = issue(&[13; 32], 1, t - 1, t + 300).unwrap();
+    let server = Server::new(identity(), &entry).unwrap();
+    let monitor = server.resource_monitor();
+    assert_eq!(
+        monitor.snapshot(),
+        Some(ResourceSnapshot {
+            active_replies: 0,
+            shared_key_entries: 0,
+            replay_nonce_entries: 0,
+        })
+    );
+
+    let mut nonce = [0; 24];
+    nonce[0] = 1;
+    let (_, request) = packet(&entry, nonce, &wire(&query()).unwrap());
+    let Request::Query(_, reply) = server.receive(&request, false).unwrap() else {
+        panic!("encrypted query did not produce a reply owner")
+    };
+    assert_eq!(
+        monitor.snapshot(),
+        Some(ResourceSnapshot {
+            active_replies: 1,
+            shared_key_entries: 1,
+            replay_nonce_entries: 1,
+        })
+    );
+
+    let next_entry = issue(&[13; 32], 2, t - 1, t + 300).unwrap();
+    let replacement = server.replacement(&next_entry).unwrap();
+    assert_eq!(
+        replacement.resource_monitor().snapshot(),
+        Some(ResourceSnapshot {
+            active_replies: 1,
+            shared_key_entries: 0,
+            replay_nonce_entries: 1,
+        })
+    );
+    drop(reply);
+    assert_eq!(
+        monitor.snapshot(),
+        Some(ResourceSnapshot {
+            active_replies: 0,
+            shared_key_entries: 0,
+            replay_nonce_entries: 1,
+        })
+    );
+    drop((server, replacement));
+    assert_eq!(
+        monitor.snapshot(),
+        Some(ResourceSnapshot {
+            active_replies: 0,
+            shared_key_entries: 0,
+            replay_nonce_entries: 0,
+        })
+    );
+}
 #[test]
 fn authenticated_udp_truncation_and_response_binding() {
     let t = now().unwrap();

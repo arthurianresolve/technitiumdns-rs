@@ -6,6 +6,7 @@ import re
 import subprocess
 import tempfile
 
+from compare_q046_resource_reporting import EvidenceError, validate_sample
 from verify_q046_current import FOLDER, verify
 from q046_source_scope import (
     ROOT,
@@ -396,6 +397,147 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 self.assertNotEqual(
                     project_source(POOL, source.replace(before, after), observer=observer),
                     project_source(POOL, changed.replace(before, after), observer=observer),
+                )
+
+    def test_dnscrypt_monitor_does_not_reopen_the_default_pair(self):
+        main = "crates/tdnsd/src/main.rs"
+        dns = "crates/tdnsd/src/dns.rs"
+        manifest = "crates/tdnsd/Cargo.toml"
+        script = "tools/reference/capture_q046_candidate_resource.sh"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_fixture(root)
+            for path in (manifest, script, OBSERVER):
+                (root / path).write_bytes((ROOT / path).read_bytes())
+            listener = root / dns
+            daemon = root / main
+            listener.write_text("impl Listener { fn announce() { announce_dns(); } } " + fixture_items(dns))
+            daemon.write_text("""async fn run(config: Args) -> io::Result<()> {
+    let listeners = config.dns.bind(ingress_limits).await?;
+    let first = loop {
+        tokio::select! {
+            _ = transport_stats.recv() => {
+                let mut stderr = io::stderr().lock();
+                if config.resource_report {
+                    let forwarder = current_forwarder_monitor(&forwarder_resources);
+                    let _ = write_resource_report(&mut stderr, ingress_limits, &clients, resources.as_ref(), forwarder.as_ref(), "running");
+                }
+            }
+        }
+    };
+    if config.resource_report {
+        let forwarder = current_forwarder_monitor(&forwarder_resources);
+        let _ = write_resource_report(
+            &mut io::stderr().lock(), ingress_limits, &clients, resources.as_ref(), forwarder.as_ref(), "shutdown",
+        );
+    }
+    result
+}
+""" + fixture_items(main))
+            git(root, "commit", "-qam", "Use the default Q046 daemon and capture recipe")
+            capture = git(root, "rev-parse", "HEAD")
+
+            listener.write_text(listener.read_text().replace("impl Listener {", """impl Listener {
+    #[cfg(feature = "dnscrypt")]
+    pub(crate) fn dnscrypt_resource_monitor(&self) -> Option<tdns_dnscrypt::ResourceMonitor> {
+        match self {
+            Self::Crypt(_, _, server, ..) => Some(server.resource_monitor()),
+            _ => None,
+        }
+    }
+"""))
+            daemon.write_text(daemon.read_text().replace("let first =", """#[cfg(feature = "dnscrypt")]
+    let monitor = listeners.iter().find_map(dns::Listener::dnscrypt_resource_monitor);
+    let first =""").replace(
+                "let _ = write_resource_report(\n            &mut io::stderr().lock(),",
+                "let mut stderr = io::stderr().lock(); let _ = write_resource_report( &mut stderr,"
+            ).replace("let _ = write_resource_report(", """#[cfg(feature = "dnscrypt")]
+    let _ = write_dnscrypt_resource_report(&mut stderr, monitor.as_ref());
+    #[cfg(not(feature = "dnscrypt"))]
+    let _ = write_dnscrypt_resource_report(&mut stderr, None);
+    let _ = write_resource_report(""") + """
+#[cfg(feature = "dnscrypt")]
+fn write_dnscrypt_resource_report(
+    out: &mut impl io::Write, monitor: Option<&tdns_dnscrypt::ResourceMonitor>,
+) -> io::Result<()> {
+    if let Some(monitor) = monitor { monitor.write(out) } else { writeln!(out, "}}") }
+}
+#[cfg(not(feature = "dnscrypt"))]
+fn write_dnscrypt_resource_report(
+    out: &mut impl io::Write, _monitor: Option<&()>,
+) -> io::Result<()> {
+    writeln!( out, "dnscrypt_state_ownership unavailable=true reason=feature_disabled" )
+}
+""")
+            check_source_freshness(root, capture)
+            git(root, "commit", "-qam", "Add DNSCrypt monitoring and an unobserved disabled diagnostic")
+            check_source_freshness(root, capture)
+
+            for path, before, after in (
+                (dns, 'cfg(feature = "dnscrypt")', 'cfg(not(feature = "dnscrypt"))'),
+                (dns, "announce_dns();", "announce_other();"),
+                (main, "feature_disabled", "changed"),
+                (main, "dnscrypt_state_ownership", "resource_budget"),
+                (main, "stderr, None", "stderr, changed()"),
+                (main, "io::stderr().lock()", "other_lock()"),
+                (main, '"shutdown"', '"running"'),
+                (main, "forwarder.as_ref()", "None"),
+                (OBSERVER, 'line.starts_with("resource=")', 'line.starts_with("dnscrypt_state_ownership ")'),
+                (manifest, "[features]", '[features]\ndefault = ["dnscrypt"]'),
+                (script, "--locked -p tdnsd", "--locked -p tdnsd --features dnscrypt"),
+            ):
+                target = root / path
+                original = target.read_text()
+                self.assertIn(before, original)
+                target.write_text(original.replace(before, after))
+                with self.subTest(path=path, before=before), self.assertRaisesRegex(SourceScopeError, path):
+                    check_source_freshness(root, capture)
+                target.write_text(original)
+
+            # An enabled-feature capture must still bind the same method body.
+            cargo = root / manifest
+            cargo.write_text(cargo.read_text().replace("[features]", '[features]\ndefault = ["dnscrypt"]'))
+            git(root, "commit", "-qam", "Enable the DNSCrypt default feature")
+            listener.write_text(listener.read_text().replace("Some(server.resource_monitor())", "None"))
+            with self.assertRaisesRegex(SourceScopeError, dns):
+                check_source_freshness(root)
+
+    def test_only_the_observer_discards_the_disabled_diagnostic(self):
+        source = (ROOT / OBSERVER).read_text()
+        sample = source[source.index("fn sample("):source.index("fn budget<")]
+        prefixes = tuple(re.findall(r'line.starts_with\("([^"]+)"\)', sample))
+        diagnostic = "dnscrypt_state_ownership unavailable=true reason=feature_disabled"
+        capture = json.loads((FOLDER / "candidate-resource-report-a.json").read_bytes())
+        for phase in ("after_warm", "after_shutdown"):
+            lines = capture["native_udp"]["samples"][phase]
+            raw = [diagnostic, *lines]
+            observed = [line for line in raw if line.startswith(prefixes)]
+            self.assertEqual(observed, lines)
+            validate_sample("native_udp", phase, observed, 0, False, require_sockets=True,
+                            require_hickory=True, extended_hickory=True, explicit_socket_ownership=True)
+            with self.assertRaisesRegex(EvidenceError, "unexpected reports"):
+                validate_sample("native_udp", phase, raw, 0, False, require_sockets=True,
+                                require_hickory=True, extended_hickory=True, explicit_socket_ownership=True)
+
+    def test_dnscrypt_projection_preserves_alternative_gates_and_non_daemon_contexts(self):
+        main = "crates/tdnsd/src/main.rs"
+        body = 'fn report() { writeln!(out, "}}"); }'
+        helper = '#[cfg(feature = "dnscrypt")] ' + body
+        for path, source in (
+            (main, '#[cfg(not(feature = "dnscrypt"))] ' + body),
+            (main, '#[cfg(any(unix, feature = "dnscrypt"))] ' + body),
+            (main, "#[other] " + helper),
+            (main, "emit!(" + helper + ");"),
+            (main, 'const S: &str = r#"' + helper + '"#;'),
+            (main, 'fn other() { #[cfg(feature = "dnscrypt")] let _ = report(); }'),
+            (OBSERVER, helper),
+            ("crates/tdnsd/tests/support/q046_peer.rs", helper),
+        ):
+            original = (source + "\n" + fixture_items(path)).encode()
+            with self.subTest(path=path, source=source):
+                self.assertNotEqual(
+                    project_source(path, original, default_daemon=True),
+                    project_source(path, original.replace(b"report", b"changed"), default_daemon=True),
                 )
 
     def test_s05_counter_test_and_scan_cap_do_not_reopen_the_pair(self):

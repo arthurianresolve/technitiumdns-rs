@@ -223,6 +223,14 @@ pub(crate) enum Listener {
 }
 
 impl Listener {
+    #[cfg(feature = "dnscrypt")]
+    pub(crate) fn dnscrypt_resource_monitor(&self) -> Option<tdns_dnscrypt::ResourceMonitor> {
+        match self {
+            Self::Crypt(_, _, server, ..) => Some(server.resource_monitor()),
+            _ => None,
+        }
+    }
+
     pub(crate) fn announce(&self, mut out: impl Write) -> io::Result<()> {
         let (name, addr) = match self {
             #[cfg(feature = "dnscrypt")]

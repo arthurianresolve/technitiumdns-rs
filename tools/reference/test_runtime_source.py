@@ -130,10 +130,23 @@ class RuntimeSourceTests(unittest.TestCase):
         test.write_text('edited integration test\n')
         ignored = self.root / 'crates/resolver/tests/generated.rs'
         ignored.write_text('ignored generated integration test\n')
+        local_capture = self.root / 'crates/resolver/.reference/current-capture.json'
+        local_capture.parent.mkdir(parents=True, exist_ok=True)
+        local_capture.write_text('ignored local replay artifact\n')
+        (self.root / '.git/info/exclude').write_text(
+            'crates/resolver/tests/generated.rs\ncrates/resolver/.reference/\n')
+        self.assertEqual(dirty_runtime_inputs(self.root), [])
+        self.assertTrue(is_runtime_input('crates/resolver/.reference/current-capture.json'))
+        validate_runtime_source(self.snapshot, self.root, self.revision)
+
+        local_capture.unlink()
         (self.root / '.git/info/exclude').write_text(
             'crates/resolver/tests/generated.rs\n')
-        self.assertEqual(dirty_runtime_inputs(self.root), [])
-        validate_runtime_source(self.snapshot, self.root, self.revision)
+        unignored_reference_file = self.root / 'crates/resolver/.reference/source.rs'
+        unignored_reference_file.write_text('unignored file below local reference directory\n')
+        self.assertEqual(dirty_runtime_inputs(self.root),
+                         ['crates/resolver/.reference/source.rs'])
+        unignored_reference_file.unlink()
 
         runtime = self.root / 'crates/resolver/src/late.rs'
         runtime.parent.mkdir(parents=True, exist_ok=True)

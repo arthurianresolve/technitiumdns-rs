@@ -198,10 +198,13 @@ New zero-denial, timeout-fallback and plain-cache observer reports also carry
 a versioned runtime source snapshot. Schema 3 records the committed files that
 feed daemon builds, together with Cargo files, toolchain and `.cargo` settings.
 Standalone `tests`, `benches` and `examples`, plus the reviewed separately
-`#[cfg(test)]` source modules, do not affect that manifest. A benchmark or
-test-only module change therefore does not invalidate an unrelated runtime
-comparison. Schema 2 keeps its original projection, and schema 1 reports remain
-verifiable against their original full-tree hashes. Current-source checks
+`#[cfg(test)]` source modules do not affect that manifest. Ignored untracked
+captures under crate-local `.reference` directories are excluded from dirty
+source checks; committed paths remain governed by the snapshot schema. A
+benchmark, test-only module or ignored local report therefore does not
+invalidate an unrelated runtime comparison. Schema 2 keeps its original
+projection, and schema 1 reports remain verifiable against their original
+full-tree hashes. Current-source checks
 compare each snapshot with the projection defined by its schema, then compare
 daemon inputs with the current commit. They still reject changed or untracked
 runtime source, including vendor patches, and require the snapshot checker
