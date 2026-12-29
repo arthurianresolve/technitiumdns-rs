@@ -4,8 +4,8 @@ The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitium
 
 | Case | Implementation | Regression and observation |
 |---|---|---|
-| S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | Nine Python tests cover unrelated commits, changed/staged/deleted/new inputs, ignored Cargo configuration, missing revisions/paths, literal path handling and malformed registry entries. The campaign inventory remains partial. |
-| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-30c89937) covers configured UDP/DoT, waiter deadlines, retained flights, exact warm replies and same-stream reuse. Linux reports add best-effort process FD/socket totals, distinct from project-owned pool counters and budgets. The poisoned-registry regression verifies pool drop aborts recorded workers after panic. Hickory/default-pool ownership remains unavailable. Independent review and complete owner accounting remain open. |
+| S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | [Regression tests](../../tools/reference/test_evidence_freshness.py) check tracked archives, shared inputs, verifier sources, worktree edits, ignored Cargo configuration and literal paths. The [registry](../campaign-inputs.json) covers 29 campaigns. Q045 and Q046 run separately. |
+| S01-RESOURCE-001 | Native and explicit-peer resource monitors and daemon reports | [Current Q046 pair](q046-ownership-follow-up.md#current-candidate-replay-at-6aea7979) covers configured UDP/DoT, waiter deadlines, retained flights, exact warm replies and same-stream reuse. Linux reports add best-effort process FD/socket totals, distinct from project-owned pool counters and budgets. The poisoned-registry regression verifies pool drop aborts recorded workers after panic. Hickory/default-pool ownership remains unavailable. Independent review and complete owner accounting remain open. |
 | S02-DECODE-001 | Existing private record codecs | Seeded property test generates 10,000 ANAME/FWD/APP examples and checks fields and encoded bytes after decode/re-encode. This adds property evidence, without an additional original capture. |
 | S04-LISTS-001 | ManagedFeed configuration generations | Held HTTP tests cover URL replacement, A-to-B-to-A edits, disabled refresh with zero accepted peer connections in a 50 ms window, re-enable, source-specific validators and independent cache recovery. S09 group/edit transactions remain open. |
 | S06-LOCAL-001/002 | Snapshot authoritative views and daemon lookup | Longest-prefix selection is invariant to input order for IPv4/IPv6. Mapped clients share IPv4 selection. An empty view does not fall back to default authority. Real daemon UDP clients receive distinct default and scoped answers. |
@@ -354,7 +354,7 @@ These candidate tests do not accept S01 or transfer structural coverage credit.
 
 ## Resource report follow-up at `b272ca4`
 
-The current candidate reports daemon budgets at version 3, native resolver
+The `b272ca4` candidate reported daemon budgets at version 3, native resolver
 budgets at version 4, explicit-forwarder budgets at version 3, unmeasured
 resources at version 2 and client admission at version 1. Native cache expiry
 reclamations are distinct from FIFO evictions. Explicit multi-target forwarding
@@ -375,18 +375,15 @@ pass. At that revision, no pinned-original resource telemetry or independent Q04
 review had been produced. The later paired captures are recorded in the
 [Q046 original report](original-resource-reporting/README.md) and
 [candidate comparison](candidate-resource-comparison.json); independent review
-remains pending. The freshness report marks 18 registered S03–S06 campaigns
-for requalification after the
-resolver/wire source change; `verify_evidence.py` stops at the integrated
-forwarder because its recorded runtime-source binding differs from this
-candidate. Those historical campaign reports do not qualify the current
-candidate.
+remains pending. At that revision, the resolver and wire changes reopened
+18 registered S03–S06 campaigns. The integrated verifier stopped at the
+earlier forwarding build.
 
 ## Current requalification after Q046
 
 The [checkpoint](REQUALIFICATION-CHECKPOINT.md) distinguishes historical
 qualification from the [current Q046 pair](candidate-resource-comparison.json)
-at `30c89937`. Two current-source candidate captures match the retained pinned
+at `6aea7979`. Two current-source candidate captures match the retained pinned
 original on all 13 mapped fields and reject 27 candidate plus 14 original
 controls. The original observer revision remains `68857437`, separately
 recorded from the Rust candidate. Process FD/socket totals are best-effort

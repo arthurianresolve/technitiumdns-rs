@@ -2,15 +2,57 @@
 
 ## Current replay
 
-The transport ownership documentation at `30c89937` changed the Rust source
-fingerprint. The [Q046 comparison](q046-ownership-follow-up.md#current-candidate-replay-at-30c89937)
-matched 13 fields in two test runs. All 27 candidate and 14 original controls
-were rejected. The separate [Q045 comparison](../s03/multi-interface-udp/README.md)
-was last captured at `a286832d`; its 16 client replies preserved every Rust
-source endpoint.
-The [adaptive health run](../s05/adaptive-health-regressions-a286832d.json)
-passed six physical peer cases and eight unit tests. Process-wide descriptor
-samples remain outside the paired fields. Independent review remains open.
+The [detached replay at `915bc8ff`](replay-915bc8ff.json) checked all 29
+registered campaigns after the [descriptor reporting change](../../crates/tdnsd/src/main.rs#L1165-L1187)
+at `6aea7979`. The [previous Q046 pair](q046-30c89937/README.md)
+covers the transport documentation change at `30c89937`. Of the 29
+campaigns, 28 had changed inputs and none had missing registry paths.
+
+| Result | Campaigns | Meaning |
+|---|---:|---|
+| Passed | 1 | Q042 shared-host diagnostics verified against their recorded builds. |
+| Source mismatch | 26 | Twenty-two checks rejected earlier runtime snapshots. The S03 admission CLI and native ECS checks rejected the changed `tdnsd/src/main.rs`. Cache-state and admission also require their recorded producer scripts. |
+| Requalification required | 1 | The original waiter lifecycle passed. The other 42 S05 follow-ups, including the nine signed checks, passed their archive checks only. |
+| Unqualified | 1 | The [Q042 plan](../performance/q042-qualification-plan.json) still lacks six deployment input groups. |
+
+Q045 and Q046 run separately. The [Q046 comparison](q046-ownership-follow-up.md#current-candidate-replay-at-6aea7979)
+matched 13 fields in two runs at `6aea7979` and rejected 27 candidate
+and 14 original controls. Process-wide descriptor samples remain outside
+the paired fields. Independent review remains open. The [Q045 checker](../../tools/transport/check_paired_interface_udp.py)
+verified the pinned reports through [`a286832d`](../s03/multi-interface-udp/README.md#connection-pool-documentation-at-a286832d).
+All 16 Rust replies preserved the queried endpoints on that build.
+
+The [comparisons-only verifier](../../tools/reference/verify_evidence.py)
+passed Q046 and Q045, then stopped at [integrated forwarding](../s05/integrated-forwarder-1618ca97/README.md).
+Its recorded runtime differs from `6aea7979`. Rebuild and repeat the
+affected schedules before advancing their baselines. The [S03 inventory](../s03/current-refresh-2cb17e64/README.md)
+also remains tied to its recorded build.
+
+### Repeating the checks
+
+Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
+for the affected files and checker for each campaign. Run
+`python3 -B tools/reference/replay_campaigns.py` from a clean checkout
+with the reference test dependencies installed to run the checkers
+independently. Repeat `--only ID` to select campaigns. The JSON report
+separates changed inputs from replay results and names the exact commit.
+A failed check leaves subsequent results visible. Exit 1 means at least
+one selected check failed, lacks inputs, needs requalification or remains
+unqualified. Exit 2 means the replay could not produce a consistent
+report. The command never updates baselines or grants release credit.
+
+Use `python3 -B tools/reference/replay_campaigns.py --snapshot` for a long
+run on a shared branch. It checks out the clean starting commit in a private
+detached worktree, verifies the commit before and after the run and removes
+the temporary checkout. The report names that commit even if the original
+branch advances. Rerun the freshness check before using it for another tip.
+The ordinary command rejects a moving checkout.
+
+## Connection pool documentation at `a286832d`
+
+The [archived Q046 pair](q046-a286832d/README.md) matched 13 mapped
+fields. The [adaptive health run](../s05/adaptive-health-regressions-a286832d.json)
+passed six physical peer cases and eight unit tests on that runtime.
 
 The [detached replay at `5769b4bf`](replay-5769b4bf.json) repeated all 29
 registered campaigns after the [signed reference](../s05/signed-original-1618ca97/README.md)
@@ -26,33 +68,7 @@ Q045 and Q046 run separately from these 29 checks.
 
 The nine signed comparisons and the original waiter lifecycle passed
 within the combined S05 follow-ups. The other 33 of 43 checks passed
-against their recorded builds. Each needs a fresh candidate run before
-it can qualify the current source.
-
-The comparisons-only evidence verifier passed Q046 and Q045, then stopped
-at integrated forwarding because its recorded runtime-source objects differ
-from committed `30c89937`. The capture helper requires a built
-`ResolverViews.dll`; this environment has neither `dotnet` nor that runner,
-so a matched current-source reference replay is unavailable here. The S03
-inventory at `2cb17e64` remains historical.
-
-Run `python3 -B tools/reference/evidence_freshness.py --committed-only`
-for the affected files and checker for each campaign. Run
-`python3 -B tools/reference/replay_campaigns.py` from a clean checkout
-with the reference test dependencies installed to run the checkers
-independently. Repeat `--only ID` to select campaigns. The JSON report
-separates changed inputs from replay results and names the exact commit.
-A failed check leaves subsequent results visible. Exit 1 means at least
-one selected check failed, lacks inputs or remains unqualified. Exit 2
-means the replay could not produce a consistent report. The command
-never updates baselines or grants release credit.
-
-Use `python3 -B tools/reference/replay_campaigns.py --snapshot` for a long
-run on a shared branch. It checks out the clean starting commit in a private
-detached worktree, verifies the commit before and after the run and removes
-the temporary checkout. The report names that commit even if the original
-branch advances. Rerun the freshness check before using it for another tip.
-The ordinary command rejects a moving checkout.
+against their recorded builds. Those archive results supplied no current-source credit.
 
 ## Admission documentation at `e0250dfb`
 

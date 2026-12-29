@@ -16,17 +16,17 @@ Each running daemon's executable was hashed through `/proc/PID/exe`.
 ## Pinned-original comparison
 
 The [Q045 review handoff](../Q045-REVIEW-HANDOFF.md) links both case IDs to
-the proposed deviation, source-pinned reports, raw replay locations and
+the approved deviation, source-pinned reports, raw replay locations and
 independent review conditions.
 
 The [historical paired Q045 report](paired-interface-report.json) records two
 captures of the pinned C# server and two of the Rust daemon at candidate
-`4d2ce223`. The [current-source Q045 report](paired-interface-report-current.json)
+`4d2ce223`. The [Q045 report at `b044931f`](paired-interface-report-current.json)
 repeats the schedule at `b044931fd6912fa75f27f77ed92fe4e980f9dc65`. Both
 reports verify 32 client replies against independently constructed DNS bytes
 and compare all 16 reference/Rust response pairs. Every pair matched.
 
-The current candidate was built with `cargo +1.99.1 build --locked --offline
+The `b044931f` candidate was built with `cargo +1.99.1 build --locked --offline
 --bin tdnsd`, default features, `CARGO_INCREMENTAL=0` and
 `CARGO_PROFILE_DEV_DEBUG=0`. It used Rust `1.99.1` for
 `x86_64-unknown-linux-gnu`, lockfile SHA-256
@@ -38,7 +38,7 @@ Across both cohorts, C# preserved all eight IPv4 reply endpoints per cohort.
 All eight IPv6 replies per cohort used ephemeral source ports and retained the
 receiving interface scope. Four unscoped `[fe80::53]:54053` bind failures were
 logged in each original IPv6 phase. The historical cohort used `fe80::53` for
-seven replies and `fe80::f830:f1ff:fe7e:500d` once. The current cohort used
+seven replies and `fe80::f830:f1ff:fe7e:500d` once. The `b044931f` cohort used
 `fe80::53` for five replies and other link-local addresses for three. This
 run-to-run source variation is recorded row by row; its cause is unknown. The
 C# controller reported two distinct IPv4 destination rows and one **unscoped**
@@ -60,8 +60,8 @@ The C# forwarder adds an EDNS OPT record advertising a 1232-byte UDP payload
 to upstream requests; Rust forwards without that addition. DNS byte parity in
 this comparison therefore covers client-facing responses. Each checked-in
 report is pinned by its exact SHA-256 in the offline verifier (historical:
-`dc1918dc30ca1360a89e17e15e7792f6d509f9d82ebd849f7f51c9894e8ffdc8`; current:
-`4b85b149ba120fbe3f3cb4fae2dc981b936f28ecc5f891f16dbcf2aa22c2a139`). Current
+`dc1918dc30ca1360a89e17e15e7792f6d509f9d82ebd849f7f51c9894e8ffdc8`; `b044931f`:
+`4b85b149ba120fbe3f3cb4fae2dc981b936f28ecc5f891f16dbcf2aa22c2a139`). The `b044931f`
 captures also bind both harnesses, the C# source and project, probe assembly, .NET host,
 Rust executable, and complete versioned UDP counter event set. Raw captures
 and C# logs are retained outside Git in this checkout under
@@ -69,7 +69,7 @@ and C# logs are retained outside Git in this checkout under
 `.reference/q045-evidence/current-b044931f-paired/`; each directory has an
 `archive-manifest.json` with file hashes. The historical manifest SHA-256 is
 `231b54928c7273a32d01f3afdeb088f3cd2df120be4c03edf5abc2b3c4df76e0`, and the
-current manifest SHA-256 is
+`b044931f` manifest SHA-256 is
 `b0cbd624aeedafc0d3eebbee91d7ef942a8411cd4df02401e959c050dc0ee566`. Supply
 the corresponding directory to `--raw-dir` to replay the raw-to-report
 reconciliation. The later deviation disposition is in
@@ -105,7 +105,7 @@ to check all five pinned reports. Coverage and S03 acceptance remain open.
 The [new report](paired-interface-report-current-0ffdc971.json) binds two
 fresh Rust repetitions to `0ffdc97148893ce0499b3dc5fa8cf8a618eeeaee` and
 the Rust 1.99.1 locked default-feature build. It reuses the C# raw runs from
-the `b044931f` current cohort; it is a candidate refresh, not a new original
+the `b044931f` cohort; it is a candidate refresh, not a new original
 server capture. All 16 cross-actor DNS response pairs still match, and Rust
 preserved every queried endpoint, including all eight scoped IPv6 replies.
 The original observations remain five `fe80::53` replies and three alternate
@@ -113,8 +113,8 @@ link-local addresses, with all eight IPv6 reply ports ephemeral and all eight
 scopes retained. The candidate report SHA-256 is
 `eb6ea29fa333786ebc79d9c0967e56b6871240b207e81b89107eb9fe5923a307`.
 Private raw runs remain under
-`.reference/q045-evidence/current-0ffdc971-paired/`. Independent Q045 review,
-the deviation decision and S03 acceptance remain open.
+`.reference/q045-evidence/current-0ffdc971-paired/`. The deviation has a separate
+[approval](../Q045-DEVIATION-DISPOSITION-REVIEW.md). Measured coverage and S03 acceptance remain open.
 
 ## Requalification after encrypted pool lifecycle changes
 
@@ -130,9 +130,8 @@ executables observed through `/proc/PID/exe`. Raw captures remain in
 
 All sixteen prescribed replies passed again across four fresh daemons. Both
 completion orders and interface identities passed, exact UDP counter deltas
-matched, cleanup passed and all seven controls were rejected. The paired Q045
-verifier has 15 mutation and identity tests across its historical and current
-reports. The main evidence verifier checks both pinned reports. This refresh
+matched, cleanup passed and all seven controls were rejected. The main
+evidence verifier also checks the five pinned Q045 comparisons. This refresh
 grants functional credit for this schedule only. The scoped deviation has a
 separate disposition; current critical mappings, measured coverage and S03
 acceptance remain open.
@@ -202,9 +201,11 @@ initial counters and shared client namespaces. Five unit tests also check the
 complete pinned record, binary substitution, repeated process identities,
 fabricated approval, and malformed/trailing DNS answer data. All passed.
 
-The main evidence verifier invokes this check before the legacy runtime guard.
-It then rejects the old integrated-forwarder runtime snapshot, as described in
-the [counter freshness record](../TRANSPORT-COUNTERS.md#evidence-freshness).
+The [counter freshness record](../TRANSPORT-COUNTERS.md#evidence-freshness)
+describes the earlier forwarding rejection. The standalone Q045 checker
+authenticates the submitted reports for their named revisions. Check the
+[replay checkpoint](../../material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
+before applying their results to another build.
 Separately, all **983 offline tests passed** in a detached snapshot of
 `28f672adbb2509879a6e9a3d871919f08fb17f18`, validating the complete pre-counter
 evidence within its recorded source scope. That result grants no coverage to
@@ -219,11 +220,11 @@ Q045 still needs measured structural coverage and slice acceptance review.
 This campaign supplies functional candidate evidence, without MC/DC pairs,
 exclusions or a coverage percentage.
 The [historical report](paired-interface-report.json) and
-[current-source report](paired-interface-report-current.json) record the
+[`b044931f` report](paired-interface-report-current.json) record the
 pinned C# observations, including the run-to-run endpoint variation.
-Independent review and structural coverage work remain outstanding.
+Measured structural coverage and S03 acceptance remain open.
 
-## Current client-admission runtime refresh
+## Client admission at `1773846f`
 
 A third source-pinned campaign at `1773846f0769d4642aa1a82e06cb0e51c7d38d47`
 repeated the same topology and schedule after shared encrypted-client admission.
@@ -234,6 +235,6 @@ All seven mutation controls passed. It used the ordinary Rust 1.99.1 default
 feature daemon; the binary digest is retained in the record. Raw observations
 and build output remain under `.reference/multi-interface-udp-admission-refresh`.
 No runtime or observer change was necessary. The verifier checks all three
-records, and the same five unit controls apply to each cohort. These functional
-observations do not supply MC/DC pairs, an original two-interface comparison or
-independent Q045 approval.
+records, and the same five unit controls apply to each cohort. These Rust-only
+observations supply no MC/DC pairs. The [paired observations and disposition](../Q045-REVIEW-HANDOFF.md)
+are recorded separately.

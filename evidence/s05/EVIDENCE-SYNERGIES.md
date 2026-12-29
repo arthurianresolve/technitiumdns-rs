@@ -10,15 +10,32 @@ The [signed replays at `1618ca97`](signed-original-1618ca97/README.md)
 used one audited fixture-root daemon for eight Rust schedules. The paired
 alias and MX controls reused the successful reference fixture for each
 candidate process. For timed captures, use the [window helper](../../tools/reference/signed_reference_window.py)
-and keep missed attempts outside the submitted evidence. The signed
-collectors and replay checks now read each committed source manifest
-in one Git batch.
+and keep missed attempts outside the submitted evidence. The [signed reference driver](../../tools/reference/signed_original_cases.py)
+reads its input manifest in one Git batch. The handoff and insecure-child
+checks have separate source inventories.
 
 The nine checks authenticate 16 historical expiry reports by digest
 without unpacking them. Each of the 12 handoff reports is decoded once.
 Across the same nine checks, this reduced calls to `gzip.decompress`
 from 77 to 49. The verifier still checks each supplied build against
 its pinned report and replays all handoff controls.
+
+The [admission](../../tools/reference/admission_cache_refresh.py) and
+[cache-state](../../tools/reference/cache_state_refresh.py) checkers share
+the [Git batch reader](../../tools/reference/committed_sources.py) for
+archived manifests. On the 28 reports retained at `30c89937`, 504
+admission digests and 1,470 cache-state digests matched in 28 Git calls,
+down from 1,974. This count covers the top-level source manifests only.
+Current checks still compare the producer inputs with the checkout.
+
+The [campaign registry](../campaign-inputs.json) tracks shared references
+and parent reports for each campaign that uses them. Tracing the initial
+checks found 386 missing file dependencies. Passing builds at `5769b4bf`
+and `22f5589d` exposed 18 more after the runtime checks. The 404 missing
+dependencies covered 377 evidence files across 12 campaigns. Another
+16 entries cover checker and helper sources. The [regressions](../../tools/reference/test_evidence_freshness.py)
+cover the archived schedules, paired manifests, shared references and
+checker sources. The repair left all campaign baselines unchanged.
 
 The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
 tracks 43 follow-ups. The [route and cache replay](ROUTE-REPLAY-0FFDC971.md)
@@ -46,16 +63,19 @@ authority run shares the reference scheduler and records each missed UTC
 window privately. Verify the complete schedule after a successful capture.
 
 Run `python3 -B tools/reference/verify_s05_followups.py` to see each
-result. This [diagnostic command](../../tools/reference/verify_s05_followups.py)
-uses the same checks, inputs and order as the integrated verifier. It
-continues after a source mismatch and exits nonzero if any check fails.
+result. The [diagnostic command](../../tools/reference/verify_s05_followups.py)
+reports in registry order with up to three workers. Use `--jobs 1` for
+serial execution. After a runtime mismatch, `ARCHIVE PASS` covers the
+recorded controls, which can have narrower scope. Exit 3 means only
+requalification remains. Exit 1 indicates a failed check. See the
+[offline verification guide](../README.md#offline-verification).
 
 All 40 checks passed at `ba9cdf55`. The [three signed comparisons](signed-original-90402015/README.md)
 shared the original validating server, independent signing fixtures, peer
 traces and authority controls. They supplied the remaining measurements
 for `S05-VALIDATION-TTL-CAP`, `S05-NSEC-SELF-RRSIG`, `S05-SIGNED-AAAA-STALE`
-and `S05-STALE-SIGNATURE-EXPIRY`. Of 91 pending rows, 44 need more
-case-specific evidence and 47 have no additional measurements listed.
+and `S05-STALE-SIGNATURE-EXPIRY`. At that revision, 44 of 91 pending rows needed more
+case-specific evidence and 47 had no additional measurements listed.
 
 All 37 earlier checks passed at `fc1e1e4e`. The [background admission replay](background-87ce2fb2/README.md)
 combined Q025 queue pressure, Q026 sharing, Q027 stale fallback and all

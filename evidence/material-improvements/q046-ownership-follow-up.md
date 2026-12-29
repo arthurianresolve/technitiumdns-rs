@@ -1,10 +1,28 @@
 # Q046 ownership follow-up
 
-## Current candidate replay at `30c89937`
+## Current candidate replay at `6aea7979`
+
+The [new comparison](candidate-resource-comparison.json) binds two locked,
+offline Rust 1.99.1 release runs to `6aea79796499bc476b9d195facf7ccd84a0ea36c`.
+Both used daemon SHA-256
+`09d9f2770fbd7286e88285682a5c93c7ba6e779e3c3ecc8111b1c73d0335a01b`.
+The configured UDP, DoT and deadline schedules matched all 13 mapped
+fields from the retained original. All 27 candidate and 14 original
+controls were rejected. Independent review, iterative parity, attribution
+of unmeasured owners, decision coverage and S01 acceptance remain open.
+
+The [descriptor reporter](../../crates/tdnsd/src/main.rs#L1165-L1187)
+emits `unavailable` for both counts and `sampler_fd_included` when
+sampling fails. A successful Linux sample includes the sampler's directory
+descriptor. The [two Rust tests](../../crates/tdnsd/src/main.rs#L1495-L1523)
+passed for the output format and open socket count. These samples are
+process-wide and fall outside the paired fields.
+
+## Archived candidate replay at `30c89937`
 
 Two locked Rust 1.99.1 test runs repeated configured UDP and DoT routes,
 deadline rejoin, retained work, warm replies and same-stream reuse. The
-[comparison](candidate-resource-comparison.json) binds both captures to
+[archived comparison](q046-30c89937/candidate-resource-comparison.json) binds both captures to
 `30c89937d84561ac3f144023f2e3df837ae177a6` and the test daemon SHA-256
 `7cfbf76a0abb6ad23ffaf4d22259e0d5de44722da520c99182c027ee93149cc0`.
 All 13 mapped fields matched the retained original observations. The

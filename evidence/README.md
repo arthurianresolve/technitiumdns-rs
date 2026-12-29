@@ -8,20 +8,22 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
-separates the UDP admission fix, process descriptor reporting and later
-Rustdoc revisions. Q045, Q046 and adaptive health were repeated on `a286832d`. Use the [campaign
-registry](campaign-inputs.json) for input dependencies. The [independent
-replay command](../tools/reference/replay_campaigns.py) runs the selected
-checks through completion and preserves each failure. Add `--snapshot` to
-keep a long replay on its starting commit while the branch advances. The [Q046 pair](material-improvements/q046-ownership-follow-up.md)
-matched all 13 mapped fields. Independent review remains open.
+The [campaign replay at `915bc8ff`](material-improvements/replay-915bc8ff.json)
+checked the runtime at `6aea7979`. The Q042 shared-host history passed.
+Twenty-six campaigns stopped on source mismatches, the S05 suite needs
+fresh captures and Q042 deployment remains unqualified.
 
-The [signed reference replay](s05/signed-original-1618ca97/README.md)
-covers the connection reservation source at `a286832d`. Run
+The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
+also covers the separate Q045 and Q046 checks. The [Q046 pair](material-improvements/q046-ownership-follow-up.md)
+matched all 13 mapped fields at `6aea7979`. Independent review remains open.
+
+The [registry](campaign-inputs.json) lists the inputs for each campaign.
+Run `python3 -B tools/reference/replay_campaigns.py --snapshot` to check a
+fixed revision while the branch advances. Use
 `python3 -B tools/reference/verify_s05_followups.py --signed-reference`
-to check the nine Q027 and Q040 comparisons. Omit the flag for the full
-S05 follow-up suite.
+for the nine Q027 and Q040 checks. Omit the flag for all 43 follow-ups.
+The [signed reference replay](s05/signed-original-1618ca97/README.md)
+records the previous runtime at `a286832d`.
 
 ## Post-reload evidence before the admission fix
 
@@ -191,7 +193,7 @@ describe earlier builds.
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S01 | [Workspace review](s01/REVIEW.md), [resource reporting v2](material-improvements/README.md#consolidated-resource-reporting-at-909a835d) | Reopened for Q046. The [paired observations](material-improvements/q046-ownership-follow-up.md) await independent review. Coverage and acceptance remain open. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-1029825c/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
+| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-2cb17e64/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |
 | S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [integrated forwarding](s05/integrated-forwarder-1618ca97/README.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
 | S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-1029825c/report.json), [live handoff](s06/authority-handoff/README.md) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
