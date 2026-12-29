@@ -59,7 +59,9 @@
         "evidence/s05/native-waiter-lifecycle-1029825c/inputs.json",
         "evidence/s05/native-waiter-lifecycle-1029825c/report.json",
         "evidence/s05/native-waiter-lifecycle-7212323b/report.json",
-        "evidence/s05/native-waiter-lifecycle-7212323b/inputs.json"
+        "evidence/s05/native-waiter-lifecycle-7212323b/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-2cb17e64/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-2cb17e64/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py"
     },
@@ -394,7 +396,8 @@
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-26504c2d",
         "evidence/s03/current-refresh-1029825c",
-        "evidence/s03/current-refresh-7212323b"
+        "evidence/s03/current-refresh-7212323b",
+        "evidence/s03/current-refresh-2cb17e64"
       ],
       "checker": "tools/reference/verify_s03_refresh_inventory.py"
     },
@@ -418,7 +421,8 @@
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
-        "evidence/s03/current-refresh-7212323b"
+        "evidence/s03/current-refresh-7212323b",
+        "evidence/s03/current-refresh-2cb17e64"
       ],
       "checker": "tools/reference/s03_mapping_dispositions.py"
     },
@@ -443,7 +447,8 @@
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
-        "evidence/s03/current-refresh-7212323b"
+        "evidence/s03/current-refresh-7212323b",
+        "evidence/s03/current-refresh-2cb17e64"
       ],
       "checker": "tools/reference/verify_s03_client_admission_cli.py"
     },
@@ -468,7 +473,8 @@
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
-        "evidence/s03/current-refresh-7212323b"
+        "evidence/s03/current-refresh-7212323b",
+        "evidence/s03/current-refresh-2cb17e64"
       ],
       "checker": "tools/reference/verify_s03_listener_socket.py"
     },
@@ -494,7 +500,8 @@
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
-        "evidence/s03/current-refresh-7212323b"
+        "evidence/s03/current-refresh-7212323b",
+        "evidence/s03/current-refresh-2cb17e64"
       ],
       "checker": "tools/reference/verify_s03_http_physical.py"
     },
@@ -1080,7 +1087,8 @@
         "evidence/s03/current-refresh-68dc24e0",
         "evidence/s03/current-refresh-0ffdc971",
         "evidence/s03/current-refresh-1029825c",
-        "evidence/s03/current-refresh-7212323b"
+        "evidence/s03/current-refresh-7212323b",
+        "evidence/s03/current-refresh-2cb17e64"
       ],
       "checker": "tools/reference/verify_quiescence_copies.py"
     },

@@ -28,6 +28,7 @@ PEERS = {'h2': '4.3.0', 'aioquic': '1.3.0'}
 # Keep the two physical copies tied to the exact optimized image.
 # Their merged symbol cannot distinguish a streamed body from a header.
 PHYSICAL_RECORDS = {
+    'ee9f36213864a6193a4c3331824de75ff5a4f164e7f9a2c35fa6f6745721f246': (5074, 6367),
     '5abb069a9415d20e402558d5ae1a5c83046118bcc741dcd912945c50925d82d5': (5074, 7052),
     '397b740b4a2d9ca03c2127eea1f4f4a58449be4e91b42b486d13f81d7d1d14ca': (5074, 6371),
     'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7': (4950, 6392),
