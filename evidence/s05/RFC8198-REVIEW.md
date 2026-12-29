@@ -17,7 +17,7 @@ exercised 59 IDs, including those 40, in 77 profiles per pass. It records
 the direct RRSIG refusal and two timeout profiles separately. The [corrected daemon and paired lifetime checks](denial-corpus-647fc959/README.md)
 repeated the 59 and added six distinct cases. The [expiry and NSEC3 replay](denial-corpus-8564f04e/README.md)
 added six more, bringing ordinary daemon coverage to 71 of 97 IDs. The
-remaining 26 IDs have a [current-source complementary handoff](denial-handoff/37f77426-report.json.gz)
+remaining 26 IDs have a [current-source complementary handoff](denial-handoff/a270ccb1-report.json.gz)
 in 52 fresh processes with 142 interleaved local authority replies. Its two
 schedule orders also repeat the 14 iteration-boundary controls. The current
 handoff covers the previously library-only child-apex and mixed parent/child
@@ -25,9 +25,9 @@ DS-cut denials through the daemon and live local authority. Three corpus
 differences and seven scope gaps remain. The [pinned-original comparison]
 (denial-handoff/DS-CUT-ORIGINAL-COMPARISON.md) now records both DS-cut cases:
 RCODE and AD agree, while EDE and cold upstream exchange counts differ. The
-candidate source fingerprint has not been refreshed to the current checkout,
-and independent review remains open. No new corpus IDs were accepted and
-aggressive synthesis remains disabled.
+current-source replay at `a270ccb18d41ae61cf79cd26b25d8a5736e419cb` repeats the pinned DS-cut outcomes. Its runtime fingerprint matches
+current `dev` at `c804af9381485e9ec6930ea622cc3ef66fc3827d`; independent review remains open.
+No new corpus IDs were accepted and aggressive synthesis remains disabled.
 
 The [reference replay](signed-original-1618ca97/README.md) separates early and late reads in the expiration second. It covers
 the same 77 ordinary profiles in both orders. Review the 48 cold AD
