@@ -1613,7 +1613,7 @@
         "S15-IO-001",
         "S15-IO-002"
       ],
-      "baseline": "5b3e8045da0ab42ffe3c8049c40b887d312ebd00",
+      "baseline": "143fba4d471fb2d0598bd2fe5e4b7aeb1b29a442",
       "inputs": [
         "tools/perf",
         ".github/workflows/performance-report.yml",
@@ -1769,7 +1769,7 @@
         "S05-FAILURE-001",
         "S05-FORWARD-002"
       ],
-      "baseline": "d92a1ebbc14075830d5c95f601d4bc8de4a79f2e",
+      "baseline": "143fba4d471fb2d0598bd2fe5e4b7aeb1b29a442",
       "inputs": [
         "Cargo.toml",
         "Cargo.lock",
@@ -1804,7 +1804,7 @@
         "S05-ECS-001",
         "S05-NEG-MINIMIZED-001"
       ],
-      "baseline": "28cd268a35a7ac1fab614e93d9412241e650e409",
+      "baseline": "143fba4d471fb2d0598bd2fe5e4b7aeb1b29a442",
       "inputs": [
         "crates",
         "vendor",

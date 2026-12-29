@@ -35,7 +35,7 @@ No expected DNS response was generated from candidate output.
 Two new processes and two private user/network namespaces executed the
 unchanged Rust Q046 integration test, with loopback enabled and the synthetic
 root bound only inside each namespace. Both runs passed. The
-[comparison](candidate-resource-comparison.json) retains all 13 configured
+[comparison at `c43e137d`](https://github.com/arthurianresolve/technitiumdns-rs/blob/05642dfcc232a9ed984cfdcc91a18ec051524b72/evidence/material-improvements/candidate-resource-comparison.json) retains all 13 configured
 field mappings, checks the iterative lifecycle, and rejects 34 candidate plus
 14 original controls. The original observation and its digests are unchanged.
 The candidate's 2,900 ms iterative deadline still differs from the original's
@@ -75,8 +75,8 @@ With sufficient build storage, the standard clean-source reproduction remains
 committed comparison. The Q046 Python suite passes all 11 tests. Rust format
 checking passes. The full locked workspace build was attempted and failed
 while creating `libtdns_resolver-88fda69e65c9bc8f.rlib` with `No space left on
-device (os error 28)`. Full workspace tests and clippy therefore need a run
-with sufficient build storage. No shared build directories were removed.
+device (os error 28)`. The [later Q046 replay](Q046-WARNING-FREE-REPLAY.md) records the successful
+build and Clippy run and the remaining workspace test limitation. No shared build directories were removed.
 
 These corrections strengthen evidence validation.
 Hickory/default-pool attribution, iterative timeout parity, condition-level

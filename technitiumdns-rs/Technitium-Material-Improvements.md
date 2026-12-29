@@ -14,7 +14,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 | S03 | DoT handshake | The [listener TLS campaign](../evidence/s03/LISTENER-TLS-PAIR-REVIEW.md#current-source-handshake-qualification) isolated deadline expiry and handshake success in 20 profiles across two builds. | Independently review four candidate pairs. Q037 and daemon coverage remain open. |
 | S04 | Feed refresh | [Q047](#feed-configuration-and-resource-diagnostics) rejects obsolete downloads after edits. | Review concurrent edits and add atomic group and configuration changes in S09. |
 | S04 | Policy simulation | [Saved policy checks](../evidence/s04/policy-ef475e9c/README.md) identify the group, matching rule and supplied CNAME targets. | Add live attribution in S08 and operator access in S09. |
-| S05 | Resolution and forwarding | The [integrated replay](../evidence/s05/integrated-forwarder-1618ca97/README.md) covered signed ECS, denial, cache and retry paths. | Requalify stale inputs and resolve the [comparison differences](../evidence/s05/COMPATIBILITY-ADJUDICATION.md). |
+| S05 | Resolution and forwarding | The [integrated replay](../evidence/s05/integrated-forwarder-c1ee97d7/README.md) covered signed ECS, denial, cache and retry paths. | Requalify stale inputs and resolve the [comparison differences](../evidence/s05/COMPATIBILITY-ADJUDICATION.md). |
 | S06 | Authority views | [Q048](#authority-views) selects by destination, then client prefix. | Compare recursive work and publication across transports. TSIG selection remains unsupported. |
 | S06 | Online publication | [Q049](#online-authority-review) checks the digest and base generation over a private Unix socket. | Review recovery and disconnects. Add identity and permissions in S09. |
 | S07 | Zone transfers | [Reference captures](../evidence/s07/ZONE-TRANSFER.md) cover transfer behaviour. | Implement serial arithmetic, TSIG, interrupted transfers, deadline-aware refresh and restart. |
@@ -31,7 +31,9 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 
 | Revision and scope | Result | What it establishes |
 |---|---|---|
-| [`881ed37d` and `a6c4c725` focused checks](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) | Both runs passed all 21 locked candidate regressions on the same Rust sources. MI-067 covered six reload tests, MI-070 covered 14 health tests and MI-071 covered distinct EDNS options. | The repeat confirms the same cases. Original-server comparisons and independent review remain open. |
+| [`143fba4d` replay](../evidence/material-improvements/replay-143fba4d.json) | Three of 29 passed. Twenty-four rejected an earlier runtime. One S05 check passed and 42 passed archive controls only. Q042 deployment remains unqualified. | The [native route pairs](../evidence/s05/native-route-pairs-90c79f6e/README.md), adaptive health and shared-host Q042 history passed. The Q046 tests changed the pinned `crates` tree. |
+| [`5b3e8045` replay](../evidence/material-improvements/replay-5b3e8045.json) | On the `c1ee97d7` runtime, 27 of 29 passed. S05 had 24 passes and 19 stale reports. Q042 lacked six target input groups. | The [nine signed comparisons](../evidence/s05/signed-original-e2446ad6/README.md) passed on that build. Their signature, lifetime and upstream DO differences still need review. |
+| [`47a34919` focused checks](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) | The repeat passed all 21 locked candidate regressions after the Q046 assertion and documentation changes. MI-067 covered six reload tests, MI-070 covered 14 health tests and MI-071 covered distinct EDNS options. | Earlier runs at `881ed37d` and `a6c4c725` covered the same cases. Original-server comparisons and independent review remain open. |
 | [`0901609b` focused refresh](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) | Q046's paired checker passed; MI-067 passed 6/6, MI-070 passed 14/14 and MI-071 passed 1/1 candidate regressions. At that revision all 29 registered campaigns required requalification. | These focused records do not update the campaign baselines or close original-server, performance, review, coverage or acceptance work. MI-066 and MI-068 still used earlier runs at that revision. |
 | [`915bc8ff` replay](../evidence/material-improvements/replay-915bc8ff.json) | Q042 history passed. Twenty-six campaigns rejected older sources, 42 S05 checks need new observations and Q042 deployment remains unqualified. | The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) distinguishes current results from archived controls. |
 | [`5769b4bf` replay](../evidence/material-improvements/replay-5769b4bf.json) | Five of 29 passed. Twenty-three checks stopped on source mismatches. Q042 deployment remained unqualified. | The passes covered integrated forwarding, denial handoff, insecure-child completion, adaptive health and shared-host Q042 history. |
@@ -135,10 +137,10 @@ coverage or slice acceptance; each row's remaining checks still apply.
 | Partial | MI-008, MI-028, MI-037, MI-039, MI-041, MI-050, MI-057–059, MI-061, MI-063 | A narrower implementation or development result exists; the remaining feature scope is listed in the matrix. |
 | Planned | MI-053–055, MI-060, MI-062, MI-064–065 | The recommended capability is assigned to a later slice or remains unimplemented. |
 
-The [latest freshness check](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
-at `0901609b` marks all 29 registered campaigns for requalification. Focused
-MI-067, MI-070 and MI-071 regressions pass at that candidate, but those runs do
-not rebaseline the registered campaigns.
+The [registered replay](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
+at `143fba4d` leaves 26 campaigns open. MI-067, MI-070 and MI-071 passed
+their focused regressions on that Rust tree. Only MI-070 has a separate
+registered campaign for those regressions.
 
 ## Exhaustive comparative-matrix recommendation ledger
 
