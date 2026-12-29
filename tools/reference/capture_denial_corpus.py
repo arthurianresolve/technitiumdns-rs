@@ -72,10 +72,13 @@ def exchange(client, peer, case, fixture, phase, query, ident):
     request = query_for(query, ident)
     wire = request.to_wire()
     events = []
+    # Unsupported NSEC3 parameters exercise the default 10 s client deadline.
+    # Allow the daemon to return its timeout diagnostic before the harness expires.
+    wait = 12 if case['case_suffix'] == 'unknown-algorithm-or-flags' and phase == 'cold' else 6
     start = time.monotonic_ns()
     client.send(wire)
     while True:
-        ready, _, _ = select.select([client, peer], [], [], 6)
+        ready, _, _ = select.select([client, peer], [], [], wait)
         require(ready and len(events) <= 16, 'missing client reply or excess upstream work')
         if peer not in ready:
             break
