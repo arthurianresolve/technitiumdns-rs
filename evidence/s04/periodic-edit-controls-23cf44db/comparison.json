@@ -1,0 +1,18 @@
+{
+  "case": "S04-LISTS-001/original-periodic-edits",
+  "source_commit": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+  "trigger": "manual-control",
+  "observations": 10,
+  "original_processes": 20,
+  "settings_readbacks": 136,
+  "http_requests": 100,
+  "hourly_credit": false,
+  "hourly_publication": "pending separate real periodic trials",
+  "common_original_comparison": {
+    "legacy_source": "915023c8b3f03a7225579d25c4b577a1c44fb685",
+    "common_settings_readbacks": 126,
+    "disabled_readback": "Retains the pre-existing two-state bound during asynchronous reload",
+    "scope": "Common manual overlap observations; the new host keeps the one-hour setting"
+  },
+  "independent_review": "pending"
+}

@@ -34,7 +34,7 @@ records lockfile/source/log identities, commands and scope limits. The subsequen
 | Q022 r8 per-feed recovery and last-valid policy | Existing [retention review](LIST-REFRESH.md#q022-review), [publication](FEED-PUBLICATION.md), [clock scope](CHECK-TIME.md) and [review addendum](REVIEW-02.md). Internal original per-feed check clocks remain unobserved, distinct from measured fetch work. Q022-CHECK-TIME disposition remains pending. |
 | Q023 independent source attribution | Existing [Core report review](CORE-REPORT.md#q023-review); S08 disclosure/redaction rerun remains a later owning obligation. |
 | Q024 before/after policy decisions | Existing [configuration impact](CONFIGURATION-IMPACT.md); retain unknown rows whose client/listener inputs were absent. Optional CLI preview does not confer live API parity. |
-| Q047 r8 obsolete configuration publication | Two manual URL schedules independently approved. Five new parser/enable/ABA/no-op schedules have original observations and Rust regressions; independent disposition is pending. Ten automatic-update observations from another 20 processes measure the unchanged startup timer and edit-triggered overlap. Rust queued-refresh regressions cover all five configurations. The [real-hour baselines](feed-schedule/README.md) measure plain expiry, publication and restart at recorded producers; separate original warm-start runs measure aggregate-clock reset/automatic 304. The extra Rust canary request and the first collector's pre-readiness counting gap remain explicit. Periodic requests spanning configuration edits and current daemon scheduler/API parity remain open. S09 owns group membership, removal, concurrent configuration writers and durable transaction/restart reconciliation. |
+| Q047 r9 obsolete configuration publication | Two manual URL schedules independently approved. Five new parser/enable/ABA/no-op schedules have original observations and Rust regressions; independent disposition is pending. Ten automatic-update observations from another 20 processes measure the unchanged startup timer and edit-triggered overlap. Rust queued-refresh regressions cover all five configurations. The [real-hour baselines](feed-schedule/README.md) measure plain expiry, publication and restart at recorded producers; separate original warm-start runs measure aggregate-clock reset/automatic 304. The extra Rust canary request and the first collector's pre-readiness counting gap remain explicit. Periodic requests spanning configuration edits and current daemon scheduler/API parity remain open. S09 owns group membership, removal, concurrent configuration writers and durable transaction/restart reconciliation. |
 | Review differences from last-valid retention | Preserve the deviation register's separate pending statuses, including S04-LAST-VALID, S04-FEED-STATUS and S04-FEED-CONFIG-GENERATION. An offline verifier grants no approval. |
 | Critical decisions | Retained profiles and proposed pairs have their recorded build scopes. No current whole-slice release denominator, compiler attribution or independently accepted coverage total is supplied here. |
 
@@ -80,3 +80,12 @@ campaigns still need requalification. Q046 rejects current applicability first
 at `vendor/hickory-resolver/Cargo.toml` after the standalone harness changes.
 This refusal is retained; no source-scope exception or slice acceptance is
 inferred from the feed-only observations.
+
+
+The [periodic-edit observer controls](periodic-edit-controls-23cf44db/README.md)
+now qualify all five configurations twice against the prior common original
+observations. They use 20 fresh original processes and receive no hourly credit.
+The [real periodic-edit plan](feed-schedule/PERIODIC-EDITS-PLAN.md) is committed
+with the independent model before capture. Its separate long-running trials
+remain unqualified until their terminal results are inspected; no acceptance
+or deviation status changes because a collector has merely started.

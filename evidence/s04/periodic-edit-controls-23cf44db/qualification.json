@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "case": "S04-LISTS-001/original-periodic-edits",
+  "producer_source_commit": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+  "trigger": "manual-control",
+  "capture_model_committed_before_observations": true,
+  "observations": 10,
+  "original_processes": 20,
+  "settings_readbacks": 136,
+  "http_requests": 100,
+  "common_legacy_readbacks": 126,
+  "hourly_credit": false,
+  "model_and_verifier_sha256": {
+    "tools/reference/capture_feed_periodic_edits.py": "7731801ff9e618d7f3789bfbf7d5c57feee6fa064692ac6d874d8b2390bf75c3",
+    "tools/reference/compare_feed_periodic_edits.py": "d450fe389b33d9377d77514b3cea4b2012852130bbd51f3693f5afaa25c17032",
+    "tools/reference/verify_feed_periodic_edits.py": "26a64ee85f60461a32a99a59da38a2d1d752f464e85c17ff7ff815b3af4b00d7",
+    "tools/reference/test_compare_feed_periodic_edits.py": "7bb6a8d0785b60ff3eecadc03949f689032106889cdd8a86505f9d4e93e3da9c"
+  },
+  "checks": {
+    "publication": "passed",
+    "periodic_edit_tests": {
+      "passed": 22,
+      "failed": 0
+    },
+    "all_feed_comparison_tests": {
+      "passed": 57,
+      "failed": 0
+    },
+    "migration_plan": "passed: 49 questions, 121 deviations, 61 decision areas",
+    "api_plan": "local consistency passed; upstream review not claimed"
+  },
+  "private_log_sha256": {
+    "tdns-s04-periodic-edits-manual-qualified.log": "274c53d65861f26d15bb85568c4c6397de95a1f76daf048080a8cb8ccf815a54",
+    "tdns-s04-periodic-edit-controls-verify.log": "b5446581a635bdf4fc55e4ce2b03008792f8a8f2e51285416648f5e27c1347d2",
+    "tdns-s04-periodic-edit-controls-tests.log": "08b5aad0f12dd84a7d5a11943ef581ee7909bfcbfd1e2c1446aa7d72fff79b91",
+    "tdns-s04-periodic-edit-controls-all-feed-tests.log": "27c095cdad2771b20af8a6b1c3522963f0cf1b91b4f25a77eeb1d1a90cc16b51",
+    "tdns-s04-periodic-edit-controls-plan.log": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43",
+    "tdns-s04-periodic-edit-controls-api.log": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8"
+  },
+  "live_hourly_trials": {
+    "producer_source_commit": "23cf44dbb7ccd10f9e5a229abd04176d043955c4",
+    "state": "separately running; unqualified until terminal execution and comparison",
+    "scope": "No hourly result is included in this manual-control qualification"
+  },
+  "limits": [
+    "Original API/Core/cache/HTTP and restart only",
+    "No Rust scheduler/API parity, structural coverage, independent disposition or slice acceptance",
+    "The legacy disabled-readback bound and per-source ordering are preserved"
+  ]
+}
