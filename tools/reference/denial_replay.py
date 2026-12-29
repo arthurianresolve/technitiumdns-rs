@@ -38,9 +38,16 @@ PREVIOUS = ROOT / 'evidence/s05/denial-corpus-647fc959'
 PREVIOUS_BUILD = '3e99c69eaa77f48622fb3906d58cabc75aa6c0e9640f6c998367622c3669948c'
 
 
-def pinned(path, digest):
+def pinned_bytes(path, digest):
+    """Check the exact stored bytes, including archives retained only by digest."""
     raw = path.read_bytes()
     require(sha(raw) == digest, f'denial evidence digest differs: {path.name}')
+    return raw
+
+
+def pinned(path, digest):
+    """Decode only authenticated reports whose fields the comparison uses."""
+    raw = pinned_bytes(path, digest)
     return json.loads(gzip.decompress(raw) if path.suffix == '.gz' else raw)
 
 

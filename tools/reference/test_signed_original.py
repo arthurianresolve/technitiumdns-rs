@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 import unittest
+from unittest.mock import patch
 
 from denial_replay import pinned
 import verify_integrated_bounds as integrated
@@ -27,6 +28,14 @@ class SignedComparisonTests(unittest.TestCase):
         for module, replies in ((integrated, 192), (original, 634), (shapes, 64), (stale, 160)):
             with self.subTest(module=module.__name__):
                 self.assertEqual(module.validate(self.reports[module], require_current=False)['replies'], replies)
+
+    def test_archives_are_hashed_without_unpacking_and_still_reject_changes(self):
+        for module in self.reports:
+            with self.subTest(module=module.__name__), \
+                    patch('denial_replay.gzip.decompress', side_effect=AssertionError('unexpected decode')), \
+                    patch.object(module, 'ADMISSION_DOCS_SHA', '0' * 64):
+                with self.assertRaisesRegex(ValueError, 'evidence digest differs'):
+                    module.verify(require_current=False)
 
     def test_reference_and_shape_runs_bind_the_same_driver_and_window_helper(self):
         for module in (original, shapes):

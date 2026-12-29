@@ -2,6 +2,7 @@
 
 import copy
 import unittest
+from unittest.mock import call, patch
 
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
@@ -33,6 +34,12 @@ class DenialHandoffTests(unittest.TestCase):
                                                if key != 'iteration-policy-limit'})
         self.assertEqual(result['iteration_boundaries'],
                          dict(processes=14, replies=28, local_authority_replies=28, peers=84))
+
+    def test_replay_reads_each_pinned_cohort_once(self):
+        with patch('verify_denial_handoff.pinned', wraps=pinned) as read:
+            verify(require_current=False)
+        expected = [call(c.report, c.digest) for name, c in COHORTS.items() if name != 'current']
+        self.assertEqual(read.call_args_list, expected + [call(REPORT, REPORT_SHA)])
 
     def test_iteration_proof_and_cache_controls(self):
         for index, mutate, message in (

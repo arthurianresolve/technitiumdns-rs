@@ -419,9 +419,14 @@ def check_iteration_boundaries(record, cases, processes, anchors):
     return dict(processes=14, replies=28, local_authority_replies=28, peers=84)
 
 
-def validate(record, *, require_current=True, cohort='current'):
+_PINNED_REPORT = object()
+
+
+def validate(record=_PINNED_REPORT, *, require_current=True, cohort='current'):
     """Check one pinned runtime and retain its behavior differences and scope gaps.
 
+    Read each cohort once during replay. An explicitly supplied record must
+    still match the build in the independently pinned report.
     Explicit historical mode preserves source and build checks against that
     cohort. No mode grants new accepted corpus IDs or independent approval.
     """
@@ -429,12 +434,15 @@ def validate(record, *, require_current=True, cohort='current'):
     require(cohort == 'current' or not require_current,
             'historical handoff observations cannot qualify the current runtime')
     selected = COHORTS[cohort]
+    reference = pinned(selected.report, selected.digest)
+    if record is _PINNED_REPORT:
+        record = reference
     producer = selected.capture
     equal((record['schema'], record['role'], record['source_commit']), (1, 'denial', producer),
           'Q040 capture identity differs')
     build = record['build']
     qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
-    equal(build, pinned(selected.report, selected.digest)['build'], 'Q040 stock build differs')
+    equal(build, reference['build'], 'Q040 stock build differs')
     validate_build(build, require_current=require_current)
     equal(build['runtime_source']['objects'], objects(ROOT, producer), 'Q040 capture and executable differ')
     equal(record['sources'], sources('denial', producer, current=require_current), 'Q040 harness or corpus differs')
@@ -464,11 +472,10 @@ def validate(record, *, require_current=True, cohort='current'):
 
 def verify(*, require_current=True):
     """Preserve historical replays before checking the current runtime's report."""
-    for name, selected in COHORTS.items():
-        if name == 'current':
-            continue
-        validate(pinned(selected.report, selected.digest), require_current=False, cohort=name)
-    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+    for name in COHORTS:
+        if name != 'current':
+            validate(require_current=False, cohort=name)
+    return validate(require_current=require_current)
 
 
 if __name__ == '__main__':

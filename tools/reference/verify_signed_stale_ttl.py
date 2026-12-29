@@ -7,7 +7,7 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import APEX
 from denial_corpus_cases import BUILD_SHA, CANDIDATE, ROOT, sha
-from denial_replay import CAPTURE, pinned
+from denial_replay import CAPTURE, pinned, pinned_bytes
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
 from signed_stale_ttl_cases import ADDRESS, PHASES, SOURCES, schedule
@@ -160,10 +160,10 @@ def validate(record, *, require_current=True):
 
 
 def verify(*, require_current=True):
-    pinned(ARCHIVE, ARCHIVE_SHA)
-    pinned(PRE_RELOAD, PRE_RELOAD_SHA)
-    pinned(PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA)
-    pinned(ADMISSION_DOCS, ADMISSION_DOCS_SHA)
+    pinned_bytes(ARCHIVE, ARCHIVE_SHA)
+    pinned_bytes(PRE_RELOAD, PRE_RELOAD_SHA)
+    pinned_bytes(PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA)
+    pinned_bytes(ADMISSION_DOCS, ADMISSION_DOCS_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
