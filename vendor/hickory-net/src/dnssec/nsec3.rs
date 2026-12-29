@@ -212,8 +212,8 @@ pub(super) fn verify_nsec3_conclusion(
 /// An exact owner proves an insecure delegation only when its bitmap contains NS and omits DS and
 /// SOA. Otherwise, an opt-out conclusion requires both a matching closest-encloser record and an
 /// opt-out interval covering the next-closer name. One record may satisfy both roles when its
-/// interval geometry permits it. The caller supplies only records authenticated in the same
-/// response; this helper does not authenticate RRsets or authorize reuse for another question.
+/// interval geometry permits it. The production caller must supply records authenticated in the
+/// same response; this helper does not authenticate RRsets or authorize reuse for another question.
 pub(super) fn verify_nsec3_insecure_delegation(zone: &Name, nsec3s: &[(&Name, &NSEC3)]) -> bool {
     let query = Query::query(zone.clone(), RecordType::DS);
     let Ok(records) = convert_nsec3_records(&query, None, nsec3s) else {

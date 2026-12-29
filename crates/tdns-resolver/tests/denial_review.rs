@@ -503,7 +503,29 @@ async fn s05_validation_002_ds_opt_out_one_nsec3_can_fill_multiple_roles() {
     // Remove the matching closest-encloser owner while preserving an
     // opt-out interval that covers the next closer. The candidate must not
     // infer the missing role from the covering record alone.
-    let incomplete = nsec3("ns1.example.", "x.w.example.", true, &[RecordType::A]);
+    let incomplete_data = NSEC3::try_new(
+        Nsec3HashAlgorithm::SHA1,
+        true,
+        12,
+        SALT.to_vec(),
+        vec![0x60; 20],
+        [RecordType::A],
+    )
+    .unwrap();
+    let incomplete_owner = hash_label("ns1.example.");
+    let incomplete_end = incomplete_data
+        .next_hashed_owner_name_base32()
+        .unwrap()
+        .to_string()
+        .to_ascii_lowercase();
+    let next_closer_hash = hash_label("x.w.example.");
+    assert!(incomplete_owner < next_closer_hash);
+    assert!(next_closer_hash < incomplete_end);
+    let incomplete = Record::from_rdata(
+        name(&format!("{incomplete_owner}.example.")),
+        60,
+        RData::DNSSEC(DNSSECRData::NSEC3(incomplete_data)),
+    );
     assert!(
         denial(query, ResponseCode::NoError, vec![incomplete])
             .await
