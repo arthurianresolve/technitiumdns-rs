@@ -5,7 +5,8 @@ set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
 root=$(pwd)
 outer=$(readlink /proc/self/ns/net)
-out=$(mktemp -d)
+mkdir -p .reference/native-source-refresh
+out=$(mktemp -d "$root/.reference/native-source-refresh/signed.XXXXXX")
 binary=target/debug/tdnsd
 peer=tools/resolver-spike/target/debug/tdns-resolver-spike
 publish_report() {

@@ -109,7 +109,8 @@
         "evidence/s05/admission-cache-material-refresh/report.json",
         "evidence/s05/admission-cache-c1ee97d7/report.json",
         "evidence/s05/admission-cache-27f3905a/report.json",
-        "evidence/s05/admission-cache-c2b04fd5/report.json"
+        "evidence/s05/admission-cache-c2b04fd5/report.json",
+        "evidence/s05/admission-cache-444142c3/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py"
     },
@@ -1261,7 +1262,8 @@
         "evidence/s05/resolver-views-reference.json",
         "evidence/s05/cache-state-c1ee97d7/report.json",
         "evidence/s05/cache-state-27f3905a/report.json",
-        "evidence/s05/cache-state-c2b04fd5/report.json"
+        "evidence/s05/cache-state-c2b04fd5/report.json",
+        "evidence/s05/cache-state-444142c3/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py"
     },
@@ -1863,7 +1865,8 @@
         ".github/workflows/native-route-capture.yml",
         "tools/reference/runtime_test_fixture.py",
         "evidence/s05/native-route-pairs-532ac03a",
-        "evidence/s05/native-route-pairs-c2b04fd5"
+        "evidence/s05/native-route-pairs-c2b04fd5",
+        "evidence/s05/native-route-pairs-444142c3"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     }
