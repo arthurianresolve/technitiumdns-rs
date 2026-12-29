@@ -61,6 +61,8 @@ PRE_HTTPS_ORIGIN = case.ROOT / 'evidence/s05/cache-state-f7ae5a15'
 PRE_HTTPS_ORIGIN_SHA = '1c62ee4f1f2b0470dedc8dcc5e6eea31c2bb75b105539dab7d0718efeb001fd4'
 PRE_DOH_BODY = case.ROOT / 'evidence/s05/cache-state-2f95645a'
 PRE_DOH_BODY_SHA = '41f226d581084dbc5962ebc49297af6d5894799c49ff7aafab9514766ace68a8'
+SIGNED_CACHE_PARENT = case.ROOT / 'evidence/s05/cache-state-6e772bdb'
+SIGNED_CACHE_PARENT_SHA = 'bd530275f337aca02e1ad5ca4282405d9b8ccb7c1ff9bd9c0f7989c4944edc9e'
 FOLDER = case.ROOT / 'evidence/s05/cache-state-5957fe79'
 PREVIOUS_SHA = '75f49c919012a32f0219a98dd3bc712db61ad18a94f0ab9f38e8e29573df4b35'
 ACCOUNTING_SHA = '225e62af23dbabeaf498aace9198febceadec3ceed30e9dc7992ea3dea8aa5e0'
@@ -102,6 +104,10 @@ def verify():
         require(validate(json.loads(report.read_bytes()), current=False) == 13,
                 f'archived {folder.name} matrix incomplete')
     require(GROUP_SHA is not None, 'cache-state refresh campaign not qualified')
+    # The signed route replays use a separately built observer on this same runtime.
+    parent = SIGNED_CACHE_PARENT / 'report.json'
+    verify_group(case.ROOT, [parent], SIGNED_CACHE_PARENT_SHA, 'signed cache observer schedules')
+    require(validate(json.loads(parent.read_bytes())) == 13, 'signed cache observer matrix incomplete')
     verify_group(case.ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'current native cache-state comparison')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
 
