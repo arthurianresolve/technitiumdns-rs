@@ -615,7 +615,24 @@
         "evidence/s05/integrated-forwarder-f698fba4/raw-a.json",
         "evidence/s05/integrated-forwarder-f698fba4/raw-b.json",
         "evidence/s05/integrated-forwarder-f698fba4/run-a.json",
-        "evidence/s05/integrated-forwarder-f698fba4/run-b.json"
+        "evidence/s05/integrated-forwarder-f698fba4/run-b.json",
+        "evidence/s00/review-2026-12-15/reproduction.json",
+        "evidence/s04/core-wire-reference.json",
+        "evidence/s04/forwarding-reference.json",
+        "evidence/s05/resolver-ecs-zero-denial-inputs.json",
+        "evidence/s05/resolver-ecs-zero-denial-reference.json",
+        "evidence/s05/resolver-iterative-inputs.json",
+        "evidence/s05/resolver-iterative-reference.json",
+        "evidence/s05/resolver-signed-stale-aaaa-inputs.json",
+        "evidence/s05/resolver-signed-stale-aaaa-reference.json",
+        "evidence/s05/resolver-signed-stale-expiry-inputs.json",
+        "evidence/s05/resolver-signed-stale-expiry-reference.json",
+        "evidence/s05/resolver-signed-stale-inputs.json",
+        "evidence/s05/resolver-signed-stale-reference.json",
+        "evidence/s05/resolver-signed-stale-retry-inputs.json",
+        "evidence/s05/resolver-signed-stale-retry-reference.json",
+        "evidence/s05/resolver-validation-inputs.json",
+        "evidence/s05/resolver-validation-reference.json"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py"
     },
@@ -1685,7 +1702,8 @@
         ".cargo",
         "evidence/s03/udp-boundaries/requalification-1029825c",
         "evidence/s03/udp-boundaries/requalification-7212323b",
-        "evidence/s03/udp-boundaries/requalification-2cb17e64"
+        "evidence/s03/udp-boundaries/requalification-2cb17e64",
+        "evidence/s04/core-wire-reference.json"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     },

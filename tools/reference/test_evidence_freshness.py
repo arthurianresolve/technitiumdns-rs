@@ -299,7 +299,10 @@ class CampaignManifestInputs(unittest.TestCase):
         core = 'evidence/s04/core-wire-reference.json'
         forwarding = 'evidence/s04/forwarding-reference.json'
         reuse = 'evidence/s05/resolver-doq-reuse-reference.json'
-        self.check_inputs('native-admission', [core, 'evidence/s00/review-2026-12-15/reproduction.json'])
+        reproduction = 'evidence/s00/review-2026-12-15/reproduction.json'
+        self.check_inputs('s03-udp-wire-limits', [core])
+        self.check_inputs('native-admission', [core, reproduction])
+        self.check_inputs('integrated-forwarder', [core, forwarding, reproduction])
         self.check_inputs('authority-routing', [core, forwarding])
         self.check_inputs('doq-views', [forwarding, reuse])
         self.check_inputs('cache-maintenance', [
@@ -388,10 +391,16 @@ class CampaignManifestInputs(unittest.TestCase):
         ):
             report = json.loads((checker.FOLDER / 'report.json').read_bytes())
             self.check_inputs(name, report['build']['source_sha256'])
-        forward = json.loads((verify_forwarder_trials.FOLDER / 'build.json').read_bytes())
-        self.check_inputs('integrated-forwarder', forward['inputs_sha256'])
-        self.check_inputs('integrated-forwarder', [
-            p.relative_to(evidence_freshness.ROOT).as_posix() for p in verify_forwarder_trials.FOLDER.glob('*.json')])
+        folder = verify_forwarder_trials.FOLDER
+        forward = json.loads((folder / 'build.json').read_bytes())
+        required = set(forward['inputs_sha256'])
+        for part in 'ab':
+            signed = json.loads((folder / f'integrated-{part}.json').read_bytes())
+            denial = json.loads((folder / f'candidate-{part}.json').read_bytes())
+            required.update(signed['source_sha256'])
+            required.update(signed['fixtures_sha256'])
+            required.update(denial['provenance']['source_sha256'])
+        self.check_inputs('integrated-forwarder', required)
         for name, report, field in (
             ('transport-mapping', 'mapping-dispositions.json', 'tool_sha256'),
             ('transport-admission-options', 'client-admission-cli.json', 'helper_sha256'),
