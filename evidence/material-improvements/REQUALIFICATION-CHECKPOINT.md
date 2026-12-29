@@ -1,5 +1,25 @@
 # Requalification checkpoint
 
+## S04 source checks after `6971f6da`
+
+The S04 policy checker keeps each measured source blob pinned to its original
+commit and compares current Rust sources through the token-preserving
+projection used by Q046. Comment and whitespace edits no longer force a fresh
+decision capture; string literals and non-comment code remain significant.
+The new source-check regressions accept a comment-only change and reject both
+an executable-token change and a literal change.
+
+This does not make the S04 campaign current. Its retained daemon inventory
+predates the native UDP retry ownership tests added at `6971f6da`, and the
+current feed verifier still rejects that full-runtime source mismatch. A new
+current-source inventory and feed decision capture are still required before
+the registered S04 campaign can pass. The URL-edit comparison itself passes
+with eight processes, 42 settings readbacks, 168 marker checks and eight
+rejected offline controls. The
+[Q047 disposition review](../s04/Q047-DEVIATION-DISPOSITION-REVIEW.md)
+approves only the two measured manual URL edit schedules; Q047 and the full
+compatibility deviation remain open.
+
 ## MI-003 interrupted UDP observer correction at `9962a029`
 
 A real [interrupted UDP receive](../s05/DOH-CONNECTION-PROFILE.md#interrupted-udp-observations)
