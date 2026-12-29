@@ -1,4 +1,4 @@
-"""Reconcile private pinned-original Q040 DS-cut capture with the frozen Rust handoff."""
+"""Reconcile the pinned-original Q040 DS-cut capture with current-source Rust evidence."""
 
 import argparse
 import gzip
@@ -15,9 +15,11 @@ from denial_handoff_fixture import schedule
 ORIGINAL_SHA = '5babb5f4367ac62ada268994ac56116ffc47c15c8529cefa3ea0610340afbde5'
 ORIGINAL_CAPTURE = '0515bfe17e63bfa76816a4cc54600f0e984f3947'
 ORIGINAL_DEFAULT = ROOT / '.reference/q040-ds-cut-original-0515bfe1/report.json.gz'
-CANDIDATE = ROOT / 'evidence/s05/denial-handoff/37f77426-report.json.gz'
-CANDIDATE_SHA = 'cd6693dbbde3bc62561a6dbe9814b21bd68e7f7910d50fc317a800c097274bb7'
-CANDIDATE_CAPTURE = '37f77426a84d1164724bd4173804d2fe23765401'
+ORIGINAL_BOUND_CANDIDATE_SHA = 'cd6693dbbde3bc62561a6dbe9814b21bd68e7f7910d50fc317a800c097274bb7'
+ORIGINAL_BOUND_CANDIDATE_CAPTURE = '37f77426a84d1164724bd4173804d2fe23765401'
+CANDIDATE = ROOT / 'evidence/s05/denial-handoff/a270ccb1-report.json.gz'
+CANDIDATE_SHA = '51feb458cd35fcee74d0b689fb18770f5b8351a2e59fb1ebcaf0c776df13fbc0'
+CANDIDATE_CAPTURE = 'a270ccb18d41ae61cf79cd26b25d8a5736e419cb'
 CASES = {
     'child-apex-no-ds': {'original_exchanges': 3, 'rust_exchanges': 4},
     'mixed-parent-child': {'original_exchanges': 7, 'rust_exchanges': 9},
@@ -40,9 +42,9 @@ def original_rows(report: dict) -> dict[tuple[str, str], dict]:
     require(report.get('schema') == 1 and report.get('role') == 'pinned-technitium-original',
             'pinned original report identity differs')
     require(report.get('source_commit') == ORIGINAL_CAPTURE, 'pinned original capture source differs')
-    require(report.get('candidate_handoff_sha256') == CANDIDATE_SHA and
-            report.get('candidate_handoff_capture') == CANDIDATE_CAPTURE,
-            'original capture is not bound to the frozen candidate handoff')
+    require(report.get('candidate_handoff_sha256') == ORIGINAL_BOUND_CANDIDATE_SHA and
+            report.get('candidate_handoff_capture') == ORIGINAL_BOUND_CANDIDATE_CAPTURE,
+            'pinned original capture provenance differs')
     require(report.get('processes') == 4 and report.get('unique_processes') == 4,
             'original process isolation differs')
     source_files = report.get('source_files')
