@@ -17,9 +17,9 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import objects
 
 
-REPORT = ROOT / 'evidence/s05/denial-handoff/e2446ad6-report.json.gz'
-REPORT_SHA = 'e40f15a137da66833461f857f664292d316b84035d80115ad8056355f319d4e0'
-CAPTURE = 'e2446ad6a15ee5d70c4a9eddf4fafefde901a3fc'
+REPORT = ROOT / 'evidence/s05/denial-handoff/9ee95f12-report.json.gz'
+REPORT_SHA = 'eb7506341a4cffaebe918e651157fcff481558d24f366e43827b11042e1fb64d'
+CAPTURE = '9ee95f1229f8f432aac60c831e853b13819ab065'
 BEFORE = ROOT / 'evidence/s05/dname-resolution/before-handoff.json.gz'
 BEFORE_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
 BEFORE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
@@ -97,6 +97,7 @@ class Cohort:
 # choose an older behavior or supply a replacement producer/build identity.
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, True, DIFFERENCES, iteration_boundaries=True),
+    'pre-sockets': Cohort('e2446ad6a15ee5d70c4a9eddf4fafefde901a3fc', ROOT / 'evidence/s05/denial-handoff/e2446ad6-report.json.gz', 'e40f15a137da66833461f857f664292d316b84035d80115ad8056355f319d4e0', True, DIFFERENCES, iteration_boundaries=True),
     'pool-docs': Cohort('1618ca97119c959e620a15f0b0f9c437fa0e0a25',
         ROOT / 'evidence/s05/denial-handoff/1618ca97-report.json.gz',
         '171d48d6994066c00c82e63289e3561d3bc7294677c036dba411658eb6f1c3be',

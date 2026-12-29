@@ -173,7 +173,9 @@
         "evidence/s06/native-integration-lifecycle/report.json",
         "evidence/s06/native-integration-material-refresh/report.json",
         "evidence/s06/native-integration-636825e2/report.json",
-        "evidence/s05/waiter-deadlines-c1ee97d7/report.json"
+        "evidence/s05/waiter-deadlines-c1ee97d7/report.json",
+        "evidence/s06/native-integration-1f1f9700/report.json",
+        "evidence/s05/waiter-deadlines-09b11c12/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py"
     },
@@ -1008,7 +1010,10 @@
         "evidence/s05/waiter-deadlines-material-refresh/report.json",
         "evidence/s05/doq-views-636825e2/inputs.json",
         "evidence/s05/doq-views-636825e2/report.json",
-        "evidence/s05/waiter-deadlines-c1ee97d7/report.json"
+        "evidence/s05/waiter-deadlines-c1ee97d7/report.json",
+        "evidence/s05/doq-views-1f1f9700/inputs.json",
+        "evidence/s05/doq-views-1f1f9700/report.json",
+        "evidence/s05/waiter-deadlines-09b11c12/report.json"
       ],
       "checker": "tools/reference/doq_views_evidence.py"
     },
@@ -1460,7 +1465,8 @@
         "evidence/s06/authority-handoff/1029825c-report.json.gz",
         "evidence/s06/authority-handoff/7212323b-report.json.gz",
         "evidence/s06/authority-handoff/2cb17e64-report.json.gz",
-        "evidence/s06/authority-handoff/c1ee97d7-report.json.gz"
+        "evidence/s06/authority-handoff/c1ee97d7-report.json.gz",
+        "evidence/s06/authority-handoff/9ee95f12-report.json.gz"
       ],
       "checker": "tools/reference/verify_authority_handoff.py"
     },
@@ -1494,7 +1500,8 @@
         "evidence/s05/denial-handoff/2cb17e64-report.json.gz",
         "evidence/s05/denial-handoff/ad6263d4-report.json.gz",
         "evidence/s05/denial-handoff/1618ca97-report.json.gz",
-        "evidence/s05/denial-handoff/e2446ad6-report.json.gz"
+        "evidence/s05/denial-handoff/e2446ad6-report.json.gz",
+        "evidence/s05/denial-handoff/9ee95f12-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py"
     },
@@ -1536,7 +1543,9 @@
         "evidence/s05/insecure-child-control/1618ca97-report.json.gz",
         "evidence/s05/denial-corpus-a286832d/build.json",
         "evidence/s05/insecure-child-control/e2446ad6-report.json.gz",
-        "evidence/s05/denial-corpus-c1ee97d7/build.json"
+        "evidence/s05/denial-corpus-c1ee97d7/build.json",
+        "evidence/s05/insecure-child-control/9ee95f12-build.json",
+        "evidence/s05/insecure-child-control/9ee95f12-report.json.gz"
       ],
       "checker": "tools/reference/verify_insecure_child.py"
     },

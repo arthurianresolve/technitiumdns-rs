@@ -59,10 +59,12 @@ PREVIOUS_SHA = '512eb6cce3fa7c166bd53505556a85bb78cd0aeb7c63604d00f6165a650dec21
 ACCOUNTING_SHA = 'e2142ad6f54373195f3b110edc210e875e9b79fa3d44d618c4612cbd02ffba91'
 MATERIAL_SHA = 'e6669e16a69859609c9e459fd0f0da1669691a88b7745bcbb05d398e40df358a'
 GROUP_SHA = '2842d0f477320f3b91c0b51d4860c201593cdc5166a97479bb70501e42827d8b'
-TESTS = tuple('native::pool::tests::' + name for name in (
+LEGACY_TESTS = tuple('native::pool::tests::' + name for name in (
     'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
     'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',
     'pressure_falls_back_to_fifo_when_the_only_aged_entry_is_outside_the_window'))
+TESTS = (*LEGACY_TESTS[:2],
+         'native::pool::tests::s05_cache_maintenance_byte_pressure_scans_expired_entries_across_the_sixteen_entry_boundary')
 SOURCES = (INPUT, REFERENCE, DAEMON_PARENT, LIBRARY_PARENT, SELF,
            'evidence/s05/cache-maintenance-lifecycle/inputs.json', 'evidence/s06/authority-reference.json',
            'tools/reference/runtime_source.py', 'tools/reference/capture_process.py',
@@ -209,7 +211,7 @@ def library_result(log, name):
 def validate(report, *, require_current=True):
     spec, frozen, local = fixtures(); build = report['build']; commit = build['source_commit']
     require(set(report) == {'schema', 'case', 'build', 'daemons', 'library', 'raw_sha256', 'approval'} and
-            type(report['schema']) is int and report['schema'] == 1 and report['case'] == spec['case'] and
+            type(report['schema']) is int and report['schema'] in (1, 2) and report['case'] == spec['case'] and
             build['source_sha256'] == source(commit, parents=build.get('parents')), 'cache-pressure report or source schema differs')
     require(type(build['runtime_source'].get('schema')) is int, 'cache-pressure runtime schema requires integer')
     validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=require_current)
@@ -239,8 +241,10 @@ def validate(report, *, require_current=True):
                         for k in ('query', 'response')) and type(row['peer_requests']) is int and
                     row['peer_requests'] == int(step < 3) and row['upstream_do'] is (True if step < 3 else None) and
                     duration(row['quiet_ms'], spec['observation_ms']), 'cache-pressure normalized wire or work differs')
+    tests = TESTS if report['schema'] == 2 else LEGACY_TESTS
+    require(not require_current or report['schema'] == 2, 'cache-pressure boundary sweep required')
     for index, row in enumerate(report['library']):
-        require(row['case'] == TESTS[index % 3] and type(row['tests_passed']) is int and row['tests_passed'] == 1 and
+        require(row['case'] == tests[index % len(tests)] and type(row['tests_passed']) is int and row['tests_passed'] == 1 and
                 type(row['pid']) is int and row['pid'] > 0 and row['pid'] not in identities and
                 row['log_sha256'] == report['raw_sha256'][f'library-{index}.log'], 'cache-pressure library result differs')
         identities.add(row['pid'])
@@ -283,7 +287,7 @@ def collect(work, binary, library):
     builds = {key: parent.load_build(ROOT, ref, sources) for key, ref in refs.items()}
     require(sha(binary) == builds['daemon']['stock']['binary_sha256'] and
             sha(library) == builds['library']['variants']['stock']['binary_sha256'], 'cache-pressure supplied binary differs')
-    report = dict(schema=1, case=fixtures()[0]['case'], build=dict(source_commit=commit, source_sha256=sources,
+    report = dict(schema=2, case=fixtures()[0]['case'], build=dict(source_commit=commit, source_sha256=sources,
                   runtime_source=runtime, parents=refs, **builds), daemons=[], library=[], raw_sha256={}, approval='pending independent review')
     for index in range(2):
         name = f'daemon-{index}.log'; log = work / name

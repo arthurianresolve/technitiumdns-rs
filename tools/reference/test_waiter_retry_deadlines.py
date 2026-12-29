@@ -131,7 +131,7 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
 
     def test_a_survivor_does_not_get_a_restarted_deadline(self):
         value = self.row()['observation']
-        clock = value['held']['clocks']; clock['second_reply_ms'] = clock['second_sent_ms'] + 2001
+        clock = value['held']['clocks']; clock['second_reply_ms'] = clock['second_sent_ms'] + evidence.case.spec()['caller_ms'] + 1
         with self.assertRaisesRegex(ValueError, 'independent caller window'):
             evidence.validate_retry(value, 'edns-before-plain', True)
 
@@ -139,7 +139,16 @@ class WaiterRetryDeadlineControls(unittest.TestCase):
         row = self.row(); row['observation']['replies'][-1]['address'] = evidence.case.spec()['late_answer']
         with self.assertRaises(ValueError): evidence.validate_observation(row, self.report['build'])
 
-    def test_default_worker_is_not_the_previous_longer_budget(self):
+    def test_default_worker_and_retry_schedule_are_not_overridden(self):
+        self.assertNotIn('worker_ms', evidence.case.native_config()['limits'])
+        self.assertEqual(self.report['schema'], 2)
+        self.assertEqual(self.row()['observation']['native_states'][0]['worker_ms'], 12_000)
+        value = self.row()['observation']
+        value['peer']['requests'][1]['elapsed_ms'] = 1875
+        with self.assertRaisesRegex(ValueError, 'retry did not occur'):
+            evidence.validate_retry(value, 'edns-before-plain', True)
+
+    def test_default_worker_rejects_a_different_budget(self):
         row = self.row(); row['observation']['native_states'][0]['worker_ms'] = 6000
         with self.assertRaises(ValueError): evidence.validate_observation(row, self.report['build'])
 

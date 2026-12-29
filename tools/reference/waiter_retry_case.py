@@ -17,10 +17,16 @@ SELF = 'tools/reference/capture_waiter_retry_deadlines.py'
 VERIFIER = 'tools/reference/verify_waiter_retry_deadlines.py'
 
 
-def spec():
+def spec(*, legacy=False):
+    """Preserve the original retry window for archived four-second workers."""
     data = json.loads((ROOT / INPUT).read_bytes())
     for item in data['parents'].values():
         require(parent.sha(ROOT / item['path']) == item['sha256'], 'retry deadline parent changed')
+    if not legacy:
+        # Keep the original 125 ms separation between the retry and caller expiry.
+        data.update(schema=2, schedule='default-worker-retry-caller-deadlines-v2',
+                    worker_ms=12_000, native_peer_budget_ms=11_750, native_edns_attempt_ms=5875,
+                    original_peer_ms=5875, caller_ms=6000, ingress_ms=7000)
     return data
 
 

@@ -180,12 +180,12 @@ def validate_wire(observation, mode, *, expected=None):
                 'deadline response, ID, diagnostic, lifetime or warm result differs')
 
 
-def validate_clock(clock):
+def validate_clock(clock, *, caller_ms=2000):
     require(set(clock) == {'second_sent_ms', 'first_reply_ms', 'release_ms', 'second_reply_ms'} and
             all(type(v) in (int, float) and math.isfinite(v) for v in clock.values()), 'deadline clock missing or nonfinite')
     second, first, release, last = [clock[k] for k in ('second_sent_ms', 'first_reply_ms', 'release_ms', 'second_reply_ms')]
-    require(500 <= second <= 1100 and 1900 <= first <= 2400 and 150 <= release - first <= 400 and
-            first < release <= last < second + 2000, 'deadline peer release or independent caller window differs')
+    require(500 <= second <= 1100 and caller_ms - 100 <= first <= caller_ms + 400 and 150 <= release - first <= 400 and
+            first < release <= last < second + caller_ms, 'deadline peer release or independent caller window differs')
 
 
 def validate_clients(clients, pair, *, expected=None):
@@ -195,8 +195,10 @@ def validate_clients(clients, pair, *, expected=None):
             'deadline physical client transport/source differs')
 
 
-def validate_original_state(observation, pair, *, expected=None):
-    held = observation['held']; validate_clock(held['clocks']); validate_clients(held['clients'], pair, expected=expected)
+def validate_original_state(observation, pair, *, expected=None, caller_ms=2000):
+    held = observation['held']
+    validate_clock(held['clocks'], caller_ms=caller_ms)
+    validate_clients(held['clients'], pair, expected=expected)
     for phase, count in (('both_attached', 2), ('after_first_timeout', 1), ('before_release', 1)):
         require(held[phase] == dict(task_status='WaitingForActivation', continuation_shape='list', active_when_any=count,
                                     each_first_task_is_root=True, each_delay_is_pending=True) and
@@ -207,7 +209,7 @@ def validate_original_state(observation, pair, *, expected=None):
             'deadline original shared task identity or queue differs')
 
 
-def validate_native_state(observation, mode, role, *, worker_ms=None):
+def validate_native_state(observation, mode, role, *, worker_ms=None, caller_ms=2000):
     worker_ms = case.spec()['worker_ms'] if worker_ms is None else worker_ms
     rows = observation['native_states']
     if role == 'stock':
@@ -227,7 +229,7 @@ def validate_native_state(observation, mode, role, *, worker_ms=None):
                 (row['receivers'] is None or type(row['receivers']) is int), 'deadline native count missing/mistyped')
         require(row['phase'] == phase and row['client'] == client and row['pid'] == observation['pid'] and
                 row['name'] == 'held.waiter.example.' and row['route'] == row['generation'] == 0 and
-                row['client_ms'] == 2000 and row['worker_ms'] == worker_ms and
+                row['client_ms'] == caller_ms and row['worker_ms'] == worker_ms and
                 row['waiters'] == waiters and row['receivers'] == receivers and row['flights'] == int(not complete) and
                 row['task_finished'] is (None if complete else False) and row['failures'] == 0 and
                 row['entries'] == row['order'] == int(complete) and
@@ -240,7 +242,7 @@ def validate_native_state(observation, mode, role, *, worker_ms=None):
             require(row['bytes'] == charge, 'deadline native warm accounting churned')
         require(row['cached'] is (True if phase == 'warm' else None) and row['selected_entries'] == (1 if phase == 'warm' else None),
                 'deadline native warm selection differs')
-    require(1900 <= rows[2]['since_first_ms'] <= 2400 and 500 <= rows[1]['since_first_ms'] <= 1100,
+    require(caller_ms - 100 <= rows[2]['since_first_ms'] <= caller_ms + 400 and 500 <= rows[1]['since_first_ms'] <= 1100,
             'deadline native observed caller timing differs')
 
 

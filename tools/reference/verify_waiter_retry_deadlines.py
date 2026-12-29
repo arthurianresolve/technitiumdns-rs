@@ -125,7 +125,7 @@ def validate_retry(value, order, native, *, spec=None):
     if spec is None:
         spec = case.spec()
     held = value['held']; clock = held['clocks']; peers = value['peer']
-    previous.validate_clock(clock)
+    previous.validate_clock(clock, caller_ms=spec['caller_ms'])
     require(clock['second_sent_ms'] >= spec['second_delay_ms'] and peers['exchanges'] == 2 and
             peers['source'] == '127.0.0.1' and peers['do'] is native, 'retry schedule or peer work differs')
     first, retry = peers['requests']
@@ -134,8 +134,9 @@ def validate_retry(value, order, native, *, spec=None):
                 endpoint([entry['endpoint']['address'], entry['endpoint']['port']]) == entry['endpoint'] and finite(entry['elapsed_ms']) and
                 entry['do'] is (edns and native) and entry['query_sha256'] == hashlib.sha256(query_wire(entry['id'], edns, native)).hexdigest(),
                 'retry request identity, endpoint or wire digest differs')
+    attempt = spec['native_edns_attempt_ms' if native else 'original_peer_ms']
     require(0 <= first['elapsed_ms'] < clock['second_sent_ms'] < retry['elapsed_ms'] < clock['first_reply_ms'] and
-            1800 <= retry['elapsed_ms'] - first['elapsed_ms'] <= 2100, 'retry did not occur before first caller timeout')
+            attempt - 75 <= retry['elapsed_ms'] - first['elapsed_ms'] <= attempt + 225, 'retry did not occur before first caller timeout')
     require(native or first['id'] == retry['id'], 'original retry ID contract changed')
     kinds = ['late-edns', 'plain'] if order == 'edns-before-plain' else ['plain', 'late-edns']
     require([r['kind'] for r in peers['responses']] == kinds, 'retry response order changed')
@@ -169,8 +170,8 @@ class RetryExpectations:
     used the same paths in the same process.
     """
 
-    def __init__(self):
-        self.spec = case.spec()
+    def __init__(self, *, legacy=False):
+        self.spec = case.spec(legacy=legacy)
         self.deadline = previous.DeadlineExpectations()
         reference = case.ROOT / self.spec['parents']['reference']['path']
         self.assemblies = json.loads(reference.read_bytes())['process_headers'][0]['assemblies']
@@ -199,13 +200,14 @@ def validate_observation(row, build, *, expected=None):
                     header['client_timeout_ms'] == (spec['caller_ms'] if mode == 'deadline' else 3000) and
                     header['forwarder_timeout_ms'] == (spec['original_peer_ms'] if mode == 'deadline' else 1000), 'retry original settings/observer differ')
         if mode == 'deadline':
-            previous.validate_original_state(value, row['transports'], expected=expected.deadline)
+            previous.validate_original_state(value, row['transports'], expected=expected.deadline,
+                                             caller_ms=spec['caller_ms'])
         else:
             require(value['common_parent_equal'] is True, 'retry original common input changed')
     else:
         require(value['cleanup'] == dict(exit_code=0, no_late_work=True) and type(value['cleanup']['exit_code']) is int and
                 value['cleanup']['no_late_work'] is True, 'retry native cleanup differs')
-        previous.validate_native_state(value, mode, role, worker_ms=spec['worker_ms'])
+        previous.validate_native_state(value, mode, role, worker_ms=spec['worker_ms'], caller_ms=spec['caller_ms'])
         if mode == 'deadline':
             previous.validate_clients(value['held']['clients'], row['transports'], expected=expected.deadline)
     if mode == 'deadline':
@@ -236,12 +238,14 @@ def comparison(rows):
 
 
 def validate(report, *, require_current=True):
-    expected = RetryExpectations()
+    require(type(report['schema']) is int and report['schema'] in (1, 2), 'unknown retry schedule')
+    expected = RetryExpectations(legacy=report['schema'] == 1)
     spec = expected.spec
     build = report['build']; commit = build['source_commit']
-    require((report['schema'], report['case'], report['schedule']) == (1, spec['case'], spec['schedule']) and
+    require((report['schema'], report['case'], report['schedule']) == (spec['schema'], spec['case'], spec['schedule']) and
             build['source_sha256'] == case.source(commit, native_parent=build.get('native_parent')), 'retry campaign/source identity differs')
     validate_runtime_source(build['runtime_source'], case.ROOT, commit, require_current=require_current)
+    require(not require_current or report['schema'] == 2, 'current default worker retry schedule required')
     reference = case.native_parent_reference(build.get('native_parent'))
     baseline = json.loads((case.ROOT / reference['path']).read_bytes())['build']
     require(build['native_parent_sha256'] == reference['sha256'] == build['source_sha256'][reference['path']] and
@@ -274,7 +278,7 @@ def verify():
         require(verify_archive(archived) == 56, 'retry deadline historical matrix incomplete')
     require(GROUP_SHA is not None, 'retry deadline campaign not qualified')
     verify_group(case.ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'default-worker caller retry deadlines')
-    require((FOLDER / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
+    require(json.loads((FOLDER / 'inputs.json').read_bytes()) == case.spec(),
             'retry deadline refresh changed the frozen inputs')
     return validate(json.loads((FOLDER / 'report.json').read_bytes()))
 

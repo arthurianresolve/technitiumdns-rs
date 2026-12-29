@@ -64,6 +64,11 @@ class CacheMaintenanceControls(unittest.TestCase):
         self.changed(lambda r: r['library'][0].update(pid=r['daemons'][0]['daemon_pid']))
         self.changed(lambda r: r['daemons'][1].update(worker_pid=r['daemons'][0]['worker_pid']))
 
+    def test_boundary_sweep_cannot_be_replaced_by_the_old_single_position(self):
+        self.assertEqual(self.report['schema'], 2)
+        self.changed(lambda r: r['library'][2].update(case=evidence.LEGACY_TESTS[2]))
+        self.changed(lambda r: r.update(schema=1))
+
     def test_library_cases_do_not_transfer_credit(self):
         self.changed(lambda r: r['library'][0].update(case=r['library'][1]['case']))
 

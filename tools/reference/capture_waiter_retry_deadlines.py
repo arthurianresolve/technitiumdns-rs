@@ -87,7 +87,7 @@ def native_trial(trial, role, pair, order, binary):
         with (trial / 'raw.jsonl').open('a') as stream:
             stream.write(json.dumps(dict(event=event, **values)) + '\n')
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as peer:
-        peer.bind(('127.0.0.12', 8854)); peer.settimeout(4)
+        peer.bind(('127.0.0.12', 8854)); peer.settimeout(spec['ingress_ms'] / 1000)
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as control:
             control.bind(('127.0.0.1', 0)); control.sendto(b'retry-peer-control', peer.getsockname())
             marker, endpoint = peer.recvfrom(1024)
@@ -198,7 +198,7 @@ def collect(work):
     finally:
         if previous is None: os.environ.pop('TDNS_DEADLINE_PARENT_NETNS', None)
         else: os.environ['TDNS_DEADLINE_PARENT_NETNS'] = previous
-    report = dict(schema=1, case=case.spec()['case'], schedule=case.spec()['schedule'], build=build, results=rows)
+    report = dict(schema=case.spec()['schema'], case=case.spec()['case'], schedule=case.spec()['schedule'], build=build, results=rows)
     report['comparison'] = verify.comparison(rows); verify.validate(report)
     (work / 'report.json').write_text(json.dumps(report, separators=(',', ':')) + '\n')
 
