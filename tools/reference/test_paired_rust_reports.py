@@ -53,7 +53,7 @@ class CandidateReportTests(unittest.TestCase):
                 self.assertEqual(candidates(folder, digests, require_current=True,
                                             positions=['default', 'native']), self.reports)
 
-    def test_refreshed_schedule_requires_both_revisions(self):
+    def test_refreshed_schedule_pins_each_earlier_revision(self):
         digests = self.write()
         folder = self.folder / 'pinned-pq-positive'
         folder.mkdir()
@@ -62,12 +62,21 @@ class CandidateReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'revisions differ'):
             candidates(folder, digests, require_current=True)
         data = gzip.compress(b'{"stock":{"build":1},"observer":{"build":2}}', mtime=0)
-        (folder / 'rust-bc8be5d9.json.gz').write_bytes(data)
-        digests['bc8be5d9'] = hashlib.sha256(data).hexdigest()
-        self.assertEqual(candidates(folder, digests, require_current=True)['stock']['build'], 1)
-        (folder / self.path.name).write_bytes(b'changed')
-        with self.assertRaisesRegex(ValueError, 'digest differs at 0ffdc971'):
+        archive = folder / 'rust-bc8be5d9.json.gz'
+        archive.write_bytes(gzip.compress(b'{"archive": 5}', mtime=0))
+        digests['bc8be5d9'] = hashlib.sha256(archive.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, 'revisions differ'):
             candidates(folder, digests, require_current=True)
+        (folder / 'rust-6e772bdb.json.gz').write_bytes(data)
+        digests['6e772bdb'] = hashlib.sha256(data).hexdigest()
+        self.assertEqual(candidates(folder, digests, require_current=True)['stock']['build'], 1)
+        for revision in ('0ffdc971', 'bc8be5d9', '6e772bdb'):
+            path = folder / f'rust-{revision}.json.gz'
+            original = path.read_bytes()
+            path.write_bytes(b'changed')
+            with self.subTest(revision=revision), self.assertRaisesRegex(ValueError, f'digest differs at {revision}'):
+                candidates(folder, digests, require_current=True)
+            path.write_bytes(original)
 
     def test_previous_capture_is_required_even_after_refresh(self):
         digests = self.write()

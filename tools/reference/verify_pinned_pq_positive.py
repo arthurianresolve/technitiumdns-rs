@@ -220,6 +220,7 @@ def rust_reports(folder, *, require_current):
         'a7330b6f': 'ccbaff62cfeea136807c55e01991f89649a68305f6f67246c508777c588a2785',
         '0ffdc971': '0f65d8cfd68b7bebb3f0eba2057923734f97b4146c509ec382f8bccaeb72629f',
         'bc8be5d9': '1e5a3e19a3c68ebb8d611c5a878cc7076db6a5a7448f369da65a71fee3e8289f',
+        '6e772bdb': 'a585187a583d2403ed6a0b8ff13d344338bc44e67d07349c9fd3a9706390b7ad',
     }, require_current=require_current)
 
 
