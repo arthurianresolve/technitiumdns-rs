@@ -283,3 +283,11 @@ producer, binaries, loaded/available reference identities, environment and
 observations. Its comparator and 24 mutation controls pass. This remains a
 sequential functional comparison; native/resumed-session permutations,
 matched load and independent review remain open under `S05-DOH-REUSE`.
+
+The [qualification at `80925c08`](doh-reuse-original-comparison/current-80925c08/README.md)
+retains the two original observations unchanged and refreshes four Rust
+processes after incoming API documentation edits. Its complete source snapshot,
+new standalone binary and all recorded client/work/ownership checks pass.
+The original/default/reuse count difference remains 1/4/2. Documentation
+tests, all-target Clippy, formatting and Q046 checks pass on that candidate;
+the earlier full suite remains separately bound to `aaf22e8c`.

@@ -1,5 +1,9 @@
 # Pinned-original DoH connection comparison
 
+The [current candidate qualification at `80925c08`](current-80925c08/README.md)
+retains these original observations unchanged and refreshes the Rust runs.
+The initial six-process comparison below binds `aaf22e8c`.
+
 `S05-FORWARD-003` / MI-003 compares the pinned DnsServer and Advanced Forwarding
 app with the standalone Rust daemon using one authenticated HTTP/2 peer and
 the same traffic. Two fresh processes per mode run inside fresh user/network
@@ -50,7 +54,8 @@ locked Rust 1.99.1, and use the optional environment declared in
 python3 -B tools/reference/capture_doh_reuse.py \
   --reference-root "$TDNS_REFERENCE_ROOT" --runner "$TDNS_DOH_RUNNER" \
   --daemon "$TDNS_DAEMON" --output "$TDNS_CAPTURE_OUT"
-python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison
+python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison --archived
+python3 -B tools/reference/compare_doh_reuse.py evidence/s05/doh-reuse-original-comparison/current-80925c08
 python3 -B -m unittest discover -s tools/reference -p test_compare_doh_reuse.py
 ```
 

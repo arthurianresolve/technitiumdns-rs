@@ -8,6 +8,16 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
+The [MI-003 qualification at `80925c08`](s05/doh-reuse-original-comparison/current-80925c08/README.md)
+preserves the original expectations below byte for byte and refreshes four
+Rust processes after incoming API documentation changes. Counts remain
+original/default/reuse = 1/4/2, with no warm POSTs, matching parsed client fields
+and zero peer TLS owners after shutdown. Current documentation tests,
+all-target Clippy, formatting, comparator controls and Q046 checks pass. The
+full workspace run below remains bound to `aaf22e8c`; subsequent incoming Rust
+edits are comments only and relocation of the optional ECS example. No
+campaign baseline or review status advances.
+
 The [MI-003 pinned-original connection comparison](s05/doh-reuse-original-comparison/README.md)
 at `aaf22e8c` observes one original TLS connection across two configured client
 groups, four for Rust default and two for Rust opt-in reuse. Two independent

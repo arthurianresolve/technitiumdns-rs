@@ -1,5 +1,20 @@
 # Requalification checkpoint
 
+## MI-003 qualification after API documentation changes
+
+The [current `80925c08` qualification](../s05/doh-reuse-original-comparison/current-80925c08/README.md)
+retains both original observations from `aaf22e8c` byte for byte and collects
+four fresh Rust processes. The producer and original reference binaries are
+unchanged. Counts remain 1/4/2 for original/default/reuse, with no warm POSTs,
+matching client fields within TTL bounds and zero live peer TLS after shutdown.
+Current documentation tests, all-target Clippy, formatting, comparator checks
+and 24 rejection controls pass; Q046's refreshed pair and five scope tests
+pass. The full 1,223-test workspace run remains recorded at `aaf22e8c`. Incoming
+Rust changes are documentation comments and relocation of the optional ECS
+example; no production statements changed. All 29 registered input sets still
+require requalification. Independent review, matched load and acceptance remain
+open; no campaign baseline advances.
+
 ## MI-003 pinned-original connection comparison at `aaf22e8c`
 
 The [new original/Rust comparison](../s05/doh-reuse-original-comparison/README.md)
