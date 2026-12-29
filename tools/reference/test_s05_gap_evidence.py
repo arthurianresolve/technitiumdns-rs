@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from runtime_test_fixture import FORWARDER, recorded_runtime
+from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
 from capture_s05_cache_evidence import validate_suite
 from verify_s05_gap_evidence import (CURRENT, validate_default_build, validate_integrated,
                                      validate_regression, validate_tc_regression)
@@ -20,7 +20,7 @@ def observer(suite):
 
 
 class S05GapEvidenceTests(unittest.TestCase):
-    @recorded_runtime(FORWARDER, 'verify_s05_gap_evidence')
+    @recorded_runtime(REPLAY_FIXTURE, 'verify_s05_gap_evidence')
     def test_default_capture_rejects_features_reused_artifacts_and_role_substitution(self):
         build = json.loads((CURRENT / 'build.json').read_bytes())
         binaries = {role: build[role]['binary_sha256'] for role in ('stock', 'observer')}
