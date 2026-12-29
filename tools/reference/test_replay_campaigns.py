@@ -3,7 +3,9 @@
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -56,3 +58,34 @@ class CampaignReplayTests(unittest.TestCase):
             campaigns.main()
         self.assertEqual(stopped.exception.code, 2)
         self.assertEqual(output.getvalue(), '')
+
+    def test_snapshot_keeps_original_commit_and_cleans_up_after_failure(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+
+            def git(*args):
+                return campaigns.git(root, *args)
+
+            git('init', '--quiet')
+            file = root / 'source'
+            file.write_text('first')
+            git('add', 'source')
+            commit = ('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                      'commit', '-qm', 'fixture')
+            git(*commit)
+            before = campaigns.clean_revision(root)
+            with self.assertRaisesRegex(ValueError, 'checker rejected'):
+                with campaigns.snapshot(root, before) as tree:
+                    file.write_text('second')
+                    git(*commit, '-a')
+                    self.assertNotEqual(campaigns.clean_revision(root), before)
+                    self.assertEqual(campaigns.clean_revision(tree), before)
+                    self.assertEqual((tree / 'source').read_text(), 'first')
+                    run = Mock(return_value=subprocess.CompletedProcess([], 0, 'ok', ''))
+                    campaigns.replay([row('fixture')], run, root=tree)
+                    self.assertEqual(run.call_args.kwargs['cwd'], tree)
+                    (tree / 'temporary').touch()
+                    raise ValueError('checker rejected')
+            self.assertFalse(tree.exists())
+            self.assertEqual(git('worktree', 'list', '--porcelain').count(b'worktree '), 1)
+            self.assertEqual(file.read_text(), 'second')

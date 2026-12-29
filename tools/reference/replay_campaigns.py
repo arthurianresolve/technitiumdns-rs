@@ -2,11 +2,13 @@
 """Replay registered checks independently and keep input freshness separate from results."""
 
 import argparse
+from contextlib import contextmanager, nullcontext
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 from evidence_freshness import REGISTRY, ROOT, assess, git, revision
 
@@ -40,7 +42,7 @@ def command(row):
             "print(importlib.import_module(sys.argv[1]).verify())", Path(path).stem]
 
 
-def replay(rows, run=subprocess.run):
+def replay(rows, run=subprocess.run, *, root=ROOT):
     """Continue after rejection. A valid plan documenting missing inputs cannot pass deployment."""
     results = []
     performance = None
@@ -50,7 +52,7 @@ def replay(rows, run=subprocess.run):
         if name in (HISTORY, DEPLOYMENT) and performance is not None:
             result = performance
         else:
-            result = run(args, cwd=ROOT, capture_output=True, text=True)
+            result = run(args, cwd=root, capture_output=True, text=True)
             if name in (HISTORY, DEPLOYMENT):
                 performance = result
         status = 'failed' if result.returncode else 'passed'
@@ -67,27 +69,45 @@ def replay(rows, run=subprocess.run):
     return results
 
 
-def clean_revision():
-    if (git(ROOT, 'status', '--porcelain', '--untracked-files=all')
-            or git(ROOT, 'ls-files', '--others', '--ignored', '--exclude-standard', '--', '.cargo')):
+def clean_revision(root=ROOT):
+    if (git(root, 'status', '--porcelain', '--untracked-files=all')
+            or git(root, 'ls-files', '--others', '--ignored', '--exclude-standard', '--', '.cargo')):
         raise ValueError('replay requires a clean checkout, including Cargo configuration')
-    return revision(ROOT, 'HEAD')
+    return revision(root, 'HEAD')
+
+
+@contextmanager
+def snapshot(root, candidate):
+    """Run every checker against one detached commit even if the caller switches branches."""
+    with tempfile.TemporaryDirectory(prefix='tdns-replay-') as directory:
+        tree = Path(directory) / 'source'
+        git(root, 'worktree', 'add', '--quiet', '--detach', str(tree), candidate)
+        try:
+            if clean_revision(tree) != candidate:
+                raise ValueError('snapshot differs from requested candidate')
+            yield tree
+        finally:
+            # Only this invocation's temporary checkout is disposable.
+            git(root, 'worktree', 'remove', '--force', str(tree))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--only', action='append', metavar='ID', help='repeat to select individual campaigns')
+    parser.add_argument('--snapshot', action='store_true',
+                        help='isolate the clean starting commit in a temporary Git worktree')
     args = parser.parse_args()
     try:
         candidate = clean_revision()
-        report = assess(ROOT, json.loads(REGISTRY.read_bytes()), candidate, working_tree=False)
-        rows = report['campaigns']
-        selected = set(args.only or [row['id'] for row in rows])
-        if not selected or selected - {row['id'] for row in rows}:
-            raise ValueError('empty selection or unknown campaign ID')
-        results = replay([row for row in rows if row['id'] in selected])
-        if clean_revision() != candidate:
-            raise ValueError('candidate changed during replay')
+        with snapshot(ROOT, candidate) if args.snapshot else nullcontext(ROOT) as root:
+            registry = json.loads((root / REGISTRY.relative_to(ROOT)).read_bytes())
+            rows = assess(root, registry, candidate, working_tree=False)['campaigns']
+            selected = set(args.only or [row['id'] for row in rows])
+            if not selected or selected - {row['id'] for row in rows}:
+                raise ValueError('empty selection or unknown campaign ID')
+            results = replay([row for row in rows if row['id'] in selected], root=root)
+            if clean_revision(root) != candidate:
+                raise ValueError('candidate changed during replay')
     except (OSError, KeyError, TypeError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(2, f'Cannot replay campaigns: {error}\n')
     print(json.dumps(dict(schema=1, candidate=candidate, campaigns=results), indent=2))
