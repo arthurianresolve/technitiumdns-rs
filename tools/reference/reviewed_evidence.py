@@ -84,6 +84,8 @@ def check_transport(name, record):
 
 
 S03_SUPPLEMENTS = {
+    'udp-destination-daemon-current-3bec03e0.json': '243f7916e7165d589be84c922594ced0426ff7180fedfa0d5682b47c612a1ecd',
+    'udp-destination-daemon-current.json': '871c9334d6d4f6009029c87cdb0781a3dcfe27c0895eee5636d31d8d3e2ae7a7',
     'canonical-peer-condition-pairs.json': '0e24c203e29b8fe242f52ca8a18770dd111be07c2fd891afc4e10f1096920088',
     'evidence-qualification-validation.json': '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
 }
@@ -96,7 +98,14 @@ def verify_s03_supplements(root):
         data = (root / 'evidence/s03' / name).read_bytes()
         require(hashlib.sha256(data).hexdigest() == digest, f'S03 supplement changed: {name}')
         record = json.loads(data)
-        if name == 'canonical-peer-condition-pairs.json':
+        if name.startswith('udp-destination-daemon-current'):
+            # The release campaign separately replays the retained binary and profiles.
+            version = 2 if name == 'udp-destination-daemon-current.json' else 1
+            require(record['schema'] == f'technitiumdns-rs.s03-udp-destination-current-release.v{version}'
+                    and len(record['observations']) == 4 and len(record['pairs']) == 6
+                    and record['review_status'] == 'pending independent review',
+                    'S03 destination release scope or review changed')
+        elif name == 'canonical-peer-condition-pairs.json':
             require(record['scope'] == 'S03-UDP-DEST' and len(record['daemon_observations']) == 3
                     and len(record['daemon_pairs']) == 2 and record['daemon_release_credit'] is False,
                     'S03 canonical peer observations or credit differ')
@@ -243,8 +252,10 @@ def verify_s04_refresh(root, paths):
     verify_group(root, [pre_pool], '4449b3f481dbb8c1cb5cb65d3434c07dd25686ee6031426a4d6843f4df9e1feb', 'S04 feed at 2cb17e64')
     pre_sockets = folder / 'decisions-c1ee97d7.json'
     verify_group(root, [pre_sockets], '682ef5b36a7153837209607a73baa8691441d1d3fa093fd4788f14a8fc4c2203', 'S04 feed at c1ee97d7')
-    current = folder / 'decisions-d6f56980.json'
-    verify_group(root, [current], 'df30a869d0fdfc5b1e98e234d594fda5c55f25dde7f6a113527b89af99b11af1', 'S04 feed at d6f56980')
+    previous_runtime = folder / 'decisions-d6f56980.json'
+    verify_group(root, [previous_runtime], 'df30a869d0fdfc5b1e98e234d594fda5c55f25dde7f6a113527b89af99b11af1', 'S04 feed at d6f56980')
+    current = folder / 'decisions-0679be00.json'
+    verify_group(root, [current], '9151ab8db4137e26ea16450ce8ced950ba04b56afef59790e5f6e1357ec0dc3a', 'S04 feed at 0679be00')
     validate_current_feed(root, json.loads(current.read_bytes()))
 
 

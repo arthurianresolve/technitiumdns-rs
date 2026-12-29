@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 from capture_process import run_trial
+from committed_sources import source_digests
 from compare_policy_lists import require
 import observe_admission_cache as admission
 import native_stock_build as stock
@@ -18,7 +19,8 @@ from runtime_source import capture_runtime_source, same_runtime_source, validate
 
 ROOT = admission.ROOT
 SELF = 'tools/reference/admission_cache_refresh.py'
-SOURCES = tuple(dict.fromkeys((SELF, 'tools/reference/observe_admission_cache.py',
+BATCH_READER = 'tools/reference/committed_sources.py'
+SOURCES = tuple(dict.fromkeys((SELF, BATCH_READER, 'tools/reference/observe_admission_cache.py',
     str(admission.PROBE), 'tools/reference/native_stock_build.py',
     'tools/reference/runtime_source.py', 'tools/reference/capture_process.py',
     'tools/reference/compare_resolver_stale.py',
@@ -38,21 +40,21 @@ def committed(commit, path):
     return subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
 
 
-def sources(commit, *, current=False):
-    """Batch archive reads without adding a dependency to the capture recipe."""
-    if not current:
-        from committed_sources import source_digests
-        return source_digests(ROOT, commit, SOURCES)
-
-    result = {path: hashlib.sha256(committed(commit, path)).hexdigest() for path in SOURCES}
-    require(all(admission.sha(ROOT / path) == digest for path, digest in result.items()),
-            'admission refresh producer source changed or is uncommitted')
+def sources(commit, *, current=False, schema=2):
+    # Only archived v1 builds predate the batch reader in the capture recipe.
+    require(type(schema) is int and (schema == 2 or (schema == 1 and not current)),
+            'native cache refresh build schema differs')
+    paths = SOURCES if schema == 2 else tuple(p for p in SOURCES if p != BATCH_READER)
+    result = source_digests(ROOT, commit, paths)
+    if current:
+        require(all(admission.sha(ROOT / path) == digest for path, digest in result.items()),
+                'admission refresh producer source changed or is uncommitted')
     return result
 
 
 def checked_build(work):
     record = json.loads((work / 'build-record.json').read_bytes())
-    require(record['schema'] == 1 and record['source_sha256'] == sources(record['producer_commit'], current=True),
+    require(record['source_sha256'] == sources(record['producer_commit'], current=True, schema=record['schema']),
             'admission refresh build source differs')
     validate_runtime_source(record['runtime_source'], ROOT, record['producer_commit'])
     require(stock.audit(work / 'stock') == record['stock'], 'admission refresh stock build differs')
@@ -92,7 +94,7 @@ def prepare(work):
                     cargo_args=stock.CARGO_ARGS, environment=stock.BUILD_ENV, rustc=ordinary['rustc'],
                     build_log_sha256=admission.sha(folder / 'build.log'),
                     artifact_sha256=admission.sha(folder / 'artifacts.jsonl'), clean_log_sha256=admission.sha(folder / 'clean.log'))
-    record = dict(schema=1, producer_commit=commit, source_sha256=manifest, runtime_source=runtime,
+    record = dict(schema=2, producer_commit=commit, source_sha256=manifest, runtime_source=runtime,
                   stock=ordinary, observer=observer)
     require(observer['binary_sha256'] != ordinary['binary_sha256'], 'admission refresh variants are identical')
     (work / 'build-record.json').write_text(json.dumps(record, indent=2) + '\n')
@@ -165,7 +167,8 @@ def validate(report, *, current=True):
     require(type(report) is dict and type(report.get('schema')) is int and report['schema'] == 1 and
             same(report['scope'], SCOPE), 'admission refresh schema or scope differs')
     build = report['build']; commit = build['producer_commit']
-    require(build['source_sha256'] == sources(commit, current=current), 'admission refresh source manifest differs')
+    require(build['source_sha256'] == sources(commit, current=current, schema=build['schema']),
+            'admission refresh source manifest differs')
     validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=current)
     stock.validate(build['stock'], require_current=current)
     validate_runtime_source(build['runtime_source'], ROOT, build['observer']['source_commit'], require_current=current)

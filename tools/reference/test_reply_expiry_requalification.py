@@ -44,8 +44,14 @@ class ReplyExpiryRequalificationTests(unittest.TestCase):
 
     def test_unrelated_capture_revision_is_rejected(self):
         report = self.report('broad-expiry-routes', 'd91aae8d')
-        report['source_commit'] = '51b5e338'
+        report['source_commit'] = '608c18b52783ccaefe7a9df9995f0f2b38a7ff45'
         with self.assertRaisesRegex(ValueError, 'requires the pinned d91aae8d capture'):
+            qualify_report_runtime(report, checkout(CORRECTION_COMMIT))
+
+    def test_equivalent_current_runtime_still_rejects_a_borrowed_snapshot(self):
+        report = self.report('broad-expiry-routes', 'd91aae8d')
+        report['source_commit'] = '51b5e338'
+        with self.assertRaisesRegex(ValueError, 'runtime source snapshot differs from its commit'):
             qualify_report_runtime(report, checkout(CORRECTION_COMMIT))
 
 

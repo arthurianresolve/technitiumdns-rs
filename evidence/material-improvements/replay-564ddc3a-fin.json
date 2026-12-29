@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "candidate": "564ddc3af270fd2b0b5cb88333cf6f15b3629a8e",
+  "campaigns": [
+    {
+      "id": "s05-doh-fin-explicit-comparison",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ]
+}

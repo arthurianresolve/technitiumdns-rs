@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_tc_incomplete import normal_packet, validate_report as validate_original
 from compare_resolver_ecs_wire import question_wire
@@ -287,9 +288,9 @@ def provenance(daemon_path):
                                     cwd=ROOT, text=True).strip()
     committed = not dirty
     if committed:
+        recorded = source_digests(ROOT, commit, digests)
         for path, digest in digests.items():
-            blob = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
-            require(hashlib.sha256(blob).hexdigest() == digest,
+            require(recorded[path] == digest,
                     f'native TC source not committed: {path}')
     return {'source_commit': commit, 'source_committed': committed,
             'source_sha256': digests, 'daemon_executable_sha256': sha(daemon_path),
@@ -316,11 +317,9 @@ def validate_report(report, *, require_current=True):
             and set(build['source_sha256']) == set(SOURCES)
             and type(report['process_id']) is int and report['process_id'] > 0,
             'native TC candidate source or process identity changed')
+    recorded = source_digests(ROOT, commit, build['source_sha256'])
     for path, digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              capture_output=True, check=False)
-        require(blob.returncode == 0
-                and hashlib.sha256(blob.stdout).hexdigest() == digest
+        require(recorded[path] == digest
                 and (not require_current or sha(ROOT / path) == digest),
                 f'native TC candidate source changed: {path}')
     validate_candidate(report['result'], inputs, original)
@@ -335,11 +334,9 @@ def check_sources():
     dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
                                     cwd=ROOT, text=True).strip()
     require(not dirty, 'native TC replay sources have uncommitted changes')
+    recorded = source_digests(ROOT, commit, SOURCES)
     for path in SOURCES:
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'], cwd=ROOT,
-                              capture_output=True, check=False)
-        require(blob.returncode == 0
-                and hashlib.sha256(blob.stdout).hexdigest() == sha(ROOT / path),
+        require(recorded[path] == sha(ROOT / path),
                 f'native TC replay source not committed: {path}')
     return commit
 

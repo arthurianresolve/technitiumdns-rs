@@ -36,7 +36,8 @@ use crate::{
         dnssec::{
             mtl_has_signed_ladder,
             rdata::{DNSSECRData, DNSKEY, DS, NSEC, RRSIG},
-            Algorithm, MtlLadderCache, Proof, PublicKey, TrustAnchors, Verifier, TBS,
+            Algorithm, MtlLadderCache, MtlLadderCacheSnapshot, Proof, PublicKey, TrustAnchors,
+            Verifier, TBS,
         },
         op::{
             DnsRequest, DnsRequestOptions, DnsResponse, Edns, Message, OpCode, Query, ResponseCode,
@@ -117,6 +118,15 @@ pub struct DnssecDnsHandle<H> {
     ds_signals: Option<Arc<Mutex<LruCache<LowerName, AuthenticatedDsSignal>>>>,
 }
 
+/// Best-effort occupancy and configured limit for an RRset validation cache.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ValidationCacheSnapshot {
+    /// Retained validation results, or `None` if the cache lock was busy.
+    pub entries: Option<usize>,
+    /// Configured maximum number of retained validation results.
+    pub capacity: usize,
+}
+
 impl<H: DnsHandle> DnssecDnsHandle<H> {
     /// Create a new DnssecDnsHandle wrapping the specified handle.
     ///
@@ -195,6 +205,16 @@ impl<H: DnsHandle> DnssecDnsHandle<H> {
     pub fn validation_cache_size(mut self, capacity: usize) -> Self {
         self.validation_cache = ValidationCache::new(capacity);
         self
+    }
+
+    /// Sample RRset validation-cache occupancy without waiting for its lock.
+    pub fn validation_cache_snapshot(&self) -> ValidationCacheSnapshot {
+        self.validation_cache.snapshot()
+    }
+
+    /// Sample retained authenticated MTL ladders without waiting for the cache lock.
+    pub fn mtl_ladder_cache_snapshot(&self) -> MtlLadderCacheSnapshot {
+        self.mtl_ladder_cache.snapshot()
     }
 
     /// Set custom negative response validation cache TTL range
@@ -2178,6 +2198,7 @@ impl AuthenticatedDsSignal {
 #[allow(clippy::type_complexity)]
 struct ValidationCache {
     inner: Arc<Mutex<LruCache<ValidationCacheKey, (Instant, Result<RrsetProof, ProofError>)>>>,
+    capacity: usize,
     negative_ttl: Option<RangeInclusive<Duration>>,
     positive_ttl: Option<RangeInclusive<Duration>>,
 }
@@ -2186,8 +2207,16 @@ impl ValidationCache {
     fn new(capacity: usize) -> Self {
         Self {
             inner: Arc::new(Mutex::new(LruCache::new(capacity))),
+            capacity,
             negative_ttl: Some(Duration::from_secs(1)..=BOGUS_CACHE_TTL),
             positive_ttl: None,
+        }
+    }
+
+    fn snapshot(&self) -> ValidationCacheSnapshot {
+        ValidationCacheSnapshot {
+            entries: self.inner.try_lock().map(|cache| cache.len()),
+            capacity: self.capacity,
         }
     }
 
@@ -2903,6 +2932,19 @@ mod test {
             ProtoError,
         },
     };
+
+    #[test]
+    fn validation_cache_snapshot_reports_busy_lock_as_unavailable() {
+        let cache = ValidationCache::new(4);
+        let empty = cache.snapshot();
+        assert_eq!(empty.entries, Some(0));
+        assert_eq!(empty.capacity, 4);
+
+        let _held = cache.inner.lock();
+        let busy = cache.snapshot();
+        assert_eq!(busy.entries, None);
+        assert_eq!(busy.capacity, 4);
+    }
 
     use test_support::subscribe;
 

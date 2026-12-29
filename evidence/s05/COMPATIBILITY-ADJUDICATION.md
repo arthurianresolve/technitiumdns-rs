@@ -1,6 +1,6 @@
 # S05 compatibility deviation adjudication queue
 
-The [forwarding replay at `d063d3e0`](integrated-forwarder-d063d3e0/README.md) passed
+The [forwarding replay at `0679be00`](integrated-forwarder-0679be00/README.md) passed
 134 release tests and verified all five build roles across 162 distinct daemon
 processes. Its transitive test modules, helper scripts and embedded fixtures
 are independently bound to Git inputs. The [follow-up

@@ -1,14 +1,65 @@
 # Q046 native socket ownership
 
-MI-073 / S01-RESOURCE-001. The Rust implementation at `d0d65d05`, integrated
-with the current qualification records at `efee20a1`, adds lifetime-based
-ownership sampling for the native resolver's non-pool UDP/TCP transports.
-The Q046 verifier at `7cf91d8e` also requires the new observation scope;
-an older comparison schema cannot satisfy the current verifier.
+MI-073 / S01-RESOURCE-001. The [schema-6 comparison](candidate-resource-comparison.json)
+covers native UDP/TCP owners, managed reservations and the two Hickory cache
+owner classes. The [source policy](../../tools/reference/q046_source_scope.py)
+binds the paired observations to the runtime and observer inputs. The
+[offline verifier](../../tools/reference/verify_q046_current.py) also checks
+the current comparison rules against the retained original observations.
+
+## Schema-6 ownership at `6b5c4855`
+
+The [candidate A](candidate-resource-report-a.json) and
+[candidate B](candidate-resource-report-b.json) captures used Rust 1.99.1 on
+Linux x86-64 in separate network namespaces. Both use the merged resolver at
+`6b5c4855229d685cae36439d2586706fa4797f4f`. Each covers 42 checkpoints.
+The observed iterative release times were 3,202 ms and 3,200 ms.
+The comparator separates 13 original field mappings from 24 candidate-only
+cache gauges. It rejects 59 candidate controls and 14 original controls.
+
+| Running fixture | Recursors | Ordinary Resolvers | Observation |
+|---|---:|---:|---|
+| UDP and deadline rejoin | 0 | 2 | Normal and plain fallback clients |
+| Managed DoT | 0 | 1 | No extra client for the managed connection |
+| Explicit UDP and DoT | 0 | 0 | The native backend is absent |
+| Iterative | 1 | 0 | Five name-server pools and one cached connection, each within a limit of 64 |
+
+All reported owners and capacities returned to zero at shutdown. The unsigned
+schedule disables DNSSEC and configures zero Hickory response-cache capacity.
+Its zeroes do not establish residency under signed load. The
+[locked resolver tests](../../crates/tdns-resolver/src/backend.rs)
+exercise enabled validation, ordinary response-cache limits, checked and
+unchecked clients, ECS variants and a busy registry. The
+[MTL cache test](../../vendor/hickory-proto/src/dnssec/mtl.rs) samples a
+resident authenticated ladder and verifies that lock contention reports
+unavailable. The authority handoff collector also ran the shared-flight
+lifecycle with reporting off and on. Full campaign requalification,
+independent review, measured decision coverage and S01 acceptance remain open.
+
+### When a pair needs recapture
+
+At `48206b56` the first schema-6 trial measured 3,200 ms from the start
+of the iterative request to the release. The second measured 3,203 ms.
+Both reached the required hold and every other stable field agreed. Exact
+elapsed-time equality rejected the pair. The
+[comparator](../../tools/reference/compare_q046_resource_reporting.py)
+at `6bce81df` checks each duration separately against the 3,200 ms target and
+allows less than one 100 ms join interval of scheduling delay. Both measured
+durations remain in the reports. The [boundary checks](../../tools/reference/test_compare_q046_resource_reporting.py)
+accept 3,200 and 3,299 ms and reject 3,199 and 3,300 ms. The two 10,000 ms
+deadlines, wire replies, peer work and ownership samples still have to match.
+
+Offline replay accepted those original trial timings. The subsequent merge
+changed shared-flight ownership and cache accounting, and the source checker
+rejected reuse at `crates/tdns-resolver/src/forwarder_resources.rs`. The
+published pair comes from a fresh run on the merged runtime. The
+[schema-5 pair at `0679be00`](q046-schema-5-0679be00/candidate-resource-comparison.json)
+and the [prior pair at `6786ae5a`](q046-schema-5-6786ae5a/candidate-resource-comparison.json)
+remain historical.
 
 ## Shared cache replies at `7581a177`
 
-The [current pair](candidate-resource-comparison.json) uses two isolated
+The historical pair used two isolated
 Rust 1.99.1 processes at `7581a1773fc849d702dc0bd6fc48d4a17cf4511c`.
 The original inputs and observations are unchanged. Both trials matched the
 configured and iterative lifecycles across 13 field mappings. The verifier
@@ -103,7 +154,7 @@ three counters, not a connection pool, socket or runtime task handle. The IO
 owner is dropped before its accounting lease. Cancelled or failed attempts
 release their attempt count.
 
-The existing native budget record remains version 4 and keeps its managed-pool
+The version-6 native budget record keeps its managed-pool
 scope. Managed encrypted-pool reservations are not counted again in the new
 record. Daemon shutdown samples both scopes within the existing 100 ms settling
 window. Absent native mode reports `native_socket_ownership unavailable=true`.
@@ -147,7 +198,7 @@ the fixtures were restored from Git before the successful checks.
 
 Two fresh isolated Q046 captures retain all 13 original configured-route
 mappings and check native socket ownership across all 42 checkpoints. The
-[schema-4 comparison](candidate-resource-comparison.json) rejects 43 candidate
+historical schema-4 comparison rejected 43 candidate
 and 14 original controls. A held native UDP flight owns one socket; release,
 warm reuse and shutdown leave none. Managed native DoT contributes zero to
 this separate scope. Inactive native mode stays unavailable. The new gauges
@@ -265,7 +316,7 @@ inputs used to collect observations from inputs used to replay them.
 
 **Capture inputs** must match the capture commit and the working tree. They
 include the build manifests, lockfile, toolchain, Q046's report owners and
-exercised routes, the iterative Hickory UDP and recursor owners, the capture
+exercised routes, the Hickory UDP, Recursor, ordinary Resolver, RRset and MTL cache owners, the capture
 script, the Q046 integration test and its peer. The [Rust observer](../../crates/tdnsd/tests/q046_resource_comparison.rs)
 embeds `original-resource-input.json` and records its SHA-256 in each report,
 so changing this fixture requires a fresh pair.
@@ -330,37 +381,35 @@ comments and normalizes whitespace. In the two shared route files it also
 omits the tagged multi-target cap and error-only rejection regions after
 checking the marker names and counts.
 
-The separate `hickory_cache_ownership version=1` record reports iterative
-Hickory cache residency. Response and validated-response counts are approximate;
-name-server pool and connection-cache counts use nonblocking lock attempts and
-report `unavailable` when busy. These are cache entries, not bytes, RSS,
-sockets, or distinct upstream endpoints. A resolver with no iterative client
-reports zero recursor instances and zero capacity. The current Q046 iterative
-observation is candidate-only because the original comparison has no matching
-internal-cache gauges.
+The current implementation emits `hickory_cache_ownership version=2` for
+iterative Recursors and ordinary Hickory Resolvers. It reports approximate
+positive and validated response-cache entries, RRset validation-cache entries,
+MTL ladder entries and charged bytes, name-server pools and cached connections.
+Busy owner registries and cache locks report `unavailable`. Counts and charged
+bytes describe residency, not RSS, sockets, or distinct upstream endpoints.
+The original resource report exposes no matching internal cache gauges, so
+these remain candidate-only observations.
 
-## Hickory cache capture at `6786ae5a`
+## Historical schema-5 Hickory capture at `6786ae5a`
 
-The [schema-5 Q046 pair](candidate-resource-comparison.json) adds the cache
-record to two fresh Rust 1.99.1 Linux namespace captures. Across the iterative
-root-to-leaf schedule, each candidate sample observed five name-server pools
-and one cached connection within their configured capacities of 64. The
-response caches were configured with zero capacity for this fixture. After
-shutdown the weakly observed resolver owner was gone and all recursor fields
-returned to zero. Non-iterative routes also reported zero instances and zero
-capacity. The source-bound verifier matched all 13 original fields, reused two
-candidate captures, and rejected 46 candidate and 14 original controls.
+<a name="hickory-cache-capture-at-6786ae5a"></a>
 
-The cache record is candidate-only; Technitium exposes no matching internal
-cache gauge. It does not claim DNSSEC authenticated-cache, ordinary Resolver,
-DNSCrypt, QUIC or other transport residency. Independent review, raw LLVM
-profile replay, the remaining owner/condition inventory and S01 acceptance
-remain open.
+The [schema-5 Q046 pair](q046-schema-5-6786ae5a/candidate-resource-comparison.json) retains two
+Rust 1.99.1 Linux namespace captures. Its record measured Recursor response
+caches, name-server pool and connection-cache occupancy. It did not capture
+RRset validation-cache or MTL ladder residency, or ordinary Resolver owners.
+Do not treat its schema-five report as evidence for those later fields.
+
+That cache record is candidate-only; Technitium exposes no matching internal
+cache gauge. Authenticated DS/DNSKEY reuse remains separately charged in the
+native resource record. DNSCrypt, QUIC and other transport residency remain
+unmeasured. Independent review, raw LLVM profile replay, the remaining
+owner/condition inventory and S01 acceptance remain open.
 
 The [Q046 capture](../../tools/reference/capture_q046_candidate_resource.sh)
 builds the daemon and its dependencies without `cfg(test)`. Its
-[inventory](../../tools/reference/q046_source_scope.py) covers 61 test-only
-items in 44 runtime files. The checker omits the bodies of 39 inline modules,
+[inventory](../../tools/reference/q046_source_scope.py) covers 66 test-only
+items in 48 runtime files. The checker omits the bodies of 44 inline modules,
 eight helpers, two standalone `#[test]` functions and the block that flushes
 pending tasks in Hickory's `ResponseCache::entry_count`. It also omits the
 names inside one test-only Tokio time import and the wiring of ten external
@@ -369,7 +418,7 @@ therefore preserves the fingerprint.
 
 The checker requires the reviewed gates, names, order and enclosing blocks.
 It preserves the declarations of inline items and the surrounding production
-code. Nine Hickory modules and three helpers use `cfg(all(test, ...))`, which
+code. Ten Hickory modules and three helpers use `cfg(all(test, ...))`, which
 requires the test harness. The five `cfg(any(test, feature = "tokio"))`
 items in Hickory's runtime can compile in production and remain in scope,
 as does the `cfg(not(test))` import of the standard clock. Missing, duplicate
@@ -401,9 +450,11 @@ This boundary describes the one-target resource observations in Q046. It does
 not qualify multi-target behavior, close the remaining ownership gaps, or
 replace independent review.
 
-## Current capture at `2254d3c6`
+## Historical capture at `2254d3c6`
 
-The current schema-4 pair binds two isolated Rust 1.99.1 captures to
+<a name="current-capture-at-2254d3c6"></a>
+
+This schema-4 pair binds two isolated Rust 1.99.1 captures to
 `2254d3c60c6ce16c9a50c41b43dafe9b88799bd3`. Both candidate runs used daemon
 SHA-256 `7c55588f87c1efba1f49219a4d0ce1aef570d50c23d7454c3dae9e4ed7abcd31`
 and distinct network namespaces `net:[4026532768]` and `net:[4026532658]`.
@@ -418,9 +469,11 @@ all 24 tests. Independent review remains pending. Original production defaults,
 equivalent original socket-owner gauges, the remaining transport/cache owners,
 decision coverage and S01 acceptance remain open.
 
-## Current capture at `fe9cc279`
+## Historical capture at `fe9cc279`
 
-The current-source pair contains two isolated captures at
+<a name="current-capture-at-fe9cc279"></a>
+
+The schema-4 pair contains two isolated captures at
 `fe9cc279f83ccf99614829983c29434b2e86c685`, using Rust 1.99.1 and separate
 network namespaces. The [Q046 verifier](../../tools/reference/verify_q046_current.py)
 passes against the committed pair: all 13 mapped fields match, 42 native-owner
@@ -458,7 +511,7 @@ recorded here remain open.
 
 <a name="current-capture-at-6cc28344"></a>
 
-The current-source [schema-4 pair](candidate-resource-comparison.json) was
+The historical schema-4 pair was
 replayed after the shared-waiter response-margin change. Both fresh
 captures use Rust 1.99.1 in separate network namespaces and bind to
 `6cc283447127ea5260a43e8682a8f5dde43d3a25`. The iterative lifecycle sets both

@@ -630,6 +630,43 @@ fn s05_ecs_001_native_scope_index_is_bounded_and_eviction_cleans_it() {
     );
 }
 
+#[test]
+fn s05_ecs_001_batch_expiry_preserves_live_scope_order_and_accounting() {
+    let limits = Limits {
+        entries: 128,
+        max_ecs_v4: 32,
+        stale_secs: 0,
+        ..Limits::default()
+    };
+    let mut state = State::default();
+    let mut live = Vec::new();
+    for octet in 0..64 {
+        let key = ecs_key(&format!("198.51.100.{octet}/32"));
+        let age = if octet % 2 == 0 { 61 } else { 0 };
+        let answer = scoped_answer(&key, [192, 0, 2, octet], 32, age);
+        state.publish(&key, &Ok(answer), limits);
+        if age == 0 {
+            live.push(key);
+        }
+    }
+    let base = State::base(&live[0]);
+    assert_eq!(state.scoped[&base].len(), 64);
+    state.prune_expired_scope(&base, limits);
+    state.prune_expired_scope(&base, limits);
+    assert_eq!(state.cache_expiry_reclaims, 32);
+    assert_eq!(state.cache.len(), live.len());
+    assert!(state.scoped[&base].iter().map(|e| &e.value).eq(&live));
+    assert!(state.order.iter().map(|(key, _)| key).eq(&live));
+    assert_eq!(
+        state.bytes,
+        live.iter().map(|k| state.cache[k].charge).sum::<usize>()
+    );
+    state.remove_overlapping_covering(&base, "198.51.100.0/24".parse().unwrap());
+    assert!(state.scoped.is_empty() && state.order.is_empty() && state.cache.is_empty());
+    assert_eq!(state.bytes, 0);
+    assert_eq!(state.cache_expiry_reclaims, 32);
+}
+
 #[tokio::test]
 async fn s05_ecs_001_native_lookup_reclaims_expired_scoped_entries() {
     let limits = Limits {
@@ -1098,7 +1135,12 @@ async fn s01_resource_001_native_monitor_reports_limits_cache_charge_and_failure
         "foreground_queue_allowance=3 foreground_flight_limit=4 worker_acquisition_waiters=0"
     ));
     assert!(report.contains("validation_reuse_routes=0 validation_reuse_entry_limit=0 validation_reuse_byte_limit=0 validation_reuse_entries=0 validation_reuse_reserved_bytes=0"));
-    assert!(report.contains("hickory_validation_cache=unavailable"));
+    // The unsigned UDP route retains its normal and plain EDNS fallback resolvers.
+    assert_eq!(snapshot.hickory_resolver_instances, Some(2), "{report}");
+    assert!(
+        report.contains("ordinary_resolver_instances=2"),
+        "unexpected ordinary resolver sample: {report}"
+    );
     assert!(report.contains("managed_connection_limit=256"));
     assert!(report.contains("managed_upstreams_registered=0"));
     assert!(report.contains("other_upstream_connections=unavailable"));

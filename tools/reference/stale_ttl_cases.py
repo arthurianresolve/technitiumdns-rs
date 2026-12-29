@@ -24,7 +24,7 @@ EVENTS = ('requests', 'cache_hits', 'cache_misses', 'stale_responses', 'shared_l
 
 
 def native_budget(lines, *, quiescent):
-    """Read one schema 4 budget. Held background work can be nonquiescent."""
+    """Read supported native budgets. Held background work can be nonquiescent."""
     budgets = [line for line in lines if line.startswith('native_resource_budget ')]
     require(len(budgets) == 1, 'missing or repeated native budget')
     fields = {}
@@ -32,7 +32,7 @@ def native_budget(lines, *, quiescent):
         key, _, value = item.partition('=')
         require(key and value and key not in fields, 'malformed or duplicate native budget field')
         fields[key] = value
-    require(fields.get('version') == '4' and fields.get('quiescent') in ('true', 'false'),
+    require(fields.get('version') in ('4', '5', '6') and fields.get('quiescent') in ('true', 'false'),
             'native budget schema differs')
     require(not quiescent or fields['quiescent'] == 'true', 'unstable cache report')
     return fields

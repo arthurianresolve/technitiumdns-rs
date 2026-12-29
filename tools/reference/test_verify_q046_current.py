@@ -117,6 +117,8 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         self.assertNotIn("crates/tdns-resolver/tests/multi_target.rs", SOURCE_PATHS)
         self.assertIn("crates/tdns-resolver/src/pool.rs", SOURCE_PATHS)
         self.assertIn("crates/tdns-resolver/src/native_sockets.rs", SOURCE_PATHS)
+        self.assertIn("vendor/hickory-resolver/src/caching_client.rs", SOURCE_PATHS)
+        self.assertIn("vendor/hickory-resolver/src/resolver.rs", SOURCE_PATHS)
         self.assertIn("crates/tdnsd/src/main.rs", SOURCE_PATHS)
         self.assertIn("crates/tdnsd/tests/q046_resource_comparison.rs", SOURCE_PATHS)
         self.assertEqual(
@@ -194,6 +196,10 @@ class CurrentQ046VerificationTests(unittest.TestCase):
             ("vendor/hickory-resolver/src/name_server.rs", "use std::time::{Duration, Instant};",
              "use std::time::{Duration, SystemTime};"),
             ("vendor/hickory-resolver/src/cache.rs", "self.cache.entry_count()", "0"),
+            ("vendor/hickory-resolver/src/caching_client.rs", "self.cache.capacity()", "0"),
+            ("vendor/hickory-resolver/src/resolver.rs", "self.client_cache.response_cache_snapshot()", "(0, 0)"),
+            ("vendor/hickory-net/src/dnssec/mod.rs", "self.validation_cache.snapshot()", "missing()"),
+            ("vendor/hickory-proto/src/dnssec/mtl.rs", "Some(cache.entries.len())", "Some(0)"),
             ("crates/tdns-resolver/src/pool.rs", "Event::Requests", "Event::CacheHits"),
             ("crates/tdnsd/tests/q046_resource_comparison.rs", "TDNS_Q046_INCLUDE_ITERATIVE",
              "DISABLE_ITERATIVE"),
@@ -501,19 +507,21 @@ class CurrentQ046VerificationTests(unittest.TestCase):
 
     def test_legacy_schema_cannot_omit_current_native_socket_obligations(self):
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
-        for schema in ("q046-resource-comparison-v3", "q046-resource-comparison-v4"):
+        for schema in ("q046-resource-comparison-v3", "q046-resource-comparison-v4",
+                       "q046-resource-comparison-v5"):
             comparison["schema"] = schema
             with self.subTest(schema=schema), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 folder = root / "evidence/material-improvements"
                 folder.mkdir(parents=True)
                 (folder / "candidate-resource-comparison.json").write_text(json.dumps(comparison))
-                with self.assertRaisesRegex(ValueError, "requires native socket and Hickory cache ownership"):
+                with self.assertRaisesRegex(ValueError, "requires complete Recursor and ordinary Resolver ownership"):
                     verify(root=root)
 
     def test_committed_pair_replays_against_original_with_source_freshness(self):
         result = verify()
         self.assertEqual(result["field_mappings"], 13)
+        self.assertEqual(result["candidate_only_field_mappings"], 24)
         self.assertEqual(result["candidate_captures"], 2)
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
         self.assertEqual(

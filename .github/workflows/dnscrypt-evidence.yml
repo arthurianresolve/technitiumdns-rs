@@ -4,6 +4,7 @@ on:
   push:
     branches: [dev]
     paths:
+      - '.github/actions/cargo-downloads/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'crates/**'
@@ -18,6 +19,10 @@ on:
       - 'evidence/s05/resolver-ecs-*.json'
       - '.github/workflows/dnscrypt-evidence.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -31,6 +36,7 @@ jobs:
           persist-credentials: false
       - run: python3 -B -m unittest discover -s tools/transport/dnscrypt -p 'test_interop.py'
       - run: rustup toolchain install 1.99.1 --profile minimal
+      - uses: ./.github/actions/cargo-downloads
       - run: cargo +1.99.1 fetch --locked
       - run: cargo +1.99.1 build --locked --offline -p tdnsd -p tdns-dnscrypt --features tdnsd/dnscrypt
       - name: Replay both suites over IPv4 and IPv6 twice
@@ -53,6 +59,7 @@ jobs:
       - name: Check decision source freshness before compilation
         run: python3 -B tools/decision-coverage/dnscrypt.py --freshness
       - run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt
+      - uses: ./.github/actions/cargo-downloads
       - run: cargo +1.99.1 fetch --locked
       - name: Replay both uninstrumented and instrumented release-profile tests
         env:

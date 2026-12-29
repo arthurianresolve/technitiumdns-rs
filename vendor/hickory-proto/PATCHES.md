@@ -47,3 +47,9 @@ encoding; the ordinary wire spelling is preserved. Binary and text parsing,
 record-type identity, display and serialization use the same representation.
 The wire/canonical regression is in `src/rr/rdata/name.rs`; signed alias
 validation is exercised by `crates/tdns-resolver/tests/dname_resolution.rs`.
+
+## Cache ownership reporting
+
+The [Q046 observer](../../evidence/material-improvements/Q046-NATIVE-SOCKETS.md)
+samples retained authenticated MTL ladders and the same byte charges used
+for admission. Lock contention leaves both occupancy fields unavailable.

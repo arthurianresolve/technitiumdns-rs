@@ -20,7 +20,9 @@ reference TTL observations. The Rust workspace builds on Linux with
 Rust 1.99.1 with a private temporary directory under `/var/tmp`, cleaned after
 success or failure. Its short canonical path avoids Linux Unix-socket path
 limits in deep checkouts or inherited `TMPDIR` paths. Add Cargo test arguments after `--` for
-a focused run. The current daemon exposes a local
+a focused run. CI uses `python3 -B tools/run_parallel_workspace_tests.py` for the
+default workspace. It builds once, runs two Cargo selections with separate
+temporary directories and checks documentation tests. The current daemon exposes a local
 readiness endpoint. Run `cargo +1.99.1 run -p tdnsd -- --admin-listen 127.0.0.1:0`
 to start it on a disposable port. Add `--dns-listen 127.0.0.1:0` to enable a
 loopback DNS listener on UDP and TCP. Recursion starts disabled. Local zones and blocking

@@ -25,7 +25,7 @@ class CohortSelectionTests(unittest.TestCase):
     def write(self, record):
         self.selector.write_text(json.dumps(record))
 
-    def test_committed_selection_remains_the_previous_complete_cohort(self):
+    def test_committed_selection_is_complete(self):
         self.assertEqual(current_cohort(), CURRENT)
 
     def test_selection_rejects_each_missing_owning_report(self):

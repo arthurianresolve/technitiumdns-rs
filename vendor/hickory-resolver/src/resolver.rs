@@ -103,6 +103,42 @@ pub struct Resolver<P: ConnectionProvider> {
     hosts: Arc<Hosts>,
 }
 
+/// Best-effort ownership snapshot for the caches held by one ordinary resolver.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ResolverCacheSnapshot {
+    /// Approximate retained response-cache entries.
+    pub response_cache_entries: u64,
+    /// Configured response-cache capacity.
+    pub response_cache_capacity: u64,
+    /// Retained RRset validation results, or `None` if the cache lock was busy.
+    pub validation_cache_entries: Option<usize>,
+    /// Configured RRset validation-cache capacity.
+    pub validation_cache_capacity: usize,
+    /// Retained authenticated MTL ladders, or `None` if the cache lock was busy.
+    pub mtl_ladder_cache_entries: Option<usize>,
+    /// Bytes charged to retained authenticated MTL ladders, or `None` if busy.
+    pub mtl_ladder_cache_bytes: Option<usize>,
+    /// Configured MTL ladder entry capacity.
+    pub mtl_ladder_cache_entry_capacity: usize,
+    /// Configured MTL ladder byte capacity.
+    pub mtl_ladder_cache_byte_capacity: usize,
+}
+
+impl Default for ResolverCacheSnapshot {
+    fn default() -> Self {
+        Self {
+            response_cache_entries: 0,
+            response_cache_capacity: 0,
+            validation_cache_entries: Some(0),
+            validation_cache_capacity: 0,
+            mtl_ladder_cache_entries: Some(0),
+            mtl_ladder_cache_bytes: Some(0),
+            mtl_ladder_cache_entry_capacity: 0,
+            mtl_ladder_cache_byte_capacity: 0,
+        }
+    }
+}
+
 impl<R: ConnectionProvider> Resolver<R> {
     /// Constructs a new [`Resolver`] via [`ResolverBuilder`] with the operating system's
     /// configuration.
@@ -145,6 +181,20 @@ impl<R: ConnectionProvider> Resolver<R> {
     /// Customizes the static hosts used in this resolver.
     pub fn set_hosts(&mut self, hosts: Arc<Hosts>) {
         self.hosts = hosts;
+    }
+
+    /// Sample this resolver's response and DNSSEC validation caches.
+    ///
+    /// Response-cache occupancy is approximate and does not trigger cache
+    /// maintenance. DNSSEC cache locks are sampled without waiting; a busy lock
+    /// is reported as unavailable in the corresponding occupancy field.
+    pub fn cache_snapshot(&self) -> ResolverCacheSnapshot {
+        let (response_cache_entries, response_cache_capacity) =
+            self.client_cache.response_cache_snapshot();
+        let mut snapshot = self.client_cache.client().cache_snapshot();
+        snapshot.response_cache_entries = response_cache_entries;
+        snapshot.response_cache_capacity = response_cache_capacity;
+        snapshot
     }
 
     /// Generic lookup for any RecordType
@@ -388,6 +438,26 @@ enum LookupEither<P: ConnectionProvider> {
     Retry(RetryDnsHandle<NameServerPool<P>>),
     #[cfg(feature = "__dnssec")]
     Secure(DnssecDnsHandle<RetryDnsHandle<NameServerPool<P>>>),
+}
+
+impl<P: ConnectionProvider> LookupEither<P> {
+    fn cache_snapshot(&self) -> ResolverCacheSnapshot {
+        #[cfg(feature = "__dnssec")]
+        if let Self::Secure(handle) = self {
+            let validation = handle.validation_cache_snapshot();
+            let ladder = handle.mtl_ladder_cache_snapshot();
+            return ResolverCacheSnapshot {
+                validation_cache_entries: validation.entries,
+                validation_cache_capacity: validation.capacity,
+                mtl_ladder_cache_entries: ladder.entries,
+                mtl_ladder_cache_bytes: ladder.retained_bytes,
+                mtl_ladder_cache_entry_capacity: ladder.entry_capacity,
+                mtl_ladder_cache_byte_capacity: ladder.byte_capacity,
+                ..ResolverCacheSnapshot::default()
+            };
+        }
+        ResolverCacheSnapshot::default()
+    }
 }
 
 impl<P: ConnectionProvider> DnsHandle for LookupEither<P> {

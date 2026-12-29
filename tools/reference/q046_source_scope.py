@@ -71,6 +71,7 @@ CAPTURE_PATHS = (
     "crates/tdnsd/tests/q046_resource_comparison.rs",
     "crates/tdnsd/tests/support/q046_peer.rs",
     "vendor/hickory-net/src/error.rs",
+    "vendor/hickory-net/src/dnssec/mod.rs",
     "vendor/hickory-net/src/runtime.rs",
     "vendor/hickory-net/src/tcp/mod.rs",
     "vendor/hickory-net/src/tcp/tcp_client_stream.rs",
@@ -85,6 +86,7 @@ CAPTURE_PATHS = (
     "vendor/hickory-net/src/xfer/retry_dns_handle.rs",
     "vendor/hickory-net/src/lib.rs",
     "vendor/hickory-resolver/src/cache.rs",
+    "vendor/hickory-resolver/src/caching_client.rs",
     "vendor/hickory-resolver/src/connection_provider.rs",
     "vendor/hickory-resolver/src/lib.rs",
     "vendor/hickory-resolver/src/name_server.rs",
@@ -92,6 +94,9 @@ CAPTURE_PATHS = (
     "vendor/hickory-resolver/src/recursor/error.rs",
     "vendor/hickory-resolver/src/recursor/handle.rs",
     "vendor/hickory-resolver/src/recursor/mod.rs",
+    "vendor/hickory-resolver/src/resolver.rs",
+    "vendor/hickory-proto/src/dnssec/mod.rs",
+    "vendor/hickory-proto/src/dnssec/mtl.rs",
     "tools/reference/capture_q046_candidate_resource.sh",
     # The Rust observer embeds the fixture and records its SHA-256.
     "evidence/material-improvements/original-resource-input.json",
@@ -144,14 +149,17 @@ INLINE_TEST_MODULES = {
     "crates/tdnsd/src/forwarding.rs": ("tests",),
     "crates/tdnsd/src/main.rs": ("tests",),
     "vendor/hickory-net/src/error.rs": ("tests",),
+    "vendor/hickory-net/src/dnssec/mod.rs": ("test",),
     "vendor/hickory-net/src/tcp/tcp_client_stream.rs": ("tests",),
     "vendor/hickory-net/src/tcp/tcp_stream.rs": ("tests",),
     "vendor/hickory-net/src/udp/udp_stream.rs": ("tests",),
     "vendor/hickory-net/src/xfer/dns_multiplexer.rs": ("test",),
     "vendor/hickory-net/src/xfer/mod.rs": ("tests",),
     "vendor/hickory-resolver/src/cache.rs": ("tests",),
+    "vendor/hickory-resolver/src/caching_client.rs": ("tests",),
     "vendor/hickory-resolver/src/name_server_pool.rs": ("tests",),
     "vendor/hickory-resolver/src/recursor/handle.rs": ("tests",),
+    "vendor/hickory-proto/src/dnssec/mtl.rs": ("tests",),
 }
 EXTERNAL_TEST_MODULES = {
     "crates/tdns-resolver/src/native.rs": ("ecs_tests", "do_tests"),
@@ -193,6 +201,11 @@ TEST_BODIES = {
     "crates/tdns-resolver/src/pool.rs": (
         TestBody("#[cfg(test)] pub async fn lookup(&self, key: Key, ingress_deadline: Instant) "
                  "-> Result<Hit, Failure> {", ("impl Pool {",)),
+    ),
+    "vendor/hickory-resolver/src/resolver.rs": (
+        TestBody('#[cfg(all(test, feature = "tokio"))] pub(crate) mod testing {'),
+        TestBody('#[cfg(test)] #[cfg(feature = "tokio")] '
+                 '#[allow(clippy::extra_unused_type_parameters)] mod tests {'),
     ),
     "crates/tdns-transport/src/connection_pool/exclusive.rs": (
         TestBody("#[cfg(test)] pub(crate) fn idle_count(&self) -> usize {",

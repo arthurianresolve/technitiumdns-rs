@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003",
+  "source_commit": "444859f055dd260638de091e8a1ec45f108076c4",
+  "daemon_build": {
+    "source_commit": "444859f055dd260638de091e8a1ec45f108076c4",
+    "command": [
+      "cargo",
+      "+1.99.1",
+      "build",
+      "-p",
+      "tdnsd",
+      "--bin",
+      "tdnsd",
+      "--locked",
+      "--offline"
+    ],
+    "features": "default tdnsd features",
+    "environment": {
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_BUILD_JOBS": "4"
+    },
+    "build_log_sha256": "575688bdc3f7e3cf4be6fe12c9249636fbb88bfa4ecbc57179620fd1ca6893eb",
+    "immutable_artifact_hash_checked_after_each_run": true
+  },
+  "daemon_sha256": "61343f1850a6b01772693d64b40e39397ba0100aac4912f134698cf337dd4ad9",
+  "build_exit_code": 0,
+  "candidate_runs": [
+    {
+      "observation": "rust-default-tls12-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "76e0e1371a47d1050c64bcc1660a7ea1c54625c5199af6931e34655cc2ed574b"
+    },
+    {
+      "observation": "rust-default-tls12-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "08c038a7a559580cd407214d193c608bb2b3ea2fdfa7996fa796f46d28914116"
+    },
+    {
+      "observation": "rust-reuse-tls12-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "0ad912c9c552502ed30e859f377b04ae7fdbb27d3840d37f8cebfea1bb21a2c4"
+    },
+    {
+      "observation": "rust-reuse-tls12-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "bb1dd003901b016c7abed4de0ce623c4d89bc830eea92e045ddd2faa48243fa0"
+    },
+    {
+      "observation": "rust-default-tls13-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "f7e422603a79262538663bf020ac840f580407d1299bbadadfaf0780cc1ff9a0"
+    },
+    {
+      "observation": "rust-default-tls13-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "6914664be1bad5b4bbca1183b37f58d8f546b0ec26cd219fd152c2187ace58b9"
+    },
+    {
+      "observation": "rust-reuse-tls13-1.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "864cdc8e169bf9935d04d8f3973c5ed86ab648841c096625540616fffac3f797"
+    },
+    {
+      "observation": "rust-reuse-tls13-2.json",
+      "exit_code": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "603552ccb42670cd4a69821f5fc1c836b3c9e835f8d257a47ca73f882ab13e86"
+    }
+  ],
+  "validation": "Each candidate observation passed compare_doh_fin.validate_run following isolated capture. No new reference executions or independent review are claimed."
+}

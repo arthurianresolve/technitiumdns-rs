@@ -21,6 +21,7 @@ import sys
 import tempfile
 import time
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_ecs_v6_cap_wire import validate_reference
 from compare_resolver_ecs_wire import question_wire
@@ -316,10 +317,9 @@ def check_committed_sources():
     dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
                                     cwd=ROOT, text=True).strip()
     require(not dirty, 'native IPv6 source-cap replay source uncommitted')
+    recorded = source_digests(ROOT, commit, SOURCES)
     for path in SOURCES:
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'],
-                              cwd=ROOT, check=False, capture_output=True)
-        require(blob.returncode == 0 and hashlib.sha256(blob.stdout).hexdigest() == sha(ROOT / path),
+        require(recorded[path] == sha(ROOT / path),
                 f'native IPv6 source-cap replay source not committed: {path}')
     return commit
 
@@ -342,11 +342,9 @@ def validate_report(report, *, require_current=True):
             and (set(build['source_sha256']) == set(SOURCES) if require_current else
                  set(build['source_sha256']) in (set(HISTORICAL_SOURCES), set(SOURCES))),
             'native IPv6 source-cap candidate provenance differs')
+    recorded = source_digests(ROOT, build['source_commit'], build['source_sha256'])
     for path, digest in build['source_sha256'].items():
-        blob = subprocess.run(['git', 'show', f"{build['source_commit']}:{path}"],
-                              cwd=ROOT, check=False, capture_output=True)
-        require(blob.returncode == 0
-                and hashlib.sha256(blob.stdout).hexdigest() == digest
+        require(recorded[path] == digest
                 and (not require_current or sha(ROOT / path) == digest),
                 f'native IPv6 source-cap candidate source changed: {path}')
     require(len(report['process_ids']) == 1

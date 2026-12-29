@@ -54,16 +54,23 @@ def overlay(source, probe):
     start = source.index('async fn resolve_multi_shared(')
     end = source.index('async fn resolve_multi_direct(')
     prefix, source, suffix = source[:start], source[start:end], source[end:]
-    replace('                this_flight.result.send_replace(Some(answer));',
-            '''                observe_multi_ede_cache(&worker, &original, "before-notify",
+    # Reconstruct the exact old overlay when checking a pre-sharing capture.
+    shared = 'let original = &this_flight.original_request;' in source
+    request = 'original' if shared else '&original'
+    answer = 'answer.map(Arc::new)' if shared else 'answer'
+    key = 'key' if shared else 'worker_key'
+    notify = f'                this_flight.result.send_replace(Some({answer}));'
+    remove = f'                    active.remove(&{key});'
+    replace(notify,
+            f'''                observe_multi_ede_cache(&worker, {request}, "before-notify",
                     answer.as_ref().ok().map(|response| u16::from(response.response_code()))).await;
-                this_flight.result.send_replace(Some(answer));''')
-    replace('                    active.remove(&worker_key);\n                }\n            });',
-            '''                    active.remove(&worker_key);
-                }
+{notify}''')
+    replace(remove + '\n                }\n            });',
+            f'''{remove}
+                }}
                 drop(active);
-                observe_multi_ede_cache(&worker, &original, "after-release", None).await;
-            });''')
+                observe_multi_ede_cache(&worker, {request}, "after-release", None).await;
+            }});''')
     return prefix + source + suffix + '\n' + probe
 
 

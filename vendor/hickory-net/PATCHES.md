@@ -105,3 +105,9 @@ deferral avoids querying DS/NS for an alias whose proof comes from the DNAME.
 Case: `S05-VALIDATION-002/R8198-DNAME/descendant-redirection`. Regressions are in
 `crates/tdns-resolver/tests/dname_resolution.rs`. This correction does not enable
 aggressive synthesis or supply independent review or measured decision coverage.
+
+## Cache ownership reporting
+
+The [Q046 observer](../../evidence/material-improvements/Q046-NATIVE-SOCKETS.md)
+reads RRset validation occupancy with a nonblocking lock and forwards MTL
+ladder samples. Configured limits are available even if a lock is busy.

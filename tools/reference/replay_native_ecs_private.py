@@ -28,6 +28,7 @@ import sys
 import tempfile
 import time
 
+from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_ecs_private import validate_report as validate_original
 from compare_resolver_ecs_wire import ecs_option, question_wire
@@ -435,9 +436,9 @@ def provenance(daemon_path):
                                     cwd=ROOT, text=True).strip()
     committed = not dirty
     if committed:
+        recorded = source_digests(ROOT, commit, digests)
         for path, digest in digests.items():
-            blob = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
-            require(hashlib.sha256(blob).hexdigest() == digest,
+            require(recorded[path] == digest,
                     f'native ECS candidate source not committed: {path}')
     return {'source_commit': commit, 'source_committed': committed,
             'source_sha256': digests,
@@ -467,11 +468,9 @@ def validate_report(report, root=ROOT, *, require_current=True):
             and (set(build['source_sha256']) == set(SOURCES) if require_current else
                  set(build['source_sha256']) in (set(HISTORICAL_SOURCES), set(SOURCES))),
             'native ECS candidate identity or source provenance differs')
+    recorded = source_digests(root, commit, build['source_sha256'])
     for path, digest in build['source_sha256'].items():
-        committed_blob = subprocess.run(['git', 'show', f'{commit}:{path}'],
-                                        cwd=root, check=False, capture_output=True)
-        require(committed_blob.returncode == 0
-                and hashlib.sha256(committed_blob.stdout).hexdigest() == digest
+        require(recorded[path] == digest
                 and (not require_current or sha(root / path) == digest),
                 f'native ECS candidate source changed: {path}')
     require(len(report['process_ids']) == 3
@@ -491,11 +490,9 @@ def check_committed_sources():
     dirty = subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES],
                                     cwd=ROOT, text=True).strip()
     require(not dirty, 'native ECS replay sources have uncommitted changes')
+    recorded = source_digests(ROOT, commit, SOURCES)
     for path in SOURCES:
-        blob = subprocess.run(['git', 'show', f'{commit}:{path}'],
-                              cwd=ROOT, check=False, capture_output=True)
-        require(blob.returncode == 0
-                and hashlib.sha256(blob.stdout).hexdigest() == sha(ROOT / path),
+        require(recorded[path] == sha(ROOT / path),
                 f'native ECS replay source not committed: {path}')
     return commit
 
