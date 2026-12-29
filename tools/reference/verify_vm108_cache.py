@@ -65,10 +65,15 @@ PRE_HYBRID = Replay(
     '3c5af312a43e434e37d0284995e9cdb7bdf809b08d41e0b77b39b553d64134a1',
     '796834a27ba6daa8703aa397a3d3130b01c7e11892faef9fbcf6417ee23b7a0b',
 )
-CURRENT = Replay(
+PRE_DOH_BODY = Replay(
     '2f95645a',
     '2f3f3f9d0ec965ed8fb720a61351a528a6f63bddefdd52b48538b5f7fb788fcd',
     '3d55de368d3866fdb5cae892423d0c7f439d3d5fa413333a11e0701dcda03e25',
+)
+CURRENT = Replay(
+    '6e772bdb',
+    'ac2b053c81b277990fefaa68eeeb4a12b553906675fdad869b768bc11f3700cf',
+    '432c91b78b517ceb007bccf97127e7418d83d6415cfba20e20f508c0113d8b3c',
 )
 BASELINE_LOG_SHA = '6f6bd6dcdb8b6c7a871744e1402f37a2e7920752f4e9f8cb98294c2563c81b19'
 SOURCES = ('tools/perf/qualify_vm108_cache.py', 'tools/perf/qualify_doq_cache.py',
@@ -118,7 +123,7 @@ def validate_builds(record, replay):
                                      '-p', 'tdnsd'] and re.fullmatch('[a-f0-9]{64}', build['build_log_sha256']),
                 'VM108 release build binding differs')
 
-    if replay in (PRE_HYBRID, CURRENT):
+    if replay in (PRE_HYBRID, PRE_DOH_BODY, CURRENT):
         # The independent rebuild retains the original executable, compiler and recipe.
         # Its fresh Cargo log and schema-three source manifest are pinned separately.
         original = json.loads((FOLDER / 'report.json').read_bytes())
@@ -137,7 +142,7 @@ def validate(record, *, require_current=True):
 def validate_run(record, replay):
     commit = record['source_commit']
     validate_builds(record, replay)
-    paired = replay in (PRE_EXPIRY, PRE_REFRESH, PRE_RELOAD, PRE_ACCOUNTING, PRE_HYBRID, CURRENT)
+    paired = replay in (PRE_EXPIRY, PRE_REFRESH, PRE_RELOAD, PRE_ACCOUNTING, PRE_HYBRID, PRE_DOH_BODY, CURRENT)
     require(type(record['schema']) is int and record['schema'] == (2 if paired else 1) and
             record['case'] == 'S15-IO-001' and
             record['host_label'] == 'VM108' and record['machine'] == 'x86_64' and
@@ -278,6 +283,9 @@ def verify(folder=FOLDER, *, require_current=True):
     pre_hybrid = checked_run(PRE_HYBRID.folder, PRE_HYBRID)
     require(same_record(pre_hybrid['sources_sha256'], paired['sources_sha256']),
             'VM108 pre-hybrid workload differs from paired sampling')
+    pre_body = checked_run(PRE_DOH_BODY.folder, PRE_DOH_BODY)
+    require(same_record(pre_body['sources_sha256'], paired['sources_sha256']),
+            'VM108 pre-body workload differs from paired sampling')
     record = archive
     if require_current:
         record = checked_run(CURRENT.folder, CURRENT)

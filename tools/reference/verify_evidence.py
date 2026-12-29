@@ -57,7 +57,7 @@ from check_iterative_nxdomain import (
     verify_pair as verify_iterative_negative_pair, controls as iterative_negative_controls,
     verify_before as verify_iterative_negative_before,
 )
-from compare_pq_policy import verify_record as verify_pq_policy_record
+from compare_pq_policy import LATEST_PQ_REPLAY, verify_record as verify_pq_policy_record
 from export_pq_dnssec_replays import verify_algorithm_record
 from compare_authority import verify as verify_authority
 from compare_decode import verify as verify_decode
@@ -68,7 +68,7 @@ from compare_update_permission import verify as verify_update_permission
 from compare_zone_transfer import check_report as verify_zone_transfer_report, controls as zone_transfer_controls
 from verify_encrypted import verify as verify_encrypted
 from compare_zones import verify as verify_zones
-from reviewed_evidence import LATEST_PQ_REPLAY, ARCHIVED_STALE_REFERRAL_REPLAY, ARCHIVED_S05_RUNTIME, ARCHIVED_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s04_refresh, verify_s05_summaries
+from reviewed_evidence import ARCHIVED_STALE_REFERRAL_REPLAY, ARCHIVED_S05_RUNTIME, ARCHIVED_SIGNED_DOH, verify_group, verify_s00, verify_s03, verify_s04_decisions, verify_s04_refresh, verify_s05_summaries
 from compare_advanced_wire import validate_handoff, validate_report_modes, validate_wire as validate_advanced_wire
 from compare_cname_policy import validate_cname
 from compare_forwarding import validate_forwarding

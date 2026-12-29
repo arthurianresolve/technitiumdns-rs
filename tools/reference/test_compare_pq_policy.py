@@ -4,8 +4,7 @@ import json
 from pathlib import Path
 import unittest
 
-from compare_pq_policy import validate_summary, verify_record
-from reviewed_evidence import LATEST_PQ_REPLAY
+from compare_pq_policy import LATEST_PQ_REPLAY, validate_summary, verify_record
 
 
 ROOT = Path(__file__).resolve().parents[2]

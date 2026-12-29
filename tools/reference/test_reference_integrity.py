@@ -76,6 +76,8 @@ class SupplementalEvidenceTests(unittest.TestCase):
     def test_s03_supplements_are_required_and_pinned(self):
         from s03_cohort import CURRENT, SELECTOR
 
+        releases = {path.name for path in (ROOT / 'evidence/s03').glob('udp-destination-daemon-current*.json')}
+        self.assertEqual(releases, {name for name in S03_SUPPLEMENTS if name.startswith('udp-destination-')})
         verify_s03_supplements(ROOT)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

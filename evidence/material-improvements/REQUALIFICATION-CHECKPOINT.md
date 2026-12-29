@@ -2377,6 +2377,25 @@ runtime checks retain their own requirements. The incoming campaign reruns
 and their failures/limits remain separately recorded. This work supplies no
 new performance, MC/DC, independent-review or slice-acceptance credit.
 
+## Current transport, resolver and signed replays at `02db693f`
+
+The [clean replay](replay-02db693f.json) passed 30 of 32 campaigns.
+The registry compares inputs to older baselines. Its input labels remain
+separate from the results of running the checkers on this revision.
+All nine signed Q027 and Q040 checks passed, including the
+[separate original driver builds](../s05/signed-original-a270ccb1/README.md).
+The S05 group reported 11 current passes, 32 stale captures with passing
+archive checks, and zero hard failures. The target-host Q042 check remains
+unqualified with six missing input groups. VM108 identifies the machine for
+the descriptive S15 cache experiment only.
+
+The full offline gate separately misclassified the archived `a821a036`
+UDP destination report as a glue decision. It has six release pairs.
+The destination campaign passed with its retained binary and profiles.
+The supplement inventory now pins that archive and the new `561c75f8`
+report separately. Neither run supplies independent review or new accepted
+coverage credit.
+
 ## Full replay and first fresh parent at `4ee10ea6`
 
 The [complete registered replay](replay-4ee10ea6.json) ran all 32 campaigns on
@@ -2483,3 +2502,47 @@ question revision, causing the migration check to reject the merge. Q040
 now advances 24 to 25 while retaining its open status and imported observations.
 These corrections grant no new behavioral, structural-coverage or acceptance
 credit. The corrected integrated gate remains a separate required check.
+
+## Mixed-TTL reuse and UDP inventory correction
+
+The [VM108 replay](../s15/vm108-cache-6e772bdb/report.json) used the
+[declared schedule](../s15/vm108-cache-6e772bdb/REPLAY-PLAN.md).
+All 557,056 replies matched. The candidate kept the hot entry through every
+pressure cycle. Across its two runs that saved 512 upstream lookups.
+Each process handled 139,264 replies on CPU 7.
+
+| Run | Hot refetches | Elapsed seconds | Daemon CPU seconds | Peak KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline 1 | 256 | 297.63 | 12.65 | 11,844 |
+| Candidate 1 | 0 | 300.58 | 14.20 | 13,484 |
+| Candidate 2 | 0 | 297.07 | 12.92 | 13,384 |
+| Baseline 2 | 256 | 299.26 | 13.39 | 12,044 |
+
+The candidate used 1.08 more CPU seconds across its two runs and reached a
+peak 1,440 KiB higher. Each run includes 268.8 seconds of scheduled waits.
+These are descriptive observations on a shared VM. Two runs per role and
+no agreed service limit leave target performance and Q042 open.
+
+At `02db693f` the hosted reference suite reported one error in 1,872 tests.
+The supplement inventory omitted the archived destination report and still
+pinned the prior file at the current path. The current report and all three
+archives now have separate pins. All 33 integrity and policy tests passed
+locally. A [fresh native HTTPS comparison](../s05/native-doh-fin-78a77061/comparison.json)
+after the inventory edit matched 84 replies across four original and eight
+Rust processes. All 75 cache benchmark, HTTPS publication and freshness
+tests passed. The full offline gate still requires the separate S05 checks.
+
+## Q042 latency evidence gap
+
+Incoming `9a90ab61` advanced Q042 to revision 25 and linked
+`evidence/s15/udp-burst-a5468c69/LATENCY.md`. That path remains absent from
+the committed trees at both `9a90ab61` and `51635809`; the normalized latency
+follow-up publication is unavailable here. The question retains its imported
+numerical observations, now explicitly unqualified pending publication and
+independent review. This record supplies no measurement, comparison or target
+credit. Q042 advances to revision 26 and remains open. Existing committed
+README/REUSE reports and their original scopes remain unchanged.
+
+The later incoming Q040 closure-text update is retained with Q040 revision 26,
+preserving this branch's prior revision 25 correction. Q047 retains revision 10
+and the completed original periodic-edit observations.
