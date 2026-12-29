@@ -5,6 +5,9 @@ on:
   push:
     branches: [dev]
     paths:
+      - '.github/actions/cargo-downloads/**'
+      - '.github/actions/reference-python/**'
+      - 'tools/reference/requirements-verify.txt'
       - '.github/workflows/native-cache-capture.yml'
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -32,11 +35,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Prepare the reference test environment
-        run: |
-          python3 -m venv "$RUNNER_TEMP/native-cache-venv"
-          "$RUNNER_TEMP/native-cache-venv/bin/python" -m pip install --only-binary=:all: -r tools/reference/requirements-verify.txt
-          echo "$RUNNER_TEMP/native-cache-venv/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/reference-python
       - name: Check user and network namespace isolation before building
         run: |
           if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then
@@ -46,6 +45,7 @@ jobs:
           # shellcheck disable=SC2016
           unshare -Urn sh -ec 'ip link set lo up; test "$(readlink /proc/self/ns/net)" != "$1"' sh "$outer"
       - run: rustup toolchain install 1.99.1 --profile minimal
+      - uses: ./.github/actions/cargo-downloads
       - run: cargo +1.99.1 fetch --locked
       - name: Record immutable source inputs
         run: |

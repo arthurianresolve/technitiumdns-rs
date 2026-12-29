@@ -36,11 +36,18 @@ def checkout(commit):
     subprocess.run(['git', 'worktree', 'add', '--quiet', '--detach', '--no-checkout', str(root), commit],
                    cwd=ROOT, check=True, capture_output=True)
     atexit.register(subprocess.run, ['git', 'worktree', 'remove', str(root)], cwd=ROOT)
-    if commit != ROUTES:
+    if commit == CACHE:
+        # Feed decision tests also need their compiled inventory and historical reports.
+        subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
+                        'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
+                        'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
+    elif commit != ROUTES:
         # Only the broad ECS tests need the large route and view matrices.
         patterns = ['!/evidence/s05/*-views/', '!/evidence/s05/*-routes/']
         if commit in (NATIVE_ROUTE_PAIRS, NATIVE_CACHE):
             patterns.append('!/evidence/s15/')
+        if commit == NATIVE_ROUTE_PAIRS:
+            patterns.extend(['!/evidence/s03/', '!/evidence/s05/*/', '/evidence/s05/native-route-pairs-*/'])
         subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*', *patterns],
                        cwd=root, check=True, capture_output=True)
     subprocess.run(['git', 'reset', '--quiet', '--hard', commit], cwd=root, check=True, capture_output=True)

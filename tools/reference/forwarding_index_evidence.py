@@ -44,8 +44,13 @@ def committed(commit, path):
 
 
 def source_manifest(commit, paths, *, current=False):
+    # Keep the capture recipe independent of the archive reader.
+    if not current:
+        from committed_sources import source_digests
+        return source_digests(ROOT, commit, paths)
+
     result = {path: hashlib.sha256(committed(commit, path)).hexdigest() for path in paths}
-    require(not current or all(case.sha(ROOT / path) == digest for path, digest in result.items()),
+    require(all(case.sha(ROOT / path) == digest for path, digest in result.items()),
             'forwarding-index verification source is uncommitted or changed')
     return result
 
@@ -67,8 +72,9 @@ def validate_build(record, *, current=True):
             'forwarding-index stock parent differs')
     require(record['reference_pins'] == {r['assembly'].split(',')[0]: r['digest']
             for r in compare.provenance('NativeRoutes')['assemblies']}, 'forwarding-index reference pins differ')
+    policy = committed(commit, case.POLICY).decode()
     require(record['prior_commit'] == subprocess.check_output(['git', 'rev-parse', case.PRIOR], cwd=ROOT, text=True).strip() and
-            record['scanner'] == case.scanner_identity(committed(commit, case.POLICY).decode()),
+            record['scanner'] == case.scanner_identity(policy),
             'forwarding-index prior scanner identity differs')
     builds = record['builds']
     require(set(builds) == {'legacy', 'original', 'reflection', *ROLES} and
@@ -76,7 +82,7 @@ def validate_build(record, *, current=True):
             builds['index']['binary_sha256'] == record['stock']['binary_sha256'],
             'forwarding-index variants or stock executable differ')
     for role, transform in (('index', lambda s: s), ('linear', case.linear_source), ('observer', case.observer_source)):
-        text = transform(committed(commit, case.POLICY).decode())
+        text = transform(policy)
         require(hashlib.sha256(text.encode()).hexdigest() == builds[role]['policy_sha256'],
                 'forwarding-index policy overlay differs')
 

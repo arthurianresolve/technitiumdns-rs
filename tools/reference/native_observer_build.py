@@ -19,7 +19,7 @@ def build(root, folder, target, ordinary, path, rendered):
     require(not folder.exists(), 'do not overwrite a frozen native observer build')
     validate_runtime_source(ordinary['runtime_source'], root, ordinary['source_commit'])
     folder.mkdir(); checkout = folder / 'checkout'
-    subprocess.run(['git', 'worktree', 'add', '--detach', str(checkout), ordinary['source_commit']], cwd=root, check=True)
+    stock.build_checkout(root, checkout, ordinary['source_commit'])
     (checkout / path).write_bytes(rendered)
     environment = os.environ | stock.BUILD_ENV | dict(CARGO_TARGET_DIR=str(target))
     with (folder / 'clean.log').open('w') as log:

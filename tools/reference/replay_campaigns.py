@@ -2,6 +2,7 @@
 """Replay registered checks independently and keep input freshness separate from results."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 import json
 from pathlib import Path
@@ -42,19 +43,33 @@ def command(row):
             "print(importlib.import_module(sys.argv[1]).verify())", Path(path).stem]
 
 
-def replay(rows, run=subprocess.run, *, root=ROOT):
-    """Continue after rejection. A valid plan documenting missing inputs cannot pass deployment."""
+def replay(rows, run=subprocess.run, *, root=ROOT, jobs=1):
+    """Run isolated processes and report in registry order, including after rejections."""
+    if jobs not in range(1, 5):
+        raise ValueError('jobs must be between 1 and 4')
+    commands = [(row, command(row)) for row in rows]
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        pending = []
+        performance = None
+        for row, args in commands:
+            shared = row['id'] in (HISTORY, DEPLOYMENT)
+            if shared and performance is not None:
+                pending.append((row, performance))
+                continue
+            if jobs > 1 and row['id'] == 's05-followups':
+                args.extend(['--jobs', '1'])
+            future = pool.submit(run, args, cwd=root, capture_output=True, text=True)
+            pending.append((row, future))
+            if shared:
+                performance = future
+        return summarize(pending)
+
+
+def summarize(pending):
     results = []
-    performance = None
-    for row in rows:
+    for row, future in pending:
         name = row['id']
-        args = command(row)
-        if name in (HISTORY, DEPLOYMENT) and performance is not None:
-            result = performance
-        else:
-            result = run(args, cwd=root, capture_output=True, text=True)
-            if name in (HISTORY, DEPLOYMENT):
-                performance = result
+        result = future.result()
         status = 'failed' if result.returncode else 'passed'
         # S05 reserves exit 3 for stale captures with passing archive checks.
         if name == 's05-followups' and result.returncode == 3:
@@ -99,6 +114,8 @@ def snapshot(root, candidate):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--only', action='append', metavar='ID', help='repeat to select individual campaigns')
+    parser.add_argument('--jobs', type=int, choices=range(1, 5), default=1,
+                        help='maximum simultaneous campaign processes (default: 1)')
     parser.add_argument('--snapshot', action='store_true',
                         help='isolate the clean starting commit in a temporary Git worktree')
     args = parser.parse_args()
@@ -110,7 +127,7 @@ def main():
             selected = set(args.only or [row['id'] for row in rows])
             if not selected or selected - {row['id'] for row in rows}:
                 raise ValueError('empty selection or unknown campaign ID')
-            results = replay([row for row in rows if row['id'] in selected], root=root)
+            results = replay([row for row in rows if row['id'] in selected], root=root, jobs=args.jobs)
             if clean_revision(root) != candidate:
                 raise ValueError('candidate changed during replay')
     except (OSError, KeyError, TypeError, ValueError, subprocess.CalledProcessError) as error:

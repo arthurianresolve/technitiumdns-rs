@@ -37,10 +37,14 @@ DATA = {
 def sources(role, commit, *, current):
     paths = ['tools/reference/' + name + '.py' for name in COMMON + DRIVERS[role]]
     paths.extend('evidence/s05/' + name for name in DATA[role])
+    # Keep the capture recipe independent of the archive reader.
+    if not current:
+        from committed_sources import source_digests
+        return source_digests(ROOT, commit, paths)
+
     result = {p: sha(subprocess.check_output(['git', 'show', commit + ':' + p], cwd=ROOT)) for p in paths}
-    if current:
-        require(all(sha((ROOT / path).read_bytes()) == digest for path, digest in result.items()),
-                'handoff source or input changed')
+    require(all(sha((ROOT / path).read_bytes()) == digest for path, digest in result.items()),
+            'handoff source or input changed')
     return result
 
 

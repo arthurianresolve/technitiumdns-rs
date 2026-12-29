@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import threading
 import unittest
 from unittest.mock import Mock, patch
 
@@ -50,10 +51,35 @@ class CampaignReplayTests(unittest.TestCase):
         for order in ((campaigns.HISTORY, campaigns.DEPLOYMENT), (campaigns.DEPLOYMENT, campaigns.HISTORY)):
             output = json.dumps(dict(target_host_campaign='unqualified', target_qualification_credit=0))
             run = Mock(return_value=subprocess.CompletedProcess([], 0, output, ''))
-            result = campaigns.replay([row(name) for name in order], run)
+            result = campaigns.replay([row(name) for name in order], run, jobs=2)
             run.assert_called_once()
             self.assertEqual({r['id']: r['result'] for r in result},
                              {campaigns.HISTORY: 'passed', campaigns.DEPLOYMENT: 'unqualified'})
+
+    def test_parallel_workers_overlap_and_keep_diagnostics_in_order(self):
+        barrier = threading.Barrier(2, timeout=5)
+
+        def run(args, **kwargs):
+            barrier.wait()
+            if 'tools/reference/verify_s05_followups.py' in args:
+                self.assertEqual(args[-2:], ['--jobs', '1'])
+                return subprocess.CompletedProcess(args, 3, '', 'archive ok')
+            return subprocess.CompletedProcess(args, 1, '', 'bad input')
+
+        with redirect_stderr(io.StringIO()) as output:
+            results = campaigns.replay([row('s05-followups'), row('other')], run, jobs=2)
+        self.assertEqual([r['result'] for r in results], ['requalification_required', 'failed'])
+        self.assertLess(output.getvalue().index('archive ok'), output.getvalue().index('bad input'))
+
+    def test_parallel_checks_validate_shared_commands_and_bound_workers(self):
+        run = Mock()
+        for jobs in (0, 5):
+            with self.assertRaises(ValueError):
+                campaigns.replay([row('test')], run, jobs=jobs)
+        with self.assertRaisesRegex(ValueError, 'unexpected checker'):
+            campaigns.replay([row(campaigns.HISTORY), dict(row(campaigns.DEPLOYMENT),
+                              checker='tools/reference/example.py')], run, jobs=2)
+        run.assert_not_called()
 
     def test_moving_candidate_cannot_emit_a_report(self):
         with patch.object(campaigns, 'clean_revision', side_effect=['a', 'b']), \

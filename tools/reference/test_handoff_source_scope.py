@@ -43,7 +43,11 @@ class HandoffSourceScopeTests(unittest.TestCase):
             cases.sources('denial', self.commit, current=True)
 
     def test_shared_producer_change_reopens_both_roles(self):
+        expected = cases.sources('authority', self.commit, current=True)
         self.change('tools/reference/handoff_cases.py')
+        with patch('subprocess.check_output', wraps=subprocess.check_output) as git:
+            self.assertEqual(cases.sources('authority', self.commit, current=False), expected)
+            git.assert_called_once()
         for role in ('authority', 'denial'):
             with self.subTest(role=role), self.assertRaisesRegex(ValueError, 'source or input changed'):
                 cases.sources(role, self.commit, current=True)

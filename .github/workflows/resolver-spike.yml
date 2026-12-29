@@ -3,7 +3,11 @@ name: Resolver trial
 on:
   pull_request:
     paths:
+      - '.github/actions/cargo-downloads/**'
       - 'crates/tdns-authority/**'
+      - 'crates/tdns-cache/**'
+      - 'crates/tdns-config/**'
+      - 'rust-toolchain.toml'
       - 'crates/tdns-engine/**'
       - 'crates/tdns-policy/**'
       - 'crates/tdns-resolver/**'
@@ -22,7 +26,11 @@ on:
   push:
     branches: [dev]
     paths:
+      - '.github/actions/cargo-downloads/**'
       - 'crates/tdns-authority/**'
+      - 'crates/tdns-cache/**'
+      - 'crates/tdns-config/**'
+      - 'rust-toolchain.toml'
       - 'crates/tdns-engine/**'
       - 'crates/tdns-policy/**'
       - 'crates/tdns-resolver/**'
@@ -59,7 +67,12 @@ jobs:
           python3 -B tools/reference/check_resolver_negative_proof_reference.py
           python3 -B tools/reference/check_resolver_negative_semantic_reference.py
       - run: rustup toolchain install 1.99.1 --profile minimal --component clippy
+      - uses: ./.github/actions/cargo-downloads
+        with:
+          extra-lockfile: tools/resolver-spike/Cargo.lock
       - run: cargo +1.99.1 fetch --locked
+      - run: cargo +1.99.1 fetch --locked
+        working-directory: .
       - name: Build and test default profile
         run: |
           cargo +1.99.1 build --locked --offline
@@ -128,7 +141,7 @@ jobs:
           set -euo pipefail
           # egress.sh rebuilds the same peer binary with default features.
           cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
-          cargo +1.99.1 build --locked -p tdnsd --features tdns-resolver/fixture-roots
+          cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
           git rev-parse HEAD HEAD:crates
           sha256sum Cargo.lock target/debug/tdnsd tools/resolver-spike/Cargo.lock tools/resolver-spike/target/debug/tdns-resolver-spike
           outer=$(readlink /proc/self/ns/net)

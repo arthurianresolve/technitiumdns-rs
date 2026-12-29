@@ -1,0 +1,23 @@
+name: Prepare the reference test environment
+description: Install the pinned verification requirements into a fresh environment.
+runs:
+  using: composite
+  steps:
+    - id: python
+      shell: bash
+      run: echo "version=$(python3 -V)" >> "$GITHUB_OUTPUT"
+    - id: pip
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.cache/pip
+        key: pip-${{ runner.os }}-${{ runner.arch }}-${{ steps.python.outputs.version }}-${{ hashFiles('tools/reference/requirements-verify.txt') }}
+    - shell: bash
+      run: |
+        python3 -m venv "$RUNNER_TEMP/reference-venv"
+        "$RUNNER_TEMP/reference-venv/bin/python" -m pip install --only-binary=:all: -r tools/reference/requirements-verify.txt
+        echo "$RUNNER_TEMP/reference-venv/bin" >> "$GITHUB_PATH"
+    - if: steps.pip.outputs.cache-hit != 'true'
+      uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ~/.cache/pip
+        key: ${{ steps.pip.outputs.cache-primary-key }}
