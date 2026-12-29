@@ -16,7 +16,7 @@ from runtime_source import same_runtime_source, validate_runtime_source
 
 
 REPORT = CURRENT / 'quiescence-copies.json'
-REPORT_SHA = 'deb0df0aafed8f7548bf17e0d0cfac3ca06a08e3f5d02c151331ee3e4f6781b6'
+REPORT_SHA = '8c8ea55303eb5dd8e73c5e8785d83508920ef250c0f0c131693dea7575d2268f'
 IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
 RECORDS = dict(explicit=14269, native=19241)
 SHARED_IMAGE = '4e1300a7763cd3c56c54f9e07573f3652d7d2f3e6cd7fe11d3f1848a755cd18b'
