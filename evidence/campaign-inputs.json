@@ -1053,7 +1053,22 @@
         "evidence/s05/integrated-forwarder-6e772bdb/raw-a.json",
         "evidence/s05/integrated-forwarder-6e772bdb/raw-b.json",
         "evidence/s05/integrated-forwarder-6e772bdb/run-a.json",
-        "evidence/s05/integrated-forwarder-6e772bdb/run-b.json"
+        "evidence/s05/integrated-forwarder-6e772bdb/run-b.json",
+        "evidence/s05/integrated-forwarder-e306c919/build.json",
+        "evidence/s05/integrated-forwarder-e306c919/cache.json",
+        "evidence/s05/integrated-forwarder-e306c919/candidate-a.json",
+        "evidence/s05/integrated-forwarder-e306c919/candidate-b.json",
+        "evidence/s05/integrated-forwarder-e306c919/comparison.json",
+        "evidence/s05/integrated-forwarder-e306c919/ecs-doh-exact.json",
+        "evidence/s05/integrated-forwarder-e306c919/ecs-doh-overlap.json",
+        "evidence/s05/integrated-forwarder-e306c919/ecs-doh-zero-cap.json",
+        "evidence/s05/integrated-forwarder-e306c919/ecs-dot-exact.json",
+        "evidence/s05/integrated-forwarder-e306c919/ecs-dot-overlap.json",
+        "evidence/s05/integrated-forwarder-e306c919/ecs-dot-zero-cap.json",
+        "evidence/s05/integrated-forwarder-e306c919/integrated-a.json",
+        "evidence/s05/integrated-forwarder-e306c919/integrated-b.json",
+        "evidence/s05/integrated-forwarder-e306c919/run-a.json",
+        "evidence/s05/integrated-forwarder-e306c919/run-b.json"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py",
       "exclude_inputs": [
