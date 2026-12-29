@@ -395,9 +395,9 @@ earlier forwarding build.
 
 The [checkpoint](REQUALIFICATION-CHECKPOINT.md) distinguishes historical
 qualification from the [current Q046 pair](candidate-resource-comparison.json)
-at `7cf91d8e`. Two current-source candidate captures retain all 13 configured
+at `0679be00`. Two current-source candidate captures retain all 13 configured
 route mappings and add the iterative root-to-leaf schedule. The comparator
-rejects 43 candidate and 14 original controls. The original observer revision
+rejects 46 candidate and 14 original controls. The original observer revision
 remains `68857437`, separately recorded from the Rust candidate. The iterative
 candidate's 2,900 ms deadline differs from the original's 10,000 ms deadline.
 Process FD/socket totals are best-effort candidate-only samples. The checkpoint
@@ -405,5 +405,7 @@ also records S05 follow-ups and shared-host diagnostics since
 [`4633f709`](campaign-freshness-4633f709.json).
 Q042 target-host qualification remains open. The offline
 [Q046 verifier](../../tools/reference/verify_q046_current.py) replays the
-committed reports and checks for source drift. The comparisons-only verifier stops at integrated forwarding because its recorded source is stale. Independent review, unmeasured
+committed reports and checks for source drift. The [snapshot replay](replay-ce940b93.json) passes 14 selected campaigns.
+Strict replay stops at the older S05 retry-deadline capture after verifying
+forwarding and S03. Independent review, unmeasured
 owners, decision coverage and S01 acceptance remain open.

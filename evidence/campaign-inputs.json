@@ -83,7 +83,7 @@
         "S05-STALE-001",
         "S05-POS-EDE-ADMISSION"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -397,7 +397,7 @@
         "S05-STALE-ZERO-DENIAL",
         "S05-ECS-001"
       ],
-      "baseline": "30757360294e25daaa1f9563eb2be82ca3859595",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -885,7 +885,7 @@
       "cases": [
         "S03-CURRENT-REFRESH-001"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -927,7 +927,7 @@
       "cases": [
         "S03-MAPPING-DISPOSITION-001"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -960,7 +960,7 @@
       "cases": [
         "S03-CLIENT-FAIRNESS-001"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -994,7 +994,7 @@
       "cases": [
         "S03-LISTENER-SOCKET-001"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -1028,7 +1028,7 @@
       "cases": [
         "S03-HTTP-PHYSICAL-001"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -1422,7 +1422,7 @@
         "S05-ADMISSION-001",
         "S05-STALE-001"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -1583,7 +1583,7 @@
         "S03-TLS-POLICY-001",
         "S03-TLS-POLICY-002"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -1640,7 +1640,7 @@
         "S03-UDP-DEST-RECEIVE-CONCRETE",
         "S03-UDP-DEST-RECEIVE-TRUNCATED"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -1700,7 +1700,7 @@
         "S03-LISTENER-TLS-DOT-BAD-CLIENT",
         "S03-LISTENER-TLS-DOT-TIMEOUT"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -1886,7 +1886,7 @@
       "cases": [
         "S01-RESOURCE-001"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -1955,7 +1955,7 @@
         "S04-ROUTE-001",
         "S04-LISTENER-001"
       ],
-      "baseline": "ec2679670085a357bcceaed0faf07be88f28f05f",
+      "baseline": "ce940b9396480968dd8de5135d85c637353dc47f",
       "inputs": [
         "crates",
         "vendor",
@@ -2316,7 +2316,7 @@
         "S05-FAILURE-001",
         "S03-POOL-LIFECYCLE-001"
       ],
-      "baseline": "30757360294e25daaa1f9563eb2be82ca3859595",
+      "baseline": "564ddc3af270fd2b0b5cb88333cf6f15b3629a8e",
       "inputs": [
         "crates",
         "vendor",
