@@ -74,6 +74,23 @@ impl Interruption {
     }
 }
 
+fn body_failure(client: &UdpSocket, daemon: &Running, expected: &Message) {
+    let reply = failure(client, daemon, expected);
+    let question = format!("{} A IN", expected.queries[0].name().to_ascii());
+    assert_eq!(
+        ede_details(&reply),
+        vec![
+            (
+                0,
+                format!(
+                    "Resolver exception for {question}: Error while copying content to a stream."
+                )
+            ),
+            (13, question),
+        ],
+    );
+}
+
 fn explicit_trial(sessions: Sessions) {
     explicit_interruption_trial(sessions, Interruption::Reset);
 }
@@ -110,7 +127,7 @@ fn explicit_interruption_trial(sessions: Sessions, interruption: Interruption) {
     ]);
     no_reply(&client);
     interruption.release(&peer, reset);
-    failure(&client, &daemon, &interrupted);
+    body_failure(&client, &daemon, &interrupted);
     interruption.before_deadline(started, Duration::from_secs(2));
     daemon.sample(&[
         ("active_in_use", 0),
@@ -297,13 +314,7 @@ fn native_interruption_trial(
         peer.fin(2);
         drop(reset);
     }
-    let failed = failure(&client, &daemon, &interrupted);
-    let diagnostics = ede_details(&failed);
-    assert!(
-        diagnostics.is_empty(),
-        "unexpected native failure after {:?}: {diagnostics:?}",
-        started.elapsed()
-    );
+    body_failure(&client, &daemon, &interrupted);
     interruption.before_deadline(started, Duration::from_millis(1500));
     daemon.sample(&[
         ("workers_in_use", 0),
@@ -330,7 +341,7 @@ fn native_interruption_trial(
     peer.quiet();
     let cached_failure = query(34903, "reset.lifecycle.example.");
     send(&client, &daemon, &cached_failure);
-    assert!(ede_details(&failure(&client, &daemon, &cached_failure)).is_empty());
+    body_failure(&client, &daemon, &cached_failure);
     peer.quiet();
 
     let recovery = query(34904, "recovery.lifecycle.example.");
