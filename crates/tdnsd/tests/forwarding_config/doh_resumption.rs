@@ -110,14 +110,41 @@ fn native_config(
     }
 }
 
+fn native_peer(identity: &Identity) -> (RawPeer, UdpSocket) {
+    // TCP and UDP have independent ephemeral port spaces. Reserve both before
+    // starting the daemon, retrying only a collision with another UDP owner.
+    for _ in 0..16 {
+        let peer = RawPeer::start(identity);
+        match UdpSocket::bind(peer.address) {
+            Ok(guard) => return (peer, guard),
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {}
+            Err(error) => panic!("UDP peer guard: {error}"),
+        }
+    }
+    panic!("could not reserve a shared TCP/UDP peer port");
+}
+
+fn control_udp_guard(guard: &UdpSocket) {
+    guard.set_read_timeout(Some(super::doh_peer::WAIT)).unwrap();
+    let probe = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let payload = b"udp-guard-control";
+    probe.send_to(payload, guard.local_addr().unwrap()).unwrap();
+    let mut packet = [0; 64];
+    let (size, source) = guard.recv_from(&mut packet).unwrap();
+    assert_eq!(source, probe.local_addr().unwrap());
+    assert_eq!(&packet[..size], payload);
+    guard.set_nonblocking(true).unwrap();
+}
+
 fn native_trial(route: Route, tickets: usize) {
     let identity = Identity::tls13(tickets);
-    let peer = RawPeer::start(&identity);
+    let (peer, plain_guard) = native_peer(&identity);
     let scratch = Scratch::new();
     let path = scratch.0.join("resolver.json");
     let ca = scratch.0.join("ca.pem");
     let guard = UdpSocket::bind("127.0.0.1:0").unwrap();
-    guard.set_nonblocking(true).unwrap();
+    control_udp_guard(&plain_guard);
+    control_udp_guard(&guard);
     let authority = native_config(&path, peer.address, guard.local_addr().unwrap(), route);
     std::fs::write(&ca, &identity.ca).unwrap();
     let daemon = Running::start_native(&path, &ca, authority.as_deref());
@@ -196,9 +223,11 @@ fn native_trial(route: Route, tickets: usize) {
     daemon.stop();
     peer.idle(2, 2, 0);
     peer.quiet();
-    assert!(
-        matches!(guard.recv_from(&mut [0; 4096]), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
-    );
+    for guard in [&plain_guard, &guard] {
+        assert!(
+            matches!(guard.recv_from(&mut [0; 4096]), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
+        );
+    }
 }
 
 #[test]
