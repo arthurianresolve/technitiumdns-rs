@@ -31,6 +31,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 
 | Revision and scope | Result | What it establishes |
 |---|---|---|
+| [`0901609b` focused refresh](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) | Q046's paired checker passed; MI-067 passed 6/6, MI-070 passed 14/14 and MI-071 passed 1/1 candidate regressions. All 29 registered campaigns still require requalification. | These focused records do not update the campaign baselines or close original-server, performance, review, coverage or acceptance work. MI-066 and MI-068 retain older candidate runs. |
 | [`915bc8ff` replay](../evidence/material-improvements/replay-915bc8ff.json) | Q042 history passed. Twenty-six campaigns rejected older sources, 42 S05 checks need new observations and Q042 deployment remains unqualified. | The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) distinguishes current results from archived controls. |
 | [`5769b4bf` replay](../evidence/material-improvements/replay-5769b4bf.json) | Five of 29 passed. Twenty-three checks stopped on source mismatches. Q042 deployment remained unqualified. | The passes covered integrated forwarding, denial handoff, insecure-child completion, adaptive health and shared-host Q042 history. |
 | [`9998cac5` input check](https://github.com/arthurianresolve/technitiumdns-rs/commit/9998cac53890c91d109c4ce7695b77b960cb974e) | Only shared-host Q042 history had unchanged inputs. The other 28 campaigns require requalification. | Changes to the [transport source comments](https://github.com/arthurianresolve/technitiumdns-rs/commit/30c89937d84561ac3f144023f2e3df837ae177a6) affect 27 campaigns. The Q042 deployment plan has separate input changes. This check compares inputs only. |
@@ -115,11 +116,28 @@ Enable `--resource-report` for Q046 (`S01-RESOURCE-001`). On Linux, [`SIGUSR1`](
 
 For eligible DO=1 plain UDP retries, `cache_plain_signature_misses` counts fresh entries without signature capability. `cache_plain_ttl_misses` counts expired matches. Reclaimed entries contribute to neither counter.
 
-**Paired evidence.** Two [pinned-original runs](../evidence/material-improvements/original-resource-reporting/README.md) observed one worker, a 50-task queue and DoT reuse. Both iterative retries queued before release, correcting the [earlier observation](../evidence/material-improvements/original-resource-reporting/README.md#why-the-native-repeat-observation-changed) for `S01-RESOURCE-NATIVE-REPEAT`. The [paired comparison](../evidence/material-improvements/candidate-resource-comparison.json) at `6aea7979` matched 13 fields for configured UDP, DoT and deadline rejoin. The [comparator](../evidence/material-improvements/q046-ownership-follow-up.md#current-candidate-replay-at-6aea7979) rejected 27 candidate and 14 original controls. The [ownership follow-up](../evidence/material-improvements/q046-ownership-follow-up.md) separates TCP closure, waiter expiry, flight retention, idle TLS and shutdown. Use the [Q046 verifier](../tools/reference/verify_q046_current.py) to check the source inputs. Iterative parity and independent review remain open.
+**Paired evidence.** Two [pinned-original runs](../evidence/material-improvements/original-resource-reporting/README.md) observed one worker, a 50-task queue and DoT reuse. Both iterative retries queued before release, correcting the [earlier observation](../evidence/material-improvements/original-resource-reporting/README.md#why-the-native-repeat-observation-changed) for `S01-RESOURCE-NATIVE-REPEAT`. The [paired comparison](../evidence/material-improvements/candidate-resource-comparison.json) at `6aea7979` matched 13 fields for configured UDP, DoT and deadline rejoin. The [comparator](../evidence/material-improvements/q046-ownership-follow-up.md#current-candidate-replay-at-6aea7979) rejected 27 candidate and 14 original controls. The Q046 verifier passed at `0901609b` against the same runtime source tree. The [ownership follow-up](../evidence/material-improvements/q046-ownership-follow-up.md) separates TCP closure, waiter expiry, flight retention, idle TLS and shutdown. Iterative parity and independent review remain open.
 
 ## Verification and acceptance
 
 Use the [implementation evidence](../evidence/material-improvements/README.md) and [earlier implementation checks](../evidence/PLAN-HISTORY.md#improvement-verification) for commands, failed probes and build-specific results. Only a reviewed [slice acceptance record](Technitium-Rust-Architecture.md#slice-acceptance-record) closes a gate.
+
+## Implementation status of all recommendations
+
+These labels describe the Rust implementation documented by the matrix. They
+do not grant original-server parity, independent review, measured decision
+coverage or slice acceptance; each row's remaining checks still apply.
+
+| Status | Recommendations | Meaning |
+|---|---|---|
+| Implemented to the cited scope | MI-001–007, MI-009–027, MI-029–036, MI-038, MI-040, MI-042–049, MI-051–052, MI-056, MI-066–073 | The candidate has the described implementation or regression evidence. Comparison, review, broader workload and acceptance gaps remain per row. |
+| Partial | MI-008, MI-028, MI-037, MI-039, MI-041, MI-050, MI-057–059, MI-061, MI-063 | A narrower implementation or development result exists; the remaining feature scope is listed in the matrix. |
+| Planned | MI-053–055, MI-060, MI-062, MI-064–065 | The recommended capability is assigned to a later slice or remains unimplemented. |
+
+The [latest freshness check](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
+at `0901609b` marks all 29 registered campaigns for requalification. Focused
+MI-067, MI-070 and MI-071 regressions pass at that candidate, but those runs do
+not rebaseline the registered campaigns.
 
 ## Exhaustive comparative-matrix recommendation ledger
 
