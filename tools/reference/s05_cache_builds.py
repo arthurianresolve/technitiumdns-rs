@@ -53,13 +53,21 @@ PRE_REFRESH_DIGESTS = {
     'udp-checked-ecs-cache': 'e0461600c20b33bd5799a0d67ff9d2eca3afcb43f058e94d61ea033e971b3342',
     'iterative-cache-boundary': '8cc177a93650d97f4c7d252fbb604e6fff86c1302b2237410d3a2843ca5c1171',
 }
-CURRENT = S05 / 'cache-signed-0ffdc971'
-DIGESTS = {
+PRE_RELOAD = S05 / 'cache-signed-0ffdc971'
+PRE_RELOAD_DIGESTS = {
     'private-routes': '5cbbb3ce453014bbac909884d7c4502f8301608b8d89ca8682f7a6bccd64197f',
     'private-tcp-routes': '16e9c4523dd6206a6c98de8de4c100b2c9e77f81c5cb01e4c138d005b4caaebc',
     'private-additional-routes': '3c080a210d46dc386c79766ffcbbef6d0c9fe4818ae90967d2b7b3145a8fdfc2',
     'udp-checked-ecs-cache': 'd3c2896232e8be12f12f05baaea58c1948352221984ee0a8d1b52492074ac581',
     'iterative-cache-boundary': 'd1ffbb13b29207aa62267bfb9ee0d6b0d38d6c43ddc230801af93073a961b540',
+}
+CURRENT = S05 / 'cache-signed-c1ee97d7'
+DIGESTS = {
+    'private-routes': 'ffa0d4b94287042b511193a46218aa62fd24b249f34507b4a5a3e6c82c78a2d5',
+    'private-tcp-routes': '550265f6c61154a0e508a4cb7746f94b3ed529e791ba3ea996d20607b0f33101',
+    'private-additional-routes': '30431c5872aa58a4097bb273691059d88c6369b5c90dc8069be666b414735d9f',
+    'udp-checked-ecs-cache': '3fc8685eef3cc9d2a43f9b2bab352ae2c0cfc083df8c5f4356e98837a8c19719',
+    'iterative-cache-boundary': 'c2a70696893918aceccd61420916ef7ace5353439bcfaaa616d365e72e9a722c',
 }
 
 
@@ -71,6 +79,11 @@ def pinned(path, digest):
 
 def verify_archive(name):
     """Pin each historical capture to its original forwarder and cache observer."""
+    pinned(PRE_RELOAD / (name + '.json.gz'), PRE_RELOAD_DIGESTS[name])
+    pinned(S05 / 'integrated-forwarder-0ffdc971/build.json',
+           'c4a873e01c75d191bb2c8dac30b736aba0b423316b0f598fbab3970601678290')
+    pinned(S05 / 'cache-state-0ffdc971/report.json',
+           'e69249c67119502220d3364b1b6ea4395d66d775eb05d97f7c9c152261cf4091')
     pinned(PRE_REFRESH / (name + '.json.gz'), PRE_REFRESH_DIGESTS[name])
     pinned(S05 / 'integrated-forwarder-68dc24e0/build.json',
            'b0b1acaaeae4a51f9f04b41273ec59628927003905f3333ad581af7d653570d7')
@@ -134,10 +147,10 @@ def validate_build(record, variant, *, current):
 
 def check_binding(record, variant):
     """Compare pinned capture identities without granting current-runtime credit."""
-    forward = json.loads(pinned(S05 / 'integrated-forwarder-0ffdc971/build.json',
-                                'c4a873e01c75d191bb2c8dac30b736aba0b423316b0f598fbab3970601678290'))
-    cache = json.loads(pinned(S05 / 'cache-state-0ffdc971/report.json',
-                              'e69249c67119502220d3364b1b6ea4395d66d775eb05d97f7c9c152261cf4091'))['build']
+    forward = json.loads(pinned(S05 / 'integrated-forwarder-c1ee97d7/build.json',
+                                '2cb648a44ab45ad612a6b319edca463d608d7c54c826e7e63fa545f0b7004ee5'))
+    cache = json.loads(pinned(S05 / 'cache-state-c1ee97d7/report.json',
+                              '67d8a2f9d790e8531f889f69c9068bd775af176f8648d2d19f7cad552f7f0a90'))['build']
     binary = forward['signed'] if variant == 'stock' else cache['observer']
     require(record['source_commit'] == forward['peer_commit'] and
             record['runtime_source'] == forward['runtime_source'] == cache['runtime_source'] and

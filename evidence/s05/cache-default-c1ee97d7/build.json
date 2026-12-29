@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "source_commit": "c1ee97d7c64fa59f0283b5e81ceeb27aa713f012",
+  "runtime_source": {
+    "schema": 1,
+    "objects": {
+      "crates": "04e7b7579869b42163cc2bb2c12ae4996109b132",
+      "vendor": "891aeda84aa567536ee8419ddb74e6e84a7afe03",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "0b0a0bf883975aee0ec9adda56157e59cf79c885"
+    }
+  },
+  "features": [],
+  "review_status": "Independent review pending",
+  "stock": {
+    "binary_sha256": "fd8d81d87437baa59e3bcf77e68c944c99d85278723fea1dd0071281bc4fe564",
+    "compiler_messages_sha256": "fd9c7c2c9b7c31ebeccbb61a855b3fb129901dbe76aa7cb3fb9e7cbb2b06685a",
+    "profile": "release",
+    "features": [],
+    "project_artifacts": [
+      {
+        "manifest": "crates/tdns-authority/Cargo.toml",
+        "target": "tdns_authority",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-cache/Cargo.toml",
+        "target": "tdns_cache",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-config/Cargo.toml",
+        "target": "tdns_config",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-engine/Cargo.toml",
+        "target": "tdns_engine",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-policy/Cargo.toml",
+        "target": "tdns_policy",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-resolver/Cargo.toml",
+        "target": "tdns_resolver",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-transport/Cargo.toml",
+        "target": "tdns_transport",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-wire/Cargo.toml",
+        "target": "tdns_wire",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdnsd/Cargo.toml",
+        "target": "tdnsd",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-net/Cargo.toml",
+        "target": "hickory_net",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-proto/Cargo.toml",
+        "target": "hickory_proto",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-resolver/Cargo.toml",
+        "target": "hickory_resolver",
+        "fresh": false
+      }
+    ]
+  },
+  "observer": {
+    "binary_sha256": "2b7ccd48f39bfc238a5ef568bb6500d9dbffc0059fc4ddb750ac9aaee18ae4d9",
+    "compiler_messages_sha256": "08b0fb7c6f677861a72504b0c2b6d7d913cb5bdb55d31a1bb105ab1661d5ef15",
+    "profile": "dev",
+    "features": [],
+    "project_artifacts": [
+      {
+        "manifest": "crates/tdns-authority/Cargo.toml",
+        "target": "tdns_authority",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-cache/Cargo.toml",
+        "target": "tdns_cache",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-config/Cargo.toml",
+        "target": "tdns_config",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-engine/Cargo.toml",
+        "target": "tdns_engine",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-policy/Cargo.toml",
+        "target": "tdns_policy",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-resolver/Cargo.toml",
+        "target": "tdns_resolver",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-transport/Cargo.toml",
+        "target": "tdns_transport",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdns-wire/Cargo.toml",
+        "target": "tdns_wire",
+        "fresh": false
+      },
+      {
+        "manifest": "crates/tdnsd/Cargo.toml",
+        "target": "tdnsd",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-net/Cargo.toml",
+        "target": "hickory_net",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-proto/Cargo.toml",
+        "target": "hickory_proto",
+        "fresh": false
+      },
+      {
+        "manifest": "vendor/hickory-resolver/Cargo.toml",
+        "target": "hickory_resolver",
+        "fresh": false
+      }
+    ],
+    "source_commit": "c1ee97d7c64fa59f0283b5e81ceeb27aa713f012"
+  }
+}

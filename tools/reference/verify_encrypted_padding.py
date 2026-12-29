@@ -15,7 +15,7 @@ from runtime_qualification import qualify_runtime_source as validate_runtime_sou
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / 'evidence/s05/encrypted-padding'
-CURRENT_REPORT = 'rust-regression-0ffdc971.json'
+CURRENT_REPORT = 'rust-regression-c1ee97d7.json'
 
 
 def historical(commit, path):
@@ -124,9 +124,12 @@ def verify(folder=FOLDER, *, require_current=True):
                  'encrypted padding before the release profile and separate EDNS fixture')
     verify_group(ROOT, [folder / 'rust-regression-316f4a59.json'], 'a9ebb671e2193cd635b43fab42feb2311436e2c8d0e192bcd477967f16cbb15c',
                  'previous encrypted padding regression')
+    verify_group(ROOT, [folder / 'rust-regression-0ffdc971.json'],
+                 '8a7891c6520748d0367e545f2857ffebf96ca206b11d8ea83d6a9260c788edd3',
+                 'encrypted padding regression at 0ffdc971')
     if require_current:
         path = folder / CURRENT_REPORT
-        verify_group(ROOT, [path], '8a7891c6520748d0367e545f2857ffebf96ca206b11d8ea83d6a9260c788edd3',
+        verify_group(ROOT, [path], '839c142a438d9310ea36ed94982b35cbd788a6808cd7b0667bb969ac0214f303',
                      'current encrypted padding regression')
         validate_rust(json.loads(path.read_bytes()))
     return sum(len(row['replies']) for row in original['results'])
