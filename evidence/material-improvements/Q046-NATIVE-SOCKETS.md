@@ -6,11 +6,17 @@ classes and direct explicit-peer sockets. The [source policy](../../tools/refere
 binds the paired observations to the runtime and observer inputs. The
 [offline verifier](../../tools/reference/verify_q046_current.py) also checks
 the current comparison rules against the retained original observations.
-The daemon also emits a separate [`dnscrypt_state_ownership` record](../../crates/tdns-dnscrypt/src/server.rs)
-when DNSCrypt is enabled. It reports active decrypted reply owners and bounded
-shared-key and replay-nonce entry counts using atomic counters; it does not
-retain the key state or report its byte or socket residency. The default-feature
-schema-7 pair below does not exercise DNSCrypt request ownership.
+The daemon also emits a separate [`dnscrypt_state_ownership version=2` record](../../crates/tdns-dnscrypt/src/server.rs)
+when DNSCrypt is enabled. It reports active decrypted reply owners, retained
+certificate entries, and logical payload bytes for certificate entries,
+shared-key objects and replay-set/FIFO values. Shared-key bytes remain counted
+while an active reply retains an evicted or rotated key. The report excludes
+spare collection capacity, allocator metadata, Arc headers and request/reply
+buffers. `dnscrypt_socket_owners=0` is scoped to the protocol server object,
+which owns no listener socket; daemon transport sockets are not attributed by
+this monitor. The default-feature schema-7 pair below does not exercise
+DNSCrypt request ownership, so feature-enabled runtime qualification remains
+open.
 
 <a name="current-schema-7-pair"></a>
 ## Current schema-7 pair at `bb7b3d53`
@@ -32,8 +38,11 @@ exception was used. The former current pair is archived below without changing
 its bytes or scope. The incoming `bb7b3d53` current registration is preserved.
 
 These unsigned/default-feature observations requalify their stated source and
-ownership schedules. DoH resource counterparts, signed load, DNSCrypt/QUIC
-owners, structural coverage, independent review and S01 acceptance remain open.
+ownership schedules. Focused DNSCrypt crate regressions verify the new payload
+accounting through rotation, cache eviction and active reply lifetime, but no
+feature-enabled Q046 runtime capture exercises those fields. DoH resource
+counterparts, signed load, daemon listener socket attribution, QUIC owners,
+structural coverage, independent review and S01 acceptance remain open.
 
 ## Archived schema-7 pair at `dab34453`
 
@@ -221,8 +230,11 @@ window. Absent native mode reports `native_socket_ownership unavailable=true`.
 The sampler stores no names, addresses, client labels or credentials.
 
 These are independently sampled ownership gauges, not new configured limits
-or process-wide FD totals. DNSCrypt/QUIC, unmanaged explicit-peer transport
-ownership and internal Hickory cache residency remain outside this new scope.
+or process-wide FD totals. DNSCrypt and QUIC ownership, unmanaged explicit-peer
+transport ownership and internal Hickory cache residency remain outside this
+native socket record's scope. DNSCrypt state and logical payload bytes are
+reported separately by its feature-gated monitor; listener sockets remain
+daemon-owned and unattributed there.
 `other_transports=unavailable` must not be interpreted as zero.
 
 ## Implementation and regression evidence

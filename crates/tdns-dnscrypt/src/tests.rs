@@ -114,14 +114,17 @@ fn resource_monitor_tracks_reply_lifetime_and_shared_replay_state() {
     let entry = issue(&[13; 32], 1, t - 1, t + 300).unwrap();
     let server = Server::new(identity(), &entry).unwrap();
     let monitor = server.resource_monitor();
-    assert_eq!(
-        monitor.snapshot(),
-        Some(ResourceSnapshot {
-            active_replies: 0,
-            shared_key_entries: 0,
-            replay_nonce_entries: 0,
-        })
-    );
+    let replay_entry_payload_bytes =
+        2 * std::mem::size_of::<(([u8; 32], [u8; 32], u16), [u8; 12])>();
+    let initial = monitor.snapshot().unwrap();
+    assert_eq!(initial.active_replies, 0);
+    assert_eq!(initial.certificate_entries, 1);
+    assert!(initial.certificate_entry_payload_bytes > 0);
+    assert_eq!(initial.shared_key_entries, 0);
+    assert_eq!(initial.shared_key_payload_bytes, 0);
+    assert_eq!(initial.replay_nonce_entries, 0);
+    assert_eq!(initial.replay_nonce_payload_bytes, 0);
+    assert_eq!(initial.dnscrypt_socket_owners, 0);
 
     let mut nonce = [0; 24];
     nonce[0] = 1;
@@ -129,43 +132,78 @@ fn resource_monitor_tracks_reply_lifetime_and_shared_replay_state() {
     let Request::Query(_, reply) = server.receive(&request, false).unwrap() else {
         panic!("encrypted query did not produce a reply owner")
     };
+    let active = monitor.snapshot().unwrap();
+    assert_eq!(active.active_replies, 1);
+    assert_eq!(active.certificate_entries, 1);
     assert_eq!(
-        monitor.snapshot(),
-        Some(ResourceSnapshot {
-            active_replies: 1,
-            shared_key_entries: 1,
-            replay_nonce_entries: 1,
-        })
+        active.certificate_entry_payload_bytes,
+        initial.certificate_entry_payload_bytes
     );
+    assert_eq!(active.shared_key_entries, 1);
+    assert!(active.shared_key_payload_bytes > 0);
+    assert_eq!(active.replay_nonce_entries, 1);
+    assert_eq!(
+        active.replay_nonce_payload_bytes,
+        replay_entry_payload_bytes
+    );
+    assert_eq!(active.dnscrypt_socket_owners, 0);
+    let mut report = Vec::new();
+    monitor.write(&mut report).unwrap();
+    let report = String::from_utf8(report).unwrap();
+    assert!(report.starts_with("dnscrypt_state_ownership version=2 sampling=atomic_best_effort "));
+    assert!(report.contains(&format!(
+        "shared_key_payload_bytes={}",
+        active.shared_key_payload_bytes
+    )));
+    assert!(report.contains(&format!(
+        "replay_nonce_payload_bytes={replay_entry_payload_bytes}"
+    )));
+    assert!(report.ends_with("dnscrypt_socket_owners=0\n"));
 
     let next_entry = issue(&[13; 32], 2, t - 1, t + 300).unwrap();
     let replacement = server.replacement(&next_entry).unwrap();
+    let rotated = replacement.resource_monitor().snapshot().unwrap();
+    assert_eq!(rotated.active_replies, 1);
+    assert_eq!(rotated.certificate_entries, 2);
     assert_eq!(
-        replacement.resource_monitor().snapshot(),
-        Some(ResourceSnapshot {
-            active_replies: 1,
-            shared_key_entries: 0,
-            replay_nonce_entries: 1,
-        })
+        rotated.certificate_entry_payload_bytes,
+        2 * initial.certificate_entry_payload_bytes
     );
+    assert_eq!(rotated.shared_key_entries, 0);
+    assert!(rotated.shared_key_payload_bytes > 0);
+    assert!(rotated.shared_key_payload_bytes < active.shared_key_payload_bytes);
+    assert_eq!(rotated.replay_nonce_entries, 1);
+    assert_eq!(
+        rotated.replay_nonce_payload_bytes,
+        replay_entry_payload_bytes
+    );
+    assert_eq!(rotated.dnscrypt_socket_owners, 0);
     drop(reply);
+    let reply_dropped = monitor.snapshot().unwrap();
+    assert_eq!(reply_dropped.active_replies, 0);
+    assert_eq!(reply_dropped.certificate_entries, 2);
     assert_eq!(
-        monitor.snapshot(),
-        Some(ResourceSnapshot {
-            active_replies: 0,
-            shared_key_entries: 0,
-            replay_nonce_entries: 1,
-        })
+        reply_dropped.certificate_entry_payload_bytes,
+        rotated.certificate_entry_payload_bytes
     );
+    assert_eq!(reply_dropped.shared_key_entries, 0);
+    assert_eq!(reply_dropped.shared_key_payload_bytes, 0);
+    assert_eq!(reply_dropped.replay_nonce_entries, 1);
+    assert_eq!(
+        reply_dropped.replay_nonce_payload_bytes,
+        replay_entry_payload_bytes
+    );
+    assert_eq!(reply_dropped.dnscrypt_socket_owners, 0);
     drop((server, replacement));
-    assert_eq!(
-        monitor.snapshot(),
-        Some(ResourceSnapshot {
-            active_replies: 0,
-            shared_key_entries: 0,
-            replay_nonce_entries: 0,
-        })
-    );
+    let released = monitor.snapshot().unwrap();
+    assert_eq!(released.active_replies, 0);
+    assert_eq!(released.certificate_entries, 0);
+    assert_eq!(released.certificate_entry_payload_bytes, 0);
+    assert_eq!(released.shared_key_entries, 0);
+    assert_eq!(released.shared_key_payload_bytes, 0);
+    assert_eq!(released.replay_nonce_entries, 0);
+    assert_eq!(released.replay_nonce_payload_bytes, 0);
+    assert_eq!(released.dnscrypt_socket_owners, 0);
 }
 #[test]
 fn authenticated_udp_truncation_and_response_binding() {
