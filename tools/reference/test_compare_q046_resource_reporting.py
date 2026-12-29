@@ -5,7 +5,8 @@ from pathlib import Path
 import unittest
 
 from compare_q046_resource_reporting import (
-    EvidenceError, paired_candidate_namespaces, paired_candidate_source_commit, validate_sample,
+    EvidenceError, paired_candidate_namespaces, paired_candidate_source_commit,
+    validate_iterative_deadline, validate_sample,
 )
 
 
@@ -135,6 +136,39 @@ class CandidateSourceIdentityTests(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "invalid 40-character digest"):
             paired_candidate_source_commit(
                 {"source_commit": "not-a-commit"}, {"source_commit": "not-a-commit"})
+
+
+class IterativeDeadlineTests(unittest.TestCase):
+    def test_candidate_uses_the_pinned_ten_second_window_after_old_cap(self):
+        validate_iterative_deadline(
+            {"client_timeout_ms": 10_000, "dns_request_timeout_ms": 10_000,
+             "release_after_ms": 3_200},
+            {"client_timeout_ms": 10_000},
+        )
+
+    def test_short_candidate_deadline_is_rejected(self):
+        with self.assertRaisesRegex(EvidenceError, "10,000 ms original"):
+            validate_iterative_deadline(
+                {"client_timeout_ms": 2_900, "dns_request_timeout_ms": 10_000,
+                 "release_after_ms": 3_200},
+                {"client_timeout_ms": 10_000},
+            )
+
+    def test_short_listener_deadline_is_rejected(self):
+        with self.assertRaisesRegex(EvidenceError, "resolver and listener deadlines"):
+            validate_iterative_deadline(
+                {"client_timeout_ms": 10_000, "dns_request_timeout_ms": 3_000,
+                 "release_after_ms": 3_200},
+                {"client_timeout_ms": 10_000},
+            )
+
+    def test_early_release_does_not_prove_the_old_cap_is_closed(self):
+        with self.assertRaisesRegex(EvidenceError, "former 2,900 ms deadline"):
+            validate_iterative_deadline(
+                {"client_timeout_ms": 10_000, "dns_request_timeout_ms": 10_000,
+                 "release_after_ms": 2_900},
+                {"client_timeout_ms": 10_000},
+            )
 
 
 if __name__ == "__main__":

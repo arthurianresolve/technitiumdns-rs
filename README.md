@@ -164,8 +164,10 @@ to control stale retry timing; cold failure caching still uses `failure_secs`.
 The [pinned original](evidence/s05/RESOLVER-SIGNED-STALE.md) permits stale
 recheck intervals through 900 seconds;
 this implementation caps them at five minutes under RFC 8767 section 6.
-`client_ms` is limited to 2,900 ms under the daemon's three-second ingress
-deadline; `worker_ms` can be longer for background publication.
+`client_ms` and `worker_ms` accept values from 1 through 30,000 ms. Each
+client's effective wait is also bounded by the DNS listener request timeout,
+which defaults to three seconds and can be set with
+`--dns-request-timeout-ms`.
 The upstream exchange receives at most `worker_ms` minus the smaller of 250 ms
 and one quarter of `worker_ms`. The remaining worker budget lets the adapter
 classify and publish a peer timeout before the absolute worker deadline.
