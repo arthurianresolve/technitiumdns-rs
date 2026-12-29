@@ -63,7 +63,7 @@ def check_denials(build, seen):
     stocks = [FOLDER/f'candidate-{part}.json' for part in 'ab']
     verify_pair(FOLDER/'cache.json', spec, stocks)
     pair = read('comparison.json')
-    require(pair['source_commit'] == build['capture_commit'] and
+    require(pair['source_commit'] == build['denial_capture_commit'] and
             pair['daemon_executable_sha256'] == build['stock']['binary_sha256'],
             'scoped denial release binding differs')
     check_processes(seen, pair['process_ids'])

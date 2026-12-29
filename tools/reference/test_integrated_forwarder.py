@@ -43,8 +43,15 @@ class IntegratedForwarderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
             trials.validate_build(old, self.previous)
 
+    def test_denial_pair_requires_its_own_capture_revision(self):
+        changed = dict(self.build, denial_capture_commit='0' * 40)
+        with self.assertRaisesRegex(ValueError, 'scoped denial release binding'):
+            integrated.check_denials(changed, set())
+
     def test_build_rejections(self):
         for change, message in (
+                (lambda r: r.pop('denial_capture_commit'), 'outside the candidate history'),
+                (lambda r: r.update(denial_capture_commit=self.previous['source_commit']), 'runtime source'),
                 (lambda r: r.update(runtime_source=None), 'snapshot missing'),
                 (lambda r: r['inputs_sha256'].pop('Cargo.lock'), 'fixture set'),
                 (lambda r: r['inputs_sha256'].pop(trials.EDNS_SOURCE), 'EDNS test source'),
