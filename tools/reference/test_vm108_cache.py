@@ -64,12 +64,13 @@ class Vm108CacheTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'runtime source differs'):
             validate(data)
 
-    def test_latest_pre_accounting_pair_is_archive_only(self):
-        old = checker.PRE_ACCOUNTING
-        data = json.loads((old.folder / 'report.json').read_bytes())
-        validate_run(data, old)
-        with self.assertRaisesRegex(ValueError, 'runtime source differs'):
-            validate(data)
+    def test_previous_cache_pairs_are_archive_only(self):
+        for old in (checker.PRE_ACCOUNTING, checker.PRE_HYBRID):
+            with self.subTest(revision=old.revision):
+                data = json.loads((old.folder / 'report.json').read_bytes())
+                validate_run(data, old)
+                with self.assertRaisesRegex(ValueError, 'runtime source differs'):
+                    validate(data)
 
     def test_rebuilt_baseline_requires_its_own_log_and_source_manifest(self):
         archived = record()['builds']['baseline']
