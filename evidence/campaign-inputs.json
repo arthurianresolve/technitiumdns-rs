@@ -73,7 +73,9 @@
         "evidence/s05/native-waiter-lifecycle-bc8be5d9/inputs.json",
         "evidence/s05/native-waiter-lifecycle-bc8be5d9/report.json",
         "evidence/s05/native-waiter-lifecycle-989de08f/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-989de08f/report.json"
+        "evidence/s05/native-waiter-lifecycle-989de08f/report.json",
+        "evidence/s05/native-waiter-lifecycle-7664bbfc/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-7664bbfc/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py",
       "exclude_inputs": [
@@ -138,7 +140,8 @@
         "evidence/s05/admission-cache-21955374/report.json",
         "evidence/s05/admission-cache-95a8583c/report.json",
         "evidence/s05/admission-cache-f7ae5a15/report.json",
-        "evidence/s05/admission-cache-2f95645a/report.json"
+        "evidence/s05/admission-cache-2f95645a/report.json",
+        "evidence/s05/admission-cache-5957fe79/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py",
       "exclude_inputs": [
@@ -216,8 +219,10 @@
         "evidence/s06/native-integration-732b59a2/report.json",
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
+        "evidence/s05/waiter-deadlines-7664bbfc/report.json",
         "evidence/s06/native-integration-eae66e9d/report.json",
-        "evidence/s06/native-integration-f0e77236/report.json"
+        "evidence/s06/native-integration-f0e77236/report.json",
+        "evidence/s06/native-integration-0f904f94/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py",
       "exclude_inputs": [
@@ -315,7 +320,9 @@
         "evidence/s05/waiter-deadlines-bc8be5d9/inputs.json",
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/inputs.json",
-        "evidence/s05/waiter-deadlines-989de08f/report.json"
+        "evidence/s05/waiter-deadlines-989de08f/report.json",
+        "evidence/s05/waiter-deadlines-7664bbfc/inputs.json",
+        "evidence/s05/waiter-deadlines-7664bbfc/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py",
       "exclude_inputs": [
@@ -408,10 +415,13 @@
         "evidence/s05/forwarding-index-732b59a2/report.json",
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
+        "evidence/s05/waiter-deadlines-7664bbfc/report.json",
         "evidence/s05/forwarding-index-eae66e9d/inputs.json",
         "evidence/s05/forwarding-index-eae66e9d/report.json",
         "evidence/s05/forwarding-index-f0e77236/inputs.json",
-        "evidence/s05/forwarding-index-f0e77236/report.json"
+        "evidence/s05/forwarding-index-f0e77236/report.json",
+        "evidence/s05/forwarding-index-0f904f94/inputs.json",
+        "evidence/s05/forwarding-index-0f904f94/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py",
       "exclude_inputs": [
@@ -1052,6 +1062,7 @@
         "evidence/s03/current-refresh-10f2e50c",
         "evidence/s03/current-refresh-dab34453",
         "evidence/s03/current-refresh-989de08f",
+        "evidence/s03/current-refresh-7664bbfc",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -1091,6 +1102,7 @@
         "evidence/s03/current-refresh-10f2e50c",
         "evidence/s03/current-refresh-dab34453",
         "evidence/s03/current-refresh-989de08f",
+        "evidence/s03/current-refresh-7664bbfc",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -1131,6 +1143,7 @@
         "evidence/s03/current-refresh-10f2e50c",
         "evidence/s03/current-refresh-dab34453",
         "evidence/s03/current-refresh-989de08f",
+        "evidence/s03/current-refresh-7664bbfc",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -1171,6 +1184,7 @@
         "evidence/s03/current-refresh-10f2e50c",
         "evidence/s03/current-refresh-dab34453",
         "evidence/s03/current-refresh-989de08f",
+        "evidence/s03/current-refresh-7664bbfc",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -1212,6 +1226,7 @@
         "evidence/s03/current-refresh-10f2e50c",
         "evidence/s03/current-refresh-dab34453",
         "evidence/s03/current-refresh-989de08f",
+        "evidence/s03/current-refresh-7664bbfc",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -1348,10 +1363,13 @@
         "evidence/s05/waiter-retry-deadlines-732b59a2/report.json",
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
+        "evidence/s05/waiter-deadlines-7664bbfc/report.json",
         "evidence/s05/waiter-retry-deadlines-eae66e9d/inputs.json",
         "evidence/s05/waiter-retry-deadlines-eae66e9d/report.json",
         "evidence/s05/waiter-retry-deadlines-f0e77236/inputs.json",
-        "evidence/s05/waiter-retry-deadlines-f0e77236/report.json"
+        "evidence/s05/waiter-retry-deadlines-f0e77236/report.json",
+        "evidence/s05/waiter-retry-deadlines-0f904f94/inputs.json",
+        "evidence/s05/waiter-retry-deadlines-0f904f94/report.json"
       ],
       "checker": "tools/reference/verify_waiter_retry_deadlines.py",
       "exclude_inputs": [
@@ -1464,10 +1482,13 @@
         "evidence/s05/doq-views-732b59a2/report.json",
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
+        "evidence/s05/waiter-deadlines-7664bbfc/report.json",
         "evidence/s05/doq-views-eae66e9d/inputs.json",
         "evidence/s05/doq-views-eae66e9d/report.json",
         "evidence/s05/doq-views-f0e77236/inputs.json",
-        "evidence/s05/doq-views-f0e77236/report.json"
+        "evidence/s05/doq-views-f0e77236/report.json",
+        "evidence/s05/doq-views-0f904f94/inputs.json",
+        "evidence/s05/doq-views-0f904f94/report.json"
       ],
       "checker": "tools/reference/doq_views_evidence.py",
       "exclude_inputs": [
@@ -1596,12 +1617,16 @@
         "evidence/s05/cache-maintenance-732b59a2/report.json",
         "evidence/s05/native-waiter-lifecycle-bc8be5d9/report.json",
         "evidence/s05/native-waiter-lifecycle-989de08f/report.json",
+        "evidence/s05/native-waiter-lifecycle-7664bbfc/report.json",
         "evidence/s05/waiter-deadlines-bc8be5d9/report.json",
         "evidence/s05/waiter-deadlines-989de08f/report.json",
+        "evidence/s05/waiter-deadlines-7664bbfc/report.json",
         "evidence/s05/cache-maintenance-eae66e9d/inputs.json",
         "evidence/s05/cache-maintenance-eae66e9d/report.json",
         "evidence/s05/cache-maintenance-f0e77236/inputs.json",
-        "evidence/s05/cache-maintenance-f0e77236/report.json"
+        "evidence/s05/cache-maintenance-f0e77236/report.json",
+        "evidence/s05/cache-maintenance-0f904f94/inputs.json",
+        "evidence/s05/cache-maintenance-0f904f94/report.json"
       ],
       "checker": "tools/reference/cache_maintenance_evidence.py",
       "exclude_inputs": [
@@ -1766,7 +1791,8 @@
         "evidence/s05/cache-state-21955374/report.json",
         "evidence/s05/cache-state-95a8583c/report.json",
         "evidence/s05/cache-state-f7ae5a15/report.json",
-        "evidence/s05/cache-state-2f95645a/report.json"
+        "evidence/s05/cache-state-2f95645a/report.json",
+        "evidence/s05/cache-state-5957fe79/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py",
       "exclude_inputs": [
@@ -1835,7 +1861,9 @@
         "evidence/s03/release-harness-current-bc8be5d9/a.json",
         "evidence/s03/release-harness-current-bc8be5d9/b.json",
         "evidence/s03/release-harness-current-989de08f/a.json",
-        "evidence/s03/release-harness-current-989de08f/b.json"
+        "evidence/s03/release-harness-current-989de08f/b.json",
+        "evidence/s03/release-harness-current-7664bbfc/a.json",
+        "evidence/s03/release-harness-current-7664bbfc/b.json"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
     },
@@ -1899,7 +1927,9 @@
         "evidence/s03/receive-harness-bc8be5d9/a.json",
         "evidence/s03/receive-harness-bc8be5d9/b.json",
         "evidence/s03/receive-harness-989de08f/a.json",
-        "evidence/s03/receive-harness-989de08f/b.json"
+        "evidence/s03/receive-harness-989de08f/b.json",
+        "evidence/s03/receive-harness-7664bbfc/a.json",
+        "evidence/s03/receive-harness-7664bbfc/b.json"
       ],
       "checker": "tools/reference/verify_s03_receive_harness.py"
     },
@@ -1957,7 +1987,9 @@
         "evidence/s03/listener-tls-current-bc8be5d9/a.json",
         "evidence/s03/listener-tls-current-bc8be5d9/b.json",
         "evidence/s03/listener-tls-current-989de08f/a.json",
-        "evidence/s03/listener-tls-current-989de08f/b.json"
+        "evidence/s03/listener-tls-current-989de08f/b.json",
+        "evidence/s03/listener-tls-current-7664bbfc/a.json",
+        "evidence/s03/listener-tls-current-7664bbfc/b.json"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
     },
@@ -2134,6 +2166,7 @@
         "evidence/s03/current-refresh-10f2e50c",
         "evidence/s03/current-refresh-dab34453",
         "evidence/s03/current-refresh-989de08f",
+        "evidence/s03/current-refresh-7664bbfc",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -2210,6 +2243,7 @@
         "evidence/s03/current-refresh-10f2e50c",
         "evidence/s03/current-refresh-dab34453",
         "evidence/s03/current-refresh-989de08f",
+        "evidence/s03/current-refresh-7664bbfc",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -2434,7 +2468,9 @@
         "evidence/s05/adaptive-health-regressions-6f9bd889.json",
         "evidence/s05/adaptive-health-regressions-4d5426ec.json",
         "evidence/s05/adaptive-health-regressions-bc8be5d9.json",
-        "evidence/s05/adaptive-health-regressions-989de08f.json"
+        "evidence/s05/adaptive-health-regressions-989de08f.json",
+        "evidence/s05/adaptive-health-regressions-7664bbfc.json",
+        "evidence/s05/adaptive-health-regressions-c21f28de.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },
@@ -2512,7 +2548,8 @@
         "evidence/s05/native-route-pairs-21955374",
         "evidence/s05/native-route-pairs-95a8583c",
         "evidence/s05/native-route-pairs-f7ae5a15",
-        "evidence/s05/native-route-pairs-2f95645a"
+        "evidence/s05/native-route-pairs-2f95645a",
+        "evidence/s05/native-route-pairs-5957fe79"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     },
@@ -2723,7 +2760,8 @@
         "tools/reference/test_doh_body_publication.py",
         "evidence/s05/native-doh-fin-1e94fd09",
         "evidence/s05/native-doh-fin-7547fce7",
-        "evidence/material-improvements/doh-body-integration-7547fce7.json"
+        "evidence/material-improvements/doh-body-integration-7547fce7.json",
+        "evidence/s05/native-doh-fin-8bc1440b"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     }

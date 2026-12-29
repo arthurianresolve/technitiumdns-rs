@@ -617,7 +617,7 @@ async fn rejection(
         || !observed
             .accepted
             .iter()
-            .all(|address| address.ip() == fixture.route.source)
+            .all(|connection| connection.source.ip() == fixture.route.source)
     {
         return Err(io::Error::other(format!(
             "{name} certificate control expected {client_reason}/{alert}, observed {client_error}/{:?}, {} connects, {} queries",

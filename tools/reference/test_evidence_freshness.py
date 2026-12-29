@@ -401,6 +401,17 @@ class CampaignManifestInputs(unittest.TestCase):
             f'evidence/s05/resolver-{case}-{part}.json'
             for case in ('ecs-private-source', 'ecs-v6-cap-wire', 'views') for part in ('inputs', 'reference')])
 
+    def test_native_fin_inputs_cover_each_execution_and_its_producers(self):
+        root = evidence_freshness.ROOT
+        executions = sorted(root.glob('evidence/s05/native-doh-fin-*/execution.json'))
+        self.assertTrue(executions)
+        for path in executions:
+            record = json.loads(path.read_bytes())
+            with self.subTest(cohort=path.parent.name):
+                self.check_inputs('s05-doh-fin-native-comparison', [
+                    path.parent.relative_to(root).as_posix(), *record['source_sha256'],
+                    record['rust_qualification']['record']])
+
     def test_handoff_inputs_cover_archives_and_recorded_dependencies(self):
         import gzip
         import verify_authority_handoff
