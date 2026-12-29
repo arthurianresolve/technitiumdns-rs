@@ -16,13 +16,15 @@ from stale_ttl_cases import EVENTS, REFERENCE, original
 from verify_stale_ttl import BUILDS, BUILDS_SHA
 
 
-CAPTURE = 'c1ee97d7c64fa59f0283b5e81ceeb27aa713f012'
+CAPTURE = 'bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408'
 ARCHIVE = ROOT / 'evidence/s05/background-87ce2fb2/report.json.gz'
 ARCHIVE_SHA = '3daea74c9138c998cbc70278b1bf3f3415aef4f32cb0c7022b90585e2d364d74'
 PRE_RELOAD = ROOT / 'evidence/s05/background-502ece5a/report.json.gz'
 PRE_RELOAD_SHA = '0f98f6f99782236593def1b85baf89b1ff5b68b4f70ccdf16ca13646acbec3d8'
-REPORT = ROOT / 'evidence/s05/background-c1ee97d7/report.json.gz'
-REPORT_SHA = 'de74f1699f23b68ef96de0260932b1aaeec27b32b65a506b126337cd2b484b26'
+PRE_ACCOUNTING = ROOT / 'evidence/s05/background-c1ee97d7/report.json.gz'
+PRE_ACCOUNTING_SHA = 'de74f1699f23b68ef96de0260932b1aaeec27b32b65a506b126337cd2b484b26'
+REPORT = ROOT / 'evidence/s05/background-bc8be5d9/report.json.gz'
+REPORT_SHA = 'b941d6bd04d2ca9bf9fb6e609194d88bcd021f1ac659ff1a326fa40eb472d0b4'
 DRIVER_SHA = 'f73271daae4c9007dd0984fb5e3de08a7210491f41e296b7879577e2a1d05e65'
 MS = 10**6
 
@@ -275,6 +277,7 @@ def validate(record, *, require_current=True):
 def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
     pinned(PRE_RELOAD, PRE_RELOAD_SHA)
+    pinned(PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

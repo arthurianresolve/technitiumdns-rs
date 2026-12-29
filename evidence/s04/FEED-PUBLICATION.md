@@ -1,15 +1,15 @@
 # S04 feed refresh and publication verification
 
 The [Q047 feed-edit checks](../../technitiumdns-rs/Technitium-Rust-DNS-Checks.md#q047--feed-edits-during-refresh)
-reopen S04. The [candidate tests](../material-improvements/README.md) hold a
-download across URL and parser changes, A-to-B-to-A, and disabling a feed.
-They check stale-response rejection, visible rules, active digest, validator,
-re-enable recovery and the absence of a peer request while disabled. The
-[original API comparison](#url-edits-during-a-held-download) covers manual
-URL edits only. The pinned API has no per-feed parser or enabled-state control,
-so those two schedules remain candidate-only evidence. Independent review
-approves only the measured manual URL schedules; S09 transactions remain open.
-See the [scoped Q047 disposition review](Q047-DEVIATION-DISPOSITION-REVIEW.md).
+reopen S04. The [candidate regressions](../../crates/tdns-engine/tests/feed_refresh/configuration.rs)
+start from accepted rules and hold downloads across parser and enable changes,
+including A-to-B-to-A and an identical-configuration control. The
+[original role and enable observations](#held-parser-and-enabled-state-transitions)
+now cover equivalent `!URL` and `#URL` controls with an independent active feed.
+The earlier [URL comparison](#url-edits-during-a-held-download) and its
+[scoped independent approval](Q047-DEVIATION-DISPOSITION-REVIEW.md) retain their
+manual-URL-only scope. The new comparison awaits independent review. Automatic
+refresh and S09 transactions remain open.
 [HTTP transport checks](FEED-TRANSPORT.md) and Q022 observations below
 cover the downloader and publication path.
 
@@ -151,8 +151,8 @@ published a delayed download after its URL changed from A to B and back to A.
 The [Rust library](../../crates/tdns-engine/src/feeds.rs#L128-L220) returned
 `Superseded`. This is a measured difference under
 `S04-FEED-CONFIG-GENERATION`. Independent review approves the two manual URL
-schedules only; parser and enabled-state held-request behavior remains
-unmeasured. The full deviation and Q047 remain open.
+schedules only. Parser and enabled-state observations added below await
+independent review. The full deviation and Q047 remain open.
 
 The [probe](../../tools/reference/FeedEdits/Program.cs) at `b8027786` ran
 Technitium 15.6.2 in a disposable loopback network namespace. It used the
@@ -189,36 +189,93 @@ premature rule removal, an unchanged A file and incorrect restart rules.
 At `b8027786`, six [Rust feed tests](../../crates/tdns-engine/tests/feed_refresh.rs)
 passed on locked offline Rust 1.99.1, including both URL schedules and
 the parser change. The seventh entry is the ignored restart helper that
-the Q022 loopback test launches in a separate process. The original Core
-URL setting has no per-feed parser or enable switch equivalent to the
-Rust library controls. Those differences
-and automatic refresh remain unqualified. S09 must still check group
+the Q022 loopback test launches in a separate process. The separate probe below subsequently identified equivalent role and
+enable controls through URL prefixes. Those new comparisons await independent
+review; automatic refresh remains unmeasured. S09 must still check group
 membership, removal, concurrent writers and durable configuration changes.
 
-## Candidate parser and enabled-state regressions
+## Held parser and enabled-state transitions
 
-The current `feed_refresh` suite adds two independent held-request schedules.
-When the parser changes from Core block to Core allow while an old response is
-held, the old response returns `Superseded`, leaves the new parser cache empty,
-and cannot become active. A fresh request publishes only the allow rule; a
-reopened feed recovers that accepted parser-specific cache. When a feed is
-disabled during a held refresh, the delayed response is `Superseded`, readers
-become unavailable, and a disabled refresh opens no peer connection. Re-enable
-restores the last accepted rules and validator; only a subsequent current
-response replaces them.
+The [frozen original report](feed-status/original-transitions-02105809.json)
+contains five schedules, each repeated in a fresh directory and restarted in
+a separate process: **10 observations, 20 unique processes, 116 settings
+readbacks and 928 blocked/allowed marker-membership checks**. The
+[collector](../../tools/reference/capture_feed_transitions.py) and separate
+[reference probe](../../tools/reference/FeedTransitions/Program.cs) at
+`021058094d9ada8aa2f9fc56bfa298da5554d9fa` use the pinned Technitium 15.6.2
+assemblies, SDK 10.0.405, runtime 10.0.16 and en-US culture. The original
+automatic refresh is disabled. Credentials stay in private state directories;
+the report contains only normalized synthetic observations and provenance.
 
-On Rust 1.99.1, the locked offline command below passed **8 tests, 1 ignored**.
-These are candidate regressions, not a matched original comparison: the pinned
-Technitium management API has no equivalent per-feed parser or enabled-state
-setting. Q047 and MI-063 remain partial while group edits, removal, concurrent
-writers, durable configuration transactions and independent full-scope review
-remain outstanding.
+The original accepts `!URL` for allow-list parsing and `#URL` for a disabled
+entry. An always-active canary URL prevents the disabled subject from becoming
+an empty list and keeps global blocking enabled. This corrects the earlier
+statement that equivalent original controls were unavailable. The probe checks
+authenticated settings readback, Core blocked and allowed membership, persisted
+file hashes and modification dates, per-source HTTP validators and restart.
+It does not compare DNS wire replies.
 
-Run the first command for offline verification. Fresh capture requires
-the pinned .NET SDK, original sources and S00 binaries in `.reference`.
+| Edit while the second response is held | Pinned original after release | Rust library after release |
+| --- | --- | --- |
+| Block → Allow | Writes the obsolete body and makes it an allow rule. | `Superseded`; the Allow cache remains empty and the prior Block file remains recoverable. |
+| Block → Allow → Block | Writes and activates the obsolete Block body. | `Superseded`; retains the accepted Block rules, file and OLD validator. |
+| Disable, release, re-enable | Writes the obsolete body while disabled; subject rules disappear and canary remains. Re-enable does not reload immediately with automatic updates disabled. | `Superseded`; no disabled fetch, and re-enable restores accepted rules and the OLD validator. |
+| Disable → Enable before release | Writes and activates the obsolete Block body. | `Superseded`; retains the accepted Block rules, file and OLD validator. |
+| Identical Block configuration | Publishes the held body; the next request uses its NEW validator. | Same intended publication; the configuration generation remains unchanged. |
+
+Before release, original edits leave the accepted old Block rules visible.
+For all five schedules, the original's next subject request sends NEW from
+the late body's file. A subsequent current HTTP 200 and a separate process's
+HTTP 304 preserve current rules and the validator. The Rust regressions check
+304 retention, later 200 publication and reopened parser-specific recovery.
+The original and Rust observations are separate entry points and are not a
+claim of whole-daemon or API parity.
+
+The [offline verifier](../../tools/reference/verify_feed_transitions.py) pins
+the publication bytes, producer sources and each pre-existing frozen observation
+hash. Its independent [original expectation model](../../tools/reference/compare_feed_transitions.py)
+checks the observed state rather than deriving expectations from Rust.
+Fifteen named corruption controls exercise run completeness, isolation,
+role/rule/cache/validator changes, canary removal, missing/reused processes,
+reference build drift, duplicate variants, HTTP work, no-op publication and
+restart state. Seven Python tests check these controls, producer and publication
+drift, source-specific ordering and rejection of substituted Rust outcomes.
+Cross-source HTTP arrival order is retained but can vary; order within each
+source must match. Intermediate canary files are retained as observations;
+only completed `finish`/`settled` snapshots qualify their exact bytes.
+
+A substituted Core manifest was rejected before startup with empty stdout and
+`Reference assembly digest mismatch: DnsServerCore` (exit -6). Its retained
+stderr digest and all capture execution/log hashes are in the report. Raw
+credential-bearing state and exploratory observations remain outside Git.
+
+The five Rust schedules are in
+[`feed_refresh/configuration.rs`](../../crates/tdns-engine/tests/feed_refresh/configuration.rs).
+The complete suite at `02105809` passed **11 tests, zero failures, one ignored
+restart helper** on locked offline Rust 1.99.1; the helper is invoked by the
+Q022 test. The consolidated suite and tdns-policy/tdns-transport verification
+passed **194 tests, zero failures, ten ignored**. An earlier consolidation run
+put a publication helper in the wrong fixture and failed its OLD/NEW validator
+assertion. The corrected run is recorded separately as a fixture correction,
+with no product-defect claim. The current qualification record links the exact
+sources and log digests.
+
+Run from the repository root with the verification requirements installed:
 
 ```sh
-python3 -B tools/reference/compare_feed_edits.py
-python3 -B tools/reference/compare_feed_edits.py --capture .reference --report .reference/url-edits.json
+python3 -B tools/reference/verify_feed_transitions.py
+python3 -B -m unittest discover -s tools/reference -p test_compare_feed_transitions.py
 python3 -B tools/run_workspace_tests.py -- -p tdns-engine --test feed_refresh
 ```
+
+Fresh original capture requires a separately built `FeedTransitions.dll`, the
+pinned S00 assembly manifests, a disposable loopback network namespace and
+unused output/state paths. Run `capture_feed_transitions.py --help` for the
+explicit runner, namespace, state and output arguments, and capture each of
+`parser`, `parser-aba`, `disabled`, `enabled-aba`, `unchanged` twice. Never replace
+the frozen publication with a fresh capture.
+
+The observations await independent disposition. The previous manual URL
+approval is unchanged. Q047 and `S04-FEED-CONFIG-GENERATION` remain open for
+that review, automatic timer behavior and the S09 group/removal/concurrent
+writer/durable-configuration transaction. See the [S04 acceptance checklist](ACCEPTANCE-CHECKLIST.md).

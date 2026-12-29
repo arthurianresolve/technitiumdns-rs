@@ -23,6 +23,17 @@ class DenialCorpusTests(unittest.TestCase):
                 return index, case, copy.deepcopy(self.report['passes'][0]['rows'][index])
         self.fail(f'missing profile {suffix}/{variant}')
 
+    def test_unsupported_nsec3_parameters_reach_the_default_client_deadline(self):
+        for run in self.report['passes']:
+            rows = [row for row in run['rows'] if '/unknown-algorithm-or-flags:' in row['id']]
+            self.assertEqual({row['id'].split(':')[-1] for row in rows}, {'algorithm', 'flags'})
+            for row in rows:
+                with self.subTest(order=run['order'], case=row['id']):
+                    cold, repeat = row['exchanges']
+                    self.assertGreaterEqual(cold['elapsed_ns'], 10_000_000_000)
+                    self.assertEqual((cold['ede'], repeat['ede']), ([0], [22, 13]))
+                    self.assertEqual((len(cold['peer']), len(repeat['peer'])), (1, 0))
+
     def test_complete_replay_and_original_mapping(self):
         expected = dict(processes=154, replies=322, peer_queries=878, anchors=152)
         self.assertEqual(check_replay(self, verify, self.report), expected)

@@ -26,8 +26,10 @@ ADMISSION_DOCS = ROOT / 'evidence/s05/stale-ttl-ad6263d4/signed.json.gz'
 ADMISSION_DOCS_SHA = 'ec09d2acdc49673892f3b8ab35d8578239109388385100b136174044c1b59690'
 POOL_DOCS = ROOT / 'evidence/s05/stale-ttl-1618ca97/signed.json.gz'
 POOL_DOCS_SHA = 'c1281a7da16092531bc63fe309e043a544e45ab8dcf46631916b4121c0d30a5f'
-REPORT = ROOT / 'evidence/s05/stale-ttl-e2446ad6/signed.json.gz'
-REPORT_SHA = '41a91687389cf1bbea1298b7d1aa7da6c67f2b57220dbaef56615bfa5336035e'
+PRE_ACCOUNTING = ROOT / 'evidence/s05/stale-ttl-e2446ad6/signed.json.gz'
+PRE_ACCOUNTING_SHA = '41a91687389cf1bbea1298b7d1aa7da6c67f2b57220dbaef56615bfa5336035e'
+REPORT = ROOT / 'evidence/s05/stale-ttl-ff1933d3/signed.json.gz'
+REPORT_SHA = 'cc50e4d73850d34506cd96d4093d4290c1ccad318ced57d4793b709102cd272b'
 
 
 def check_fixture(row, profile):
@@ -167,6 +169,7 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA)
     pinned_bytes(ADMISSION_DOCS, ADMISSION_DOCS_SHA)
     pinned_bytes(POOL_DOCS, POOL_DOCS_SHA)
+    pinned_bytes(PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

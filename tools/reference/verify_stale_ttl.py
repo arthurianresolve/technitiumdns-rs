@@ -15,15 +15,17 @@ from runtime_source import same_runtime_source
 from stale_ttl_cases import EVENTS, REFERENCE, ROOT, ROLES, original, schedule, sha, sources
 
 
-CAPTURE = 'c1ee97d7c64fa59f0283b5e81ceeb27aa713f012'
+CAPTURE = 'bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408'
 ARCHIVE = ROOT / 'evidence/s05/stale-ttl-d465cf5e/report.json.gz'
 ARCHIVE_SHA = '8acd8eb8c2cf0dbeb19d588a1a5b660929aae4611134326182b4d06575c26344'
 PRE_RELOAD = ROOT / 'evidence/s05/stale-ttl-502ece5a/report.json.gz'
 PRE_RELOAD_SHA = '48d6944cb0d56122d9d3b74eeb634c4bf699aea83cbfc9fdb5b233457dc89a98'
-REPORT = ROOT / 'evidence/s05/stale-ttl-c1ee97d7/report.json.gz'
-REPORT_SHA = '3650205a11228510a8b937d44e66d4a5d1b2ca67b9fbcf783c33b0cc5953069c'
-BUILDS = ROOT / 'evidence/s05/cache-default-c1ee97d7/schedules.json.gz'
-BUILDS_SHA = '6c30ef1a1c41052b33b07be4e23828b7177b0317d24d33f17d20400f5a34fa1a'
+PRE_ACCOUNTING = ROOT / 'evidence/s05/stale-ttl-c1ee97d7/report.json.gz'
+PRE_ACCOUNTING_SHA = '3650205a11228510a8b937d44e66d4a5d1b2ca67b9fbcf783c33b0cc5953069c'
+REPORT = ROOT / 'evidence/s05/stale-ttl-bc8be5d9/report.json.gz'
+REPORT_SHA = 'b3a7686742090ab56d5a428d2de72297f2b5d9d55aa3c95ff16b9d35f7d4815b'
+BUILDS = ROOT / 'evidence/s05/cache-default-bc8be5d9/schedules.json.gz'
+BUILDS_SHA = '846d68bd91c94bb79a6a5ddd56cdd8d6b903e06428b0bf4c4ab53c9a517f4921'
 AUTHORITY_SHA = '73a399bdd15b63951820b817d5ee80c2d4ebddd221a0b7d4082e6a70c9046224'
 INVALID_SHA = 'bb969c0722b5769e3d2558d313b43c333e8756bf5b814fc52b8e2854d0ae4826'
 SECOND = 10**9
@@ -227,6 +229,9 @@ def validate(report, *, require_current=True):
 def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
     pinned(PRE_RELOAD, PRE_RELOAD_SHA)
+    pinned(PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)
+    pinned(ROOT / 'evidence/s05/cache-default-c1ee97d7/schedules.json.gz',
+           '6c30ef1a1c41052b33b07be4e23828b7177b0317d24d33f17d20400f5a34fa1a')
     report = pinned(REPORT, REPORT_SHA)
     result = validate(report, require_current=require_current)
     spec, _ = original()

@@ -2,7 +2,7 @@ import hashlib
 import json
 import unittest
 
-from runtime_test_fixture import DESCRIPTOR_REPORTING, recorded_runtime
+from runtime_test_fixture import INTEGRATED_FORWARDER, recorded_runtime
 import verify_vm108_cache as checker
 from verify_vm108_cache import (
     CURRENT, FOLDER, PRE_EXPIRY, PRE_LIFETIME, PRE_REFRESH, validate, validate_id_wrap, validate_plan, validate_replay_control,
@@ -21,7 +21,7 @@ def replay():
 class Vm108CacheTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(DESCRIPTOR_REPORTING, 'verify_vm108_cache'))
+        cls.enterClassContext(recorded_runtime(INTEGRATED_FORWARDER, 'verify_vm108_cache'))
 
     def test_inconsistent_peak_excludes_the_whole_initial_attempt(self):
         path = PRE_LIFETIME.folder / 'excluded-rss.json'
@@ -63,6 +63,21 @@ class Vm108CacheTests(unittest.TestCase):
         validate_run(data, PRE_EXPIRY)
         with self.assertRaisesRegex(ValueError, 'runtime source differs'):
             validate(data)
+
+    def test_latest_pre_accounting_pair_is_archive_only(self):
+        old = checker.PRE_ACCOUNTING
+        data = json.loads((old.folder / 'report.json').read_bytes())
+        validate_run(data, old)
+        with self.assertRaisesRegex(ValueError, 'runtime source differs'):
+            validate(data)
+
+    def test_rebuilt_baseline_requires_its_own_log_and_source_manifest(self):
+        archived = record()['builds']['baseline']
+        for field in ('build_log_sha256', 'runtime_source'):
+            data = replay()
+            data['builds']['baseline'][field] = archived[field]
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'rebuilt baseline'):
+                validate(data)
 
     def test_each_paired_sample_and_observed_maximum_are_required(self):
         for key in ('memory_before', 'memory_after', 'cycle'):

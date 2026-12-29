@@ -2,9 +2,11 @@
 
 import hashlib
 import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,6 +31,30 @@ class S03UdpDestinationReleaseTests(unittest.TestCase):
             Path('/tmp/detached/checkout/crates/tdns-transport/src/other.rs')))
         self.assertFalse(release.source_path_matches(
             Path('/tmp/detached/checkout/crates/other/src/udp_destination.rs')))
+
+    def test_detached_replay_exports_only_the_compiled_filename(self):
+        captured = str(Path('/build/checkout') / release.SOURCE)
+        files = [{'filename': captured}, {'filename': '/other/src/udp_destination.rs'}]
+        summary = json.dumps({'data': [{'files': files}]})
+        export = '{"data": []}'
+        with patch.object(subprocess, 'run'), patch.object(
+                subprocess, 'check_output', side_effect=[summary, export]) as output, patch.object(
+                release, 'mapped_branch', return_value={}) as mapped:
+            _, digest = release.coverage(Path('sample.profraw'), Path('tdnsd'), Path('llvm'),
+                                         dict.fromkeys(release.SITES, 1))
+        self.assertEqual(output.call_args_list[0].args[0][-1], '-summary-only')
+        self.assertEqual(output.call_args_list[1].args[0][-1], captured)
+        self.assertEqual(mapped.call_count, len(release.SITES))
+        self.assertEqual(digest, hashlib.sha256(export.encode()).hexdigest())
+
+    def test_coverage_refuses_missing_or_ambiguous_source(self):
+        files = [{'filename': str(Path(root) / release.SOURCE)} for root in ('/one', '/two')]
+        for matches in ([], files):
+            summary = json.dumps({'data': [{'files': matches}]})
+            with self.subTest(matches=matches), patch.object(subprocess, 'run'), patch.object(
+                    subprocess, 'check_output', return_value=summary), self.assertRaisesRegex(
+                    ValueError, 'missing or ambiguous'):
+                release.coverage(Path('sample.profraw'), Path('tdnsd'), Path('llvm'), {})
 
     def test_collector_digest_is_read_from_the_recorded_commit(self):
         commit = subprocess.check_output(

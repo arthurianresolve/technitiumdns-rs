@@ -46,6 +46,46 @@ before the expensive archive replay. Both failed logs remain retained.
 The 22 focused comparator and binding tests pass. A complete current-source
 aggregate replay, further findings, MC/DC and independent review remain open.
 
+## Schema-seven replay at `7abb039c`
+
+The [clean snapshot](replay-7abb039c.json) passed 29 of 31 campaigns with
+`python3 -B tools/reference/replay_campaigns.py --jobs 3 --snapshot`.
+Only those 29 baselines advance. The S05 group passed 27 checks. Its 15
+ECS route and view checks and VM108 still required new observations.
+All 16 corresponding archive checks passed. Q042 still lacks six target
+inputs. The later DNSCrypt resource-reporting change in `f65296ac` reopens
+the affected runtime checks.
+
+- [Verify 52580409267](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52580409267)
+  rejected the overwritten admission history. Commit `970b421f` restores the
+  46 pinned reports and preserves the other observations in
+  [their own archive](../s05/native-source-13737268/README.md).
+  [Verify 52582577616](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52582577616)
+  then stopped at an undefined historical DNSSEC record. Commit `7ba9877a`
+  restores both bindings. Local comparisons reached the original 42
+  algorithm and 55 policy checks. A BIND build without DoH failed readiness
+  and supplied no observations. The repeated trials used the pinned DoH build.
+- The [UDP destination replay](../s03/udp-destination-daemon-current.json)
+  passed from a detached checkout. Its LLVM export now requires exactly one
+  compiled source path. The earlier checkout path had selected the entire
+  export. The wire checks cover 109 UDP budgets, 18 TXT, eight service and
+  three SOA cases. The 27 EDE and two glue differences remain visible.
+- The [Q040 denial run](../s05/denial-corpus-bc8be5d9/report.json.gz)
+  covered 154 processes and 322 replies. Two initial attempts stopped at
+  the six-second harness deadline. The four unsupported-algorithm and flag
+  cold calls took 10.002 to 10.015 seconds with a 12-second harness timeout.
+  Earlier signed-original attempts missed their UTC window. The completed
+  [signed run](../s05/signed-original-ff1933d3/report.json.gz) and eight other
+  signed checks passed. The paired zero-cap and signed-denial schedules
+  each passed twice. Frozen original observations remain separate.
+- A preliminary DO/signature trial used a different binary and was excluded.
+  The selected run binds the same stock binary as the DNSSEC replay. The
+  background driver rebuilt outside Git matches its original digest.
+  The stale-TTL comparison retains 36 differences in 108 comparisons.
+
+These observations grant no deployment, load, MC/DC or slice acceptance
+credit. Independent review remains open.
+
 ## HTTP retry publication at `e15ff9d9`
 
 The [verification record](verification-e15ff9d9-http-reconciliation.json) records

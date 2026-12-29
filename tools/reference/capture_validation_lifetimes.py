@@ -115,12 +115,18 @@ def await_signal_handlers(proc):
         time.sleep(.005)
 
 
+BASELINE_SCHEMA = 3
+CURRENT_SCHEMA = 6
+
+
 def decode_snapshot(raw, schema):
-    """Keep the old baseline's schema 3 separate from current native schema 4."""
-    require(type(schema) is int and schema in (3, 4), 'unknown resource schema')
+    """Bind the native sample to the requested producer, including archived schema 4."""
+    require(type(schema) is int and schema in (BASELINE_SCHEMA, 4, CURRENT_SCHEMA), 'unknown resource schema')
     lines = [line for line in raw.decode().splitlines() if line.startswith('native_resource_budget ')]
     require(len(lines) == 1, 'missing or repeated native resource sample')
-    fields = dict(item.split('=', 1) for item in lines[0].split()[1:])
+    items = lines[0].split()[1:]
+    fields = dict(item.split('=', 1) for item in items)
+    require(len(fields) == len(items), 'duplicate native resource field')
     require(fields.get('version') == str(schema) and fields.get('quiescent') == 'true',
             'resource snapshot unavailable or schema differs')
     keys = ('cache_entry_limit', 'cache_entries', 'cache_reserved_bytes',
@@ -132,7 +138,7 @@ def decode_snapshot(raw, schema):
     return values
 
 
-def snapshot(proc, schema=4):
+def snapshot(proc, schema=CURRENT_SCHEMA):
     """Request a complete measured sample only after both handlers are active."""
     await_signal_handlers(proc)
     proc.send_signal(signal.SIGUSR1)
@@ -192,7 +198,8 @@ def capture(args):
     for order, roles in [(profiles, ['before', 'after']), (profiles[::-1], ['after', 'before'])]:
         for profile in order:
             fixture, windows = signed_fixture(profile['kind'])
-            runs = [dict(role=r, **trial(binaries[r], profile, fixture, windows, 3 if r == 'before' else 4)) for r in roles]
+            runs = [dict(role=r, **trial(binaries[r], profile, fixture, windows,
+                                         BASELINE_SCHEMA if r == 'before' else CURRENT_SCHEMA)) for r in roles]
             chain = {f'{name}/{dns.rdatatype.to_text(kind)}': records(pair)
                      for (name, kind), pair in fixture.chain.items()}
             rows.append(dict(profile=profile, generated=fixture.generated, anchor=sha(fixture.anchor),

@@ -32,11 +32,13 @@ PRE_Q046_SHA = 'c91e24a556ae6a8c03117854253d60973608b1f0b2a10c62d6c02e97cb096d67
 PRE_RETRY = ROOT / 'evidence/s05/cache-default-68dc24e0'
 PRE_REFRESH = ROOT / 'evidence/s05/cache-default-68857437'
 PRE_RELOAD = ROOT / 'evidence/s05/cache-default-0ffdc971'
-CURRENT = ROOT / 'evidence/s05/cache-default-c1ee97d7'
+PRE_ACCOUNTING = ROOT / 'evidence/s05/cache-default-c1ee97d7'
+CURRENT = ROOT / 'evidence/s05/cache-default-bc8be5d9'
 ARCHIVE_SHA = '61a47d0c9e137e6dcbe6f6a0d0c8bab98b7ea9961d55e017afe9fa538eacc2f4'
 PRE_RESOURCE_SHA = 'af63c0750bc373cc53d398ce2d7f51447c03b97a7d3741816dd89bbaef47419c'
 PRE_RETRY_SHA = 'd2ec369ae52aa48628299f2ec673a08b63d0da20ce0315985173080875fc34a8'
-CURRENT_SHA = '5ff535de8fe0c78d2ef8f2c2f15bd845821fb793c768f91fde7a5055605ea8a3'
+PRE_ACCOUNTING_SHA = '5ff535de8fe0c78d2ef8f2c2f15bd845821fb793c768f91fde7a5055605ea8a3'
+CURRENT_SHA = 'a88d3a689e67b2ed861c33e176dd52cb8cf3c47e2252c16e36e3ea0ece85ba22'
 PRE_RELOAD_SHA = '37884c4f65627f480f351db440425f8a3364bccce416403f133c951dc897474b'
 PRE_REFRESH_SHA = 'eba9b79dc993e343afac93f1e44e1461ff7ca68482df69e73d3e8984d07143f3'
 PRE_EXPIRY_SHA = '4522249b190cc2deecd47a214b530f4df66ef346e024d2313a10011a47fd529a'
@@ -339,6 +341,7 @@ def verify(*, require_current=True):
     verify_group(ROOT, sorted(PRE_RETRY.glob('*.json*')), PRE_RETRY_SHA, 'default cache before retry counters')
     verify_group(ROOT, sorted(PRE_REFRESH.glob('*.json*')), PRE_REFRESH_SHA, 'default cache at 68857437')
     verify_group(ROOT, sorted(PRE_RELOAD.glob('*.json*')), PRE_RELOAD_SHA, 'default cache at 0ffdc971')
+    verify_group(ROOT, sorted(PRE_ACCOUNTING.glob('*.json*')), PRE_ACCOUNTING_SHA, 'default cache at c1ee97d7')
     validate_tc_regression(json.loads((FOLDER / 'incomplete-tc-regression.json').read_bytes()))
     validate_regression(json.loads((FOLDER / 'malformed-regression.json').read_bytes()))
     folder = CURRENT if require_current else FOLDER
