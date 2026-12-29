@@ -94,7 +94,15 @@
     "tdns-s04-automatic-plan.log": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43",
     "tdns-s04-automatic-api.log": "3d652be38eb62c48679eb29003c3609a4b6739efd98ee37dc0715a262f7d0d3f",
     "tdns-s04-automatic-aggregate.log": "cedf9b824dde1f28269705001168259ad4068d69a0aeb53fc6b517acb8572cc1",
-    "tdns-s04-automatic-freshness.json": "a91e83e9b1137bda04f565092bb067d718d2f9e1ace74ccc07636d20bc44346d"
+    "tdns-s04-automatic-freshness.json": "a91e83e9b1137bda04f565092bb067d718d2f9e1ace74ccc07636d20bc44346d",
+    "tdns-s04-queued-refresh-80336a72.log": "af3f5d79920da6f709f0797448e0d630ebc8801cfed87b4f2ab171acaa9d1d05",
+    "tdns-s04-queued-clippy-80336a72.log": "d7dae192715495fa89ccbe279af3efb9792c1dae1768228e369035e68a1df673",
+    "tdns-s04-queued-fmt-80336a72.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-s04-queued-api-80336a72.log": "3d652be38eb62c48679eb29003c3609a4b6739efd98ee37dc0715a262f7d0d3f",
+    "tdns-s04-automatic-tests-80336a72.log": "8ffce9ffee3cbe5d061515ae457534fd198f65f91d5044f6aa724fe400372822",
+    "tdns-s04-automatic-plan-80336a72.log": "a5da7d5e1e783e9803b2a534a84e5846e4a244bfaceaebece6fd5398f4592d43",
+    "tdns-s04-automatic-freshness-80336a72.json": "1ea5708e103383103ae423dbb1f8e40a45cca2dabcbdf584540e0700653952de",
+    "tdns-s04-automatic-aggregate-80336a72.log": "45e09ddb0506a4adb264ca88148c294bd35708dac9744add79200bff17a51c88"
   },
   "retained_preliminary_rust_run": {
     "log": "tdns-s04-queued-refresh.log",
@@ -117,5 +125,76 @@
     "requalification_required": 32,
     "missing_inputs": 0,
     "baselines_advanced": false
+  },
+  "integration_recheck": {
+    "source": "80336a72199db28b3e2e59183accda95ccda8801",
+    "incoming_source": "622ee4f96d6e3486f64d2e3e6da8ec02f8512479",
+    "source_sha256": {
+      "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+      "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a",
+      "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+      "crates/tdns-engine/src/feeds.rs": "995f92fc6bb9903f6c3f58cbaf77587a50ae7a3c5b050573a881cd8db54b1fd6",
+      "crates/tdns-policy/src/refresh.rs": "e7859a9fda7e4a2b1938e1727a26507feb8ba4b95e9ee8d868cfee47f2acc4ed",
+      "crates/tdns-engine/tests/feed_refresh.rs": "70cafe0ac5fc2d33c14049401e965a4ee3e414a7ad4cb891ba7784eb9de14a1a",
+      "crates/tdns-engine/tests/feed_refresh/configuration.rs": "90b4280cb9a869085b42b3dc79860dc90f95802b31771403d3a94cbda2a44524",
+      "crates/tdns-cache/src/lib.rs": "4b109ea51841b802190e74905f58ce095b418f178bd35b34e84a11181123b432"
+    },
+    "rust_source_and_lock_match_915023c8": true,
+    "rust_test_executable_sha256": "d6b69726651477558785852b56104ae662f70ff5976817558565d5ee77661193",
+    "results": [
+      {
+        "command": "TMPDIR=/var/tmp CARGO_TARGET_DIR=/var/tmp/tdns-mi003-doh-target python3 -B tools/run_workspace_tests.py -- -p tdns-engine --test feed_refresh",
+        "exit_code": 0,
+        "passed": 12,
+        "failed": 0,
+        "ignored": 1,
+        "log": "tdns-s04-queued-refresh-80336a72.log"
+      },
+      {
+        "command": "TMPDIR=/var/tmp CARGO_TARGET_DIR=/var/tmp/tdns-mi003-doh-target cargo +1.99.1 clippy -p tdns-engine --all-targets --locked --offline -- -D warnings",
+        "exit_code": 0,
+        "log": "tdns-s04-queued-clippy-80336a72.log"
+      },
+      {
+        "command": "cargo +1.99.1 fmt --all -- --check",
+        "exit_code": 0,
+        "log": "tdns-s04-queued-fmt-80336a72.log"
+      },
+      {
+        "command": "python3 -B tools/check_api_plan.py --server /home/developer/technitiumdns-rs/.reference/DnsServer",
+        "exit_code": 0,
+        "log": "tdns-s04-queued-api-80336a72.log"
+      },
+      {
+        "command": "python -B -m unittest discover -s tools/reference -p 'test_compare_feed*.py'",
+        "exit_code": 0,
+        "passed": 15,
+        "failed": 0,
+        "log": "tdns-s04-automatic-tests-80336a72.log"
+      },
+      {
+        "command": "python3 -B tools/check_migration_plan.py --base 622ee4f9",
+        "exit_code": 0,
+        "log": "tdns-s04-automatic-plan-80336a72.log"
+      },
+      {
+        "command": "python -B tools/reference/verify_evidence.py",
+        "exit_code": 1,
+        "classification": "Current-source qualification gap",
+        "passed_before_stop": [
+          "Q046 resource ownership pair and rejection controls",
+          "Q045 paired-interface reports"
+        ],
+        "first_mismatch": "verify_forwarder_trials.validate_build: runtime source differs from current committed source",
+        "log": "tdns-s04-automatic-aggregate-80336a72.log"
+      }
+    ],
+    "freshness": {
+      "campaigns": 32,
+      "requalification_required": 32,
+      "missing_inputs": 0,
+      "baselines_advanced": false
+    },
+    "limits": "Focused S04 regressions and frozen original verification only; the aggregate stops before S04 and does not qualify whole-slice acceptance."
   }
 }

@@ -22,7 +22,7 @@ The manual-transition Rust feed suite was rerun on merged source
 Rust 1.99.1 and target `x86_64-unknown-linux-gnu`: 11 passed, zero failed,
 one ignored restart helper. The Q022 parent test invokes the helper separately.
 The [qualification record](feed-status/transitions-qualification-3e9f93c2.json)
-records lockfile/source/log identities, commands and scope limits. The subsequent [automatic-update qualification](feed-status/automatic-qualification-915023c8.json) records the source at `915023c8`, 12 passing Rust tests and the independent timer-enabled original repetitions. Both new observation sets await independent review.
+records lockfile/source/log identities, commands and scope limits. The subsequent [automatic-update qualification](feed-status/automatic-qualification-915023c8.json) records the source at `915023c8`, 12 passing Rust tests and the independent timer-enabled original repetitions. Both new observation sets await independent review. The same record includes a merged-source recheck at `80336a72`: 12 Rust tests and 15 Python tests passed, with engine all-target Clippy, formatting and plan/API checks. The aggregate passed Q046/Q045 and stopped at stale integrated-forwarder source qualification; all 32 campaign input baselines still require requalification, with no missing inputs.
 
 ## Exit criteria
 

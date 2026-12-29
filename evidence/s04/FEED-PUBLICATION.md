@@ -325,7 +325,7 @@ and reopened files. The full feed suite at `915023c8` passed **12 tests, zero
 failures, one ignored helper** on locked offline Rust 1.99.1; all-target engine
 Clippy and workspace formatting passed. The
 [qualification record](feed-status/automatic-qualification-915023c8.json)
-binds sources, commands and retained log hashes.
+binds sources, commands and retained log hashes. After merging incoming `dev` work, the same Rust and Python suites passed at `80336a72` (12 and 15 tests respectively); engine all-target Clippy, formatting and plan/API checks passed. The aggregate passed Q046/Q045, then stopped at stale integrated-forwarder source qualification. Whole-slice acceptance is not established by these focused passes.
 
 The [offline automatic verifier](../../tools/reference/verify_feed_automatic.py)
 pins publication bytes, producer/model sources and pre-existing frozen run
