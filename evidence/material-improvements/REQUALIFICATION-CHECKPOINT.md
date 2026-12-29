@@ -31,6 +31,14 @@ active-request closes, broader transport/trust variants, matched load, MC/DC,
 independent review and acceptance remain open. No campaign baseline advances;
 all 29 registered input sets require requalification at this candidate.
 
+Publication reconciliation merged live `dev` at `b3183cdb` into `f6f1b46b`.
+Incoming CNAME/feed reference tools and documentation leave the complete Rust
+runtime and this DoH case's producer inputs unchanged from `95232e6b`. The
+current-source count comparison, all 24 rejection controls, native record/source
+digest checks, Q046 and six scope tests, and migration-plan/API checks pass on
+the merge. The 220 schedule executions and 1,235 workspace tests remain bound
+to `95232e6b`; no additional Rust run is claimed for this reconciliation.
+
 ## MI-003 native and explicit TLS 1.3 recovery at `d30a3e5b`
 
 Seven [real-peer schedules](../s05/DOH-CONNECTION-PROFILE.md#tls-13-resumption-and-native-pooled-route-recovery)
