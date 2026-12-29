@@ -1,0 +1,1793 @@
+{
+  "schema": 1,
+  "case": "S04-LISTS-001",
+  "mode": "rust-periodic",
+  "processes": [
+    2790948,
+    3176829
+  ],
+  "daemon_sha256": "55c7815ac8e17d653fb31698dd9daa4e204242e9c2665890232f285d49208ff5",
+  "interval_seconds": 3600,
+  "periodic_wait_ms": 3599991,
+  "steps": [
+    {
+      "phase": "publication-poll",
+      "elapsed_ms": 43,
+      "replies": {
+        "old": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        }
+      },
+      "cache": {},
+      "transient_files": [
+        {
+          "name": ".feed-2790948-0.pending",
+          "sha256": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d"
+        },
+        {
+          "name": ".feed-2790948-1.pending",
+          "sha256": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+        }
+      ]
+    },
+    {
+      "phase": "publication-poll",
+      "elapsed_ms": 55,
+      "replies": {
+        "old": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "published-old",
+      "elapsed_ms": 67,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 60082,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 120105,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 180138,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 240171,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 300190,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 360223,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 420254,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 480274,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 540298,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 600321,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 660337,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 720359,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 780382,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 840402,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 900420,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 960454,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1020469,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1080483,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1140519,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1200576,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1260606,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1320643,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1380667,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1440684,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1500723,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1560741,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1620753,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1680768,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1740785,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1800800,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1860830,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1920854,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 1980878,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2040908,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2100939,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2160966,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2220982,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2280998,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2341010,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2401030,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2461054,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2520070,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2580089,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2640107,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2700128,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2760155,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2820183,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2880207,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 2940234,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 3000256,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 3060290,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 3120325,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 3180369,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 3240410,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 3300442,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 3360470,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 3420510,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 3480530,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "waiting",
+      "elapsed_ms": 3540544,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "held-periodic",
+      "elapsed_ms": 3600061,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "publication-poll",
+      "elapsed_ms": 3600063,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "c3096c5fa2b301b091b61f278de87a26421bad4c48ef598e69a73eeb50bfb82c"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "published-current",
+      "elapsed_ms": 3600075,
+      "replies": {
+        "old": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "current": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "8f79a084c36db781f77ef658919702aa69ad97540897d19706334acb378b3c4a"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "restart",
+      "elapsed_ms": 3600295,
+      "replies": {
+        "old": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "current": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "8f79a084c36db781f77ef658919702aa69ad97540897d19706334acb378b3c4a"
+      },
+      "transient_files": []
+    },
+    {
+      "phase": "restart-quiet",
+      "elapsed_ms": 3606448,
+      "replies": {
+        "old": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "current": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "355e69b3918bb696914f1704af0c04ea884bba6c3b490d2888f83cee8141891d",
+        "subject": "8f79a084c36db781f77ef658919702aa69ad97540897d19706334acb378b3c4a"
+      },
+      "transient_files": []
+    }
+  ],
+  "peer_requests": [
+    {
+      "source": "subject",
+      "validators": []
+    },
+    {
+      "source": "canary",
+      "validators": []
+    },
+    {
+      "source": "subject",
+      "validators": [
+        "Mon, 14 Dec 2026 10:00:00 GMT"
+      ]
+    },
+    {
+      "source": "canary",
+      "validators": [
+        "Mon, 14 Dec 2026 10:00:00 GMT"
+      ]
+    },
+    {
+      "source": "canary",
+      "validators": [
+        "Mon, 14 Dec 2026 10:00:00 GMT"
+      ]
+    }
+  ],
+  "namespace": "net:[4026532690]",
+  "outer_namespace": "net:[4026531840]",
+  "scope": "Real Rust daemon startup and elapsed-hour periodic feed refresh; live DNS markers, cache file digests and warm restart without early HTTP. No hot configuration API or slice acceptance claim."
+}

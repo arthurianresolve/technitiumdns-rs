@@ -50,3 +50,24 @@ revise the accepted functional result.
 bash tools/reference/capture_policy_lists.sh --check-time
 PYTHONDONTWRITEBYTECODE=1 python3 tools/reference/verify_evidence.py
 ```
+
+
+## Real periodic and automatic warm restart observations
+
+The [schedule archive](feed-schedule/README.md) now records the original Core
+aggregate `last_updated_on_utc` and .NET UTC alongside monotonic elapsed time.
+In two real-hour runs, it advances on CURRENT publication, resets to the zero
+.NET date on warm restart while rules and cached validators recover, and
+advances on the final manual 304. A separate pair uses four new original
+processes and no manual refresh: the unchanged startup timer sends NEW after
+4,658 / 4,665 ms, and its automatic 304 advances the previously zero aggregate
+clock without changing accepted bytes.
+
+This observation does not expose an original internal per-feed check clock.
+Rust persists successful publication time and keeps fetch attempts local to
+the process. An unchanged canary whose publication is already due can therefore
+fetch during startup while a newly published subject stays warm. The initial
+hourly collector lacked pre-readiness request counts; the separate short
+observer controls reproduce that distinction. Neither missing phase timing
+nor a cache digest may be represented as a measured zero or as per-feed clock
+parity. Q022-CHECK-TIME and the new supplemental disposition remain pending.

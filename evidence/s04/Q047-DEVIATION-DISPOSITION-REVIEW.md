@@ -76,3 +76,17 @@ regression exercises all five configurations and verifies serialization plus
 generation rejection. This evidence also awaits independent review. Elapsed
 periodic expiry and daemon scheduler/API parity remain open. No reviewer has
 expanded the historical manual-URL approval.
+
+
+## Real-hour baseline addendum awaiting review
+
+[Recorded periodic and warm-restart observations](feed-schedule/README.md)
+now qualify plain elapsed-hour publication and cache recovery. They do not
+include configuration edits across the held periodic request, so that Q047
+schedule remains owning work. The original Core aggregate clock reset and
+warm automatic 304 are independently recorded. The extra Rust canary request
+and historical pre-readiness counting gap remain explicit; four short-control
+processes reproduce startup work and receive no hourly credit. These new
+observations, clock distinctions and remaining schedule gaps await independent
+disposition. No reviewer has expanded the historical manual-URL approval, and
+S04 is not accepted by this addendum.

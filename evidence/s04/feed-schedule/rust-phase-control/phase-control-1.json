@@ -1,0 +1,244 @@
+{
+  "schema": 1,
+  "case": "S04-LISTS-001",
+  "mode": "rust-periodic",
+  "processes": [
+    3197900,
+    3198765
+  ],
+  "daemon_sha256": "55c7815ac8e17d653fb31698dd9daa4e204242e9c2665890232f285d49208ff5",
+  "interval_seconds": 5,
+  "periodic_wait_ms": 4964,
+  "steps": [
+    {
+      "phase": "publication-poll",
+      "elapsed_ms": 96,
+      "replies": {
+        "old": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "82c1fb4863b4ae25a04073fa6cdc4f67e4007eaf603dc14583541779464efbd5",
+        "subject": "e6fccb6bf8822f5ce61089409ff0decd54fd9d026a38c50bc6fb63637840b27d"
+      },
+      "transient_files": [],
+      "peer_request_count": 2
+    },
+    {
+      "phase": "published-old",
+      "elapsed_ms": 110,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "82c1fb4863b4ae25a04073fa6cdc4f67e4007eaf603dc14583541779464efbd5",
+        "subject": "e6fccb6bf8822f5ce61089409ff0decd54fd9d026a38c50bc6fb63637840b27d"
+      },
+      "transient_files": [],
+      "peer_request_count": 2
+    },
+    {
+      "phase": "held-periodic",
+      "elapsed_ms": 5076,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "82c1fb4863b4ae25a04073fa6cdc4f67e4007eaf603dc14583541779464efbd5",
+        "subject": "e6fccb6bf8822f5ce61089409ff0decd54fd9d026a38c50bc6fb63637840b27d"
+      },
+      "transient_files": [],
+      "peer_request_count": 4
+    },
+    {
+      "phase": "publication-poll",
+      "elapsed_ms": 5077,
+      "replies": {
+        "old": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "current": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "82c1fb4863b4ae25a04073fa6cdc4f67e4007eaf603dc14583541779464efbd5",
+        "subject": "e6fccb6bf8822f5ce61089409ff0decd54fd9d026a38c50bc6fb63637840b27d"
+      },
+      "transient_files": [
+        {
+          "name": ".feed-3197900-2.pending",
+          "sha256": "71bd4743412a9d28455ed84344433ee13623a22918a8b97de267f884d88dd3d2"
+        }
+      ],
+      "peer_request_count": 4
+    },
+    {
+      "phase": "published-current",
+      "elapsed_ms": 5089,
+      "replies": {
+        "old": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "current": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "82c1fb4863b4ae25a04073fa6cdc4f67e4007eaf603dc14583541779464efbd5",
+        "subject": "71bd4743412a9d28455ed84344433ee13623a22918a8b97de267f884d88dd3d2"
+      },
+      "transient_files": [],
+      "peer_request_count": 4
+    },
+    {
+      "phase": "restart",
+      "elapsed_ms": 5287,
+      "replies": {
+        "old": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "current": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "82c1fb4863b4ae25a04073fa6cdc4f67e4007eaf603dc14583541779464efbd5",
+        "subject": "71bd4743412a9d28455ed84344433ee13623a22918a8b97de267f884d88dd3d2"
+      },
+      "transient_files": [],
+      "peer_request_count": 5
+    },
+    {
+      "phase": "restart-quiet",
+      "elapsed_ms": 6689,
+      "replies": {
+        "old": {
+          "rcode": "REFUSED",
+          "flags": 33029,
+          "authority_count": 0
+        },
+        "current": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        },
+        "canary": {
+          "rcode": "NXDOMAIN",
+          "flags": 33027,
+          "authority_count": 1
+        }
+      },
+      "cache": {
+        "canary": "82c1fb4863b4ae25a04073fa6cdc4f67e4007eaf603dc14583541779464efbd5",
+        "subject": "71bd4743412a9d28455ed84344433ee13623a22918a8b97de267f884d88dd3d2"
+      },
+      "transient_files": [],
+      "peer_request_count": 5
+    }
+  ],
+  "peer_requests": [
+    {
+      "source": "subject",
+      "validators": []
+    },
+    {
+      "source": "canary",
+      "validators": []
+    },
+    {
+      "source": "canary",
+      "validators": [
+        "Mon, 14 Dec 2026 10:00:00 GMT"
+      ]
+    },
+    {
+      "source": "subject",
+      "validators": [
+        "Mon, 14 Dec 2026 10:00:00 GMT"
+      ]
+    },
+    {
+      "source": "canary",
+      "validators": [
+        "Mon, 14 Dec 2026 10:00:00 GMT"
+      ]
+    }
+  ],
+  "restart_peer_counts": {
+    "before_start": 4,
+    "ready": 5,
+    "after_observation": 5
+  },
+  "namespace": "net:[4026532658]",
+  "outer_namespace": "net:[4026531840]",
+  "scope": "Real Rust daemon startup and elapsed-hour periodic feed refresh; live DNS markers, cache file digests and per-phase restart HTTP counts. The quiet window starts after readiness; startup HTTP is recorded separately. No hot configuration API or slice acceptance claim."
+}

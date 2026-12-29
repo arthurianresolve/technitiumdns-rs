@@ -1,0 +1,34 @@
+{
+  "case": "S04-LISTS-001/feed-schedule",
+  "original_processes": 8,
+  "rust_processes": 4,
+  "original_periodic_wait_ms": [
+    3600017,
+    3600007
+  ],
+  "rust_periodic_wait_ms": [
+    3599991,
+    3599990
+  ],
+  "original_warm_wait_ms": [
+    4658,
+    4665
+  ],
+  "original_waiting_snapshots": 120,
+  "rust_waiting_snapshots": 118,
+  "publication_and_cache": "old retained while waiting; current published and restored",
+  "original_clock": "Core aggregate resets on warm restart; automatic 304 advances it",
+  "restart_http_difference": "Original startup timer fetches subject with NEW; Rust has no extra subject request but one extra canary 304 per hourly trace",
+  "restart_observer_gap": "Hourly collector counted quiet HTTP only after readiness; exact extra-canary phase needs separate observer controls",
+  "whole_wire_parity": "not compared; original API/Core and Rust DNS observers differ",
+  "cache_comparison": "Original exact body/validator; Rust serialized file digests stay stable while held and across restart; formats differ",
+  "per_feed_internal_clock": "unobserved",
+  "independent_review": "pending",
+  "observer_controls": {
+    "control_processes": 4,
+    "interval_seconds": 5,
+    "elapsed_hour_credit": false,
+    "startup_extra_request": "canary with OLD; after-readiness observation adds zero requests",
+    "historical_hourly_boundary": "not retroactively measured; separate short reproductions only"
+  }
+}
