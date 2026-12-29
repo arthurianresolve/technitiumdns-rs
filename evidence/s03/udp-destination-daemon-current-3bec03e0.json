@@ -1,0 +1,326 @@
+{
+  "schema": "technitiumdns-rs.s03-udp-destination-current-release.v1",
+  "source_commit": "3bec03e0d1cac2c83bea7010bf2092dd767a1a3c",
+  "configuration": "Linux x86_64; default features; optimized release; isolated nightly condition instrumentation",
+  "toolchain": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5\n",
+  "flags": "-C instrument-coverage -Z coverage-options=condition",
+  "build_command": [
+    "cargo",
+    "+nightly-2026-11-09",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "-p",
+    "tdnsd",
+    "--bin",
+    "tdnsd"
+  ],
+  "build_log": ".reference/s03-udp-current-release-provenance/build.log",
+  "build_log_sha256": "0b5fe2277fd2b29cc111b76604c482f8ec516047dbc0954657203c5614f4e4db",
+  "binary": "target/s03-udp-current/release-build/release/tdnsd",
+  "binary_sha256": "6ff15ee3cbd91b0fe84d81f5cd875cf6e55c50623e1550399113b366e8c5ef31",
+  "collector_sha256": "94e891eef4be97a5d54792e68f8205dfdf5670c0ddfd76ce0e0aafdd6aa153c0",
+  "inputs_sha256": {
+    "crates/tdns-transport/src/udp_destination.rs": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c",
+    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+  },
+  "source_lines": {
+    "new": 46,
+    "receive": 62,
+    "send": 81
+  },
+  "observations": [
+    {
+      "case": "S03-UDP-DEST-CURRENT-WILDCARD-1",
+      "listener": "wildcard",
+      "listener_endpoint": [
+        "0.0.0.0",
+        36867
+      ],
+      "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+      "response_source": [
+        "127.0.0.1",
+        36867
+      ],
+      "exit_code": 0,
+      "binary_sha256": "6ff15ee3cbd91b0fe84d81f5cd875cf6e55c50623e1550399113b366e8c5ef31",
+      "profile": ".reference/s03-udp-current-release-provenance/wildcard-1.profraw",
+      "profile_sha256": "9c45a81501453a6c6657e5e0c0881a62637a62df787c44e84d4813647e722d1d",
+      "stdout": ".reference/s03-udp-current-release-provenance/wildcard-1.stdout",
+      "stdout_sha256": "c31ffdd50d866116795174a55b15577a3b3f372a2ce4b4f8ca23fdb02840ec08",
+      "stderr": ".reference/s03-udp-current-release-provenance/wildcard-1.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "coverage_export_sha256": "c9c6bd0388be51a2a139cf81d610b97262634c143b7dd6eab69fdcfcb8bb1aef",
+      "sites": {
+        "new": {
+          "compiled_occurrence": "_RNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB5_11Destination3new",
+          "line": 46,
+          "column": 12,
+          "function_count": 2,
+          "true_count": 2,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "receive": {
+          "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs0Fum2h5l3Lt_5tdnsd",
+          "line": 62,
+          "column": 12,
+          "function_count": 3,
+          "true_count": 3,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "send": {
+          "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs0Fum2h5l3Lt_5tdnsd",
+          "line": 81,
+          "column": 23,
+          "function_count": 1,
+          "true_count": 1,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-CONCRETE-1",
+      "listener": "concrete",
+      "listener_endpoint": [
+        "127.0.0.1",
+        56844
+      ],
+      "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+      "response_source": [
+        "127.0.0.1",
+        56844
+      ],
+      "exit_code": 0,
+      "binary_sha256": "6ff15ee3cbd91b0fe84d81f5cd875cf6e55c50623e1550399113b366e8c5ef31",
+      "profile": ".reference/s03-udp-current-release-provenance/concrete-1.profraw",
+      "profile_sha256": "8613d1fb54851a67befb711b2c6b734c5a24cd711248f287c3bedf6725aa7c6e",
+      "stdout": ".reference/s03-udp-current-release-provenance/concrete-1.stdout",
+      "stdout_sha256": "6fe9155f2dfa102b645f781673a2798b96408b334eea36efa11b93e768a8551c",
+      "stderr": ".reference/s03-udp-current-release-provenance/concrete-1.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "coverage_export_sha256": "6bf388db679a402e14705b5b77e105741151a75a372fbd20bc0e2a48901cc8da",
+      "sites": {
+        "new": {
+          "compiled_occurrence": "_RNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB5_11Destination3new",
+          "line": 46,
+          "column": 12,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 2,
+          "mcdc_records": 0
+        },
+        "receive": {
+          "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs0Fum2h5l3Lt_5tdnsd",
+          "line": 62,
+          "column": 12,
+          "function_count": 3,
+          "true_count": 0,
+          "false_count": 3,
+          "mcdc_records": 0
+        },
+        "send": {
+          "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs0Fum2h5l3Lt_5tdnsd",
+          "line": 81,
+          "column": 23,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-WILDCARD-2",
+      "listener": "wildcard",
+      "listener_endpoint": [
+        "0.0.0.0",
+        35932
+      ],
+      "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+      "response_source": [
+        "127.0.0.1",
+        35932
+      ],
+      "exit_code": 0,
+      "binary_sha256": "6ff15ee3cbd91b0fe84d81f5cd875cf6e55c50623e1550399113b366e8c5ef31",
+      "profile": ".reference/s03-udp-current-release-provenance/wildcard-2.profraw",
+      "profile_sha256": "68129e3029427563c725a555fec717b5bb860c7c5e6ecdd830a19085caecef27",
+      "stdout": ".reference/s03-udp-current-release-provenance/wildcard-2.stdout",
+      "stdout_sha256": "57226ba868e676bbc4a5bf15fdf24c1b4bf09ca1829d411fd068f0006d14c8af",
+      "stderr": ".reference/s03-udp-current-release-provenance/wildcard-2.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "coverage_export_sha256": "76272030bf6a71309f70b1bd4be9d9da7610503b9de9203af9a6860cbc713a5c",
+      "sites": {
+        "new": {
+          "compiled_occurrence": "_RNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB5_11Destination3new",
+          "line": 46,
+          "column": 12,
+          "function_count": 2,
+          "true_count": 2,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "receive": {
+          "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs0Fum2h5l3Lt_5tdnsd",
+          "line": 62,
+          "column": 12,
+          "function_count": 3,
+          "true_count": 3,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "send": {
+          "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs0Fum2h5l3Lt_5tdnsd",
+          "line": 81,
+          "column": 23,
+          "function_count": 1,
+          "true_count": 1,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-CONCRETE-2",
+      "listener": "concrete",
+      "listener_endpoint": [
+        "127.0.0.1",
+        52348
+      ],
+      "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+      "response_source": [
+        "127.0.0.1",
+        52348
+      ],
+      "exit_code": 0,
+      "binary_sha256": "6ff15ee3cbd91b0fe84d81f5cd875cf6e55c50623e1550399113b366e8c5ef31",
+      "profile": ".reference/s03-udp-current-release-provenance/concrete-2.profraw",
+      "profile_sha256": "2ddc5bb2606499cfc3de60a3e8336e7181d3e7bf6c4c86d909fab5959ee63c12",
+      "stdout": ".reference/s03-udp-current-release-provenance/concrete-2.stdout",
+      "stdout_sha256": "7823f8c73ca5222968fa2d0929313d4578a584d8e532f170fe32fecbede5ae2a",
+      "stderr": ".reference/s03-udp-current-release-provenance/concrete-2.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "coverage_export_sha256": "cbb37de7594d0900325b60c0210688ab97855831a9280305aac998157f8ee02b",
+      "sites": {
+        "new": {
+          "compiled_occurrence": "_RNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB5_11Destination3new",
+          "line": 46,
+          "column": 12,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 2,
+          "mcdc_records": 0
+        },
+        "receive": {
+          "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs0Fum2h5l3Lt_5tdnsd",
+          "line": 62,
+          "column": 12,
+          "function_count": 3,
+          "true_count": 0,
+          "false_count": 3,
+          "mcdc_records": 0
+        },
+        "send": {
+          "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs0Fum2h5l3Lt_5tdnsd",
+          "line": 81,
+          "column": 23,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "id": "S03-UDP-DEST-CURRENT.new.R1",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-WILDCARD-1",
+        "S03-UDP-DEST-CURRENT-CONCRETE-1"
+      ],
+      "compiled_occurrence": "_RNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB5_11Destination3new",
+      "evaluations_per_case": [
+        2,
+        2
+      ],
+      "verdict": "candidate branch pair; independent review pending; no MC/DC credit"
+    },
+    {
+      "id": "S03-UDP-DEST-CURRENT.receive.R1",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-WILDCARD-1",
+        "S03-UDP-DEST-CURRENT-CONCRETE-1"
+      ],
+      "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs0Fum2h5l3Lt_5tdnsd",
+      "evaluations_per_case": [
+        3,
+        3
+      ],
+      "verdict": "candidate branch pair; independent review pending; no MC/DC credit"
+    },
+    {
+      "id": "S03-UDP-DEST-CURRENT.send.R1",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-WILDCARD-1",
+        "S03-UDP-DEST-CURRENT-CONCRETE-1"
+      ],
+      "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs0Fum2h5l3Lt_5tdnsd",
+      "evaluations_per_case": [
+        1,
+        1
+      ],
+      "verdict": "candidate branch pair; independent review pending; no MC/DC credit"
+    },
+    {
+      "id": "S03-UDP-DEST-CURRENT.new.R2",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-WILDCARD-2",
+        "S03-UDP-DEST-CURRENT-CONCRETE-2"
+      ],
+      "compiled_occurrence": "_RNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB5_11Destination3new",
+      "evaluations_per_case": [
+        2,
+        2
+      ],
+      "verdict": "candidate branch pair; independent review pending; no MC/DC credit"
+    },
+    {
+      "id": "S03-UDP-DEST-CURRENT.receive.R2",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-WILDCARD-2",
+        "S03-UDP-DEST-CURRENT-CONCRETE-2"
+      ],
+      "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs0Fum2h5l3Lt_5tdnsd",
+      "evaluations_per_case": [
+        3,
+        3
+      ],
+      "verdict": "candidate branch pair; independent review pending; no MC/DC credit"
+    },
+    {
+      "id": "S03-UDP-DEST-CURRENT.send.R2",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-WILDCARD-2",
+        "S03-UDP-DEST-CURRENT-CONCRETE-2"
+      ],
+      "compiled_occurrence": "_RNCNvMs0_NtCsiKPj6bNhKiQ_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs0Fum2h5l3Lt_5tdnsd",
+      "evaluations_per_case": [
+        1,
+        1
+      ],
+      "verdict": "candidate branch pair; independent review pending; no MC/DC credit"
+    }
+  ],
+  "decision": "D01-D03 branch outcomes observed in two same-binary release repetitions; review pending and no MC/DC credit",
+  "limitations": [
+    "This focused run maps D01-D03 only; it is not the complete S03-UDP-DEST release denominator.",
+    "The run does not exercise short sends, ancillary-data rejection branches, read/write retries, or non-Linux cfg paths.",
+    "LLVM emitted no MC/DC records; candidate branch pairs earn no accepted coverage credit."
+  ],
+  "review_status": "pending independent review"
+}

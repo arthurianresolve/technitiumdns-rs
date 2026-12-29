@@ -217,7 +217,7 @@ Select a task for its evidence in the [comparative matrix](Technitium-Comparativ
 
 | ID | Task and evidence | Questions, cases and deviations | Outstanding decision or check |
 | --- | --- | --- | --- |
-| `MI-066` | <a name="check-066"></a>[Scoped UDP replies](Technitium-Comparative-Matrix.md#mi-066) | `Q045`<br>`S03-UDP-LINK-LOCAL`<br>`S03-UDP-DEST-001`<br>`S03-UDP-DEST-002` | Measure decision coverage for scoped reply selection in S03. The endpoint deviation has independent approval. |
+| `MI-066` | <a name="check-066"></a>[Scoped UDP replies](Technitium-Comparative-Matrix.md#mi-066) | `Q045`<br>`S03-UDP-LINK-LOCAL`<br>`S03-UDP-DEST-001`<br>`S03-UDP-DEST-002` | The [current-source instrumented release observations](../evidence/s03/udp-destination-daemon-current-3bec03e0.json) exercised both D01–D03 outcomes twice. Review the candidate pairs and finish the release denominator, including source-only and unsupported platform paths. LLVM emitted no MC/DC records, so the pairs earn no accepted coverage credit. The endpoint deviation has independent approval. |
 | `MI-067` | <a name="check-067"></a>[Forwarding index](Technitium-Comparative-Matrix.md#mi-067) | `S05-MULTI-CAP` | Repeat the 63/64/65 boundary under sustained competing traffic on a dedicated host. Measure fairness and recovery before changing either limit. |
 | `MI-068` | <a name="check-068"></a>[Warm-cache reads](Technitium-Comparative-Matrix.md#mi-068) | `S15-IO-001`<br>`Q042` | Qualify Q042 target loads independently of loopback cache hits. |
 | `MI-069` | <a name="check-069"></a>[Bounded SIEVE](Technitium-Comparative-Matrix.md#mi-069) | `S05-CACHE-ADMISSION-001` | Measure queued callers and review victim order under pressure. |
