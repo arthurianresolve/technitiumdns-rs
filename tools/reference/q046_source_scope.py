@@ -691,10 +691,17 @@ def check_source_freshness(
     source_commit: str = "HEAD",
     *,
     paths: tuple[str, ...] = SOURCE_PATHS,
+    expected_head: str | None = None,
 ) -> None:
     """Bind observations to the capture and all checked inputs to committed HEAD."""
-    ancestor = _git(root, "merge-base", "--is-ancestor", source_commit, "HEAD", check=False)
-    if ancestor.returncode != 0:
+    head = _git(root, "rev-parse", "--verify", "HEAD").stdout.strip()
+    if expected_head and head != expected_head:
+        raise SourceScopeError("repository HEAD changed while collecting Q046 evidence")
+    if source_commit == "HEAD":
+        source_commit = head
+    if source_commit != head and _git(
+        root, "merge-base", "--is-ancestor", source_commit, head, check=False
+    ).returncode != 0:
         raise SourceScopeError("Q046 candidate source commit is not an ancestor of HEAD")
 
     tracked = _git(root, "ls-files", "--error-unmatch", "--", *paths, check=False)
@@ -703,11 +710,18 @@ def check_source_freshness(
         raise SourceScopeError(f"Q046 source scope contains untracked paths: {', '.join(missing)}")
 
     try:
-        committed = dict(source_blobs(root, "HEAD", paths))
+        committed = dict(source_blobs(root, head, paths))
         capture_paths = tuple(path for path in paths if path not in REPLAY_PATHS)
-        captured = committed if source_commit == "HEAD" else dict(
-            source_blobs(root, source_commit, capture_paths)
-        )
+        captured = committed.copy()
+        if source_commit != head and capture_paths:
+            # Compare immutable trees, never the index or worktree. Unchanged
+            # inputs already have their exact bytes in the HEAD batch.
+            diff = _git(root, "--literal-pathspecs", "diff-tree", "-r", "-z", "--name-only",
+                        "--no-commit-id", "--no-renames", source_commit, head, "--", *capture_paths)
+            changed = set(diff.stdout.split("\0"))
+            historical = tuple(path for path in capture_paths if path in changed)
+            if historical:
+                captured.update(source_blobs(root, source_commit, historical))
     except ValueError as error:
         raise SourceScopeError(str(error)) from error
 
@@ -769,9 +783,7 @@ def main() -> int:
     parser.add_argument("--expected-head")
     args = parser.parse_args()
     try:
-        if args.expected_head and _git(ROOT, "rev-parse", "HEAD").stdout.strip() != args.expected_head:
-            raise SourceScopeError("repository HEAD changed while collecting Q046 evidence")
-        check_source_freshness(ROOT, args.source_commit)
+        check_source_freshness(ROOT, args.source_commit, expected_head=args.expected_head)
     except (OSError, SourceScopeError, subprocess.CalledProcessError) as error:
         print(f"Q046 source scope: {error}", file=sys.stderr)
         return 1
