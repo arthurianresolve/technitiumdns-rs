@@ -20,7 +20,7 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-NATIVE_REPLAYS = '89c721362c5c49122cbbbfe5100b3d7f0f960dec'
+NATIVE_REPLAYS = '03eec82567bf288a5afc5c495a605369d26f9aa4'
 COMPANIONS = NATIVE_REPLAYS
 TRANSPORT_HARNESSES = 'd6c83adda6b36e021296bd85831fffc5129fe83d'
 # Archived controls still use the descriptor-reporting tree.
