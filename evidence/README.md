@@ -16,6 +16,9 @@ UDP/TCP ownership is reported separately from managed reservations. Earlier
 runtime qualifications below retain their recorded source scope and require
 requalification for this production change. The [default workspace suite](material-improvements/CI-VERIFY-FE9CC279.md)
 passed at `fe9cc279`; remaining workflow steps and independent review are open.
+The current-input check marks 28 of 29 registered campaigns for requalification
+and one unchanged. No full campaign replay is recorded at this source; input
+drift does not establish a behavioral failure.
 
 
 Three of 29 campaigns passed the [replay at `143fba4d`](material-improvements/replay-143fba4d.json).

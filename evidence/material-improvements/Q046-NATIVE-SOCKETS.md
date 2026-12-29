@@ -78,6 +78,25 @@ this separate scope. Inactive native mode stays unavailable. The new gauges
 are candidate-only observations: the pinned original does not expose an
 equivalent native socket-ownership sample.
 
+## Current capture at `fe9cc279`
+
+The current-source pair contains two isolated captures at
+`fe9cc279f83ccf99614829983c29434b2e86c685`, using Rust 1.99.1 and separate
+network namespaces. The [Q046 verifier](../../tools/reference/verify_q046_current.py)
+passes against the committed pair: all 13 mapped fields match, 42 native-owner
+checkpoints are checked, and 43 candidate plus 14 original negative controls
+are rejected.
+
+Both captures measured one native UDP socket while a flight was held, zero
+after release, one after rejoin and zero after shutdown. Native DoT, TCP
+streams and pending TCP connects measured zero in the exercised schedules.
+Other transports remain explicitly unavailable. The original does not expose
+equivalent owner telemetry, so this evidence supports the Rust ownership
+observation only; it does not establish parity or physical descriptor totals.
+The full registry freshness check still marks 28 of 29 campaigns for
+requalification and one unchanged. No full current-source campaign replay is
+recorded.
+
 ## Open qualification
 
 ### Hosted suite follow-up

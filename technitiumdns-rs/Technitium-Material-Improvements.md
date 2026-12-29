@@ -31,6 +31,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 
 | Revision and scope | Result | What it establishes |
 |---|---|---|
+| [`fe9cc279` current Q046 and workspace checks](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#hosted-suite-follow-up) | The schema-4 Q046 pair passes current-source verification with 13 mappings, 42 checkpoints and 43/14 rejected controls. The hosted default workspace suite passed 1,202 tests; 28 of 29 campaign inputs require requalification. | Focused Q046 and workspace results do not replace the registered campaign replay. Native owner gauges remain candidate-only; independent review and S01 acceptance remain open. |
 | [`efee20a1` native ownership and focused checks](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md) | The new runtime counters passed resolver/daemon/pool regressions and all 21 focused MI checks. Q046 at `7cf91d8e` retains 13 mappings and rejects 43 candidate plus 14 original controls. | Native socket gauges are candidate-only. This production change reopens affected earlier campaign qualification; no baseline or independent-review decision is advanced. |
 | [`143fba4d` replay](../evidence/material-improvements/replay-143fba4d.json) | Three of 29 passed. Twenty-four rejected an earlier runtime. One S05 check passed and 42 passed archive controls only. Q042 deployment remains unqualified. | The [native route pairs](../evidence/s05/native-route-pairs-90c79f6e/README.md), adaptive health and shared-host Q042 history passed. The Q046 tests changed the pinned `crates` tree. |
 | [`5b3e8045` replay](../evidence/material-improvements/replay-5b3e8045.json) | On the `c1ee97d7` runtime, 27 of 29 passed. S05 had 24 passes and 19 stale reports. Q042 lacked six target input groups. | The [nine signed comparisons](../evidence/s05/signed-original-e2446ad6/README.md) passed on that build. Their signature, lifetime and upstream DO differences still need review. |
@@ -39,7 +40,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 | [`915bc8ff` replay](../evidence/material-improvements/replay-915bc8ff.json) | Q042 history passed. Twenty-six campaigns rejected older sources, 42 S05 checks need new observations and Q042 deployment remains unqualified. | The [checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) distinguishes current results from archived controls. |
 | [`5769b4bf` replay](../evidence/material-improvements/replay-5769b4bf.json) | Five of 29 passed. Twenty-three checks stopped on source mismatches. Q042 deployment remained unqualified. | The passes covered integrated forwarding, denial handoff, insecure-child completion, adaptive health and shared-host Q042 history. |
 | [`9998cac5` input check](https://github.com/arthurianresolve/technitiumdns-rs/commit/9998cac53890c91d109c4ce7695b77b960cb974e) | Only shared-host Q042 history had unchanged inputs. The other 28 campaigns require requalification. | Changes to the [transport source comments](https://github.com/arthurianresolve/technitiumdns-rs/commit/30c89937d84561ac3f144023f2e3df837ae177a6) affect 27 campaigns. The Q042 deployment plan has separate input changes. This check compares inputs only. |
-| Separate Q045 and Q046 checks | The [Q045 two-interface runs](../evidence/s03/multi-interface-udp/README.md#requalification-at-c1ee97d7) at `c1ee97d7` preserved all 16 queried endpoints. The [Q046 schema-4 comparison](#resource-reports) at `7cf91d8e` retains 13 original mappings and adds native non-pool UDP/TCP observations. It rejects 43 candidate and 14 original controls. | These comparisons reuse retained Technitium observations and sit outside the 29 campaigns. The iterative schedule does not claim query-count, warm-read or timeout parity. |
+| Separate Q045 and Q046 checks | The [Q045 two-interface runs](../evidence/s03/multi-interface-udp/README.md#requalification-at-c1ee97d7) at `c1ee97d7` preserved all 16 queried endpoints. The [Q046 schema-4 pair](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#current-capture-at-fe9cc279) at `fe9cc279` retains 13 mappings, checks 42 owner checkpoints and rejects 43 candidate plus 14 original controls. | These comparisons reuse retained Technitium observations and sit outside the 29 campaigns. Native owner gauges are candidate-only; iterative query-count and timeout parity remain open. |
 | S05 follow-ups on the `a286832d` runtime | The [nine signed comparisons](../evidence/s05/signed-original-1618ca97/README.md) and original waiter lifecycle passed. The other 33 of 43 checks require new observations. | Review signature, lifetime and upstream DO differences separately from matching client replies. |
 
 Run `python3 -B tools/reference/evidence_freshness.py --committed-only` to check a revision. The [replay instructions](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay) explain how to rerun affected campaigns. The [S05 verifier](../evidence/README.md#offline-verification) marks a mismatched runtime `STALE` and continues with archived controls. Only `PASS` counts for the candidate. `ARCHIVE PASS` leaves requalification open.
@@ -109,9 +110,12 @@ The [native ownership extension](../evidence/material-improvements/Q046-NATIVE-S
 adds `native_socket_ownership version=1`: native non-pool UDP sockets,
 established TCP streams and polled connection attempts. Managed reservations
 remain separate. Monitors retain counters only; absent native mode is unavailable.
-The schema-4 Q046 pair at `7cf91d8e` retains 13 original mappings and rejects
-43 candidate and 14 original controls. These new gauges have no equivalent
-original attribution. Remaining owners and independent review stay open.
+The current schema-4 Q046 pair at `fe9cc279` passes source verification,
+retains 13 original mappings, checks 42 native-owner checkpoints and rejects
+43 candidate plus 14 original controls. Both captures measured one native UDP
+socket while a flight was held and zero after release and shutdown. The pinned
+original has no equivalent owner telemetry. Remaining owners, campaign
+requalification, MC/DC and independent review stay open.
 
 
 Enable `--resource-report` for Q046 (`S01-RESOURCE-001`). On Linux, [`SIGUSR1`](../crates/tdnsd/src/main.rs#L1017-L1028) adds a running report to standard error. At shutdown the daemon [waits up to 100 ms](../crates/tdnsd/src/main.rs#L1041-L1054) for monitored work to settle after services join. Both reports are opt-in.
