@@ -6,6 +6,11 @@ classes and direct explicit-peer sockets. The [source policy](../../tools/refere
 binds the paired observations to the runtime and observer inputs. The
 [offline verifier](../../tools/reference/verify_q046_current.py) also checks
 the current comparison rules against the retained original observations.
+The daemon also emits a separate [`dnscrypt_state_ownership` record](../../crates/tdns-dnscrypt/src/server.rs)
+when DNSCrypt is enabled. It reports active decrypted reply owners and bounded
+shared-key and replay-nonce entry counts using atomic counters; it does not
+retain the key state or report its byte or socket residency. The default-feature
+schema-7 pair below does not exercise DNSCrypt.
 
 ## Schema-7 explicit-peer ownership at `4bd0c3b0`
 
