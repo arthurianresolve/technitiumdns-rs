@@ -1,4 +1,4 @@
-"""Verify the second current stock/observer denial pair without replacing its builds."""
+"""Verify the retained supplemental denial pair against its archived builds."""
 
 import hashlib
 import json
@@ -64,7 +64,7 @@ def verify(build=None, excluded_pids=()):
     for role in ('stock', 'observer'):
         info = frozen[role]
         qualify_runtime_source(info.get('runtime_source', frozen['runtime_source']),
-                               ROOT, info['source_commit'])
+                               ROOT, info['source_commit'], require_current=False)
     stocks = [FOLDER / f'candidate-{part}.json' for part in 'ab']
     reports = [json.loads(path.read_bytes()) for path in stocks]
     observers = json.loads((FOLDER / 'cache.json').read_bytes())
@@ -81,7 +81,7 @@ def verify(build=None, excluded_pids=()):
                 and report['probe'] == frozen['observer']['probe_sha256'] for report in observers),
             'supplemental denial observer producer or image differs')
     spec, original = denial.inputs_and_reference()
-    denial.verify_export(FOLDER, spec, original, require_current=True)
+    denial.verify_export(FOLDER, spec, original, require_current=False)
     verify_pair(FOLDER / 'cache.json', spec, stocks)
     comparison = json.loads((FOLDER / 'comparison.json').read_bytes())
     return dict(processes=4, cache_publications=sum(len(report['rows']) for report in observers),

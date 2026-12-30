@@ -84,7 +84,10 @@ def verify():
     replies, snapshots = check_matrix(build, seen)
     check_denials(build, seen)
     require(len(seen) == 162, 'integrated daemon schedule incomplete')
-    supplement = verify_denial_supplement(build, seen)
+    # The current denial pair is part of FOLDER and was checked above. This
+    # supplemental pair is an independently retained historical repetition,
+    # so it must remain bound to its own archived images.
+    supplement = verify_denial_supplement(excluded_pids=seen)
     return dict(authority_controls=94, signed_ecs_replies=replies, signed_ecs_snapshots=snapshots,
                 denial_publications=16, forwarding_tests=len(build['forwarding_tests']['passed']),
                 supplemental_denial_daemons=supplement['processes'],
