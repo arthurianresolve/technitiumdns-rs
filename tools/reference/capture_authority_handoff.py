@@ -60,6 +60,15 @@ def fields(line):
     return result
 
 
+def check_quic_sockets(line, phase):
+    """These handoff fixtures open no project-owned QUIC sockets."""
+    require(line.startswith('project_quic_socket_ownership '), 'QUIC socket sample missing')
+    require(fields(line) == dict(version='1', phase=phase, sampling='atomic_best_effort',
+                                 listener_doq_udp_sockets='0', listener_doh3_udp_sockets='0',
+                                 managed_doq_udp_sockets='0', native_quic_udp_sockets='unavailable',
+                                 outbound_doh3_udp_sockets='unavailable'), 'invalid QUIC socket sample')
+
+
 def check_native_sockets(line):
     """Consume the native owner sample without treating it as a pool reservation."""
     require(line.startswith('native_socket_ownership '), 'native socket sample missing')
@@ -144,6 +153,7 @@ class Daemon:
         ownership = self.next_line()
         require(ownership.startswith('dnscrypt_state_ownership '), 'DNSCrypt ownership sample missing')
         dnscrypt = fields(ownership)
+        check_quic_sockets(self.next_line(), phase)
         header = self.next_line()
         require(header.startswith(f'resource_budget version=3 phase={phase} '), header)
         require(self.next_line().startswith('client_admission version=1 '), 'client sample missing')

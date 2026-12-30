@@ -5,12 +5,17 @@ import unittest
 from queue import Queue
 from unittest.mock import call, patch
 
-from capture_authority_handoff import Daemon
+from capture_authority_handoff import Daemon, check_quic_sockets
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from verify_denial_handoff import (REPORT, REPORT_SHA, DIFFERENCES, SCOPE_GAPS,
                                    BEFORE, BEFORE_SHA, BEFORE_DIFFERENCES, PRE_TTL,
                                    PRE_TTL_SHA, PRE_TTL_DIFFERENCES, COHORTS, validate, verify)
+
+
+QUIC_SAMPLE = ('project_quic_socket_ownership version=1 phase=running sampling=atomic_best_effort '
+               'listener_doq_udp_sockets=0 listener_doh3_udp_sockets=0 managed_doq_udp_sockets=0 '
+               'native_quic_udp_sockets=unavailable outbound_doh3_udp_sockets=unavailable')
 
 
 class DenialHandoffTests(unittest.TestCase):
@@ -25,11 +30,20 @@ class DenialHandoffTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, message):
             validate(record, require_current=False)
 
-    def test_resource_snapshot_reads_dnscrypt_ownership_before_budget(self):
+    def test_quic_sample_rejects_missing_wrong_phase_nonzero_and_fabricated_zero(self):
+        for line in ('resource_budget version=3 phase=running', QUIC_SAMPLE.replace('running', 'shutdown'),
+                     QUIC_SAMPLE.replace('sockets=0', 'sockets=1'), QUIC_SAMPLE.replace('unavailable', '0'),
+                     QUIC_SAMPLE + ' phase=running'):
+            with self.subTest(line=line), self.assertRaises(ValueError):
+                check_quic_sockets(line, 'running')
+        check_quic_sockets(QUIC_SAMPLE.replace('running', 'shutdown'), 'shutdown')
+
+    def test_resource_snapshot_reads_dnscrypt_and_quic_ownership_before_budget(self):
         daemon = object.__new__(Daemon)
         daemon.events = Queue()
         for line in (
             'dnscrypt_state_ownership unavailable=true reason=feature_disabled',
+            QUIC_SAMPLE,
             'resource_budget version=3 phase=running ingress_slots_per_listener=0',
             'client_admission version=1 sampling=best_effort',
             'resource=connection limit=0 in_use=0',
