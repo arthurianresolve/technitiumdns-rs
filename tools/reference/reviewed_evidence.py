@@ -89,7 +89,8 @@ S03_SUPPLEMENTS = {
     'udp-destination-daemon-current-561c75f8.json': 'c9b9823bd6c75418ae0db5636b169a3b30947377046792fbaf2962e7b8a3e657',
     'udp-destination-daemon-current-4e0864be.json': '7bf1d0cc6e2c9a4f0afa3b52bf1e034d9a1c7620c9b8d91aacbd37917c6a4397',
     'udp-destination-daemon-current-83de0832.json': '958ce9d07df09a632e95b18ca5cb66de21ddbae25a1ed4490f1140c7860ff313',
-    'udp-destination-daemon-current.json': 'e72573c1971934a59e812e43295d52e839b8dd6a5e41fa8a376b48401c4935f8',
+    'udp-destination-daemon-current-b142287c.json': 'e72573c1971934a59e812e43295d52e839b8dd6a5e41fa8a376b48401c4935f8',
+    'udp-destination-daemon-current.json': '72f86beaa7f3204d079ad84ec7535ceaa358a5d3af9e3fd88bd5c4e3134e4444',
     'canonical-peer-condition-pairs.json': '0e24c203e29b8fe242f52ca8a18770dd111be07c2fd891afc4e10f1096920088',
     'evidence-qualification-validation.json': '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
 }
