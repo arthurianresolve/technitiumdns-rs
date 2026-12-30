@@ -20,9 +20,11 @@ PRE_NATIVE_QUIC = ROOT / 'evidence/s05/integrated-denial-8c923d18'
 PRE_NATIVE_QUIC_SHA = 'e329139348eb5ee9d895dc607c3ef13d1d1a9c474a707a3309bb60051b91c79f'
 PRE_REPORT_TEST = ROOT / 'evidence/s05/integrated-denial-090b952a'
 PRE_REPORT_TEST_SHA = '1885ff6ed740f56d98df841975be437cbf322455bcd9d43b552da0f622915284'
-FOLDER = ROOT / 'evidence/s05/integrated-denial-dde3bd9d'
-SOURCE = 'dde3bd9d475fd83dcfb39debb148809a4284d762'
-MANIFEST_SHA = 'ac33919d228a777dcbde804abe12a6e47d3a6f1c43faf5c5cae0f7c344865846'
+PRE_INDEXED_FIFO = ROOT / 'evidence/s05/integrated-denial-dde3bd9d'
+PRE_INDEXED_FIFO_SHA = '32f7a9f304522d9d8c136b10c7413648d6cffe42c42fcd8ec9807045e4022795'
+FOLDER = ROOT / 'evidence/s05/integrated-denial-ac045bc1'
+SOURCE = 'ac045bc17e0de7651c2081a702215d97c237a6e8'
+MANIFEST_SHA = 'fb7d1460dd64ad00fd5e7b2c7443e967ef997d0a85f523614656e34b29607f72'
 FILES = ('candidate-a.json', 'candidate-b.json', 'comparison.json', 'cache.json')
 
 
@@ -35,6 +37,7 @@ def verify(build=None, excluded_pids=()):
     verify_group(ROOT, sorted(PRE_PERSISTENCE.glob('*.json')), PRE_PERSISTENCE_SHA, 'pre-persistence supplemental denial pair')
     verify_group(ROOT, sorted(PRE_NATIVE_QUIC.glob('*.json')), PRE_NATIVE_QUIC_SHA, 'pre-native-QUIC supplemental denial pair')
     verify_group(ROOT, sorted(PRE_REPORT_TEST.glob('*.json')), PRE_REPORT_TEST_SHA, 'pre-report-test supplemental denial pair')
+    verify_group(ROOT, sorted(PRE_INDEXED_FIFO.glob('*.json')), PRE_INDEXED_FIFO_SHA, 'supplemental denial pair before FIFO indexing')
     raw = (FOLDER / 'manifest.json').read_bytes()
     require(sha(raw) == MANIFEST_SHA, 'supplemental denial manifest differs')
     manifest = json.loads(raw)
@@ -46,7 +49,7 @@ def verify(build=None, excluded_pids=()):
                 'supplemental denial observation differs')
     reference = manifest['build_record']
     require(reference['commit'] == SOURCE
-            and reference['path'] == 'evidence/s05/integrated-forwarder-b142287c/build.json',
+            and reference['path'] == 'evidence/s05/integrated-forwarder-c76eb208/build.json',
             'supplemental denial retained build reference differs')
     raw = subprocess.check_output(['git', 'show', SOURCE + ':' + reference['path']], cwd=ROOT)
     require(sha(raw) == reference['sha256'], 'supplemental denial retained build changed')
