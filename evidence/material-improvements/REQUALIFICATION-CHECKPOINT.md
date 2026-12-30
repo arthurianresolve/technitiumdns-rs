@@ -1,20 +1,47 @@
 # Requalification checkpoint
 
-<!-- published replay: replay-47efc68f.json -->
+<!-- published replay: replay-df06f986.json -->
 <!-- replay status -->
 
-[Replay at `47efc68f`](replay-47efc68f.json) recorded **29 of 33 campaigns passing**.
+[Replay at `df06f986`](replay-df06f986.json) recorded **32 of 33 campaigns passing**.
 
-- `s05-followups` — **requalification required**
 - `q042-target-host-qualification` — **unqualified**
-- `s03-udp-wire-limits` — **failed**
-- `s03-udp-destination-current-release` — **failed**
 
 <!-- end replay status -->
 
 The [deployment plan](../performance/q042-qualification-plan.json) lists six
 outstanding inputs. The shared-host replay remains diagnostic. No independent
 review, MC/DC credit or slice acceptance follows from a campaign pass.
+
+## Indexed cache requalification at `df06f986`
+
+The two UDP checks and all 43 S05 follow-ups passed on a clean checkout.
+The [previous replay](replay-47efc68f.json) had rejected the older UDP
+inputs and identified 39 stale follow-ups. The new checks used the
+[14 private UDP release artifacts](../README.md#offline-verification)
+from `ee75756b`, [109 wire cases](../s03/udp-boundaries/requalification-ee75756b/comparison.json)
+and [two fuzz runs](../s03/udp-boundaries/requalification-ee75756b/fuzz-runs.json)
+with 10,000 MSRV and 100,000 AddressSanitizer iterations. All 109 TCP
+responses matched. UDP matched in 80 cases and reproduced 27 extended
+DNS error differences and two glue differences without an OPT record.
+
+The separate aggregate comparison passed with the refreshed
+[MTL fork observations](../s05/pq-dnssec-mtl-forks-ee75756.json).
+The ECS replay audited 9,408 Rust trials across 15 schedules at `ee75756b`.
+The first IPv6 encrypted denial audit could not find the executable.
+Restoring the same binary at the expected path allowed all 192 trials
+to be checked against their original captures.
+The signed controls also used the [stock build](../s05/signed-original-bc39de29/report.json.gz)
+from `bc39de29`. The [native HTTPS FIN comparison](../s05/native-doh-fin-71730e5f/comparison.json)
+matched all 84 client replies and retained the upstream DNSSEC OK
+difference. The [stale TTL replay](../s05/stale-ttl-c76eb208/report.json.gz)
+recorded 36 differences in 108 comparisons.
+
+The [VM108 cache replay](../s15/vm108-cache-c76eb208/README.md) matched
+557,056 replies. Hot refetches fell from 512 to zero. Daemon CPU time
+rose 8.8% and peak RSS rose 11.6%. The [paced pilot](../../tools/perf/VM108-PILOT.md)
+derives proposed rates from paired Technitium and Rust observations.
+Those rates remain unmeasured and the Q042 deployment baseline stays open.
 
 ## Indexed cache and forwarding at `47efc68f`
 

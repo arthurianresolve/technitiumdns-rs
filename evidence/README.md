@@ -10,12 +10,9 @@ which reports still apply to the checked-out runtime.
 
 <!-- replay status -->
 
-[Replay at `47efc68f`](material-improvements/replay-47efc68f.json) recorded **29 of 33 campaigns passing**.
+[Replay at `df06f986`](material-improvements/replay-df06f986.json) recorded **32 of 33 campaigns passing**.
 
-- `s05-followups` — **requalification required**
 - `q042-target-host-qualification` — **unqualified**
-- `s03-udp-wire-limits` — **failed**
-- `s03-udp-destination-current-release` — **failed**
 
 <!-- end replay status -->
 

@@ -3,7 +3,7 @@
 <!-- replay status -->
 
 - Selected [S04 policy feed](decisions-44e29645.json) from `44e29645`.
-- [Replay at `47efc68f`](../../material-improvements/replay-47efc68f.json) recorded `s04-policy-feed` as **passed**.
+- [Replay at `df06f986`](../../material-improvements/replay-df06f986.json) recorded `s04-policy-feed` as **passed**.
 
 <!-- end replay status -->
 
