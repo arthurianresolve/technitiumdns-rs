@@ -1,44 +1,44 @@
 # Technitium DNS Server source audit for the Rust port
 
-[Audit rerun](#audit-rerun--29-december-2026) · [Peer comparisons](#1a-comparative-dns-implementations) · [Hickory patches](#1b-hickory-in-the-rust-daemon) · [Findings A01–A14](#2-source-to-port-findings) · [Inventories](#3-audit-deliverables)
+[Verified snapshots](#1-scope-and-provenance) · [Peer comparisons](#1a-comparative-dns-implementations) · [Hickory patches](#1b-hickory-in-the-rust-daemon) · [Findings A01–A14](#2-source-to-port-findings) · [Inventories](#3-audit-deliverables)
 
 **Porting decision.** Keep request ordering, policy and state transitions in the [Rust request engine](Technitium-Rust-Architecture.md#3-request-engine-contract). Use Hickory behind the [resolver and wire adapters](Technitium-Rust-Architecture.md#2-component-dependency-graph). A matching DNS reply alone cannot show whether a controller, local zone, policy rule or cached result stopped recursion.
 
 ## 1. Scope and provenance
 
-### Audit rerun — 29 December 2026
+<a name="audit-rerun--29-december-2026"></a>
 
-All **1,115 entries** in the [15 December ledger](Technitium-Rust-File-Audit.tsv) matched the pinned Git trees by path, blob ID and byte length. Both Technitium commits still matched their default branches. The audited Hickory tree, the vendored release and [Hickory main](#hickory-upstream-changes--29-december-2026) are three distinct sources.
+The 30 December 2026 recheck matched all **1,115 paths** in the [15 December ledger](Technitium-Rust-File-Audit.tsv) to the pinned Git trees. The [runtime patches](#1b-hickory-in-the-rust-daemon) use a different Hickory release.
 
-| Pinned repository | Verified paths | Source files | Physical source lines |
-|---|---:|---:|---:|
-| DnsServer [`9c16176`](https://github.com/TechnitiumSoftware/DnsServer/tree/9c16176002f17d88a255180d2668169411dc39e7) | 380 | 193 C# | 92,491 |
-| TechnitiumLibrary [`e977ca5`](https://github.com/TechnitiumSoftware/TechnitiumLibrary/tree/e977ca5c56e0eda080b17fcd6eb4291c108be7db) | 196 | 176 C# | 49,708 |
-| Hickory DNS [`cf46406`](https://github.com/hickory-dns/hickory-dns/tree/cf46406b24eea0c056d1689e73117c09d01edb80) | 539 | 372 Rust | 139,424 |
-| **Total** | **1,115** | **741** | **281,623** |
+| Repository and commit | Verified paths | Files with line counts | Source files | Physical source lines |
+|---|---:|---:|---:|---:|
+| DnsServer [`9c16176`](https://github.com/TechnitiumSoftware/DnsServer/tree/9c16176002f17d88a255180d2668169411dc39e7) | 380 | 356 | 193 C# | 92,491 |
+| TechnitiumLibrary [`e977ca5`](https://github.com/TechnitiumSoftware/TechnitiumLibrary/tree/e977ca5c56e0eda080b17fcd6eb4291c108be7db) | 196 | 196 | 176 C# | 49,708 |
+| Hickory DNS [`cf46406`](https://github.com/hickory-dns/hickory-dns/tree/cf46406b24eea0c056d1689e73117c09d01edb80) | 539 | 526 | 372 Rust | 139,424 |
+| **Total** | **1,115** | **1,078** | **741** | **281,623** |
 
 ### Audit method and limits
 
-The rerun compared the ledger with each commit’s `git ls-tree -r` output, read the blobs with `git cat-file --batch` and recomputed their Git object IDs. Line counts include comments, blank lines and generated code.
+For each pin, the recheck compared the complete `git ls-tree -r` file list with the ledger, read each blob using `git cat-file --batch` and verified its Git object ID and byte length. All recorded line counts matched. Physical lines include comments, blank lines and generated code.
 
 | Check | Result and limit |
 |---|---|
 | Historical mismatches | [`rfc4034-2.3.key`](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/proto/tests/test-data/rfc4034-2.3.key) and [`rfc4034-5.4.key`](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/proto/tests/test-data/rfc4034-5.4.key) each matched the pinned 130-byte blob. The ledger preserves the two original download mismatches, which explain the earlier 1,113 matches. |
-| Text and declarations | Line counts matched for 1,078 files. The earlier lexical scan located 1,983 type names and 8,964 method or function names. It cannot establish complete call paths. |
-| Contracts | The audit located eight [legacy headers](#a08-legacy-files-carry-independent-versions) and 82 [standards entries](#3-audit-deliverables). The API checker confirmed all 146 [API registrations](#a09-management-api-methods-and-authentication) across 14 source files. Runtime compatibility and standards conformance require separate tests. |
+| Review depth | The original lexical scan identified 1,983 type names and 8,964 method or function names. It cannot establish complete call paths. |
+| Contracts | The [API check](../tools/check_api_plan.py) verified 146 registrations across 14 source files. The [legacy headers](#a08-legacy-files-carry-independent-versions) and [standards inventory](#3-audit-deliverables) identify separate import and conformance tests. |
 | Reference build | DnsServerCore 15.6.2 targets .NET 10 and loads local DLLs without pinning a library commit. The [S00 build review](../evidence/s00/review-2026-12-15/ACCEPTANCE.md) verified the paired assemblies, including TechnitiumLibrary.Net 15.2.1. Published packages may use a different pairing. |
-| Hickory | The file ledger covers `0.27.0-alpha.1`. The original review sampled six files from 0.26.4, the base for the [runtime patches](#1b-hickory-in-the-rust-daemon). |
+| Hickory scope | The ledger covers `0.27.0-alpha.1`. The initial review sampled six files from 0.26.4. The [upstream diff](#hickory-upstream-changes--29-december-2026) is an upgrade review. |
 | Licensing | The principal Technitium headers allow GPL-3.0-or-later. Hickory offers MIT or Apache-2.0. The [S00 licence inventory](../evidence/s00/licenses.json) lists build dependencies separately. |
 
 ## 1A. Comparative DNS implementations
 
-Technitium defines compatibility. The [comparative matrix](Technitium-Comparative-Matrix.md) separates Rust measurements from peer source observations. The 29 December review checked **17 peer repositories**. NSD, Unbound and AdGuard Home advanced without changing the cited files. The dnsmasq mirror’s correspondence to release packages remains unverified.
+The 29 December 2026 source review covered **19 products in 17 repositories**. Three PowerDNS products share one repository. The revision column records the review snapshot. Individual links preserve the source used for each [comparison](Technitium-Comparative-Matrix.md), including earlier versions. The dnsmasq mirror’s correspondence to release packages remains unverified.
 
 <a name="sources-selected-on-19-december-2026"></a>
 
-| Product | 29 Dec revision | What to compare | Related checks |
+| Product | Review snapshot | What to compare | Related checks |
 |---|---|---|---|
-| BIND 9 | [`09492c2`](https://github.com/isc-projects/bind9/tree/09492c2c1678c3e1a92645e60e009544abf210f9) | Source and destination address matching in [views](https://github.com/isc-projects/bind9/blob/9e83bfb09a11aea51eb66212809548f5c0a7fb0d/doc/arm/reference.rst#L6744-L6765) | [MI-001](Technitium-Comparative-Matrix.md#mi-001) |
+| BIND 9 | [`09492c2`](https://github.com/isc-projects/bind9/tree/09492c2c1678c3e1a92645e60e009544abf210f9) | Source and destination address matching in [views](https://github.com/isc-projects/bind9/blob/09492c2c1678c3e1a92645e60e009544abf210f9/doc/arm/reference.rst#L6908-L6927) | [MI-001](Technitium-Comparative-Matrix.md#mi-001) |
 | NLnet Labs NSD | [`2aa7415`](https://github.com/NLnetLabs/nsd/tree/2aa741501f0ffa7676eece35d8c3b84baec48597) | [Transfer retry timing](https://github.com/NLnetLabs/nsd/blob/2aa741501f0ffa7676eece35d8c3b84baec48597/xfrd.c#L1167-L1212) near zone expiry | [MI-053](Technitium-Comparative-Matrix.md#mi-053) |
 | NLnet Labs Unbound | [`414506f`](https://github.com/NLnetLabs/unbound/tree/414506f8b9de2b3e4640dead60db075c7e38d6e8) | [Per-client waiting limits](https://github.com/NLnetLabs/unbound/blob/414506f8b9de2b3e4640dead60db075c7e38d6e8/services/mesh.c#L483-L501) on recursive queries | [MI-008](Technitium-Comparative-Matrix.md#mi-008) |
 | PowerDNS Authoritative | [`f707d0d`](https://github.com/PowerDNS/pdns/tree/f707d0d41e0f3b3e89a72ea217218fb2f0931a86) | [Record set changes](https://github.com/PowerDNS/pdns/blob/3c046737bd0f18543d325cc30071b9f393c033db/docs/http-api/zone.rst#L132-L183) through the zone API | [MI-054](Technitium-Comparative-Matrix.md#mi-054) |
@@ -62,53 +62,43 @@ Technitium defines compatibility. The [comparative matrix](Technitium-Comparativ
 
 ## 1B. Hickory in the Rust daemon
 
-### Runtime patch supplement — 20 December 2026
+<a name="runtime-patch-supplement--20-december-2026"></a>
 
 The [workspace](../Cargo.toml) selects three local crates based on [Hickory 0.26.4 at `12fd043`](https://github.com/hickory-dns/hickory-dns/tree/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa). The [decision coverage plan](Technitium-Rust-Decision-Coverage.md#project-owned-vendored-changes) distinguishes project changes from unchanged upstream code.
 
-| Local patch | Project changes | Evidence |
+| Component | Local changes | Verification |
 |---|---|---|
 | [`hickory-proto`](../vendor/hickory-proto/PATCHES.md) | Verification for algorithms 18 (ML-DSA-44) and 19 (MTL-ML-DSA-44), plus typed DNAME records | [External vectors](../evidence/s05/PQ-DNSSEC-EXTERNAL-VECTOR-C6E631A.md) and [PowerDNS signing interoperability](../evidence/s05/PQ-DNSSEC-POWERDNS-AUTHORITY.md) |
 | [`hickory-net`](../vendor/hickory-net/PATCHES.md) | DNSKEY and parent DS validation, named anchors, authenticated alias targets and signature lifetime limits | [BIND parent DS](../evidence/s05/PQ-DNSSEC-BIND-LIVE-PARENT-DS-B603670.md), [DNAME redirection](../evidence/s05/dname-resolution/README.md) and [signed expiry comparisons](../evidence/s05/signed-original-1618ca97/README.md) |
 | [`hickory-resolver`](../vendor/hickory-resolver/PATCHES.md) | Per-route validation policy and optional reuse of authenticated DS and DNSKEY data | [Advertised-PQ policy](Technitium-Rust-PQ-DNSSEC.md#optional-advertised-pq-policy) and [resolver checks](../evidence/s05/OPERATIONAL-IMPROVEMENTS.md#implemented-s05-b-reuse) |
-| [`hickory-net` HTTP/2](../vendor/hickory-net/src/h2.rs#L342-L350) | Mark errors while reading the response body so the resolver can return the original extended DNS errors (EDE) | [Explicit-route FIN comparison](../evidence/s05/doh-fin-comparison-d6285f09/README.md) and [native retry checks](../evidence/s05/DOH-CONNECTION-PROFILE.md#active-tcp-fin-during-an-incomplete-response) |
-| [Hickory cache sampling](../vendor/hickory-resolver/src/resolver.rs#L191) | Sample ordinary Resolver and [iterative Recursor](../vendor/hickory-resolver/src/recursor/mod.rs) response caches, RRset validation, MTL ladders, name-server pools and retained connections without blocking resolution | [Q046 cache and socket captures](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair) and [report limits](Technitium-Material-Improvements.md#resource-reports) |
-
-### MTL runtime supplement — 21 December 2026
-
-The [algorithm 19 verifier](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md) implements draft-07 of MTL-ML-DSA-44. It finds signed ladders across the response, restores complete proofs for caching and [removes repeated ladders on output](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication). The [interoperability replay](../evidence/s05/DNSSEC-REPLAY-0FFDC971.md) used experimental VeriSign forks, distinct from the NSD and Unbound snapshots in section 1A. Rust authoritative signing and key recovery remain S10 work.
+| [HTTPS origin](../vendor/hickory-net/src/http.rs) | HTTP/2 and HTTP/3 preserve non-default ports and bracket IPv6 literals. TLS uses the host alone for identity. | [Origin and SNI checks](../evidence/s05/DOH-ORIGIN-AUTHORITY.md) |
+| [HTTP/2 response body](../vendor/hickory-net/src/h2.rs#L342-L350) | [Retry eligibility](../vendor/hickory-net/src/error.rs#L292-L300) excludes body failures from transparent repair on reused connections. The lookup policy controls any resend. | [Managed and native FIN comparisons](Technitium-Comparative-Matrix.md#doh-connection-and-failure-tests) |
+| [Hickory cache sampling](../vendor/hickory-resolver/src/resolver.rs#L191) | Sample ordinary Resolver and [iterative Recursor](../vendor/hickory-resolver/src/recursor/mod.rs) response caches, RRset validation, MTL ladders, name-server pools and retained connections without blocking resolution | [Q046 cache and socket observations](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair) and [report limits](Technitium-Material-Improvements.md#resource-reports) |
+| [Algorithm 19](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md) | The draft-07 verifier finds signed ladders across a response, restores complete proofs for caching and [deduplicates ladders on output](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md#response-local-ladder-deduplication). | The [interoperability replay](../evidence/s05/DNSSEC-REPLAY-0FFDC971.md) used experimental VeriSign forks. S10 owns authoritative signing and key recovery. |
 
 ### Hickory upstream changes — 29 December 2026
 
-The [diff from `cf46406` to `457bce0`](https://github.com/hickory-dns/hickory-dns/compare/cf46406b24eea0c056d1689e73117c09d01edb80...457bce04609d92dc6735c24eb03d9c3c11837f4f) adds two paths, removes four and changes 95. The daemon still uses patched 0.26.4. Three changes matter before adopting a later release.
+The [diff from `cf46406` to `457bce0`](https://github.com/hickory-dns/hickory-dns/compare/cf46406b24eea0c056d1689e73117c09d01edb80...457bce04609d92dc6735c24eb03d9c3c11837f4f) adds two paths, removes four and changes 95. Review these changes before upgrading the daemon.
 
-| Change on Hickory main | Check before upgrading |
+| Change at `457bce0` | Check before upgrading |
 |---|---|
 | The [caching client](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/resolver/src/caching_client.rs#L343-L429) now looks for a CNAME target only in the answer section. The [vendored code](../vendor/hickory-resolver/src/caching_client.rs#L365-L408) scans all sections. | Extend the [`S05-ECS-001` alias comparison](../evidence/s05/RESOLVER-CNAME-NEGATIVE.md) with a target address present only in the additional section. Compare follow-up queries, replies and warm cache entries. |
-| The recursor adds a [separate delegation cache](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/resolver/src/recursor/handle.rs#L620-L651) with a [default limit of 1,024 entries](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/resolver/src/recursor/mod.rs#L652-L685). | The [native adapter](../crates/tdns-resolver/src/backend.rs#L716-L721) sets the name server cache to 64 and the response cache to zero. Check the delegation limit, expiry and peer lookups in the [iterative recovery cases](../evidence/s05/iterative-recovery/README.md). |
-| The [network crate](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/net/src/lib.rs#L47-L55) now owns `DnsRequest` and [`ConnectionProvider::connect`](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/net/src/connection_provider.rs#L52-L74). Hickory also [removed `Name::append_domain`](https://github.com/hickory-dns/hickory-dns/commit/42bbff462f86109f19b31dfbc7d4e3c7c6e283f8). | Repeat [Q031 source binding](Technitium-Rust-Operational-Resilience.md#q031--outbound-source-selection) after adapting the [provider](../crates/tdns-resolver/src/backend.rs#L390-L412). Check that the [SOA mailbox](../crates/tdns-authority/src/zone.rs#L765-L771) remains fully qualified. |
+| The recursor adds a [separate delegation cache](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/resolver/src/recursor/handle.rs#L620-L651) with a [default limit of 1,024 entries](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/resolver/src/recursor/mod.rs#L652-L685). | The [native adapter](../crates/tdns-resolver/src/backend.rs#L823-L828) sets the name server cache to 64 and the response cache to zero. Check the delegation limit, expiry and peer lookups in the [iterative recovery cases](../evidence/s05/iterative-recovery/README.md). |
+| The [network crate](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/net/src/lib.rs#L47-L55) now owns `DnsRequest` and [`ConnectionProvider::connect`](https://github.com/hickory-dns/hickory-dns/blob/457bce04609d92dc6735c24eb03d9c3c11837f4f/crates/net/src/connection_provider.rs#L52-L74). Hickory also [removed `Name::append_domain`](https://github.com/hickory-dns/hickory-dns/commit/42bbff462f86109f19b31dfbc7d4e3c7c6e283f8). | Repeat [Q031 source binding](Technitium-Rust-Operational-Resilience.md#q031--outbound-source-selection) after adapting the [provider](../crates/tdns-resolver/src/backend.rs#L453-L471). Check that the [SOA mailbox](../crates/tdns-authority/src/zone.rs#L765-L771) remains fully qualified. |
 
 ## 2. Source-to-port findings
 
 The [behaviour register](Technitium-Rust-Behaviour-Questions.tsv) links each question to its cases and review status. The findings below identify what to observe alongside the client reply.
 
-### A01. Server and resolver responsibilities
-
-[`DnsServer`](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L309-L652) owns listeners, [request dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2769-L2983) and [shared recursive work](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L4774-L5094). The library’s [`DnsClient.RecursiveResolveAsync`](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsClient.cs#L380) performs iteration. Keep routing in the Rust request engine. For a refusal, [Q009](../evidence/s03/RECURSION.md) requires observing resolver calls as well as the reply. A missing trace cannot establish zero calls.
-
-### A02. Query processing order is a compatibility contract
-
-1. [Request controllers](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2769-L2807) can drop or refuse a request before the server handles parse errors and invalid names.
-2. The [signed path](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2808-L2840) verifies TSIG, dispatches the unsigned request, runs postprocessors and signs the surviving reply. The unsigned path checks the EDNS version before dispatch.
-3. For an [ordinary query](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2933-L2950), the server asks local authority before checking whether recursion is requested and permitted on a miss. [Aliases, referrals, FWD and APP records](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3838-L3993) can trigger further processing.
-4. The [recursive path](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L4774-L4861) checks allow and block rules before resolution. Unless the query was allowed, it also checks CNAME targets afterwards.
-
-Moving filtering ahead of local authority can change the answer. [Q011](../evidence/s06/REPLAY.md#q011-review) compares a miss with a complete local answer. [Q028](Technitium-Rust-DNS-Checks.md#q028--origin-of-blocked-answers) checks which name triggered a block in an alias chain.
-
 ### DNS behaviour and state
 
 | Finding | Pinned behaviour | Verification |
 |---|---|---|
+| <a name="a01-server-and-resolver-responsibilities"></a>**A01 · Request ownership** | [`DnsServer`](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L309-L652) owns listeners, [request dispatch](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2769-L2983) and [shared recursive work](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L4774-L5094). The library’s [`DnsClient.RecursiveResolveAsync`](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/DnsClient.cs#L380) performs iteration. | For a refusal, [Q009](../evidence/s03/RECURSION.md) checks resolver calls as well as the reply. A missing trace cannot establish zero calls. |
+| <a name="a02-query-processing-order-compatibility-contract"></a>**A02 · Dispatch** | [Request controllers](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2769-L2807) can drop or refuse a request before the server handles parse errors and invalid names. | Observe drops and refusals separately from parse failures. |
+| **A02 · Authentication** | The [signed path](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2808-L2840) verifies TSIG, dispatches the unsigned request, runs postprocessors and signs the surviving reply. The unsigned path checks the EDNS version before dispatch. | Check TSIG and postprocessor order, including dropped replies. |
+| **A02 · Local authority** | For an [ordinary query](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L2933-L2950), the server asks local authority before checking whether recursion is requested and permitted on a miss. [Aliases, referrals, FWD and APP records](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L3838-L3993) can trigger further processing. | [Q011](../evidence/s06/REPLAY.md#q011-review) compares a miss with a complete local answer. Moving filtering ahead of local authority can change the answer. |
+| **A02 · Recursive policy** | The [recursive path](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L4774-L4861) checks allow and block rules before resolution. Unless the query was allowed, it also checks CNAME targets afterwards. | [Q028](Technitium-Rust-DNS-Checks.md#q028--origin-of-blocked-answers) checks which name triggered a block in an alias chain. |
 | <a name="a03-blocking-and-forwarding-select-groups-independently"></a>**A03 · Policy groups** | [Advanced Blocking](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedBlockingApp/App.cs#L283-L342) checks listener metadata before choosing the longest matching client prefix. [Advanced Forwarding](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/Apps/AdvancedForwardingApp/App.cs#L173-L217) uses its own prefix map, skips wildcard forwarding for locally served zones and sets an internal shadow EDNS Client Subnet (ECS) before returning FWD records. | Keep the two group maps separate. [Q033](Technitium-Rust-Operational-Resilience.md#q033--forwarding-precedence-and-validation) checks which rule and peer win. [Q043](Technitium-Rust-DNS-Checks.md#q043--ecs-cache-scope-selection) checks the ECS scope that a later lookup may reuse. |
 | <a name="a04-wire-representations-differ-including-an-actual-numeric-conflict"></a>**A04 · Record types** | **ANAME is 65280 in [Technitium](https://github.com/TechnitiumSoftware/TechnitiumLibrary/blob/e977ca5c56e0eda080b17fcd6eb4291c108be7db/TechnitiumLibrary.Net/Dns/ResourceRecords/DnsResourceRecord.cs#L105-L129) and 65305 in both [the audited Hickory snapshot](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/proto/src/rr/record_type.rs#L265-L309) and [0.26.4](https://github.com/hickory-dns/hickory-dns/blob/12fd043e6b3a7d56c5a53170ed0e7c6517cb96aa/crates/proto/src/rr/record_type.rs#L265-L310).** | The [S02 review](../evidence/s02/ACCEPTANCE.md) matched six [reference records](../evidence/s02/private-records/records.tsv), including `S02-RR-ANAME-001`. It also checked that ordinary replies exclude private routing data. Preserve numeric types and opaque payloads. |
 | <a name="a05-local-authority-and-cache-affect-recursion"></a>**A05 · Cache identity** | [`ResolverDnsCache`](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/ResolverDnsCache.cs#L44-L233) consults local authority, application delegations and cached data. The [in-flight key](https://github.com/TechnitiumSoftware/DnsServer/blob/9c16176002f17d88a255180d2668169411dc39e7/DnsServerCore/Dns/DnsServer.cs#L5937-L5944) combines the question with the effective ECS network when present. Hickory’s [response cache](https://github.com/hickory-dns/hickory-dns/blob/cf46406b24eea0c056d1689e73117c09d01edb80/crates/resolver/src/cache.rs#L27-L114) uses the question as its key. | In the [Q010 replay](../evidence/s05/RESOLVER-VIEWS.md#dispatcher-review), two peers could return identical answers. `S05-VIEW-001` and `S05-VIEW-002` therefore check which peer received each cold lookup and whether warm reads caused new work. [Q027](Technitium-Rust-DNS-Checks.md#q027--stale-answer-followed-by-recovery) covers expiry and recovery. |
@@ -156,11 +146,12 @@ These are the headers written by the pinned server. The [`dns.config` reader](ht
 
 ## 3. Audit deliverables
 
-| Inventory | Use |
-|---|---|
-| [File audit](Technitium-Rust-File-Audit.tsv) | Locate the blob, review depth and proposed slice for each path. |
-| [API routes](Technitium-Rust-API-Route-Inventory.tsv) | Trace a registration to its handler and source line, including the fallback. |
-| [RFC inventory](Technitium-Rust-RFC-Inventory.tsv) | Locate the 74 DNS and eight DHCPv4 entries, including drafts. |
+| Inventory | Verified scope | Use |
+|---|---|---|
+| [File audit](Technitium-Rust-File-Audit.tsv) | 1,115 paths | Locate the blob, review depth and proposed slice for each path. |
+| [API routes](Technitium-Rust-API-Route-Inventory.tsv) | 146 registrations including the fallback | Trace a registration to its handler and source line. |
+| [API contracts](Technitium-Rust-API-Contracts.tsv) | 287 method and path pairs | Check request formats, permissions and state changes against the route inventory. |
+| [RFC inventory](Technitium-Rust-RFC-Inventory.tsv) | 74 DNS and eight DHCPv4 entries | Identify listed standards and drafts for conformance tests. |
 
 ## 4. Decision and follow-up
 
