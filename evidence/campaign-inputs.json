@@ -87,7 +87,11 @@
         "tools/reference/capture_process.py",
         "tools/reference/compare_policy_lists.py",
         "evidence/s05/native-waiter-lifecycle-f5fec7a8/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-f5fec7a8/report.json"
+        "evidence/s05/native-waiter-lifecycle-f5fec7a8/report.json",
+        "evidence/s05/native-waiter-lifecycle-6336c082/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-6336c082/report.json",
+        "evidence/s05/native-waiter-lifecycle-8dc1e5bf/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-8dc1e5bf/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py",
       "exclude_inputs": [
