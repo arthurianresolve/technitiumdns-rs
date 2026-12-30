@@ -1,17 +1,35 @@
 # Requalification checkpoint
 
-<!-- published replay: replay-d5534219.json -->
+<!-- published replay: replay-47efc68f.json -->
 <!-- replay status -->
 
-[Replay at `d5534219`](replay-d5534219.json) recorded **32 of 33 campaigns passing**.
+[Replay at `47efc68f`](replay-47efc68f.json) recorded **29 of 33 campaigns passing**.
 
+- `s05-followups` — **requalification required**
 - `q042-target-host-qualification` — **unqualified**
+- `s03-udp-wire-limits` — **failed**
+- `s03-udp-destination-current-release` — **failed**
 
 <!-- end replay status -->
 
 The [deployment plan](../performance/q042-qualification-plan.json) lists six
 outstanding inputs. The shared-host replay remains diagnostic. No independent
 review, MC/DC credit or slice acceptance follows from a campaign pass.
+
+## Indexed cache and forwarding at `47efc68f`
+
+The [cache measurements](../s05/CACHE-LOOKUP-OPTIMIZATIONS.md) describe
+the replacement and warm-read improvements, the slower cold admissions
+and the increased per-entry charge. Both HTTPS FIN comparisons matched
+their reviewed outcomes. The [explicit route](../s05/doh-fin-comparison-3972c64f/comparison.json)
+covered 72 replies and the [native route](../s05/native-doh-fin-3972c64f/comparison.json)
+covered 84. The upstream DNSSEC OK differences remain visible.
+
+The clean replay used the 14 recorded private UDP artifacts. Both UDP
+checks rejected older runtime inputs. Four S05 follow-ups passed and
+39 require new captures. Their archive checks passed. The separate
+aggregate DNSSEC check also rejected the earlier MTL fork capture.
+This checkpoint leaves all input baselines unchanged.
 
 ## Baseline update at `d5534219`
 

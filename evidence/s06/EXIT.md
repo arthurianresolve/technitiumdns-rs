@@ -3,7 +3,7 @@
 <!-- replay status -->
 
 - Selected [S06 routing and referrals](native-integration-eca66a1b/report.json) from `eca66a1b`.
-- [Replay at `d5534219`](../material-improvements/replay-d5534219.json) recorded `authority-routing` as **passed**.
+- [Replay at `47efc68f`](../material-improvements/replay-47efc68f.json) recorded `authority-routing` as **passed**.
 
 <!-- end replay status -->
 

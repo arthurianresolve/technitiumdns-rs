@@ -20,8 +20,8 @@ behavior, implementation, regressions and review status.
 <!-- replay status -->
 
 - Selected [S05 integrated forwarding](integrated-forwarder-c76eb208/build.json) from `c76eb208`.
-- [Replay at `d5534219`](../material-improvements/replay-d5534219.json) recorded `integrated-forwarder` as **passed**.
-- [Replay at `d5534219`](../material-improvements/replay-d5534219.json) recorded `s05-followups` as **passed**.
+- [Replay at `47efc68f`](../material-improvements/replay-47efc68f.json) recorded `integrated-forwarder` as **passed**.
+- [Replay at `47efc68f`](../material-improvements/replay-47efc68f.json) recorded `s05-followups` as **requalification required**.
 
 <!-- end replay status -->
 
