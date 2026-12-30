@@ -398,7 +398,9 @@
         "evidence/s05/waiter-deadlines-f0aedd8d/inputs.json",
         "evidence/s05/waiter-deadlines-f0aedd8d/report.json",
         "evidence/s05/waiter-deadlines-6dff0228/inputs.json",
-        "evidence/s05/waiter-deadlines-6dff0228/report.json"
+        "evidence/s05/waiter-deadlines-6dff0228/report.json",
+        "evidence/s05/waiter-deadlines-b142287c/inputs.json",
+        "evidence/s05/waiter-deadlines-b142287c/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py",
       "exclude_inputs": [
