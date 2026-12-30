@@ -45,8 +45,10 @@ PRE_POLICY_REFRESH_PINS = {'execution.json': '4ed516f8b41940f517892811583edac646
 
 PRE_INDEXED_CACHE = ROOT / 'evidence/s05/native-doh-fin-040f5988'
 PRE_INDEXED_CACHE_PINS = {'execution.json': '3dc0f717385c0b152ea099156f79a4223f7de623a46146ee40239bec4291faa9', 'reference.json': 'b9e32728775edd1d19f3cb5c9420a13b22d85b804ba6a72992660deab4f39e34', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
-CURRENT = ROOT / 'evidence/s05/native-doh-fin-3972c64f'
-CURRENT_PINS = {'execution.json': '9dfcd51e52b938e6bf54be9d59314de96ebb9d9fe839d965d79d1be42d001011', 'reference.json': 'a2769aaf54b295985f645cd6971462805f3eefa1305b5b230476dae1ce3f244a', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
+PRE_UDP_REFRESH = ROOT / 'evidence/s05/native-doh-fin-3972c64f'
+PRE_UDP_REFRESH_PINS = {'execution.json': '9dfcd51e52b938e6bf54be9d59314de96ebb9d9fe839d965d79d1be42d001011', 'reference.json': 'a2769aaf54b295985f645cd6971462805f3eefa1305b5b230476dae1ce3f244a', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
+CURRENT = ROOT / 'evidence/s05/native-doh-fin-71730e5f'
+CURRENT_PINS = {'execution.json': '9f7c941949fe263d4ce27e8ab875d930033d12bace9269563107a47d2ca2b588', 'reference.json': '688e4f73743c17b3c9ee29e8f52b25ad5d7fcb325a7ac1865fc280df10bdd029', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
 
 
 def verify_publication(cohort, pins, *, current):
@@ -103,6 +105,7 @@ def verify(*, current=True):
         require_no_body_replay(verify_publication(PRE_REPORT_TEST, PRE_REPORT_TEST_PINS, current=False))
         require_no_body_replay(verify_publication(PRE_POLICY_REFRESH, PRE_POLICY_REFRESH_PINS, current=False))
         require_no_body_replay(verify_publication(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_PINS, current=False))
+        require_no_body_replay(verify_publication(PRE_UDP_REFRESH, PRE_UDP_REFRESH_PINS, current=False))
         result = verify_publication(CURRENT, CURRENT_PINS, current=True)
         require_no_body_replay(result)
         return result

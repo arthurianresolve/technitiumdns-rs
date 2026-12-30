@@ -3273,7 +3273,8 @@
         "evidence/s05/denial-corpus-6dff0228/build.json",
         "evidence/s05/denial-corpus-b142287c/build.json",
         "evidence/s05/native-doh-fin-3972c64f",
-        "evidence/s05/denial-corpus-ee75756b/build.json"
+        "evidence/s05/denial-corpus-ee75756b/build.json",
+        "evidence/s05/native-doh-fin-71730e5f"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     },
