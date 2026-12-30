@@ -23,7 +23,11 @@ CAPTURE_INPUTS = (
     'tools/reference/verify_dnscrypt_resources.py',
     'tools/reference/committed_sources.py',
     'tools/reference/runtime_source.py',
+    'tools/reference/compare_policy_lists.py',
+    'tools/reference/runtime_qualification.py',
+    SOURCES[0],
 )
+LEGACY_CAPTURE_INPUTS = CAPTURE_INPUTS[:5]
 REVALIDATABLE_CAPTURE_INPUTS = frozenset((
     'tools/reference/verify_dnscrypt_resources.py',
 ))
@@ -49,8 +53,8 @@ NAMESPACE_WRAPPER = (
 NAMESPACE_COMMAND = (
     'unshare', '--user', '--map-root-user', '--net', '--', 'sh', '-ec', NAMESPACE_WRAPPER,
 )
-BUILD_SCHEMA = 2
-MANIFEST_SCHEMA = 2
+BUILD_SCHEMA = 3
+MANIFEST_SCHEMA = 3
 BUILD_FIELDS_V2 = frozenset((
     'schema', 'source_commit', 'runtime_source', 'test_sources_sha256',
     'capture_inputs_sha256', 'toolchain', 'rustc', 'host', 'features', 'profile',
@@ -59,6 +63,7 @@ BUILD_FIELDS_V2 = frozenset((
     'compiler_log_sha256', 'clean_log_sha256', 'clean_command', 'compile_command',
     'run_command', 'namespace_command', 'environment',
 ))
+BUILD_FIELDS_V3 = BUILD_FIELDS_V2 | frozenset(('observer_source_sha256',))
 MANIFEST_FIELDS_V2 = frozenset((
     'schema', 'case', 'files', 'controller_sha256', 'namespace_wrapper_sha256',
     'raw_log_sha256', 'summary', 'original_counterparts', 'review_status',
@@ -178,15 +183,27 @@ def verify_pair(records):
                 independent_review='pending')
 
 
+def verify_capture_sources(committed_inputs, current_inputs):
+    """Reject any captured source that changed between checkout and execution."""
+    require(type(committed_inputs) is dict and type(current_inputs) is dict
+            and current_inputs == committed_inputs,
+            'DNSCrypt capture inputs changed during capture')
+    return True
+
+
 def verify_capture_metadata(manifest, build, *, committed_inputs, current_inputs=None):
     """Check the controller, helper, wrapper and fixed command provenance."""
-    require(type(manifest) is dict and manifest.get('schema') == MANIFEST_SCHEMA,
+    require(type(manifest) is dict and type(manifest.get('schema')) is int
+            and manifest['schema'] in (2, MANIFEST_SCHEMA),
             'DNSCrypt capture manifest schema differs')
-    require(type(build) is dict and build.get('schema') == BUILD_SCHEMA,
+    require(type(build) is dict and type(build.get('schema')) is int
+            and build['schema'] in (2, BUILD_SCHEMA),
             'DNSCrypt capture build schema differs')
+    schema = build['schema']
+    require(manifest['schema'] == schema, 'DNSCrypt capture manifest and build versions differ')
     require(set(manifest) == MANIFEST_FIELDS_V2,
             'DNSCrypt capture manifest fields differ')
-    require(set(build) == BUILD_FIELDS_V2,
+    require(set(build) == (BUILD_FIELDS_V3 if schema == BUILD_SCHEMA else BUILD_FIELDS_V2),
             'DNSCrypt capture build fields differ')
     require(type(manifest.get('controller_sha256')) is str
             and hash_value(manifest['controller_sha256']), 'DNSCrypt controller digest is malformed')
@@ -194,11 +211,16 @@ def verify_capture_metadata(manifest, build, *, committed_inputs, current_inputs
             and hash_value(manifest['namespace_wrapper_sha256']),
             'DNSCrypt namespace-wrapper digest is malformed')
     logs = manifest.get('raw_log_sha256')
-    require(type(logs) is dict and set(logs) == {'a', 'b'}
+    expected_log_names = {'a', 'b', 'clean', 'compile'} if schema == BUILD_SCHEMA else {'a', 'b'}
+    require(type(logs) is dict and set(logs) == expected_log_names
             and all(hash_value(value) for value in logs.values()),
             'DNSCrypt raw-log digests are malformed')
     require(build.get('capture_inputs_sha256') == committed_inputs,
             'DNSCrypt controller or helper inputs differ from their capture commit')
+    if schema == BUILD_SCHEMA:
+        require(build.get('observer_source_sha256') == {
+            path: committed_inputs[path] for path in SOURCES
+        }, 'DNSCrypt observer source was not bound to the committed compile input')
     require(manifest['controller_sha256'] == committed_inputs[CAPTURE_CONTROLLER],
             'DNSCrypt controller digest differs from the committed capture input')
     require(manifest['namespace_wrapper_sha256'] == sha(NAMESPACE_WRAPPER.encode()),
@@ -257,7 +279,7 @@ def verify(folder=FOLDER, *, require_current=True):
     raw = (folder / 'manifest.json').read_bytes()
     require(sha(raw) in MANIFEST_SHAS, 'DNSCrypt frozen manifest differs')
     manifest = json.loads(raw)
-    require(type(manifest['schema']) is int and manifest['schema'] in (1, MANIFEST_SCHEMA)
+    require(type(manifest['schema']) is int and manifest['schema'] in (1, 2, MANIFEST_SCHEMA)
             and manifest['case'] == CASE
             and set(manifest['files']) == {*REPORTS, 'build.json'}, 'DNSCrypt manifest identity differs')
     for name in manifest['files']:
@@ -278,9 +300,10 @@ def verify(folder=FOLDER, *, require_current=True):
             and build['profile'] == 'test-unoptimized-debug0-incremental0'
             and all(hash_value(build[key]) for key in ('daemon_sha256', 'observer_sha256', 'compiler_log_sha256')),
             'DNSCrypt build identity differs')
-    if manifest['schema'] == MANIFEST_SCHEMA:
-        committed_inputs = source_digests(ROOT, commit, CAPTURE_INPUTS)
-        current_inputs = ({path: sha((ROOT / path).read_bytes()) for path in CAPTURE_INPUTS}
+    if manifest['schema'] in (2, MANIFEST_SCHEMA):
+        capture_inputs = CAPTURE_INPUTS if manifest['schema'] == MANIFEST_SCHEMA else LEGACY_CAPTURE_INPUTS
+        committed_inputs = source_digests(ROOT, commit, capture_inputs)
+        current_inputs = ({path: sha((ROOT / path).read_bytes()) for path in capture_inputs}
                           if require_current else None)
         verify_capture_metadata(manifest, build, committed_inputs=committed_inputs,
                                 current_inputs=current_inputs)

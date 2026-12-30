@@ -483,6 +483,19 @@ impl Daemon {
     }
 
     fn start_with_persistence(config: &Path, ca: Option<&Path>, cache: Option<&Path>) -> Self {
+        Self::start_with_options(config, ca, cache, false)
+    }
+
+    fn start_with_resource_report(config: &Path) -> Self {
+        Self::start_with_options(config, None, None, true)
+    }
+
+    fn start_with_options(
+        config: &Path,
+        ca: Option<&Path>,
+        cache: Option<&Path>,
+        resource_report: bool,
+    ) -> Self {
         let mut command = Command::new(DAEMON);
         command.args([
             "--admin-listen",
@@ -497,6 +510,9 @@ impl Daemon {
         }
         if let Some(cache) = cache {
             command.args(["--forwarder-cache-persistence"]).arg(cache);
+        }
+        if resource_report {
+            command.arg("--resource-report");
         }
         command.stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = command.spawn().unwrap();
@@ -539,6 +555,27 @@ impl Daemon {
                 .unwrap()
                 .success()
         );
+    }
+
+    fn sample_resources(&self) {
+        assert!(
+            Command::new("kill")
+                .args(["-USR1", &self.child.id().to_string()])
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+
+    fn terminate(&mut self) {
+        assert!(
+            Command::new("kill")
+                .args(["-TERM", &self.child.id().to_string()])
+                .status()
+                .unwrap()
+                .success()
+        );
+        assert_eq!(self.child.wait().unwrap().code(), Some(0));
     }
 
     fn event(&self, prefix: &str) -> String {
@@ -888,6 +925,7 @@ fn s05_multi_cap_doq_route_is_rebuilt_and_published_with_new_generation() {
     assert_eq!(udp_peer.count(), 1);
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn s05_multi_cap_004_reload_can_create_the_first_forwarder() {
     let scratch = Scratch::new();
@@ -897,7 +935,13 @@ fn s05_multi_cap_004_reload_can_create_the_first_forwarder() {
     let mut disabled = forwarding_config(peer_a.addr, peer_b.addr, false);
     disabled["enableForwarding"] = json!(false);
     replace_config(&config, &disabled);
-    let daemon = Daemon::start(&config);
+    let mut daemon = Daemon::start_with_resource_report(&config);
+    daemon.sample_resources();
+    assert!(
+        daemon
+            .event("forwarder_resource_budget unavailable=true")
+            .starts_with("forwarder_resource_budget unavailable=true")
+    );
     let client = UdpSocket::bind("127.0.0.1:0").unwrap();
     client.set_read_timeout(Some(WAIT)).unwrap();
     let no_resolver = exchange_message(&client, daemon.addr, 56000).unwrap();
@@ -912,6 +956,29 @@ fn s05_multi_cap_004_reload_can_create_the_first_forwarder() {
     );
     assert_eq!(peer_a.count(), 0);
     assert_eq!(peer_b.count(), 1);
+
+    daemon.sample_resources();
+    let published = daemon.event("forwarder_resource_budget version=3 ");
+    assert!(
+        published.contains("quiescent=true"),
+        "unexpected forwarder sample: {published}"
+    );
+    let published_sockets = daemon.event("explicit_peer_socket_ownership version=1 ");
+    assert!(
+        published_sockets.contains("udp_sockets=0"),
+        "unexpected published socket sample: {published_sockets}"
+    );
+    daemon.terminate();
+    let shutdown = daemon.event("forwarder_resource_budget version=3 ");
+    assert!(
+        shutdown.contains("quiescent=true"),
+        "unexpected shutdown sample: {shutdown}"
+    );
+    let shutdown_sockets = daemon.event("explicit_peer_socket_ownership version=1 ");
+    assert!(
+        shutdown_sockets.contains("udp_sockets=0"),
+        "unexpected shutdown socket sample: {shutdown_sockets}"
+    );
 }
 
 #[test]

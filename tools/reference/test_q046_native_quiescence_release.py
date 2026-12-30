@@ -13,6 +13,35 @@ import q046_native_quiescence_release as coverage  # noqa: E402
 
 
 class NativeQuiescenceReleaseTests(unittest.TestCase):
+    def test_shutdown_mapping_tracks_the_live_source_condition_span(self):
+        start, end = coverage.shutdown_span()
+        occurrence = "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_"
+        source = str((ROOT / coverage.DAEMON_SOURCE).resolve())
+        export = {
+            "data": [{
+                "functions": [{
+                    "name": occurrence,
+                    "count": 1,
+                    "filenames": [source],
+                    "branches": [
+                        [start, 16, 0, 0, 1, 0, 0, 0, 4],
+                        [end, 24, 0, 0, 1, 0, 0, 0, 4],
+                        [end + 1, 1, 0, 0, 1, 0, 0, 0, 4],
+                    ],
+                }]
+            }]
+        }
+
+        self.assertEqual(
+            coverage.mapped_shutdown(export),
+            [
+                dict(compiled_occurrence=occurrence, line=start, column=16,
+                     true_count=1, false_count=0),
+                dict(compiled_occurrence=occurrence, line=end, column=24,
+                     true_count=1, false_count=0),
+            ],
+        )
+
     def test_resource_parser_checks_the_reported_quiescence_value(self):
         line = (
             "native_socket_ownership version=1 sampling=best_effort "

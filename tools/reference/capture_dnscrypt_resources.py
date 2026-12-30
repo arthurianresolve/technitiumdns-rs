@@ -24,6 +24,7 @@ from verify_dnscrypt_resources import (
     NAMESPACE_WRAPPER,
     RUN_ARGUMENTS,
     RUN_COMMAND,
+    verify_capture_sources,
     verify_pair,
 )
 
@@ -106,7 +107,7 @@ def capture(args) -> dict:
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
     ).strip()
     target_dir = args.target_dir.resolve()
-    raw_dir = ROOT / ".reference" / "dnscrypt-captures" / source_commit[:8]
+    raw_dir = ROOT / ".reference" / "dnscrypt-captures" / source_commit[:8] / args.output_dir.name
     if args.output_dir.exists():
         raise ValueError(f"output directory already exists: {args.output_dir}")
     committed_capture_inputs = source_digests(ROOT, source_commit, CAPTURE_INPUTS)
@@ -115,6 +116,7 @@ def capture(args) -> dict:
     }
     if current_capture_inputs != committed_capture_inputs:
         raise ValueError("capture controller or helper inputs must match the committed source")
+    verify_capture_sources(committed_capture_inputs, current_capture_inputs)
     raw_dir.mkdir(parents=True, exist_ok=True)
 
     environment = os.environ.copy()
@@ -134,6 +136,11 @@ def capture(args) -> dict:
         sys.executable, "-B", "tools/run_workspace_tests.py", "--", *BUILD_ARGUMENTS,
     ]
     compiler_log = run(compile_command, environment=environment)
+    verify_capture_sources(
+        committed_capture_inputs,
+        {path: sha((ROOT / path).read_bytes()) for path in CAPTURE_INPUTS},
+    )
+    (raw_dir / "compiler.log").write_bytes(compiler_log)
     daemon_binary = compiled_artifact(
         compiler_log, target_name="tdnsd", kind=("bin",), executable_name="tdnsd",
     )
@@ -152,7 +159,12 @@ def capture(args) -> dict:
         record = record_from_log(output)
         records.append(record)
         raw_log_hashes[label] = sha(output)
+        verify_capture_sources(
+            committed_capture_inputs,
+            {path: sha((ROOT / path).read_bytes()) for path in CAPTURE_INPUTS},
+        )
     summary = verify_pair(records)
+    (raw_dir / "clean.log").write_bytes(clean_log)
 
     rustc = subprocess.check_output(
         ["rustc", "+1.99.1", "-vV"], cwd=ROOT, env=environment, text=True
@@ -164,6 +176,7 @@ def capture(args) -> dict:
         "source_commit": source_commit,
         "runtime_source": capture_runtime_source(ROOT, source_commit),
         "test_sources_sha256": source_digests(ROOT, source_commit, (TEST_SOURCE,)),
+        "observer_source_sha256": {TEST_SOURCE: committed_capture_inputs[TEST_SOURCE]},
         "capture_inputs_sha256": committed_capture_inputs,
         "toolchain": "1.99.1",
         "rustc": rustc,
@@ -219,7 +232,11 @@ def capture(args) -> dict:
         },
         "controller_sha256": sha(Path(__file__).read_bytes()),
         "namespace_wrapper_sha256": sha(NAMESPACE_WRAPPER.encode()),
-        "raw_log_sha256": raw_log_hashes,
+        "raw_log_sha256": {
+            **raw_log_hashes,
+            "clean": sha(clean_log),
+            "compile": sha(compiler_log),
+        },
         "summary": summary,
         "original_counterparts": "not measured",
         "review_status": "pending independent review; no S01 acceptance or performance/structural-coverage credit",

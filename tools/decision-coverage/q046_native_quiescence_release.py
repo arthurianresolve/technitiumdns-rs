@@ -335,7 +335,22 @@ def mapped_quiescent(export: dict) -> dict:
     }
 
 
+def shutdown_span() -> tuple[int, int]:
+    lines = (ROOT / DAEMON_SOURCE).read_text().splitlines()
+    starts = [index for index, text in enumerate(lines)
+              if text.strip() == "while (resources.as_ref().is_some_and(|monitor| {"]
+    require(len(starts) == 1, "shutdown settling loop source location is missing or ambiguous")
+    start = starts[0] + 1
+    ends = [index for index in range(start, len(lines))
+            if lines[index].strip() == "&& tokio::time::Instant::now() < until"]
+    require(len(ends) == 1 and ends[0] > start,
+            "shutdown settling loop condition boundary is missing or ambiguous")
+    end = ends[0] + 1
+    return start, end
+
+
 def mapped_shutdown(export: dict) -> list[dict]:
+    start, end = shutdown_span()
     rows = []
     for unit in export["data"]:
         for function in unit["functions"]:
@@ -343,7 +358,7 @@ def mapped_shutdown(export: dict) -> list[dict]:
                 continue
             for branch in function["branches"]:
                 filename = Path(function["filenames"][branch[6]]).resolve()
-                if filename == (ROOT / DAEMON_SOURCE).resolve() and 1048 <= branch[0] <= 1055:
+                if filename == (ROOT / DAEMON_SOURCE).resolve() and start <= branch[0] <= end:
                     rows.append({"compiled_occurrence": function["name"], "line": branch[0],
                                  "column": branch[1], "true_count": branch[4], "false_count": branch[5]})
     return sorted(rows, key=lambda row: (row["compiled_occurrence"], row["line"], row["column"]))

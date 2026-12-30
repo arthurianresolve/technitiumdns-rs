@@ -90,6 +90,7 @@ class DNSCryptResourceTests(unittest.TestCase):
             source_commit='0' * 40,
             runtime_source={'schema': 3, 'objects': {}},
             test_sources_sha256={verifier.SOURCES[0]: 'c' * 64},
+            observer_source_sha256={verifier.SOURCES[0]: inputs[verifier.SOURCES[0]]},
             capture_inputs_sha256=inputs,
             toolchain='1.99.1',
             features=['dnscrypt'],
@@ -124,7 +125,8 @@ class DNSCryptResourceTests(unittest.TestCase):
                                'build.json': '3' * 64},
                         controller_sha256=inputs[CAPTURE_CONTROLLER],
                         namespace_wrapper_sha256=verifier.sha(NAMESPACE_WRAPPER.encode()),
-                        raw_log_sha256={'a': 'c' * 64, 'b': 'd' * 64}, summary={},
+                        raw_log_sha256={'a': 'c' * 64, 'b': 'd' * 64,
+                                        'clean': 'e' * 64, 'compile': 'f' * 64}, summary={},
                         original_counterparts='not measured', review_status='pending independent review')
         self.assertTrue(verify_capture_metadata(
             manifest, build, committed_inputs=inputs, current_inputs=inputs))
@@ -132,6 +134,9 @@ class DNSCryptResourceTests(unittest.TestCase):
         changed_helper = dict(inputs, **{'tools/run_workspace_tests.py': 'e' * 64})
         with self.assertRaisesRegex(ValueError, 'controller or helper inputs'):
             verify_capture_metadata(manifest, build, committed_inputs=changed_helper)
+        changed_observer = dict(build, observer_source_sha256={verifier.SOURCES[0]: '0' * 64})
+        with self.assertRaisesRegex(ValueError, 'observer source was not bound'):
+            verify_capture_metadata(manifest, changed_observer, committed_inputs=inputs)
         manifest['namespace_wrapper_sha256'] = 'f' * 64
         with self.assertRaisesRegex(ValueError, 'namespace wrapper'):
             verify_capture_metadata(manifest, build, committed_inputs=inputs)
@@ -144,6 +149,7 @@ class DNSCryptResourceTests(unittest.TestCase):
             source_commit='0' * 40,
             runtime_source={'schema': 3, 'objects': {}},
             test_sources_sha256={verifier.SOURCES[0]: 'c' * 64},
+            observer_source_sha256={verifier.SOURCES[0]: inputs[verifier.SOURCES[0]]},
             capture_inputs_sha256=inputs,
             toolchain='1.99.1',
             features=['dnscrypt'],
@@ -178,7 +184,8 @@ class DNSCryptResourceTests(unittest.TestCase):
                                'build.json': '3' * 64},
                         controller_sha256=inputs[CAPTURE_CONTROLLER],
                         namespace_wrapper_sha256=verifier.sha(NAMESPACE_WRAPPER.encode()),
-                        raw_log_sha256={'a': 'c' * 64, 'b': 'd' * 64}, summary={},
+                        raw_log_sha256={'a': 'c' * 64, 'b': 'd' * 64,
+                                        'clean': 'e' * 64, 'compile': 'f' * 64}, summary={},
                         original_counterparts='not measured', review_status='pending independent review')
         for field, value, message in (
             ('raw_log_sha256', {'a': 'c' * 64}, 'raw-log digests'),
@@ -190,6 +197,13 @@ class DNSCryptResourceTests(unittest.TestCase):
         damaged_build = dict(build, run_command=['python3', 'wrong'])
         with self.assertRaisesRegex(ValueError, 'compile or execution command'):
             verify_capture_metadata(manifest, damaged_build, committed_inputs=inputs)
+
+    def test_capture_rejects_observer_or_helper_edits_during_build_and_run(self):
+        inputs = {path: str(index + 1) * 64 for index, path in enumerate(CAPTURE_INPUTS)}
+        changed = dict(inputs, **{verifier.SOURCES[0]: '0' * 64})
+        with self.assertRaisesRegex(ValueError, 'inputs changed during capture'):
+            capture.verify_capture_sources(inputs, changed)
+        self.assertTrue(capture.verify_capture_sources(inputs, dict(inputs)))
 
     def test_synthetic_independent_pair(self):
         first = observation()
