@@ -20,8 +20,9 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-# The same runtime passed the transport, forwarder and cache checks in this tree.
-REPLAY_FIXTURE = 'a62cb377d75a752230b353d684b8e8dffd9faadd'
+# The VM108 and native route pair observations predate DNSCrypt accounting.
+PRE_ACCOUNTING_FIXTURE = 'a62cb377d75a752230b353d684b8e8dffd9faadd'
+REPLAY_FIXTURE = '95e458ff10fd8a54282b6c821923961bac43871d'
 
 
 @cache
@@ -37,7 +38,7 @@ def checkout(commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
                         'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
-    elif commit == REPLAY_FIXTURE:
+    elif commit in (PRE_ACCOUNTING_FIXTURE, REPLAY_FIXTURE):
         # The large route and view matrices still use their own pinned revision.
         subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*',
                         '!/evidence/s05/*-views/', '!/evidence/s05/*-routes/'],

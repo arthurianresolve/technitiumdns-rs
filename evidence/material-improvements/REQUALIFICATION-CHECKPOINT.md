@@ -2657,3 +2657,25 @@ controls and both cache observers also pass archival validation. The separate
 191-test shared-fixture run preceded this cache change and carries no final-cache
 execution credit. Recorded source hashes remain unchanged; current runtime and
 capture-source qualification still require fresh evidence.
+
+## DNSCrypt accounting replay through `95e458ff`
+
+The `97b09ef5` runtime and its recorded descendants supplied fresh deadline,
+lifecycle, S03 transport, forwarding, cache, authority, feed, signed DNSSEC
+and interoperability observations. The two independent four-daemon denial
+pairs use the collector at `4e0864be`. The final native FIN repetitions use
+`cfa9daa8` after the UDP supplement changed a collector input. All 84 client
+replies match. Upstream DO differences remain under review.
+
+Two cross-zone pairs had different peer traces. One additional root NS
+query was visible in the second failed pair. Both attempts remain private.
+A new complete two-run pair passed the unchanged comparison. The first
+padding audit used superseded default-cache pins. Reconstructing both retained
+runs against the refreshed cache evidence passed all 16 reply checks.
+
+The persistence change at `7e146ed1` superseded this runtime while the ECS
+matrices were running. Three new route matrices passed raw audit on the
+earlier runtime. They do not qualify persistence. No VM108 measurement
+started on this revision. The test fixtures identify their actual historical
+trees. Current-source verification, Q042 deployment evidence, independent
+review and slice acceptance remain separate.

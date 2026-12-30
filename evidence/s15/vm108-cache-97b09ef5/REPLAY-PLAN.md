@@ -19,3 +19,9 @@ Pause other builds and tests for this task while timing. The VM is shared.
 Record load and available memory every five seconds, sample RSS and the
 high-water mark together, and retain every cycle. There is no agreed
 service limit or performance margin. Q042 deployment qualification stays open.
+
+## Disposition
+
+The persistence implementation at `7e146ed1` superseded the candidate before
+measurement began. This plan has no runs and supplies no results. The previous
+measured replay remains bound to `6e772bdb`.
