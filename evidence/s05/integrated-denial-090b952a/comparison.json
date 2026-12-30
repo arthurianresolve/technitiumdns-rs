@@ -1,0 +1,151 @@
+{
+  "case": "S05-STALE-ZERO-DENIAL",
+  "source_commit": "090b952afc74b85933eed45482e650498a5b7ae7",
+  "daemon_executable_sha256": "bc538d6f297cb74dfdb4873050aa173b9b7986da3c1279708dee3983469baacf",
+  "process_ids": [
+    2577523,
+    2578078
+  ],
+  "first_sha256": "02b7752e76afc424f52ff6b1a0a72d341f73630ef2ec3afd9ddb71cbc0f8ebec",
+  "second_sha256": "3c03c0326fdacef101a067406d987a13ff149c4cc1ca5d786257d7e4ea44e2bc",
+  "differences_from_original": [
+    {
+      "scenario": "nxdomain",
+      "step": "prime-broad",
+      "field": "ecs_source",
+      "original": 24,
+      "native": 25
+    },
+    {
+      "scenario": "nxdomain",
+      "step": "prime-broad",
+      "field": "peer_query_dnssec_ok",
+      "original": false,
+      "native": true
+    },
+    {
+      "scenario": "nxdomain",
+      "step": "prime-disjoint",
+      "field": "ecs_source",
+      "original": 24,
+      "native": 25
+    },
+    {
+      "scenario": "nxdomain",
+      "step": "prime-disjoint",
+      "field": "peer_query_dnssec_ok",
+      "original": false,
+      "native": true
+    },
+    {
+      "scenario": "nxdomain",
+      "step": "deny-covered",
+      "field": "soa_ttl",
+      "original": 30,
+      "native": 0
+    },
+    {
+      "scenario": "nxdomain",
+      "step": "deny-covered",
+      "field": "ecs_source",
+      "original": 24,
+      "native": 25
+    },
+    {
+      "scenario": "nxdomain",
+      "step": "deny-covered",
+      "field": "peer_query_dnssec_ok",
+      "original": false,
+      "native": true
+    },
+    {
+      "scenario": "nxdomain",
+      "step": "read-covered",
+      "field": "ecs_source",
+      "original": 24,
+      "native": 25
+    },
+    {
+      "scenario": "nxdomain",
+      "step": "read-covered",
+      "field": "peer_query_dnssec_ok",
+      "original": false,
+      "native": true
+    },
+    {
+      "scenario": "nodata",
+      "step": "prime-broad",
+      "field": "ecs_source",
+      "original": 24,
+      "native": 25
+    },
+    {
+      "scenario": "nodata",
+      "step": "prime-broad",
+      "field": "peer_query_dnssec_ok",
+      "original": false,
+      "native": true
+    },
+    {
+      "scenario": "nodata",
+      "step": "prime-disjoint",
+      "field": "ecs_source",
+      "original": 24,
+      "native": 25
+    },
+    {
+      "scenario": "nodata",
+      "step": "prime-disjoint",
+      "field": "peer_query_dnssec_ok",
+      "original": false,
+      "native": true
+    },
+    {
+      "scenario": "nodata",
+      "step": "deny-covered",
+      "field": "soa_ttl",
+      "original": 30,
+      "native": 0
+    },
+    {
+      "scenario": "nodata",
+      "step": "deny-covered",
+      "field": "ecs_source",
+      "original": 24,
+      "native": 25
+    },
+    {
+      "scenario": "nodata",
+      "step": "deny-covered",
+      "field": "peer_query_dnssec_ok",
+      "original": false,
+      "native": true
+    },
+    {
+      "scenario": "nodata",
+      "step": "read-covered",
+      "field": "ecs_source",
+      "original": 24,
+      "native": 25
+    },
+    {
+      "scenario": "nodata",
+      "step": "read-covered",
+      "field": "peer_query_dnssec_ok",
+      "original": false,
+      "native": true
+    }
+  ],
+  "direct_rust_daemon_cache_state_observed": false,
+  "controls_rejected": [
+    "client answer changed",
+    "client denial RCODE changed",
+    "client ECS scope changed",
+    "covered peer work changed",
+    "disjoint peer work changed",
+    "observer disabled",
+    "source digest changed",
+    "executable digest changed",
+    "daemon process reused"
+  ]
+}

@@ -16,9 +16,11 @@ ARCHIVE = ROOT / 'evidence/s05/integrated-denial-962e356f'
 ARCHIVE_SHA = '6c34afe1427184becce63d01423a016c5ab4aedf0899fe94889352bfcd07d448'
 PRE_PERSISTENCE = ROOT / 'evidence/s05/integrated-denial-4e0864be'
 PRE_PERSISTENCE_SHA = 'a4788ea980cbcadb2754ebea0b9ca52eb1cb6446c6043dfa1f0cb53242d68ae8'
-FOLDER = ROOT / 'evidence/s05/integrated-denial-8c923d18'
-SOURCE = '8c923d1896be931955476f6cece60282497c0dbb'
-MANIFEST_SHA = '6b4b9ee4343a620b21d273cc4b41b4f6ec8cb05b0ebfb15b9fbbb0ec07c1968d'
+PRE_NATIVE_QUIC = ROOT / 'evidence/s05/integrated-denial-8c923d18'
+PRE_NATIVE_QUIC_SHA = 'e329139348eb5ee9d895dc607c3ef13d1d1a9c474a707a3309bb60051b91c79f'
+FOLDER = ROOT / 'evidence/s05/integrated-denial-090b952a'
+SOURCE = '090b952afc74b85933eed45482e650498a5b7ae7'
+MANIFEST_SHA = '2173d2aff6923c334015315c3bb98452c714a0e3503fa51e03f6d24e8b880f5a'
 FILES = ('candidate-a.json', 'candidate-b.json', 'comparison.json', 'cache.json')
 
 
@@ -29,6 +31,7 @@ def sha(data):
 def verify(build=None, excluded_pids=()):
     verify_group(ROOT, sorted(ARCHIVE.glob('*.json')), ARCHIVE_SHA, 'previous supplemental denial pair')
     verify_group(ROOT, sorted(PRE_PERSISTENCE.glob('*.json')), PRE_PERSISTENCE_SHA, 'pre-persistence supplemental denial pair')
+    verify_group(ROOT, sorted(PRE_NATIVE_QUIC.glob('*.json')), PRE_NATIVE_QUIC_SHA, 'pre-native-QUIC supplemental denial pair')
     raw = (FOLDER / 'manifest.json').read_bytes()
     require(sha(raw) == MANIFEST_SHA, 'supplemental denial manifest differs')
     manifest = json.loads(raw)
@@ -40,7 +43,7 @@ def verify(build=None, excluded_pids=()):
                 'supplemental denial observation differs')
     reference = manifest['build_record']
     require(reference['commit'] == SOURCE
-            and reference['path'] == 'evidence/s05/integrated-forwarder-83de0832/build.json',
+            and reference['path'] == 'evidence/s05/integrated-forwarder-6dff0228/build.json',
             'supplemental denial retained build reference differs')
     raw = subprocess.check_output(['git', 'show', SOURCE + ':' + reference['path']], cwd=ROOT)
     require(sha(raw) == reference['sha256'], 'supplemental denial retained build changed')
