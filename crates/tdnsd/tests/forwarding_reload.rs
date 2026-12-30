@@ -749,6 +749,41 @@ fn s05_cache_persistence_001_forwarding_reload_rebinds_the_saved_policy() {
 }
 
 #[test]
+fn s05_multi_cap_003_conflicting_pool_reload_keeps_the_serving_generation() {
+    let scratch = Scratch::new();
+    let (dot_peer, ca_pem) = DotPeer::new(PEER_A_ANSWER);
+    let udp_peer = Peer::new(PEER_B_ANSWER);
+    let ca = scratch.0.join("upstream-ca.pem");
+    fs::write(&ca, ca_pem).unwrap();
+    let config = scratch.0.join("forwarding.json");
+    let mut routes = forwarding_config_with_dot(dot_peer.addr, udp_peer.addr, true);
+    routes["forwarders"][0]["connectionPool"] = json!({"maxConnections": 1});
+    replace_config(&config, &routes);
+    let daemon = Daemon::start_with_ca(&config, Some(&ca));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client.set_read_timeout(Some(WAIT)).unwrap();
+    assert_eq!(
+        exchange(&client, daemon.addr, 55100).unwrap(),
+        PEER_A_ANSWER
+    );
+
+    routes["forwarders"][0]["connectionPool"] = json!({"maxConnections": 2});
+    replace_config(&config, &routes);
+    daemon.reload();
+    let event = daemon.event("tdnsd: forwarding ");
+    assert!(
+        event.starts_with("tdnsd: forwarding reload failed:"),
+        "{event}"
+    );
+    assert!(event.contains("serving generation 1"), "{event}");
+    assert_eq!(
+        exchange(&client, daemon.addr, 55101).unwrap(),
+        PEER_A_ANSWER
+    );
+    assert_eq!((dot_peer.count(), udp_peer.count()), (1, 0));
+}
+
+#[test]
 fn s05_multi_cap_003_dot_route_is_rebuilt_and_published_with_new_generation() {
     let scratch = Scratch::new();
     let (dot_peer, ca_pem) = DotPeer::new(PEER_A_ANSWER);

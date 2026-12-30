@@ -26,7 +26,7 @@ pub enum ForwardTransport {
     Https3,
 }
 
-#[derive(Eq, PartialEq)]
+#[derive(Eq, Hash, PartialEq)]
 pub struct ForwardTarget {
     pub transport: ForwardTransport,
     pub endpoint: String,

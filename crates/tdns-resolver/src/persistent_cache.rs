@@ -10,21 +10,24 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::path::{Path, PathBuf};
-use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, RwLock};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
 use tdns_cache::ecs_cache::{ScopeUse, UpstreamEcsScope, classify_stored_scope};
-use tdns_cache::{CacheKey, CacheLimits, CacheSnapshotEntry, Namespace, ScopedCache};
+use tdns_cache::{
+    CacheKey, CacheLimits, CacheSnapshotEntry, Namespace, ScopedCache, SnapshotVersion,
+};
 use tdns_wire::datagram::Datagram;
+use tokio::sync::{Mutex, OwnedMutexGuard};
 
 use crate::{
     CachedReply, MAX_MULTI_TARGETS, MultiFlightKey, MultiTargetKey, PeerProtocol, QuestionKey,
     TlsKey,
 };
 
-type AnswerCache = ScopedCache<QuestionKey, std::sync::Arc<CachedReply>>;
+type AnswerCache = ScopedCache<QuestionKey, Arc<CachedReply>>;
 
 const MAGIC_V1: &[u8; 8] = b"TDNSPC01";
 const MAGIC: &[u8; 8] = b"TDNSPC02";
@@ -44,16 +47,41 @@ pub enum PersistentCacheRestore {
 pub(crate) struct PersistentCache {
     path: PathBuf,
     policy: RwLock<[u8; 32]>,
-    clock: std::sync::Mutex<ClockGuard>,
+    writer: Arc<Mutex<Writer>>,
     limits: CacheLimits,
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(crate) enum SaveMode {
+    Always,
+    IfChanged,
+}
+
+struct Writer {
+    clock: ClockGuard,
+    published: Option<(SnapshotVersion, [u8; 32])>,
+}
+
+struct Snapshot {
+    entries: Vec<CacheSnapshotEntry<QuestionKey, Arc<CachedReply>>>,
+    version: SnapshotVersion,
+    policy: [u8; 32],
+    now_ms: u64,
+    saved_wall_ms: u64,
 }
 
 /// Persistent backing for the native resolver's restricted unsigned answer
 /// cache. It shares the explicit-peer snapshot codec and filesystem checks.
 pub(crate) struct NativePersistentCache {
-    persistence: std::sync::Arc<PersistentCache>,
+    persistence: Arc<PersistentCache>,
     cache: std::sync::Mutex<AnswerCache>,
     started: std::time::Instant,
+}
+
+pub(crate) struct NativePersistentHit {
+    pub(crate) response: Datagram,
+    pub(crate) age: Duration,
+    pub(crate) remaining: Duration,
 }
 
 impl NativePersistentCache {
@@ -66,7 +94,7 @@ impl NativePersistentCache {
         let (persistence, cache, status) = PersistentCache::open(path, policy, limits, false, 0)?;
         Ok((
             Self {
-                persistence: std::sync::Arc::new(persistence),
+                persistence: Arc::new(persistence),
                 cache: std::sync::Mutex::new(cache),
                 started,
             },
@@ -95,11 +123,37 @@ impl NativePersistentCache {
         key: &CacheKey<QuestionKey>,
         request: &Datagram,
         server_limit: u16,
-    ) -> Option<Datagram> {
+    ) -> Option<NativePersistentHit> {
         let now_ms = self.now_ms();
         let cache = self.cache.lock().ok()?;
-        let hit = cache.lookup(key, IpAddr::V4(Ipv4Addr::UNSPECIFIED), None, now_ms)?;
-        hit.answer.rebind(request, now_ms, server_limit)
+        let (hit, remaining_ms) =
+            cache.lookup_with_remaining(key, IpAddr::V4(Ipv4Addr::UNSPECIFIED), None, now_ms)?;
+        // Shape the reply exactly as the persisted wire path did, retaining
+        // unaged TTLs so the native cache can carry the original clock.
+        let response = hit
+            .answer
+            .response
+            .rebind_cached_unsigned_address_after(
+                &hit.answer.upstream_query,
+                request,
+                Duration::ZERO,
+                server_limit,
+            )
+            .or_else(|| {
+                hit.answer
+                    .response
+                    .rebind_cached_unsigned_negative_address_after(
+                        &hit.answer.upstream_query,
+                        request,
+                        Duration::ZERO,
+                        server_limit,
+                    )
+            })?;
+        Some(NativePersistentHit {
+            response,
+            age: Duration::from_millis(hit.answer.age_at(now_ms)),
+            remaining: Duration::from_millis(remaining_ms),
+        })
     }
 
     pub(crate) fn insert(
@@ -127,7 +181,7 @@ impl NativePersistentCache {
         };
         let now_ms = self.now_ms();
         let charge = retained_charge(&key, query_bytes.len(), response_bytes.len());
-        let answer = std::sync::Arc::new(CachedReply {
+        let answer = Arc::new(CachedReply {
             upstream_query: query,
             response,
             stored_at_ms: now_ms,
@@ -147,22 +201,34 @@ impl NativePersistentCache {
         }
     }
 
-    pub(crate) async fn save(&self) -> io::Result<()> {
-        let saved_wall_ms = current_wall_ms()?;
-        let now_ms = self.now_ms();
-        let entries = self
-            .cache
-            .lock()
-            .map_err(|_| io::Error::other("native cache lock poisoned"))?
-            .snapshot(now_ms);
-        let persistence = std::sync::Arc::clone(&self.persistence);
-        tokio::task::spawn_blocking(move || persistence.save(&entries, now_ms, saved_wall_ms))
-            .await
-            .map_err(io::Error::other)?
+    pub(crate) async fn save(&self, mode: SaveMode) -> io::Result<bool> {
+        let mut writer = Arc::clone(&self.persistence.writer).lock_owned().await;
+        let snapshot = {
+            let cache = self
+                .cache
+                .lock()
+                .map_err(|_| io::Error::other("native cache lock poisoned"))?;
+            self.persistence
+                .capture(&mut writer, &cache, self.now_ms(), mode)?
+        };
+        self.persistence.publish(writer, snapshot).await
     }
 }
 
 impl PersistentCache {
+    pub(crate) async fn save_peer(
+        self: &Arc<Self>,
+        peer: &crate::PeerForwarder,
+        mode: SaveMode,
+    ) -> io::Result<bool> {
+        let mut writer = Arc::clone(&self.writer).lock_owned().await;
+        let snapshot = {
+            let cache = peer.cache.lock().await;
+            self.capture(&mut writer, &cache, peer.now_ms(), mode)?
+        };
+        self.publish(writer, snapshot).await
+    }
+
     pub(crate) fn open(
         path: impl Into<PathBuf>,
         policy: [u8; 32],
@@ -190,10 +256,13 @@ impl PersistentCache {
         let persistence = Self {
             path,
             policy: RwLock::new(policy),
-            clock: std::sync::Mutex::new(ClockGuard {
-                high_wall_ms: wall_ms()?,
-                high_mono_ms: opened_mono_ms,
-            }),
+            writer: Arc::new(Mutex::new(Writer {
+                clock: ClockGuard {
+                    high_wall_ms: wall_ms()?,
+                    high_mono_ms: opened_mono_ms,
+                },
+                published: None,
+            })),
             limits,
         };
         let (cache, status) = persistence.restore(sieve)?;
@@ -338,7 +407,7 @@ impl PersistentCache {
             };
             let charge = retained_charge(&record.key, query_bytes.len(), response_bytes.len());
             let expires_at = remaining_ms;
-            let answer = std::sync::Arc::new(CachedReply {
+            let answer = Arc::new(CachedReply {
                 upstream_query: record.answer.upstream_query,
                 response: record.answer.response,
                 stored_at_ms: 0,
@@ -371,32 +440,67 @@ impl PersistentCache {
         Ok((cache, PersistentCacheRestore::Restored(restored)))
     }
 
-    pub(crate) fn save(
+    fn capture(
         &self,
-        entries: &[CacheSnapshotEntry<QuestionKey, std::sync::Arc<CachedReply>>],
+        writer: &mut Writer,
+        cache: &AnswerCache,
         now_ms: u64,
-        saved_wall_ms: u64,
-    ) -> io::Result<()> {
-        self.clock
-            .lock()
-            .map_err(|_| io::Error::other("cache clock guard poisoned"))?
-            .observe(now_ms, saved_wall_ms)?;
+        mode: SaveMode,
+    ) -> io::Result<Option<Snapshot>> {
+        let saved_wall_ms = wall_ms()?;
+        writer.clock.observe(now_ms, saved_wall_ms)?;
+        let policy = *self
+            .policy
+            .read()
+            .map_err(|_| io::Error::other("cache policy lock poisoned"))?;
+        let version = cache.snapshot_version(now_ms);
+        if mode == SaveMode::IfChanged && writer.published == Some((version, policy)) {
+            return Ok(None);
+        }
+        Ok(Some(Snapshot {
+            entries: cache.snapshot(now_ms),
+            version,
+            policy,
+            now_ms,
+            saved_wall_ms,
+        }))
+    }
+
+    async fn publish(
+        self: &Arc<Self>,
+        mut writer: OwnedMutexGuard<Writer>,
+        snapshot: Option<Snapshot>,
+    ) -> io::Result<bool> {
+        let Some(snapshot) = snapshot else {
+            return Ok(false);
+        };
+        let persistence = Arc::clone(self);
+        // Serialize capture through rename even if the caller is cancelled.
+        // Only acknowledge the state copied under the cache lock.
+        tokio::task::spawn_blocking(move || {
+            writer.published = None;
+            persistence.write_snapshot(&snapshot)?;
+            writer.published = Some((snapshot.version, snapshot.policy));
+            Ok(true)
+        })
+        .await
+        .map_err(io::Error::other)?
+    }
+
+    fn write_snapshot(&self, snapshot: &Snapshot) -> io::Result<()> {
+        let entries = &snapshot.entries;
         if entries.len() > MAX_RECORDS || entries.len() > self.limits.entries.get() {
             return Err(invalid_data("snapshot record count exceeds cache limit"));
         }
         let mut records = Vec::with_capacity(entries.len());
         for entry in entries {
-            records.push(encode_record(entry, now_ms)?);
+            records.push(encode_record(entry, snapshot.now_ms)?);
         }
         records.sort_unstable();
         let mut data = Vec::new();
         data.extend_from_slice(MAGIC);
-        let policy = *self
-            .policy
-            .read()
-            .map_err(|_| io::Error::other("cache policy lock poisoned"))?;
-        data.extend_from_slice(&policy);
-        data.extend_from_slice(&saved_wall_ms.to_be_bytes());
+        data.extend_from_slice(&snapshot.policy);
+        data.extend_from_slice(&snapshot.saved_wall_ms.to_be_bytes());
         data.extend_from_slice(
             &u32::try_from(records.len())
                 .map_err(|_| invalid_data("too many snapshot records"))?
@@ -456,7 +560,7 @@ struct Record {
 }
 
 fn encode_record(
-    entry: &CacheSnapshotEntry<QuestionKey, std::sync::Arc<CachedReply>>,
+    entry: &CacheSnapshotEntry<QuestionKey, Arc<CachedReply>>,
     now_ms: u64,
 ) -> io::Result<Vec<u8>> {
     let remaining_ms = entry.expires_at.saturating_sub(now_ms);
@@ -553,7 +657,7 @@ fn decode_record(reader: &mut Reader<'_>, version: u8) -> Result<Record, &'stati
     let route = if version >= 2 {
         match reader.u8()? {
             0 => None,
-            1 => Some(std::sync::Arc::new(decode_multi_flight_key(reader)?)),
+            1 => Some(Arc::new(decode_multi_flight_key(reader)?)),
             _ => return Err("invalid route marker"),
         }
     } else {
@@ -1019,10 +1123,6 @@ fn wall_ms() -> io::Result<u64> {
         .duration_since(UNIX_EPOCH)
         .map_err(|_| invalid_data("system clock predates Unix epoch"))?;
     u64::try_from(duration.as_millis()).map_err(|_| invalid_data("wall clock overflow"))
-}
-
-pub(crate) fn current_wall_ms() -> io::Result<u64> {
-    wall_ms()
 }
 
 fn atomic_write(path: &Path, data: &[u8]) -> io::Result<()> {

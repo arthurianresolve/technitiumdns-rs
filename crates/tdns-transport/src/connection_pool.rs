@@ -60,6 +60,40 @@ impl ConnectionBudget {
             && self.retiring.load(Ordering::Relaxed) == 0
     }
 
+    /// Check a candidate configuration without registering or evicting any
+    /// serving endpoints. Checkout still validates settings under the lock.
+    pub fn check_upstream_settings(
+        &self,
+        transport: Transport,
+        peer: SocketAddr,
+        settings: ConnectionPoolSettings,
+    ) -> io::Result<()> {
+        let peer = OutboundSources::default().datagram_binding(peer).0;
+        let entries = self.upstreams.lock().unwrap_or_else(|e| e.into_inner());
+        Self::registered_index(&entries, transport, peer, settings)?;
+        Ok(())
+    }
+
+    fn registered_index(
+        entries: &VecDeque<Arc<UpstreamBudget>>,
+        transport: Transport,
+        peer: SocketAddr,
+        settings: ConnectionPoolSettings,
+    ) -> io::Result<Option<usize>> {
+        let index = entries
+            .iter()
+            .position(|entry| entry.transport == transport && entry.peer == peer);
+        if let Some(index) = index
+            && entries[index].settings != settings
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "conflicting pool settings for one upstream endpoint",
+            ));
+        }
+        Ok(index)
+    }
+
     /// Register or reuse capacity for a protocol and canonical peer endpoint.
     ///
     /// Source, view, SNI and trust differences share the same capacity domain;
@@ -75,17 +109,7 @@ impl ConnectionBudget {
     ) -> io::Result<Arc<UpstreamBudget>> {
         let peer = OutboundSources::default().datagram_binding(peer).0;
         let mut entries = self.upstreams.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(index) = entries
-            .iter()
-            .position(|entry| entry.transport == transport && entry.peer == peer)
-        {
-            let entry = &entries[index];
-            if entry.settings != settings {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "conflicting pool settings for one upstream endpoint",
-                ));
-            }
+        if let Some(index) = Self::registered_index(&entries, transport, peer, settings)? {
             let entry = entries.remove(index).unwrap();
             let selected = entry.clone();
             entries.push_back(entry);

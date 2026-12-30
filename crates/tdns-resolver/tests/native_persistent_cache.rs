@@ -114,8 +114,12 @@ async fn serve(peer: UdpSocket, seen: mpsc::UnboundedSender<()>) {
         let mut reply = Message::response(request.metadata.id, OpCode::Query);
         reply.metadata.recursion_available = true;
         reply.add_query(question.clone());
-        if name == Name::from_ascii("absent.native.test.").unwrap() {
-            reply.metadata.response_code = ResponseCode::NXDomain;
+        if name == Name::from_ascii("absent.native.test.").unwrap()
+            || name == Name::from_ascii("nodata.native.test.").unwrap()
+        {
+            if name == Name::from_ascii("absent.native.test.").unwrap() {
+                reply.metadata.response_code = ResponseCode::NXDomain;
+            }
             reply.add_authority(Record::from_rdata(
                 Name::from_ascii("native.test.").unwrap(),
                 60,
@@ -199,6 +203,8 @@ async fn s05_cache_persistence_001_native_unsigned_answers_restore_without_peer_
     let policy = [0x91; 32];
 
     let first = setup(address, &path, policy);
+    assert!(first.service.persist_cache_if_changed().await.unwrap());
+    assert!(!first.service.persist_cache_if_changed().await.unwrap());
     assert!(
         first
             .service
@@ -215,6 +221,8 @@ async fn s05_cache_persistence_001_native_unsigned_answers_restore_without_peer_
             .is_some()
     );
     assert!(received.try_recv().is_ok());
+    assert!(first.service.persist_cache_if_changed().await.unwrap());
+    assert!(!first.service.persist_cache_if_changed().await.unwrap());
     first.service.persist_cache().await.unwrap();
     let monitor = first.service.resource_monitor();
     let owner = monitor.persistent_cache_snapshot().unwrap();
@@ -266,6 +274,63 @@ async fn s05_cache_persistence_001_native_unsigned_answers_restore_without_peer_
         received.try_recv().is_ok(),
         "DO=1 must bypass the unsigned persistent cache"
     );
+    server.abort();
+}
+
+#[tokio::test]
+async fn s05_cache_persistence_001_native_nodata_promotes_a_and_aaaa_without_peer_work() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let address = peer.local_addr().unwrap();
+    let (sent, mut received) = mpsc::unbounded_channel();
+    let server = tokio::spawn(serve(peer, sent));
+    let directory = TempDirectory::new();
+    let path = directory.0.join("nodata.bin");
+    let first = setup(address, &path, [0x94; 32]);
+    for (id, kind) in [(701, RecordType::A), (702, RecordType::AAAA)] {
+        let reply = first
+            .service
+            .resolve(
+                &query_type(id, "nodata.native.test.", kind),
+                ingress(),
+                None,
+            )
+            .await
+            .unwrap();
+        let message = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert_eq!(message.metadata.response_code, ResponseCode::NoError);
+        assert!(message.answers.is_empty());
+        assert!(received.try_recv().is_ok());
+    }
+    first.service.persist_cache().await.unwrap();
+    drop(first);
+    let restored = setup(address, &path, [0x94; 32]);
+    for (id, kind) in [
+        (711, RecordType::A),
+        (712, RecordType::AAAA),
+        (713, RecordType::A),
+        (714, RecordType::AAAA),
+    ] {
+        let reply = restored
+            .service
+            .resolve(
+                &query_type(id, "nodata.native.test.", kind),
+                ingress(),
+                None,
+            )
+            .await
+            .unwrap();
+        let message = Message::from_vec(&reply.encode_public().unwrap()).unwrap();
+        assert_eq!(message.metadata.id, id);
+        assert_eq!(message.metadata.response_code, ResponseCode::NoError);
+        assert!(message.answers.is_empty());
+        let soa = message
+            .authorities
+            .iter()
+            .find(|record| record.record_type() == RecordType::SOA)
+            .unwrap();
+        assert!((1..=30).contains(&soa.ttl));
+        assert!(received.try_recv().is_err());
+    }
     server.abort();
 }
 

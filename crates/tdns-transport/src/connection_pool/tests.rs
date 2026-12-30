@@ -252,6 +252,38 @@ async fn s03_pool_lifecycle_001_disabling_idle_reuse_and_dropping_pool_close_soc
 }
 
 #[test]
+fn s03_pool_lifecycle_001_candidate_settings_do_not_change_the_serving_registry() {
+    let budget = ConnectionBudget::default();
+    let peer = key(0, 1).peer;
+    let alias = "[::ffff:127.0.0.1]:853".parse().unwrap();
+    let current = settings(10000, 60000);
+    let next = settings(5000, 60000);
+    budget
+        .check_upstream_settings(Transport::Dot, peer, next)
+        .unwrap();
+    assert_eq!(budget.snapshot().upstreams.unwrap().registered, 0);
+    let serving = budget.upstream(Transport::Dot, peer, current).unwrap();
+    budget
+        .check_upstream_settings(Transport::Dot, alias, current)
+        .unwrap();
+    assert_eq!(
+        budget
+            .check_upstream_settings(Transport::Dot, alias, next)
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::InvalidInput
+    );
+    budget
+        .check_upstream_settings(Transport::Doq, alias, next)
+        .unwrap();
+    assert_eq!(budget.snapshot().upstreams.unwrap().registered, 1);
+    assert!(Arc::ptr_eq(
+        &serving,
+        &budget.upstream(Transport::Dot, peer, current).unwrap()
+    ));
+}
+
+#[test]
 fn s03_pool_lifecycle_001_conflicting_alias_settings_and_unbounded_registrations_are_rejected() {
     let budget = ConnectionBudget::default();
     let options = settings(10000, 60000);

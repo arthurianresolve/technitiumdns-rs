@@ -112,7 +112,17 @@ impl Service {
 
     /// Save the current native resolver persistence snapshot, if configured.
     pub async fn persist_cache(&self) -> std::io::Result<()> {
-        self.pool.persist_cache().await
+        self.pool
+            .persist_cache(crate::persistent_cache::SaveMode::Always)
+            .await?;
+        Ok(())
+    }
+
+    /// Periodic checkpoint. Returns true only when a new snapshot was published.
+    pub async fn persist_cache_if_changed(&self) -> std::io::Result<bool> {
+        self.pool
+            .persist_cache(crate::persistent_cache::SaveMode::IfChanged)
+            .await
     }
 
     /// Whether this service has native answer-cache persistence configured.

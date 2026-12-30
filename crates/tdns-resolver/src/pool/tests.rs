@@ -656,7 +656,7 @@ fn s05_ecs_001_batch_expiry_preserves_live_scope_order_and_accounting() {
     assert_eq!(state.cache_expiry_reclaims, 32);
     assert_eq!(state.cache.len(), live.len());
     assert!(state.scoped[&base].iter().map(|e| &e.value).eq(&live));
-    assert!(state.order.iter().map(|(key, _)| key).eq(&live));
+    assert!(state.order.values().map(|(key, _)| key).eq(&live));
     assert_eq!(
         state.bytes,
         live.iter().map(|k| state.cache[k].charge).sum::<usize>()
@@ -1869,6 +1869,269 @@ fn s05_cache_maintenance_byte_pressure_scans_expired_entries_across_the_sixteen_
                 .sum::<usize>(),
             "position {expired_position}"
         );
+    }
+}
+
+#[test]
+fn s05_cache_maintenance_001_replacement_keeps_only_the_new_fifo_position() {
+    let limits = Limits {
+        entries: 3,
+        ..Limits::default()
+    };
+    let mut state = State::default();
+    let keys: Vec<_> = (0..4)
+        .map(|i| key(&format!("n{i}.replacement.example.")))
+        .collect();
+    for k in &keys[..3] {
+        state.publish(k, &Ok(scoped_answer(k, [192, 0, 2, 1], 0, 0)), limits);
+    }
+    for _ in 0..1024 {
+        state.publish(
+            &keys[1],
+            &Ok(scoped_answer(&keys[1], [192, 0, 2, 2], 0, 0)),
+            limits,
+        );
+        assert_eq!(state.order.len(), state.cache.len());
+    }
+    state.publish(
+        &keys[3],
+        &Ok(scoped_answer(&keys[3], [192, 0, 2, 3], 0, 0)),
+        limits,
+    );
+    assert!(!state.cache.contains_key(&keys[0]));
+    assert!(
+        state
+            .order
+            .values()
+            .map(|(k, _)| k)
+            .eq([&keys[2], &keys[1], &keys[3]])
+    );
+    assert_eq!(
+        state.bytes,
+        state
+            .cache
+            .values()
+            .map(|entry| entry.charge)
+            .sum::<usize>()
+    );
+}
+
+fn persistent_setup(label: &str, protocol: &str, address: &str) -> Setup {
+    let mut setup = Setup::read(
+        json!({
+            "views": [{"clients": "127.0.0.0/8", "default": {
+            "mode": protocol, "address": address, "validate": false
+            }}]
+        })
+        .to_string()
+        .as_bytes(),
+    )
+    .unwrap();
+    let path = std::env::temp_dir().join(format!("tdns-native-{label}-{}.bin", std::process::id()));
+    assert_eq!(
+        setup
+            .service
+            .enable_persistent_cache(path, [0x93; 32])
+            .unwrap(),
+        crate::PersistentCacheRestore::Missing
+    );
+    setup
+}
+
+/// S05-CACHE-PERSISTENCE-001: a warm native answer keeps its parsed allocation.
+#[tokio::test]
+async fn s05_cache_persistence_001_warm_native_hit_reuses_the_existing_answer() {
+    let setup = persistent_setup("warm", "udp", "127.0.0.1:9");
+    let pool = &setup.service.pool;
+    let mut k = key("warm.persistent.example.");
+    k.need_signatures = false;
+    let answer = scoped_answer(&k, [192, 0, 2, 83], 0, 0);
+    let (query, response, ttl, age) = answer.persistent_datagrams(&k).unwrap();
+    pool.persistence.as_ref().unwrap().insert(
+        pool.persistent_key(&k).unwrap(),
+        query,
+        response,
+        ttl,
+        age,
+    );
+    pool.state
+        .lock()
+        .unwrap()
+        .publish(&k, &Ok(answer.clone()), pool.limits);
+    let request = persistent_query(&k).unwrap();
+    let hit = pool
+        .lookup_with_request(
+            k,
+            None,
+            Instant::now() + Duration::from_secs(1),
+            &request,
+            1232,
+        )
+        .await
+        .unwrap();
+    assert!(hit.cached);
+    assert!(
+        Arc::ptr_eq(&hit.answer, &answer),
+        "warm persistence must not serialize and rebuild the native answer"
+    );
+}
+
+/// S05-CACHE-PERSISTENCE-001: restored data is promoted without resetting its age.
+#[tokio::test]
+async fn s05_cache_persistence_001_restored_hit_keeps_age_and_is_promoted_once() {
+    for protocol in ["udp", "tcp"] {
+        let setup = persistent_setup(&format!("restore-{protocol}"), protocol, "127.0.0.1:9");
+        let pool = &setup.service.pool;
+        let mut k = key("restored.persistent.example.");
+        k.need_signatures = protocol == "tcp";
+        let mut answer = scoped_answer(&k, [192, 0, 2, 84], 0, 0);
+        Arc::get_mut(&mut answer).unwrap().received -= Duration::from_millis(25_500);
+        let (query, response, ttl, age) = answer.persistent_datagrams(&k).unwrap();
+        pool.persistence.as_ref().unwrap().insert(
+            pool.persistent_key(&k).unwrap(),
+            query,
+            response,
+            ttl,
+            age,
+        );
+        let request = persistent_query(&k).unwrap();
+        let started = Instant::now();
+        let first = pool
+            .lookup_with_request(
+                k.clone(),
+                None,
+                started + Duration::from_secs(1),
+                &request,
+                1232,
+            )
+            .await
+            .unwrap();
+        let second = pool
+            .lookup_with_request(
+                k,
+                None,
+                Instant::now() + Duration::from_secs(1),
+                &request,
+                1232,
+            )
+            .await
+            .unwrap();
+        assert!(first.cached && second.cached);
+        assert!(Arc::ptr_eq(&first.answer, &second.answer));
+        assert!(first.answer.received.elapsed() >= Duration::from_millis(25_500));
+        assert!(
+            first.answer.received + Duration::from_secs(u64::from(first.answer.ttl))
+                <= started + Duration::from_millis(34_600)
+        );
+        assert!(
+            !first.answer.signatures_requested,
+            "restored unsigned data must not supply a DO=1 hit"
+        );
+        assert!(
+            !first.answer.stale_allowed,
+            "promotion must not create a restored stale window"
+        );
+    }
+}
+
+#[tokio::test]
+async fn s05_cache_persistence_001_prefetch_depends_on_a_backing_cache_miss() {
+    for retained in [false, true] {
+        let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let mut setup = persistent_setup(
+            &format!("prefetch-{retained}"),
+            "udp",
+            &peer.local_addr().unwrap().to_string(),
+        );
+        let pool = &mut setup.service.pool;
+        pool.limits.prefetch_trigger = 30;
+        pool.limits.prefetch_eligibility = 30;
+        let mut k = key("prefetch.persistent.example.");
+        k.need_signatures = false;
+        let answer = scoped_answer(&k, [192, 0, 2, 85], 0, 40);
+        if retained {
+            let (query, response, ttl, age) = answer.persistent_datagrams(&k).unwrap();
+            pool.persistence.as_ref().unwrap().insert(
+                pool.persistent_key(&k).unwrap(),
+                query,
+                response,
+                ttl,
+                age,
+            );
+        }
+        pool.state
+            .lock()
+            .unwrap()
+            .publish(&k, &Ok(answer), pool.limits);
+        let request = persistent_query(&k).unwrap();
+        let hit = pool
+            .lookup_with_request(
+                k,
+                None,
+                Instant::now() + Duration::from_secs(1),
+                &request,
+                1232,
+            )
+            .await
+            .unwrap();
+        assert!(hit.cached);
+        {
+            let state = pool.state.lock().unwrap();
+            assert_eq!(state.flights.is_empty(), retained);
+            for flight in state.flights.values() {
+                flight.task.abort();
+            }
+        }
+        yield_now().await;
+        let mut bytes = [0; 512];
+        assert!(
+            peer.try_recv_from(&mut bytes).is_err(),
+            "cancelled test prefetch must not query another service"
+        );
+    }
+}
+
+#[tokio::test]
+async fn s05_cache_persistence_001_backing_miss_preserves_failure_checks() {
+    for bogus in [false, true] {
+        let setup = persistent_setup(&format!("failure-{bogus}"), "udp", "127.0.0.1:9");
+        let pool = &setup.service.pool;
+        let mut k = key("failure.persistent.example.");
+        k.need_signatures = false;
+        let answer = scoped_answer(&k, [192, 0, 2, 86], 0, 0);
+        {
+            let mut state = pool.state.lock().unwrap();
+            state.publish(&k, &Ok(answer.clone()), pool.limits);
+            state.remember_failure(
+                &k,
+                if bogus {
+                    Failure::Bogus
+                } else {
+                    Failure::Upstream
+                },
+                pool.limits,
+            );
+            if !bogus {
+                state.failures.get_mut(&k).unwrap().expires_at =
+                    Instant::now() - Duration::from_secs(1);
+            }
+        }
+        let request = persistent_query(&k).unwrap();
+        let result = pool
+            .lookup_with_request(
+                k,
+                None,
+                Instant::now() + Duration::from_secs(1),
+                &request,
+                1232,
+            )
+            .await;
+        if bogus {
+            assert!(matches!(result, Err(Failure::Bogus)));
+        } else {
+            assert!(Arc::ptr_eq(&result.unwrap().answer, &answer));
+            assert!(pool.state.lock().unwrap().failures.is_empty());
+        }
     }
 }
 

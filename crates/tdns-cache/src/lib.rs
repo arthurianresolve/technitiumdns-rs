@@ -204,6 +204,14 @@ pub const fn entry_overhead<V>() -> usize {
             + 2 * std::mem::size_of::<usize>())
 }
 
+/// Opaque identity of a fresh snapshot within one cache instance.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SnapshotVersion {
+    sequence: u128,
+    entries: usize,
+    next_expiry: Option<u64>,
+}
+
 /// Bounded resolver-answer storage. The caller owns positive or negative
 /// admission rules; failure outcomes require separate handling.
 /// All times share the caller's monotonic clock and unit.
@@ -260,6 +268,23 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
 
     pub fn bytes(&self) -> usize {
         self.byte_count
+    }
+
+    /// Detect snapshot changes without copying answers. Every admission advances
+    /// the sequence, including replacements. Removals alone reduce the count.
+    /// The next fresh deadline changes when time alone drops a scope.
+    pub fn snapshot_version(&self, now: u64) -> SnapshotVersion {
+        use std::ops::Bound::{Excluded, Unbounded};
+
+        SnapshotVersion {
+            sequence: self.next_sequence,
+            entries: self.entry_count,
+            next_expiry: self
+                .fresh_deadlines
+                .range((Excluded((now, u128::MAX)), Unbounded))
+                .next()
+                .map(|(&(expires_at, _), _)| expires_at),
+        }
     }
 
     /// Copy only fresh scopes. Expired and stale data is intentionally
@@ -569,6 +594,19 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         client_source: Option<u8>,
         now: u64,
     ) -> Option<CacheHit<'_, V>> {
+        self.lookup_with_remaining(key, client, client_source, now)
+            .map(|(hit, _)| hit)
+    }
+
+    /// Also return the full remaining lifetime in caller clock units. This
+    /// avoids the `u32` TTL cap when transferring an entry to another cache.
+    pub fn lookup_with_remaining(
+        &self,
+        key: &CacheKey<Q>,
+        client: IpAddr,
+        client_source: Option<u8>,
+        now: u64,
+    ) -> Option<(CacheHit<'_, V>, u64)> {
         let family_bits = if client.is_ipv4() { 32 } else { 128 };
         if client_source.is_some_and(|source| source > family_bits) {
             return None;
@@ -582,11 +620,15 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         {
             visited.store(true, Ordering::Relaxed);
         }
-        Some(CacheHit {
-            answer: &entry.value.answer,
-            public_scope: public_response_scope(client_source, entry.value.upstream_ecs),
-            remaining_ttl: u32::try_from(entry.expires_at - now).unwrap_or(u32::MAX),
-        })
+        let remaining = entry.expires_at - now;
+        Some((
+            CacheHit {
+                answer: &entry.value.answer,
+                public_scope: public_response_scope(client_source, entry.value.upstream_ecs),
+                remaining_ttl: u32::try_from(remaining).unwrap_or(u32::MAX),
+            },
+            remaining,
+        ))
     }
 
     /// Select an expired scope within its stale window, only if no fresh scope matches.
@@ -686,6 +728,34 @@ mod tests {
             entries: NonZeroUsize::new(4).unwrap(),
             bytes: NonZeroUsize::new(40).unwrap(),
         })
+    }
+
+    #[test]
+    fn full_remaining_lifetime_does_not_inherit_the_public_ttl_cap() {
+        let mut cache = cache();
+        let address = "192.0.2.1".parse().unwrap();
+        let remaining = u64::from(u32::MAX) + 10_000;
+        assert!(cache.insert(
+            key(1),
+            address,
+            0,
+            32,
+            UpstreamEcsScope::Absent,
+            remaining + 7,
+            10,
+            "fresh"
+        ));
+        let (hit, lifetime) = cache
+            .lookup_with_remaining(&key(1), address, None, 7)
+            .unwrap();
+        assert_eq!(hit.remaining_ttl, u32::MAX);
+        assert_eq!(lifetime, remaining);
+        assert_eq!(*hit.answer, "fresh");
+        assert!(
+            cache
+                .lookup_with_remaining(&key(1), address, None, remaining + 7)
+                .is_none()
+        );
     }
 
     // S05-ECS-001: threshold promotion preserves replacement and expiry state.
@@ -1520,6 +1590,50 @@ mod tests {
         cache.reclaim_stale_for_admission(121, 30);
         assert!(cache.is_empty());
         assert_eq!(cache.bytes(), 0);
+    }
+
+    #[test]
+    fn snapshot_version_tracks_replacements_removals_and_fresh_deadlines() {
+        let mut cache = cache();
+        let address = "192.0.2.1".parse().unwrap();
+        let mut insert = |view, expires, answer| {
+            assert!(cache.insert_with_stale(
+                key(view),
+                address,
+                0,
+                32,
+                UpstreamEcsScope::Absent,
+                expires,
+                u64::MAX,
+                10,
+                answer,
+            ));
+        };
+        insert(1, 25, "first");
+        insert(2, 25, "second");
+        insert(3, u64::MAX, "last");
+        let initial = cache.snapshot_version(0);
+        assert!(cache.lookup(&key(1), address, None, 1).is_some());
+        assert_eq!(initial, cache.snapshot_version(24));
+        let expired = cache.snapshot_version(25);
+        assert_ne!(initial, expired);
+        assert!(cache.mark_refresh_failed(&key(1), address, None, 25, 50));
+        assert_eq!(expired, cache.snapshot_version(26));
+        assert_ne!(expired, cache.snapshot_version(u64::MAX));
+        assert!(cache.insert(
+            key(3),
+            address,
+            0,
+            32,
+            UpstreamEcsScope::Absent,
+            u64::MAX,
+            10,
+            "new"
+        ));
+        let replaced = cache.snapshot_version(26);
+        assert_ne!(expired, replaced);
+        cache.remove_key(&key(3));
+        assert_ne!(replaced, cache.snapshot_version(26));
     }
 
     #[test]

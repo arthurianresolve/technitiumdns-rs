@@ -303,3 +303,24 @@ query samples, per-process RSS and all 12 publication latencies; it establishes
 no performance margin or Q042 target-host result. Pinned-original encrypted
 reload comparison, actual forwarder DNSSEC validation, native authority
 integration, compiled condition pairs and independent review remain open.
+
+### Configured peers at publication
+
+The local candidate on dev `442bfc40` [prepares configured peers](../../crates/tdnsd/src/forwarding.rs)
+for each dispatcher at startup and SIGHUP. Repeated rules still count every
+target toward the per-route cap. They share the prepared peer, cache, work
+limits and transport pools. [Selection](../../crates/tdnsd/src/dns.rs)
+borrows a single peer and preserves configured order for races. View, rule
+and generation remain part of the namespace. Connection settings are checked
+against the [serving registry](../../crates/tdns-transport/src/connection_pool.rs)
+without registering or evicting endpoints. Checkout still enforces the limits.
+
+For `S05-MULTI-CAP-003` and `S03-POOL-LIFECYCLE-001`, the
+[reload regression](../../crates/tdnsd/tests/forwarding_reload.rs) first
+observed publication of a DoT policy conflicting with a registered endpoint.
+The candidate rejects the reload and answers from the original generation
+with no extra peer exchange. Locked offline Rust 1.99.1 passed eight reload,
+134 forwarding configuration and ten daemon connection pool tests. Local
+logs are in `.reference/snapshots-peers/peers-before.log` and
+`.reference/snapshots-peers/daemon-suite.log`. These project-specific
+lifecycle checks leave Q033, campaign requalification and MC/DC review open.

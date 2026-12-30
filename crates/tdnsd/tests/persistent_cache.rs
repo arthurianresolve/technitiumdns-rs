@@ -199,7 +199,12 @@ fn daemon_publishes_cache_atomically_and_recovers_it_after_sigkill() {
         std::fs::metadata(&snapshot).unwrap().permissions().mode() & 0o777,
         0o600
     );
+    let published = std::fs::read(&snapshot).unwrap();
     thread::sleep(Duration::from_millis(1100));
+    assert!(
+        std::fs::read(&snapshot).unwrap() == published,
+        "an idle timer tick rewrote the snapshot"
+    );
     assert!(
         Command::new("kill")
             .args(["-KILL", &first.0.id().to_string()])
@@ -309,7 +314,12 @@ fn native_daemon_persists_unsigned_cache_across_sigkill() {
         );
         thread::sleep(Duration::from_millis(20));
     }
+    let published = std::fs::read(&snapshot).unwrap();
     thread::sleep(Duration::from_millis(1100));
+    assert!(
+        std::fs::read(&snapshot).unwrap() == published,
+        "an idle timer tick rewrote the snapshot"
+    );
     assert!(
         Command::new("kill")
             .args(["-KILL", &first.0.id().to_string()])

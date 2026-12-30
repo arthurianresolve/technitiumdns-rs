@@ -5,31 +5,19 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::net::{IpAddr, SocketAddr};
 use std::path::Path;
+use std::sync::Arc;
 
 use http::Uri;
 use sha2::{Digest, Sha256};
 use tdns_config::forwarding::{ForwardingConfig, MAX_CONFIG_BYTES, Protocol};
 use tdns_policy::forwarding::{ForwardTarget, ForwardTransport, ForwardingPolicy};
-use tdns_resolver::PeerProtocol;
+use tdns_resolver::{PeerForwarder, PeerProtocol};
 // Q046-SCOPE-EXCLUDE-BEGIN multi-target-config-cap
 use tdns_resolver::MAX_MULTI_TARGETS;
 // Q046-SCOPE-EXCLUDE-END multi-target-config-cap
 use tdns_transport::{DoqTrust, TlsTrust};
 
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
-pub(crate) struct TargetKey {
-    pub(crate) transport: ForwardTransport,
-    pub(crate) endpoint: String,
-}
-
-impl TargetKey {
-    pub(crate) fn selected(target: &ForwardTarget) -> Self {
-        Self {
-            transport: target.transport,
-            endpoint: target.endpoint.clone(),
-        }
-    }
-}
+pub(crate) type Forwarders = HashMap<Arc<ForwardTarget>, PeerForwarder>;
 
 #[derive(Clone)]
 pub(crate) struct Peer {
@@ -42,12 +30,12 @@ pub(crate) struct Peer {
 
 pub(crate) struct Prepared {
     pub(crate) identity: [u8; 32],
-    pub(crate) policy: ForwardingPolicy,
-    pub(crate) peers: HashMap<TargetKey, Peer>,
+    policy: ForwardingPolicy,
+    peers: HashMap<Arc<ForwardTarget>, Peer>,
     pub(crate) first: Option<Peer>,
-    pub(crate) trust: Option<TlsTrust>,
-    pub(crate) doh_trust: Option<TlsTrust>,
-    pub(crate) quic_trust: Option<DoqTrust>,
+    trust: Option<TlsTrust>,
+    doh_trust: Option<TlsTrust>,
+    quic_trust: Option<DoqTrust>,
 }
 
 impl Prepared {
@@ -69,6 +57,7 @@ impl Prepared {
         let mut quic_trust = None;
         let mut ca_pem = None;
         if config.enabled {
+            let mut loaded = vec![false; config.forwarders.len()];
             for group in &config.groups {
                 if !group.enabled {
                     continue;
@@ -93,6 +82,12 @@ impl Prepared {
                     }
                     // Q046-SCOPE-EXCLUDE-END multi-target-config-cap
                     for &index in &rule.forwarders {
+                        // Count every target per rule above, but parse each
+                        // active forwarder only once across all groups.
+                        if loaded[index] {
+                            continue;
+                        }
+                        loaded[index] = true;
                         let forwarder = &config.forwarders[index];
                         if forwarder.validate_dnssec && !forwarder.addresses.is_empty() {
                             return Err(invalid(
@@ -172,10 +167,11 @@ impl Prepared {
                             }
                             first.get_or_insert_with(|| peer.clone());
                             peers.insert(
-                                TargetKey {
+                                Arc::new(ForwardTarget {
                                     transport,
                                     endpoint: endpoint.clone(),
-                                },
+                                    validate_dnssec: false,
+                                }),
                                 peer,
                             );
                         }
@@ -208,6 +204,59 @@ impl Prepared {
             doh_trust,
             quic_trust,
         })
+    }
+
+    /// Build all targets against the shared cache and work limits before
+    /// publishing this generation. An inactive policy can have no base peer.
+    pub(crate) fn bind(
+        self,
+        base: Option<&PeerForwarder>,
+    ) -> io::Result<(ForwardingPolicy, Forwarders)> {
+        let mut forwarders = Forwarders::with_capacity(self.peers.len());
+        for (target, peer) in self.peers {
+            let base = base.ok_or_else(|| invalid("missing base forwarder"))?;
+            let name = || {
+                peer.tls_name
+                    .as_deref()
+                    .ok_or_else(|| invalid("missing TLS name"))
+            };
+            let forwarder = match peer.protocol {
+                PeerProtocol::Tls => base.for_tls_peer(
+                    peer.address,
+                    name()?,
+                    self.trust
+                        .clone()
+                        .ok_or_else(|| invalid("missing DoT trust"))?,
+                ),
+                PeerProtocol::Https => base.for_https_peer(
+                    peer.address,
+                    name()?,
+                    peer.doh_uri
+                        .as_deref()
+                        .ok_or_else(|| invalid("missing DoH URI"))?,
+                    self.doh_trust
+                        .clone()
+                        .ok_or_else(|| invalid("missing DoH trust"))?,
+                ),
+                PeerProtocol::Quic => base.for_quic_peer(
+                    peer.address,
+                    name()?,
+                    self.quic_trust
+                        .clone()
+                        .ok_or_else(|| invalid("missing DoQ trust"))?,
+                ),
+                PeerProtocol::Udp | PeerProtocol::Tcp => base.for_peer(peer.address, peer.protocol),
+            }
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
+            let forwarder = match peer.protocol {
+                PeerProtocol::Udp | PeerProtocol::Tcp => forwarder,
+                _ => forwarder
+                    .prepare_connection_pool_settings(peer.connection_pool.unwrap_or_default())
+                    .map_err(|_| invalid("connectionPool conflicts with a registered upstream"))?,
+            };
+            forwarders.insert(target, forwarder);
+        }
+        Ok((self.policy, forwarders))
     }
 }
 

@@ -6,14 +6,15 @@ use super::{
     config::Limits,
     reply::{Answer, Failure, Hit, persistent_query},
 };
-use crate::persistent_cache::NativePersistentCache;
+use crate::persistent_cache::{NativePersistentCache, SaveMode};
 use crate::{
     MultiFlightKey, MultiTargetKey, QuestionKey, ResolverCounters, ResolverEvent as Event, TlsKey,
 };
 use ipnet::IpNet;
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{BTreeMap, HashMap, VecDeque},
     mem::size_of,
+    ops::Bound,
     sync::{
         Arc, Mutex, Weak,
         atomic::{AtomicUsize, Ordering},
@@ -50,6 +51,7 @@ struct Cached {
     answer: Arc<Answer>,
     retry: Option<Instant>,
     charge: usize,
+    sequence: u128,
 }
 
 struct Failed {
@@ -83,6 +85,19 @@ impl Cached {
             }),
         }
     }
+
+    fn prefetch_due(&self, limits: Limits) -> bool {
+        limits.prefetch_trigger > 0
+            && self
+                .answer
+                .ttl
+                .saturating_sub(self.answer.received.elapsed().as_secs() as u32)
+                <= limits.prefetch_trigger
+            && self.answer.ttl >= limits.prefetch_eligibility
+            && self.answer.diagnostic.is_none()
+            && self.answer.positive()
+            && self.backoff().is_none()
+    }
 }
 
 #[derive(Default)]
@@ -90,10 +105,11 @@ struct State {
     flights: HashMap<Key, Flight>,
     cache: HashMap<Key, Cached>,
     scoped: HashMap<Key, Vec<ScopedEntry<Key>>>,
-    order: VecDeque<(Key, Instant)>,
-    // Deadlines in the suffix starting here are nondecreasing. When zero,
-    // the FIFO head is already the earliest deadline in the entire cache.
-    ordered_from: usize,
+    order: BTreeMap<u128, (Key, Instant)>,
+    // Deadlines from this insertion sequence onward are nondecreasing.
+    // Once the head reaches it, expiry pressure needs only the FIFO head.
+    ordered_from: u128,
+    next_sequence: u128,
     failures: HashMap<Key, Failed>,
     failure_order: VecDeque<Key>,
     bytes: usize,
@@ -207,7 +223,12 @@ impl State {
         // parsed message, its record/query vectors and variable wire data.
         // This is an estimated cache reservation, not process RSS.
         size_of::<Cached>()
-            .saturating_add(2 * size_of::<Key>() + size_of::<Instant>())
+            .saturating_add(
+                2 * size_of::<Key>()
+                    + size_of::<Instant>()
+                    + size_of::<u128>()
+                    + 2 * size_of::<usize>(),
+            )
             .saturating_add(2 * key.query.name().len())
             .saturating_add(answer.storage_reservation())
             .saturating_add(2 * size_of::<usize>()) // Arc allocation header
@@ -252,32 +273,29 @@ impl State {
         );
     }
 
-    fn remove_cached(&mut self, key: &Key) -> bool {
-        if let Some(old) = self.cache.remove(key) {
-            self.bytes -= old.charge;
-            if key.ecs.is_some() {
-                let base = Self::base(key);
-                if let Some(entries) = self.scoped.get_mut(&base) {
-                    entries.retain(|entry| &entry.value != key);
-                    if entries.is_empty() {
-                        self.scoped.remove(&base);
-                    }
+    fn remove_cached(&mut self, key: &Key) -> Option<Cached> {
+        let old = self.cache.remove(key)?;
+        self.bytes -= old.charge;
+        if key.ecs.is_some() {
+            let base = Self::base(key);
+            if let Some(entries) = self.scoped.get_mut(&base) {
+                entries.retain(|entry| &entry.value != key);
+                if entries.is_empty() {
+                    self.scoped.remove(&base);
                 }
             }
-            true
-        } else {
-            false
         }
+        Some(old)
     }
 
     fn remove(&mut self, key: &Key) {
-        if self.remove_cached(key) {
-            self.order.retain(|(old, _)| old != key);
+        if let Some(old) = self.remove_cached(key) {
+            self.order.remove(&old.sequence);
         }
     }
 
-    // Compact the scoped vector and the global FIFO once per batch. Repeated
-    // remove_cached calls would rescan the same tuple for every victim.
+    // Compact the scoped vector once per batch. Each FIFO index entry is
+    // removed by its insertion sequence without scanning unrelated answers.
     fn remove_scopes(
         &mut self,
         key: &Key,
@@ -287,7 +305,7 @@ impl State {
         let Some(entries) = self.scoped.get_mut(&base) else {
             return 0;
         };
-        let removed: HashSet<_> = entries
+        let removed: Vec<_> = entries
             .extract_if(.., |entry| remove(entry, &self.cache))
             .map(|entry| entry.value)
             .collect();
@@ -298,13 +316,13 @@ impl State {
         for victim in &removed {
             if let Some(old) = self.cache.remove(victim) {
                 self.bytes -= old.charge;
+                self.order.remove(&old.sequence);
                 reclaimed += 1;
             }
         }
         if entries.is_empty() {
             self.scoped.remove(&base);
         }
-        self.order.retain(|(old, _)| !removed.contains(old));
         reclaimed
     }
 
@@ -326,30 +344,36 @@ impl State {
     }
 
     fn make_room(&mut self, charge: usize, limits: Limits) {
-        let mut candidates = 0..16;
+        let mut candidates = 16;
+        let mut next = Bound::Unbounded;
         while self.cache.len() >= limits.entries || self.bytes > limits.cache_bytes - charge {
-            let mut victim = 0;
-            let now = Instant::now();
-            if self.ordered_from > 0 && !candidates.is_empty() {
-                candidates.end = candidates.end.min(self.order.len());
-                if let Some(i) = candidates.find(|&i| self.order[i].1 <= now) {
-                    victim = i;
-                    // Removing i shifts the next unexamined entry into its place.
-                    candidates.start = i;
-                    candidates.end -= 1;
-                }
-            }
-            let expired = self
-                .order
-                .get(victim)
-                .is_some_and(|(_, until)| *until <= now);
-            let Some((old, _)) = self.order.remove(victim) else {
+            let Some((&first, _)) = self.order.first_key_value() else {
                 break;
             };
-            if victim < self.ordered_from {
-                self.ordered_from -= 1;
+            let mut victim = first;
+            let now = Instant::now();
+            if first < self.ordered_from && candidates > 0 {
+                for (&sequence, (_, until)) in
+                    self.order.range((next, Bound::Unbounded)).take(candidates)
+                {
+                    candidates -= 1;
+                    next = Bound::Excluded(sequence);
+                    if *until <= now {
+                        victim = sequence;
+                        break;
+                    }
+                }
             }
-            if self.remove_cached(&old) {
+            let entry = if victim == first {
+                self.order.pop_first().map(|(_, entry)| entry)
+            } else {
+                self.order.remove(&victim)
+            };
+            let Some((old, until)) = entry else {
+                break;
+            };
+            let expired = until <= now;
+            if self.remove_cached(&old).is_some() {
                 if expired {
                     self.cache_expiry_reclaims = self.cache_expiry_reclaims.saturating_add(1);
                 } else {
@@ -418,6 +442,9 @@ impl State {
                 if charge > limits.cache_bytes || (stored.ecs.is_some() && scope.is_none()) {
                     return;
                 }
+                let Some(sequence) = self.next_sequence.checked_add(1) else {
+                    return;
+                };
                 // Keep scope selection bounded even when the global entry
                 // limit is configured much higher. The cold answer is still
                 // returned; excess distinct prefixes are simply not cached.
@@ -445,12 +472,15 @@ impl State {
                 };
                 let retention = Duration::from_secs(u64::from(answer.ttl) + u64::from(stale));
                 let until = answer.received + retention;
-                // Any independent removals preserve the ordering of the suffix.
-                self.ordered_from = self.ordered_from.min(self.order.len());
-                if self.order.back().is_some_and(|(_, last)| *last > until) {
-                    self.ordered_from = self.order.len();
+                if self
+                    .order
+                    .last_key_value()
+                    .is_some_and(|(_, (_, last))| *last > until)
+                {
+                    self.ordered_from = sequence;
                 }
-                self.order.push_back((stored.clone(), until));
+                self.order.insert(sequence, (stored.clone(), until));
+                self.next_sequence = sequence;
                 if let Some(scope) = scope {
                     self.scoped
                         .entry(Self::base(&stored))
@@ -463,6 +493,7 @@ impl State {
                         answer: answer.clone(),
                         retry: None,
                         charge,
+                        sequence,
                     },
                 );
             }
@@ -1189,11 +1220,11 @@ impl Pool {
         Ok(status)
     }
 
-    pub async fn persist_cache(&self) -> std::io::Result<()> {
-        if let Some(persistence) = &self.persistence {
-            persistence.save().await?;
+    pub async fn persist_cache(&self, mode: SaveMode) -> std::io::Result<bool> {
+        match &self.persistence {
+            Some(persistence) => persistence.save(mode).await,
+            None => Ok(false),
         }
-        Ok(())
     }
 
     pub fn has_persistent_cache(&self) -> bool {
@@ -1399,6 +1430,59 @@ impl Pool {
             .await
     }
 
+    fn persistent_hit(&self, key: &Key, request: &Datagram, server_limit: u16) -> Option<Hit> {
+        let persistence = self.persistence.as_ref()?;
+        if key.unchecked
+            || key.ecs.is_some()
+            || key.client_source.is_some()
+            || self.backends.get(key.route)?.persistent_identity.is_none()
+            || !request.eligible_unsigned_address_cache_query()
+            || !request.request_ecs().is_ok_and(|ecs| ecs.is_none())
+        {
+            return None;
+        }
+        // A restored unsigned reply has no signature-request provenance. Keep
+        // it in the plain namespace, including on TCP routes that normally
+        // require the complete key even for a client without DO.
+        let mut plain = key.clone();
+        plain.need_signatures = false;
+        {
+            let state = self.state.lock().unwrap();
+            if let Some(selected) = state.selected_key(&plain, None, self.limits, true) {
+                let entry = &state.cache[&selected];
+                // A backing-cache miss must still reach the ordinary prefetch
+                // and failure paths when either could change the result.
+                if !entry.prefetch_due(self.limits) && !state.failures.contains_key(key) {
+                    return Some(entry.hit(self.limits));
+                }
+            }
+        }
+        let observed_at = Instant::now();
+        let saved = persistence.lookup(&self.persistent_key(key)?, request, server_limit)?;
+        let payload = saved.response.encode_public().ok()?;
+        let message = hickory_resolver::proto::op::Message::from_vec(&payload).ok()?;
+        let mut answer = Answer::new(key, message, false).ok()?;
+        answer.received = observed_at.checked_sub(saved.age)?;
+        let lifetime = saved.age.checked_add(saved.remaining)?.as_secs();
+        answer.ttl = answer.ttl.min(u32::try_from(lifetime).unwrap_or(u32::MAX));
+        answer.signatures_requested = false;
+        // Disk snapshots retain fresh data only. Promotion must not start a
+        // stale window that was absent from the restored cache.
+        answer.stale_allowed = false;
+        let answer = Arc::new(answer);
+        let mut state = self.state.lock().unwrap();
+        // A worker can finish while the persisted reply is being decoded.
+        if let Some(selected) = state.selected_key(&plain, None, self.limits, true) {
+            return Some(state.cache[&selected].hit(self.limits));
+        }
+        state.publish(&plain, &Ok(answer.clone()), self.limits);
+        Some(Hit {
+            answer,
+            stale_ttl: None,
+            cached: true,
+        })
+    }
+
     async fn lookup_inner(
         &self,
         key: Key,
@@ -1437,20 +1521,10 @@ impl Pool {
             return Err(Failure::Deadline);
         }
         let deadline = ingress_deadline.min(now + Duration::from_millis(limits.client_ms));
-        if let (Some(persistence), Some(request)) = (&self.persistence, request)
-            && request.eligible_unsigned_address_cache_query()
-            && request.request_ecs().is_ok_and(|ecs| ecs.is_none())
-            && let Some(cache_key) = self.persistent_key(&key)
-            && let Some(response) = persistence.lookup(&cache_key, request, server_limit)
-            && let Ok(payload) = response.encode_public()
-            && let Ok(message) = hickory_resolver::proto::op::Message::from_vec(&payload)
-            && let Ok(answer) = Answer::new(&key, message, false)
+        if let Some(request) = request
+            && let Some(hit) = self.persistent_hit(&key, request, server_limit)
         {
-            return Ok(Hit {
-                answer: Arc::new(answer),
-                stale_ttl: None,
-                cached: true,
-            });
+            return Ok(hit);
         }
         let (mut receiver, _permit, _client_waiter, stale) = {
             let mut state = self.state.lock().unwrap();
@@ -1488,17 +1562,7 @@ impl Pool {
             if let Some(selected) = state.selected_key(&key, address, limits, true) {
                 let entry = &state.cache[&selected];
                 let hit = entry.hit(limits);
-                let answer = &entry.answer;
-                let remaining = answer
-                    .ttl
-                    .saturating_sub(answer.received.elapsed().as_secs() as u32);
-                if limits.prefetch_trigger > 0
-                    && remaining <= limits.prefetch_trigger
-                    && answer.ttl >= limits.prefetch_eligibility
-                    && answer.diagnostic.is_none()
-                    && answer.positive()
-                    && entry.backoff().is_none()
-                {
+                if entry.prefetch_due(limits) {
                     self.start(&mut state, &key, WorkKind::Prefetch, None);
                 }
                 return Ok(hit);

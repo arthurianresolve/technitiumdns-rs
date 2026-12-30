@@ -1,5 +1,10 @@
 # MI-039 persistent cache implementation evidence
 
+The [native cache lookup follow-up](CACHE-LOOKUP-OPTIMIZATIONS.md) records the
+local candidate for parsed-answer reuse and age-preserving promotion, plus
+the related FIFO index change. It adds UDP A/AAAA NODATA regression coverage
+and retains the outstanding source-bound comparisons and review obligations.
+
 ## Scope
 
 The original explicit-peer implementation began at
@@ -39,6 +44,31 @@ Hickory Recursor and ordinary Resolver caches, DNSSEC proof and validation
 caches, signed answers, stale-only entries, and other answer owners are not
 persisted. UDP restore is shaped to 1232 bytes; stream and encrypted client
 ingress are shaped to the 65535-byte DNS message limit.
+
+## Periodic snapshots
+
+The local candidate on dev `442bfc40` keeps the one-second timer and the
+first publication for both cache owners. Later ticks consult the
+[scoped cache indexes](../../crates/tdns-cache/src/lib.rs) and policy digest
+before copying answers. The insertion sequence detects same-size replacements,
+the count detects removals, and the next fresh expiry detects elapsed TTLs
+without a cache mutation. A hit or a stale retry timer alone needs no write.
+The [writer](../../crates/tdns-resolver/src/persistent_cache.rs) observes the
+clock even on skipped ticks. It serializes saves across clones, releases the
+cache lock before encoding, and records the captured version only after the
+atomic write succeeds. A failure leaves a retry due. Explicit and shutdown
+saves still write unconditionally. The file format is unchanged.
+
+For `S05-CACHE-PERSISTENCE-001`, both [daemon recovery tests](../../crates/tdnsd/tests/persistent_cache.rs)
+observed a rewrite on an idle tick before this change. Both now retain the
+same bytes across that tick, recover the answers after SIGKILL and check the
+aged replies. The [explicit-peer tests](../../crates/tdns-resolver/tests/persistent_cache.rs)
+also exercise racing checkpoints, a policy-only change, a failed rename and
+retry, and a forced save. The [native tests](../../crates/tdns-resolver/tests/native_persistent_cache.rs)
+exercise clean ticks around admission. Locked offline Rust 1.99.1 passed
+both daemon cases, seven explicit-peer cases and five native cases. Local run logs are in
+`.reference/snapshots-peers/` under `idle-before.log`, `daemon-suite.log`
+and `periodic.log`. These checks leave MI-039 qualification open.
 
 ## Verification
 

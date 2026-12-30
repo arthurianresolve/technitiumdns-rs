@@ -889,15 +889,24 @@ impl PeerForwarder {
     /// Multi-peer route entries retain their ordered peer and namespace key so
     /// they are restored only for the same route after restart.
     pub async fn persist_cache(&self) -> Result<(), io::Error> {
-        let Some(persistence) = self.persistent_cache.clone() else {
-            return Ok(());
-        };
-        let saved_wall_ms = persistent_cache::current_wall_ms()?;
-        let now_ms = self.now_ms();
-        let entries = self.cache.lock().await.snapshot(now_ms);
-        tokio::task::spawn_blocking(move || persistence.save(&entries, now_ms, saved_wall_ms))
-            .await
-            .map_err(io::Error::other)?
+        if let Some(persistence) = &self.persistent_cache {
+            persistence
+                .save_peer(self, persistent_cache::SaveMode::Always)
+                .await?;
+        }
+        Ok(())
+    }
+
+    /// Periodic checkpoint. Returns true only when a new snapshot was published.
+    pub async fn persist_cache_if_changed(&self) -> io::Result<bool> {
+        match &self.persistent_cache {
+            Some(persistence) => {
+                persistence
+                    .save_peer(self, persistent_cache::SaveMode::IfChanged)
+                    .await
+            }
+            None => Ok(false),
+        }
     }
 
     /// Rebind future snapshots to a newly published forwarding configuration.
@@ -924,18 +933,35 @@ impl PeerForwarder {
         self
     }
 
+    fn pool_transport(&self) -> Result<tdns_transport::Transport, ResolveError> {
+        match self.protocol {
+            PeerProtocol::Tls => Ok(tdns_transport::Transport::Dot),
+            PeerProtocol::Https => Ok(tdns_transport::Transport::Doh2),
+            PeerProtocol::Quic => Ok(tdns_transport::Transport::Doq),
+            _ => Err(ResolveError::Unsupported),
+        }
+    }
+
+    /// Prepare a reload candidate without changing the serving pool registry.
+    /// The transport registers the endpoint when it first needs a connection.
+    pub fn prepare_connection_pool_settings(
+        mut self,
+        settings: ConnectionPoolSettings,
+    ) -> Result<Self, ResolveError> {
+        self.connections
+            .check_upstream_settings(self.pool_transport()?, self.peer, settings)
+            .map_err(|_| ResolveError::InvalidLimits)?;
+        self.pool_settings = settings;
+        Ok(self)
+    }
+
     /// Configure an explicit encrypted endpoint before publishing its forwarder.
     /// Conflicting policies for aliases of the same physical endpoint are rejected.
     pub fn with_connection_pool_settings(
         mut self,
         settings: ConnectionPoolSettings,
     ) -> Result<Self, ResolveError> {
-        let transport = match self.protocol {
-            PeerProtocol::Tls => tdns_transport::Transport::Dot,
-            PeerProtocol::Https => tdns_transport::Transport::Doh2,
-            PeerProtocol::Quic => tdns_transport::Transport::Doq,
-            _ => return Err(ResolveError::Unsupported),
-        };
+        let transport = self.pool_transport()?;
         self.connections
             .upstream(transport, self.peer, settings)
             .map_err(|_| ResolveError::InvalidLimits)?;

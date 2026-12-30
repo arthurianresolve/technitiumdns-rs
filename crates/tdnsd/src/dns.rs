@@ -12,13 +12,14 @@ use sha2::{Digest, Sha256};
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_engine::blocking::{AdvancedPolicy, CoreFeedPolicy};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve, ResolveOutcome};
+use tdns_policy::forwarding::ForwardTarget;
 use tdns_resolver::{
     ForwarderLimits, PeerForwarder, PeerProtocol, ResolveError, StalePolicy, doh_body_failure_ede,
     resolve_first_success,
 };
 use tdns_transport::{
     ClientRequest, Ingress, IngressLimits, OutboundSources, ProxyRule, ProxyTrust, QuicListener,
-    QuicProtocol, TlsIdentity, TlsTrust, bind_dns, is_doh_body_error, is_tls_certificate_error,
+    QuicProtocol, TlsIdentity, bind_dns, is_doh_body_error, is_tls_certificate_error,
     serve_doh2_with_admission, serve_dot_with_admission, serve_proxy_tcp, serve_proxy_udp,
     serve_tcp, serve_udp,
 };
@@ -31,7 +32,7 @@ use tokio::time::{Instant, sleep};
 use zeroize::Zeroizing;
 
 use crate::blocking::ActivePolicy;
-use crate::forwarding::{Peer, Prepared, TargetKey};
+use crate::forwarding::{Forwarders, Peer, Prepared};
 use crate::wait_for_shutdown;
 
 pub(crate) const CLIENT_UDP_PAYLOAD: u16 = 1232;
@@ -438,16 +439,13 @@ struct ConfiguredResolver {
     routes: Option<RoutePeers>,
 }
 
-struct SelectedPeers {
-    first: (PeerForwarder, Namespace),
-    rest: Vec<(PeerForwarder, Namespace)>,
+enum SelectedPeers<'a> {
+    Single(&'a PeerForwarder, Namespace),
+    Multiple(Vec<(PeerForwarder, Namespace)>),
 }
 
 struct RoutePeers {
-    peers: HashMap<TargetKey, Peer>,
-    trust: Option<TlsTrust>,
-    doh_trust: Option<TlsTrust>,
-    quic_trust: Option<tdns_transport::DoqTrust>,
+    peers: Forwarders,
     policy_generation: u64,
     ids: Mutex<RouteIds>,
 }
@@ -455,14 +453,14 @@ struct RoutePeers {
 #[derive(Default)]
 struct RouteIds {
     views: HashMap<(IpNet, String), u64>,
-    routes: HashMap<(u64, String, TargetKey), u64>,
+    routes: HashMap<(u64, Arc<str>, Arc<ForwardTarget>), u64>,
 }
 
 impl RouteIds {
     fn namespace(
         &mut self,
         route: &ForwardRoute<'_>,
-        target: TargetKey,
+        target: Arc<ForwardTarget>,
         generation: u64,
     ) -> Option<Namespace> {
         let view_key = (route.network, route.group.to_owned());
@@ -482,7 +480,7 @@ impl RouteIds {
                 view
             }
         };
-        let route_key = (view, route.rule.to_string(), target);
+        let route_key = (view, Arc::clone(&route.rule), target);
         let selected = match self.routes.get(&route_key) {
             Some(&selected) => selected,
             None => {
@@ -537,72 +535,49 @@ fn stable_config_generation(identity: [u8; 32]) -> u64 {
 }
 
 impl ConfiguredResolver {
-    async fn selected_peers(&self, route: Option<ForwardRoute<'_>>) -> Option<SelectedPeers> {
-        let base = self.base.as_ref()?;
-        Some(match route {
-            Some(route) => {
-                let routes = self.routes.as_ref()?;
-                let mut ids = routes.ids.lock().await;
-                let mut pick = |target: &tdns_policy::forwarding::ForwardTarget| {
-                    if target.validate_dnssec {
-                        return None;
-                    }
-                    let key = TargetKey::selected(target);
-                    let peer = routes.peers.get(&key)?;
-                    let namespace = ids.namespace(&route, key, routes.policy_generation)?;
-                    let forwarder = match peer.protocol {
-                        PeerProtocol::Tls => base.for_tls_peer(
-                            peer.address,
-                            peer.tls_name.as_deref()?,
-                            routes.trust.clone()?,
-                        ),
-                        PeerProtocol::Https => base.for_https_peer(
-                            peer.address,
-                            peer.tls_name.as_deref()?,
-                            peer.doh_uri.as_deref()?,
-                            routes.doh_trust.clone()?,
-                        ),
-                        PeerProtocol::Quic => base.for_quic_peer(
-                            peer.address,
-                            peer.tls_name.as_deref()?,
-                            routes.quic_trust.clone()?,
-                        ),
-                        _ => base.for_peer(peer.address, peer.protocol),
-                    };
-                    let forwarder = forwarder.ok()?;
-                    let forwarder = match peer.connection_pool {
-                        Some(settings) => forwarder.with_connection_pool_settings(settings).ok()?,
-                        None => forwarder,
-                    };
-                    Some((forwarder, namespace))
-                };
-                let mut targets = route.targets.iter();
-                let first = pick(targets.next()?)?;
-                let mut rest = Vec::new();
-                if !targets.as_slice().is_empty() {
-                    rest.reserve(route.targets.len());
-                }
-                for target in targets {
-                    rest.push(pick(target)?);
-                }
-                SelectedPeers { first, rest }
+    async fn selected_peers(&self, route: Option<ForwardRoute<'_>>) -> Option<SelectedPeers<'_>> {
+        let Some(route) = route else {
+            if !self.default_enabled {
+                return None;
             }
-            None if self.default_enabled => SelectedPeers {
-                first: (
-                    base.clone(),
-                    Namespace {
-                        policy_view: 0,
-                        route: 0,
-                        route_generation: 1,
-                        validation_policy: 0,
-                        validation_generation: 1,
-                        policy_generation: 1,
-                    },
-                ),
-                rest: Vec::new(),
-            },
-            None => return None,
-        })
+            return Some(SelectedPeers::Single(
+                self.base.as_ref()?,
+                Namespace {
+                    policy_view: 0,
+                    route: 0,
+                    route_generation: 1,
+                    validation_policy: 0,
+                    validation_generation: 1,
+                    policy_generation: 1,
+                },
+            ));
+        };
+
+        let routes = self.routes.as_ref()?;
+        let mut ids = routes.ids.lock().await;
+        let mut pick = |target: &ForwardTarget| {
+            if target.validate_dnssec {
+                return None;
+            }
+            let (key, forwarder) = routes.peers.get_key_value(target)?;
+            let namespace = ids.namespace(&route, Arc::clone(key), routes.policy_generation)?;
+            Some((forwarder, namespace))
+        };
+        match route.targets.as_ref() {
+            [] => None,
+            [target] => {
+                let (forwarder, namespace) = pick(target)?;
+                Some(SelectedPeers::Single(forwarder, namespace))
+            }
+            targets => {
+                let mut selected = Vec::with_capacity(targets.len());
+                for target in targets {
+                    let (forwarder, namespace) = pick(target)?;
+                    selected.push((forwarder.clone(), namespace));
+                }
+                Some(SelectedPeers::Multiple(selected))
+            }
+        }
     }
 
     async fn resolve_selected(
@@ -615,22 +590,20 @@ impl ConfiguredResolver {
             .selected_peers(route)
             .await
             .ok_or(ResolveError::InvalidPeer)?;
-        let SelectedPeers {
-            first: (forwarder, namespace),
-            mut rest,
-        } = selected;
         let deadline = if request.eligible_unsigned_a_cache_query() {
             shared_wait_deadline(ingress.deadline, Instant::now())
         } else {
             ingress.deadline
         };
-        if rest.is_empty() {
-            forwarder
-                .resolve(request, ingress.peer.ip(), namespace, deadline)
-                .await
-        } else {
-            rest.insert(0, (forwarder, namespace));
-            resolve_first_success(rest, request, ingress.peer.ip(), deadline).await
+        match selected {
+            SelectedPeers::Single(forwarder, namespace) => {
+                forwarder
+                    .resolve(request, ingress.peer.ip(), namespace, deadline)
+                    .await
+            }
+            SelectedPeers::Multiple(peers) => {
+                resolve_first_success(peers, request, ingress.peer.ip(), deadline).await
+            }
         }
     }
 }
@@ -882,7 +855,7 @@ async fn persist_cache_periodically(
                 return Ok(());
             }
             _ = sleep(Duration::from_secs(1)) => {
-                if let Err(error) = forwarder.persist_cache().await {
+                if let Err(error) = forwarder.persist_cache_if_changed().await {
                     eprintln!("tdnsd: forwarder cache snapshot failed: {error}");
                 }
             }
@@ -904,7 +877,7 @@ async fn persist_native_cache_periodically(
                 return Ok(());
             }
             _ = sleep(Duration::from_secs(1)) => {
-                if let Err(error) = service.persist_cache().await {
+                if let Err(error) = service.persist_cache_if_changed().await {
                     eprintln!("tdnsd: native resolver cache snapshot failed: {error}");
                 }
             }
@@ -928,13 +901,11 @@ fn build_dispatcher(
     let (forwarding, routes) = match prepared {
         Some(prepared) => {
             let policy_generation = stable_config_generation(prepared.identity);
+            let (policy, peers) = prepared.bind(base.as_ref())?;
             (
-                Some(prepared.policy),
+                Some(policy),
                 Some(RoutePeers {
-                    peers: prepared.peers,
-                    trust: prepared.trust,
-                    doh_trust: prepared.doh_trust,
-                    quic_trust: prepared.quic_trust,
+                    peers,
                     policy_generation,
                     ids: Mutex::new(RouteIds::default()),
                 }),
@@ -1389,7 +1360,7 @@ mod tests {
             rule: Arc::from("two.example."),
             targets: Arc::from([target()]),
         };
-        let key = TargetKey::selected(&target());
+        let key = Arc::new(target());
 
         let mut forward = RouteIds::default();
         let one_first = forward.namespace(&one, key.clone(), 41).unwrap();
@@ -1497,24 +1468,46 @@ mod tests {
             base: Some(base.clone()),
             default_enabled: false,
             routes: Some(RoutePeers {
-                peers: HashMap::from([(
-                    TargetKey::selected(&target),
-                    Peer {
-                        address: peer,
-                        protocol: PeerProtocol::Udp,
-                        tls_name: None,
-                        doh_uri: None,
-                        connection_pool: None,
-                    },
-                )]),
-                trust: None,
-                doh_trust: None,
-                quic_trust: None,
+                peers: HashMap::from([(Arc::new(target), base.clone())]),
                 policy_generation: 1,
                 ids: Mutex::new(RouteIds::default()),
             }),
         });
         (resolver, base)
+    }
+
+    #[tokio::test]
+    async fn s05_forward_002_single_route_borrows_its_prepared_peer_and_rejects_partial_routes() {
+        let (resolver, _) = selected_udp_resolver("127.0.0.1:53001".parse().unwrap());
+        let target = |endpoint: &str, validate_dnssec| ForwardTarget {
+            transport: ForwardTransport::Udp,
+            endpoint: endpoint.to_owned(),
+            validate_dnssec,
+        };
+        let route = |targets: Vec<ForwardTarget>| ForwardRoute {
+            network: "192.0.2.0/24".parse().unwrap(),
+            group: "one",
+            rule: Arc::from("one.example."),
+            targets: targets.into(),
+        };
+        let single = route(vec![target("shared-peer", false)]);
+        let Some(SelectedPeers::Single(first, namespace)) =
+            resolver.selected_peers(Some(single.clone())).await
+        else {
+            panic!("missing configured peer");
+        };
+        let Some(SelectedPeers::Single(second, repeated)) =
+            resolver.selected_peers(Some(single)).await
+        else {
+            panic!("missing repeated peer");
+        };
+        assert!(std::ptr::eq(first, second));
+        assert_eq!(namespace, repeated);
+
+        for invalid in [target("shared-peer", true), target("unknown", false)] {
+            let mixed = route(vec![target("shared-peer", false), invalid]);
+            assert!(resolver.selected_peers(Some(mixed)).await.is_none());
+        }
     }
 
     #[tokio::test]

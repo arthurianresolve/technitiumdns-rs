@@ -171,6 +171,74 @@ async fn peer() -> (std::net::SocketAddr, Arc<AtomicUsize>, JoinHandle<()>) {
 }
 
 #[tokio::test]
+async fn s05_cache_persistence_001_periodic_writes_follow_cache_and_policy_changes() {
+    let temp = TempDirectory::new();
+    let path = temp.0.join("periodic.cache");
+    let (address, requests, task) = peer().await;
+    let base = PeerForwarder::new(address, OutboundSources::default(), limits()).unwrap();
+    assert!(!base.persist_cache_if_changed().await.unwrap());
+    let (forwarder, _) = base.with_persistent_cache(&path, [1; 32]).unwrap();
+    let other = forwarder.clone();
+    let (first, second) = tokio::join!(
+        forwarder.persist_cache_if_changed(),
+        other.persist_cache_if_changed()
+    );
+    assert_ne!(first.unwrap(), second.unwrap());
+    assert_eq!(&std::fs::read(&path).unwrap()[48..52], &0u32.to_be_bytes());
+
+    for id in [801, 802] {
+        let reply = other
+            .resolve(
+                &query(id),
+                "127.0.0.31".parse().unwrap(),
+                namespace(),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+            .unwrap();
+        assert_eq!(reply.id(), id);
+        assert_eq!(
+            forwarder.persist_cache_if_changed().await.unwrap(),
+            id == 801
+        );
+    }
+    assert_eq!(requests.load(Ordering::Relaxed), 1);
+    task.abort();
+
+    other.update_persistent_cache_policy([2; 32]).unwrap();
+    assert!(forwarder.persist_cache_if_changed().await.unwrap());
+    let bytes = std::fs::read(&path).unwrap();
+    assert_eq!(&bytes[8..40], &[2; 32]);
+    assert_eq!(&bytes[48..52], &1u32.to_be_bytes());
+    other.update_persistent_cache_policy([2; 32]).unwrap();
+    assert!(!forwarder.persist_cache_if_changed().await.unwrap());
+
+    std::fs::remove_file(&path).unwrap();
+    forwarder.persist_cache().await.unwrap();
+    assert!(path.is_file(), "explicit saves must always publish");
+}
+
+#[tokio::test]
+async fn s05_cache_persistence_001_failed_write_is_retried_without_another_change() {
+    let temp = TempDirectory::new();
+    let path = temp.0.join("retry.cache");
+    let (forwarder, _) = PeerForwarder::new(
+        "127.0.0.1:53".parse().unwrap(),
+        OutboundSources::default(),
+        limits(),
+    )
+    .unwrap()
+    .with_persistent_cache(&path, [1; 32])
+    .unwrap();
+    std::fs::create_dir(&path).unwrap();
+    assert!(forwarder.persist_cache_if_changed().await.is_err());
+    std::fs::remove_dir(&path).unwrap();
+    assert!(forwarder.persist_cache_if_changed().await.unwrap());
+    assert!(!forwarder.persist_cache_if_changed().await.unwrap());
+    assert!(path.is_file());
+}
+
+#[tokio::test]
 async fn s05_cache_persistence_001_restores_fresh_answers_and_rejects_bad_state() {
     let temp = TempDirectory::new();
     let path = temp.0.join("answers.cache");
