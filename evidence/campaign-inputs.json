@@ -2252,7 +2252,8 @@
         "evidence/s05/denial-handoff/ff1933d3-report.json.gz",
         "evidence/s05/denial-handoff/37f77426-report.json.gz",
         "evidence/s05/denial-handoff/6e772bdb-report.json.gz",
-        "evidence/s05/denial-handoff/a270ccb1-report.json.gz"
+        "evidence/s05/denial-handoff/a270ccb1-report.json.gz",
+        "evidence/s05/denial-handoff/474888c8-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py",
       "exclude_inputs": [
@@ -2313,7 +2314,9 @@
         "evidence/s05/insecure-child-control/ff1933d3-report.json.gz",
         "evidence/s05/insecure-child-control/6e772bdb-build.json",
         "evidence/s05/insecure-child-control/6e772bdb-report.json.gz",
-        "evidence/s05/insecure-child-control/a270ccb1-report.json.gz"
+        "evidence/s05/insecure-child-control/a270ccb1-report.json.gz",
+        "evidence/s05/insecure-child-control/97b09ef5-build.json",
+        "evidence/s05/insecure-child-control/474888c8-report.json.gz"
       ],
       "checker": "tools/reference/verify_insecure_child.py",
       "exclude_inputs": [

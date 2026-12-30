@@ -30,8 +30,10 @@ PRE_ACCOUNTING = ROOT / 'evidence/s05/stale-ttl-e2446ad6/signed.json.gz'
 PRE_ACCOUNTING_SHA = '41a91687389cf1bbea1298b7d1aa7da6c67f2b57220dbaef56615bfa5336035e'
 PRE_DOH_BODY = ROOT / 'evidence/s05/stale-ttl-ff1933d3/signed.json.gz'
 PRE_DOH_BODY_SHA = 'cc50e4d73850d34506cd96d4093d4290c1ccad318ced57d4793b709102cd272b'
-REPORT = ROOT / 'evidence/s05/stale-ttl-a270ccb1/signed.json.gz'
-REPORT_SHA = 'dfd8268a8253b98a299d241cd6ba540b8bea709a5d7d62a41c4137b091f434ad'
+PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s05/stale-ttl-a270ccb1/signed.json.gz'
+PRE_DNSCRYPT_OWNERSHIP_SHA = 'dfd8268a8253b98a299d241cd6ba540b8bea709a5d7d62a41c4137b091f434ad'
+REPORT = ROOT / 'evidence/s05/stale-ttl-474888c8/signed.json.gz'
+REPORT_SHA = '0f9e829b03faba96d709dd067ee2a19747693bd77de81f0ab34764510dd5188d'
 
 
 def check_fixture(row, profile):
@@ -173,6 +175,7 @@ def verify(*, require_current=True):
     pinned_bytes(POOL_DOCS, POOL_DOCS_SHA)
     pinned_bytes(PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)
     pinned_bytes(PRE_DOH_BODY, PRE_DOH_BODY_SHA)
+    pinned_bytes(PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

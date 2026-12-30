@@ -4,7 +4,7 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import APEX, INPUTS, QUESTION, SALTS, schedule
 from denial_corpus_cases import CANDIDATE, FOLDER
-from denial_replay import PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, check_capture, pinned
+from denial_replay import PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, check_capture, pinned
 from verify_denial_corpus import digest, request_digest
 from verify_validation_lifetimes import CHAIN, budget, check_pair
 from verify_zero_coexistence import validate_build
@@ -15,7 +15,8 @@ PRE_Q046 = FOLDER.parent / 'denial-corpus-8564f04e/bounds.json.gz'
 PRE_Q046_SHA = '8bddb8fcfc6edf835b0d8af7f81a7b90edf5f1166bab88e6ef188ec138f3a666'
 PRE_ACCOUNTING_SHA = 'ebf76421c661b0400e507077e45e28d08801c58eee8b29d0010e9cba3d109871'
 PRE_DOH_BODY_SHA = 'c1abfda194d5b32c09d54a536f2e6928c994287e725f15a3c126421383bcae05'
-AFTER_SHA = 'd1cbefd8eee67fa5cc8af2791da4009000cde336348a71121c53403ef049e376'
+PRE_DNSCRYPT_OWNERSHIP_SHA = 'd1cbefd8eee67fa5cc8af2791da4009000cde336348a71121c53403ef049e376'
+AFTER_SHA = 'a46598873fff298472f574c65a4b1192c244fcf2e3f36c922a39832709f61380'
 PRE_DESCRIPTORS_SHA = '136631d2fa3135da99f0e55a09df8645b872f11f254328e8a1e030ec803a91d5'
 ADMISSION_DOCS_SHA = '19f2c8ebf31e63e4449733746cc291522408acc017e4b8ad02455d9145bf516e'
 POOL_DOCS_SHA = 'da84e72f90091bc9e98bde40e481ec5a848c626c82cd6c55971a11574454a2b2'
@@ -188,6 +189,7 @@ def verify(*, require_current=True):
     validate(pinned(POOL_DOCS / 'bounds.json.gz', POOL_DOCS_SHA), before=False, require_current=False)
     validate(pinned(PRE_ACCOUNTING / 'bounds.json.gz', PRE_ACCOUNTING_SHA), before=False, require_current=False)
     validate(pinned(PRE_DOH_BODY / 'bounds.json.gz', PRE_DOH_BODY_SHA), before=False, require_current=False)
+    validate(pinned(PRE_DNSCRYPT_OWNERSHIP / 'bounds.json.gz', PRE_DNSCRYPT_OWNERSHIP_SHA), before=False, require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'bounds.json.gz', PRE_DESCRIPTORS_SHA), before=False, require_current=False)
     validate(pinned(ADMISSION_DOCS / 'bounds.json.gz', ADMISSION_DOCS_SHA), before=False, require_current=False)
     after = validate(pinned(CANDIDATE / 'bounds.json.gz', AFTER_SHA), before=False, require_current=require_current)
