@@ -306,7 +306,7 @@ integration, compiled condition pairs and independent review remain open.
 
 ### Configured peers at publication
 
-The local candidate on dev `442bfc40` [prepares configured peers](../../crates/tdnsd/src/forwarding.rs)
+Commit `6ce1c73e` [prepares configured peers](../../crates/tdnsd/src/forwarding.rs)
 for each dispatcher at startup and SIGHUP. Repeated rules still count every
 target toward the per-route cap. They share the prepared peer, cache, work
 limits and transport pools. [Selection](../../crates/tdnsd/src/dns.rs)

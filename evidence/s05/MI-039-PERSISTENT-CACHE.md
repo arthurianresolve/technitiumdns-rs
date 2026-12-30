@@ -1,7 +1,7 @@
 # MI-039 persistent cache implementation evidence
 
 The [native cache lookup follow-up](CACHE-LOOKUP-OPTIMIZATIONS.md) records the
-local candidate for parsed-answer reuse and age-preserving promotion, plus
+implementation of parsed-answer reuse and age-preserving promotion, plus
 the related FIFO index change. It adds UDP A/AAAA NODATA regression coverage
 and retains the outstanding source-bound comparisons and review obligations.
 
@@ -47,7 +47,7 @@ ingress are shaped to the 65535-byte DNS message limit.
 
 ## Periodic snapshots
 
-The local candidate on dev `442bfc40` keeps the one-second timer and the
+Commit `6ce1c73e` keeps the one-second timer and the
 first publication for both cache owners. Later ticks consult the
 [scoped cache indexes](../../crates/tdns-cache/src/lib.rs) and policy digest
 before copying answers. The insertion sequence detects same-size replacements,

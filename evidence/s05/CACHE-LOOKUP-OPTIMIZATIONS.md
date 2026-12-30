@@ -1,6 +1,6 @@
 # Native cache lookup and removal follow-up
 
-This candidate is based on dev `442bfc40d4a0baa1aca6bde86c685970720616b6`.
+Commit `6ce1c73e` builds on dev `442bfc40d4a0baa1aca6bde86c685970720616b6`.
 It covers `S05-CACHE-MAINTENANCE-001`, `S05-CACHE-ADMISSION-001` and
 `S05-CACHE-PERSISTENCE-001`. These implementation and functional checks do
 not close S05, Q027, Q043, Q046 or Q042.
@@ -94,12 +94,27 @@ and do not establish DNS throughput, service tail latency or a general
 non-regression claim. The earlier complete `profile-v1` run is also retained;
 its extra eviction-key clone was removed before the final run.
 
+## Resource and waiter checks
+
+The [Q046 replay](../material-improvements/Q046-NATIVE-SOCKETS.md) compared two
+isolated configured-route captures at `6ce1c73e` against the retained original.
+Both matched the scheduled UDP and DoT lifecycles, warm replies and deadline
+outcomes.
+
+The [first](native-waiter-lifecycle-7a893706/report.json) and
+[second](native-waiter-lifecycle-06311073/report.json) runs of `S05-WAITER-CAP`
+each exercised 26 processes and recorded 2,128 observations. Against the
+[prior run](native-waiter-lifecycle-b142287c/report.json), the only changed
+observation fields were process IDs and the additional 48 bytes charged per
+resident answer. Attachment, cancellation, deadline and cleanup counts matched.
+These library tests do not establish daemon socket cancellation behavior.
+
 ## Qualification still required
 
-The runtime inputs changed. Earlier campaign and Q046 source bindings must
-not be advanced solely from these tests. New source-bound integrated replays,
-target-host performance qualification, original-server comparisons for the
-remaining MI-039 subset and independent review remain open.
+The runtime inputs changed. Other campaign baselines still require
+source-bound integrated replays. Target-host performance qualification,
+original-server comparisons for the remaining MI-039 subset and independent
+review remain open.
 
 The [decision scope](../../technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv)
 lists the new sequence, scan, lifetime and promotion decisions as unsupported
