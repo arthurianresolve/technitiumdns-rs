@@ -18,9 +18,9 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import same_runtime_source
 
 
-REPORT = ROOT / 'evidence/s05/denial-handoff/3b02f5da-report.json.gz'
-REPORT_SHA = 'd33eb328f1517cd19a7f147a079716a80adf1e7af4e41cb45b137b5126624ef2'
-CAPTURE = '3b02f5da6cfd88cb0e25c05a4aba3a186618d4cf'
+REPORT = ROOT / 'evidence/s05/denial-handoff/52a73aa9-report.json.gz'
+REPORT_SHA = 'e828f8129ec39b84c040ebd4e3213ead9c4276d4d0832dc5356f2a36688d5086'
+CAPTURE = '52a73aa9062746ed93b24b0be5ca12dd95b93ed5'
 BEFORE = ROOT / 'evidence/s05/dname-resolution/before-handoff.json.gz'
 BEFORE_SHA = 'a9d5e777dff654cd629b719ed2c2bcab214536fb2a265b0854ef0ff86740aed0'
 BEFORE_CAPTURE = '94f86e406951480cc83affb60ed83e6d65f77d8f'
@@ -104,6 +104,10 @@ COHORTS = {
     'before-ownership': Cohort('a270ccb18d41ae61cf79cd26b25d8a5736e419cb',
         ROOT / 'evidence/s05/denial-handoff/a270ccb1-report.json.gz',
         '51feb458cd35fcee74d0b689fb18770f5b8351a2e59fb1ebcaf0c776df13fbc0',
+        True, DIFFERENCES, iteration_boundaries=True, budget_version=6, dnscrypt_reported=True),
+    'before-native-quic': Cohort('3b02f5da6cfd88cb0e25c05a4aba3a186618d4cf',
+        ROOT / 'evidence/s05/denial-handoff/3b02f5da-report.json.gz',
+        'd33eb328f1517cd19a7f147a079716a80adf1e7af4e41cb45b137b5126624ef2',
         True, DIFFERENCES, iteration_boundaries=True, budget_version=6, dnscrypt_reported=True),
     'before-persistence': Cohort('474888c85123182db036f118b660dff6e99c93fc',
         ROOT / 'evidence/s05/denial-handoff/474888c8-report.json.gz',

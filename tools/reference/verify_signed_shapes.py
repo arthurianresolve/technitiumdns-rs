@@ -34,8 +34,10 @@ PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s05/signed-original-a270ccb1/shapes.js
 PRE_DNSCRYPT_OWNERSHIP_SHA = 'ad2a83da1656518d352382a96b781a24857fb998272ed6307da6fd0491ec513f'
 PRE_PERSISTENCE = ROOT / 'evidence/s05/signed-original-474888c8/shapes.json.gz'
 PRE_PERSISTENCE_SHA = '1c452633cd7024ca4c3462bde4d186840e9af7da51faaab31ddf1308cb7469cc'
-REPORT = ROOT / 'evidence/s05/signed-original-3b02f5da/shapes.json.gz'
-REPORT_SHA = 'c2d8937ea7ad233a5a65d34627089c2203a1a23574db3d9558660080ba0286e2'
+PRE_NATIVE_QUIC = ROOT / 'evidence/s05/signed-original-3b02f5da/shapes.json.gz'
+PRE_NATIVE_QUIC_SHA = 'c2d8937ea7ad233a5a65d34627089c2203a1a23574db3d9558660080ba0286e2'
+REPORT = ROOT / 'evidence/s05/signed-original-52a73aa9/shapes.json.gz'
+REPORT_SHA = '41b0dbf9d43c9cdc0691175534a351e659431e911b408772b86b55545b73a080'
 SOURCE = 'tools/reference/capture_signed_shapes.py'
 
 
@@ -146,6 +148,7 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_DOH_BODY, PRE_DOH_BODY_SHA)
     pinned_bytes(PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)
     pinned_bytes(PRE_PERSISTENCE, PRE_PERSISTENCE_SHA)
+    pinned_bytes(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

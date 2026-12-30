@@ -34,8 +34,10 @@ PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s05/stale-ttl-a270ccb1/signed.json.gz'
 PRE_DNSCRYPT_OWNERSHIP_SHA = 'dfd8268a8253b98a299d241cd6ba540b8bea709a5d7d62a41c4137b091f434ad'
 PRE_PERSISTENCE = ROOT / 'evidence/s05/stale-ttl-474888c8/signed.json.gz'
 PRE_PERSISTENCE_SHA = '0f9e829b03faba96d709dd067ee2a19747693bd77de81f0ab34764510dd5188d'
-REPORT = ROOT / 'evidence/s05/stale-ttl-3b02f5da/signed.json.gz'
-REPORT_SHA = '928f088f6adf4df247a17fb2c9922af173ee26d4c5c6d72019687d7bce87b0bf'
+PRE_NATIVE_QUIC = ROOT / 'evidence/s05/stale-ttl-3b02f5da/signed.json.gz'
+PRE_NATIVE_QUIC_SHA = '928f088f6adf4df247a17fb2c9922af173ee26d4c5c6d72019687d7bce87b0bf'
+REPORT = ROOT / 'evidence/s05/stale-ttl-52a73aa9/signed.json.gz'
+REPORT_SHA = '98415eb442cab784e2cbf8c26e7786aaa2534ac23fa5a98f43d13f8b46c80ede'
 
 
 def check_fixture(row, profile):
@@ -179,6 +181,7 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_DOH_BODY, PRE_DOH_BODY_SHA)
     pinned_bytes(PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)
     pinned_bytes(PRE_PERSISTENCE, PRE_PERSISTENCE_SHA)
+    pinned_bytes(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

@@ -3,7 +3,7 @@
 import json
 
 from compare_policy_lists import require
-from denial_replay import PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_Q046_CORPUS, PRE_RELOAD, PREVIOUS, PRIOR_CORPUS, check_capture, pinned
+from denial_replay import PRE_NATIVE_QUIC, PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_Q046_CORPUS, PRE_RELOAD, PREVIOUS, PRIOR_CORPUS, check_capture, pinned
 from compare_resolver_validation import same_record
 from denial_corpus_cases import CANDIDATE, PLAN, PLAN_SHA, sha
 from validation_lifetime_cases import (ABSENT, APEX, BEFORE, CUT, FAMILY, FULL,
@@ -17,7 +17,8 @@ PRE_ACCOUNTING_SHA = 'aeed8307324d70ff94c87d7a091a6e9025a2d2384fc07171fe63af5d1f
 PRE_DOH_BODY_SHA = '42bd1920f71542b3c29e450ac5ce4f4b054fe417142bcd3c86d326c28ed53782'
 PRE_DNSCRYPT_OWNERSHIP_SHA = 'cf3fbaf8e158e596ee56e77429b5110772457ab6c093adf9952960a98bf3351a'
 PRE_PERSISTENCE_SHA = 'f184d5000d2c2ab738a749816abcd3866f80ea11f824a97ca726e0ce09fbeec6'
-REPORT_SHA = '3dfa88329feebeb0d26ac3d0fdef45a490c992a93c869e030b95f5cb595a8351'
+PRE_NATIVE_QUIC_SHA = '3dfa88329feebeb0d26ac3d0fdef45a490c992a93c869e030b95f5cb595a8351'
+REPORT_SHA = '544592c3fde3098908f3434ea2984b6673c0dc61379a642447620e3dfbed07f1'
 PRE_DESCRIPTORS_SHA = '83335c14a5cba0391dbfb803c553149e9a08a41966bf0ee5b7d32c1ebe19d1b8'
 ADMISSION_DOCS_SHA = '356a943a94c3f3840d37934524ca51d84ff2cb357824ede142929554892bfbfa'
 POOL_DOCS_SHA = '7634060312aa1b2a78d36b08d52ed73ece5e4682414cead946def3b7ee19cfa8'
@@ -220,6 +221,7 @@ def verify(*, require_current=True):
     validate(pinned(PRE_DOH_BODY / 'lifetimes.json.gz', PRE_DOH_BODY_SHA), require_current=False)
     validate(pinned(PRE_DNSCRYPT_OWNERSHIP / 'lifetimes.json.gz', PRE_DNSCRYPT_OWNERSHIP_SHA), require_current=False)
     validate(pinned(PRE_PERSISTENCE / 'lifetimes.json.gz', PRE_PERSISTENCE_SHA), require_current=False)
+    validate(pinned(PRE_NATIVE_QUIC / 'lifetimes.json.gz', PRE_NATIVE_QUIC_SHA), require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'lifetimes.json.gz', PRE_DESCRIPTORS_SHA), require_current=False)
     validate(pinned(ADMISSION_DOCS / 'lifetimes.json.gz', ADMISSION_DOCS_SHA), require_current=False)
     return validate(pinned(CANDIDATE / 'lifetimes.json.gz', REPORT_SHA), require_current=require_current)

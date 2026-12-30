@@ -31,8 +31,10 @@ PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s05/signed-original-a270ccb1/integrate
 PRE_DNSCRYPT_OWNERSHIP_SHA = '55364030ba3978f12bd15aafa9787139ec59cd4b561cbb4847fba94d87c587ca'
 PRE_PERSISTENCE = ROOT / 'evidence/s05/signed-original-474888c8/integrated.json.gz'
 PRE_PERSISTENCE_SHA = 'd501e889fe42209172b424017119640ac1493d4a23d461bca4ca5ff9f1b70b34'
-REPORT = ROOT / 'evidence/s05/signed-original-3b02f5da/integrated.json.gz'
-REPORT_SHA = 'a2cc653088e869797e49ac5081b84bef793bd468faabb2014a255e06a088ffe7'
+PRE_NATIVE_QUIC = ROOT / 'evidence/s05/signed-original-3b02f5da/integrated.json.gz'
+PRE_NATIVE_QUIC_SHA = 'a2cc653088e869797e49ac5081b84bef793bd468faabb2014a255e06a088ffe7'
+REPORT = ROOT / 'evidence/s05/signed-original-52a73aa9/integrated.json.gz'
+REPORT_SHA = '62284163cac9783db012eb41f50c23f90357cf70ee30612704d1f5a023215595'
 PATHS = (*INPUTS, 'tools/reference/capture_integrated_bounds.py', 'tools/reference/background_cases.py',
          'tools/reference/signed_reference_window.py', 'tools/reference/committed_sources.py',
          'tools/reference/stale_ttl_cases.py', 'tools/reference/compare_resolver_sharing.py',
@@ -115,6 +117,7 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_DOH_BODY, PRE_DOH_BODY_SHA)
     pinned_bytes(PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)
     pinned_bytes(PRE_PERSISTENCE, PRE_PERSISTENCE_SHA)
+    pinned_bytes(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

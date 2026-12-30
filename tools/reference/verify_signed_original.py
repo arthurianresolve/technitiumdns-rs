@@ -31,9 +31,11 @@ PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s05/signed-original-a270ccb1/report.js
 PRE_DNSCRYPT_OWNERSHIP_SHA = '89734bec4aac7d481725b2c2ab9d31a6759cde6452cb87e9811d1ce471a964b7'
 PRE_PERSISTENCE = ROOT / 'evidence/s05/signed-original-474888c8/report.json.gz'
 PRE_PERSISTENCE_SHA = '49c03d2614c57ba4b6892ba9d3c7b0631a12fa0bd670bb2152e282bed1d484c1'
-REPORT = ROOT / 'evidence/s05/signed-original-3b02f5da/report.json.gz'
-REPORT_SHA = '41a2ff977053e6d06bbc852981f8cda393f706dca4e36c3fa84a4e2fbaf185f3'
-DRIVER_SHA = 'f924f9e9b2d54e302207cf013aca554541f73c3a766280894140981877edf503'
+PRE_NATIVE_QUIC = ROOT / 'evidence/s05/signed-original-3b02f5da/report.json.gz'
+PRE_NATIVE_QUIC_SHA = '41a2ff977053e6d06bbc852981f8cda393f706dca4e36c3fa84a4e2fbaf185f3'
+REPORT = ROOT / 'evidence/s05/signed-original-52a73aa9/report.json.gz'
+REPORT_SHA = 'e13bbc895d58a1c42243cd7ba3f26218889100c4c43a1334f5a63e5d0a54a7fe'
+DRIVER_SHA = 'a06e9c2c00a52e83866172fdbb66c0cac9a74d8c939a747fa74ab9dd42e38680'
 
 # Observations on the pinned original. The independent RFC verdicts for
 # ordinary validation remain in RFC8198-REVIEW-CORPUS.json.
@@ -265,6 +267,7 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_DOH_BODY, PRE_DOH_BODY_SHA)
     pinned_bytes(PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)
     pinned_bytes(PRE_PERSISTENCE, PRE_PERSISTENCE_SHA)
+    pinned_bytes(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
