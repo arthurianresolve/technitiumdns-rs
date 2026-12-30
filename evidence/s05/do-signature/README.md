@@ -6,6 +6,43 @@ already supplies the expected DO value. This closes an evidence-record gap.
 Every comparison below retains the original frozen answer fields and reports
 the Rust differences separately. No deviation has independent approval.
 
+## Does the upstream DO difference indicate a failure?
+
+The [native FIN comparison](../native-doh-fin-040f5988/comparison.json)
+shows an intentional difference in how the two resolvers request records.
+The DNSSEC OK bit (DO) asks for DNSSEC data. The authenticated data bit
+(AD) reports whether the resolver considers the answer authentic.
+[RFC 4035 §3.2.1](https://www.rfc-editor.org/rfc/rfc4035.html#section-3.2.1)
+requires a security-aware recursive resolver to set DO upstream even for
+a DO-clear client, and to filter unsolicited DNSSEC records on the way back.
+
+Both FIN configurations disabled validation. The pinned Technitium client
+selects DO according to validation in `DnsClient.cs` at `e977ca5c`
+(`InternalCachedResolveQueryAsync` and `ResolveAsync`). Rust's
+[backend](../../../crates/tdns-resolver/src/backend.rs) requests signatures
+on the ordinary route. Its [reply renderer](../../../crates/tdns-resolver/src/reply.rs)
+filters records for each caller. In both TLS versions, the original sent four
+DO-clear requests per run and each Rust mode sent four DO-set requests.
+All 84 client observations agreed, including the expected failure after an
+incomplete response, the warm failure, recovery and refetch. This unsigned
+test alone cannot establish validation behavior.
+
+The [first signed run](native-b142287c-a.json) and [repeat](native-b142287c-b.json)
+cover conditional DoT and DoH/2 with DO-set clients. With validation enabled,
+valid signed answers carried AD. Altered signatures and wrong delegation keys
+produced SERVFAIL with AD clear on checked reads, including after a
+checking-disabled read. With target validation disabled, Rust returned the
+supplied altered signature alongside the address while the
+[original](original.json) returned only the address. Both kept AD clear.
+Warm reads added no peer requests. The [mixed-client regressions](../../../crates/tdns-resolver/src/native/do_tests.rs)
+also verify both client orders and isolate the plain retry without EDNS.
+
+No validation or recovery failure was observed in these cases. Requesting
+signatures can increase response size, and a client asking for signatures
+can see a different answer when validation is off. Keep `S05-UPSTREAM-DO`
+and `S05-DO-UNVALIDATED-RRSIG` pending independent review. This comparison
+does not cover signed DoQ or DNSCrypt forwarding.
+
 ## Replay at `c1ee97d7`
 
 The native runs ([A](native-c1ee97d7-a.json), [B](native-c1ee97d7-b.json)) and

@@ -20,6 +20,10 @@ class DohBodyPublicationTests(unittest.TestCase):
             result = publication.verify()
         self.assertEqual(result['reply_differences'], [])
         publication.require_no_body_replay(result)
+        for row in result['upstream_comparisons']:
+            with self.subTest(protocol=row['protocol'], mode=row['mode']):
+                self.assertEqual(row['original_dnssec_ok'], [False] * 4)
+                self.assertEqual(row['rust_dnssec_ok'], [True] * 4)
         metadata = json.loads((publication.CURRENT / 'execution.json').read_bytes())
         self.assertEqual(len(metadata['executions']), 12)
         self.assertNotIn('reference_source_commit', metadata)

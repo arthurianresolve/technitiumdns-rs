@@ -67,6 +67,11 @@ class DoSignatureEvidenceTests(unittest.TestCase):
         def changed_peer_do(record):
             record['results'][8]['peer'][0]['do'] = False
 
+        def unauthenticated_signature_marked_secure(record):
+            trial = next(row for row in record['results'] if row['mode'] == 'https'
+                         and not row['validating'] and row['scenario'] == 'altered_signature')
+            trial['replies'][1]['ad'] = True
+
         def missing_authority(record):
             record['local_authority_controls'] -= 1
 
@@ -74,6 +79,7 @@ class DoSignatureEvidenceTests(unittest.TestCase):
             record['plain_client_controls'] -= 1
 
         for mutate in (changed_do, missing_signature, changed_warm_work, changed_peer_do,
+                       unauthenticated_signature_marked_secure,
                        missing_authority, missing_plain_control):
             with self.subTest(control=mutate.__name__):
                 record = copy.deepcopy(self.native)
