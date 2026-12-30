@@ -32,7 +32,7 @@ class RouteReplayTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.folder = Path(work.name)
         self.path = self.folder / 'publication-order.json'
-        self.rust_path = self.folder / 'witnesses-0ffdc971.json.gz'
+        self.rust_path = self.folder / 'witnesses-b142287c.json.gz'
         self.rows = [dict(role=role, position='default', source_commit='archive', witness={'process': index})
                      for index, role in enumerate(('original', 'stock', 'observer'), 1)]
         self.path.write_text(json.dumps({'orders': self.rows}))
@@ -40,12 +40,12 @@ class RouteReplayTests(unittest.TestCase):
 
     def write_pair(self, path, data):
         digests = {}
-        for revision in ('608c18b5', 'd91aae8d', 'a7330b6f'):
-            archive = path.with_name(path.name.replace('0ffdc971', revision))
+        for revision in ('608c18b5', 'd91aae8d', 'a7330b6f', '0ffdc971'):
+            archive = path.with_name(path.name.replace('b142287c', revision))
             archive.write_bytes(b'{}' if path.suffix == '.json' else gzip.compress(b'{}', mtime=0))
             digests[revision] = hashlib.sha256(archive.read_bytes()).hexdigest()
         path.write_bytes(data)
-        digests['0ffdc971'] = hashlib.sha256(data).hexdigest()
+        digests['b142287c'] = hashlib.sha256(data).hexdigest()
         return digests
 
     def write(self, rows):
@@ -69,7 +69,7 @@ class RouteReplayTests(unittest.TestCase):
 
     def test_ttl_comparison_is_pinned_separately(self):
         (self.folder / 'comparison.json').write_text('{"ttl": 168}')
-        path = self.folder / 'comparison-0ffdc971.json'
+        path = self.folder / 'comparison-b142287c.json'
         digest = self.write_pair(path, b'{"ttl": 192}')
         self.assertEqual(paired_comparison(self.folder, digest, require_current=False), {'ttl': 168})
         self.assertEqual(paired_comparison(self.folder, digest, require_current=True), {'ttl': 192})
@@ -80,7 +80,7 @@ class RouteReplayTests(unittest.TestCase):
     def test_rejected_producer_defers_originals_until_archive_replay(self):
         reports = {f'{role}-{pos}': {'build': {}} for role in ('stock', 'observer') for pos in POSITIONS}
         data = gzip.compress(json.dumps(reports).encode(), mtime=0)
-        digests = self.write_pair(self.folder / 'rust-0ffdc971.json.gz', data)
+        digests = self.write_pair(self.folder / 'rust-b142287c.json.gz', data)
         for key in reports:
             (self.folder / f'{key}.json').write_text('{}')
         # No original files yet. A rejected candidate must not decode them,
@@ -103,7 +103,7 @@ class RouteReplayTests(unittest.TestCase):
 
         def load(controls=()):
             data = gzip.compress(json.dumps(reports).encode(), mtime=0)
-            digests = self.write_pair(self.folder / 'rust-0ffdc971.json.gz', data)
+            digests = self.write_pair(self.folder / 'rust-b142287c.json.gz', data)
             return validated_routes(self.folder, digests,
                                     lambda record, *args, **kwargs: {record['pid']},
                                     legacy=False, require_current=True, controls=controls)
@@ -112,10 +112,10 @@ class RouteReplayTests(unittest.TestCase):
         self.assertEqual(ids, set(range(1, 10)))
         self.assertEqual(list(records), [(role, pos) for role in ('original', 'stock', 'observer')
                                          for pos in POSITIONS])
-        with self.assertRaisesRegex(ValueError, 'process reused'):
+        with self.assertRaisesRegex(ValueError, 'process reused.*PID 4 in control and stock-default'):
             load([4])
         reports['observer-native']['pid'] = 1
-        with self.assertRaisesRegex(ValueError, 'process reused'):
+        with self.assertRaisesRegex(ValueError, 'process reused.*PID 1 in observer-native and original-default'):
             load()
         reports['observer-native'].update(pid=9, source_commit='old')
         with self.assertRaisesRegex(ValueError, 'producer differs'):

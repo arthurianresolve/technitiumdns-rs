@@ -1,12 +1,24 @@
 # Public overlap across private views and both upstream families
 
+The [`b142287c` reports](rust-b142287c.json.gz) and [socket witnesses](witnesses-b142287c.json.gz)
+cover 1,536 Rust trials. The first conditional observer run passed the raw
+audit, but three process IDs also appeared in the frozen Technitium runs
+from `03e2638a`. The combined check rejected that run. Its normalized
+report SHA-256 was `6238b256ccbe7e3c8002fd765cc93709ad3b230a978f2e108d3f85316f0492a9`.
+
+All 256 conditional observer trials were repeated with the same executable.
+The other five runs and the original controls stayed unchanged. The raw
+audit passed again and the [combined check](../../../tools/reference/verify_overlap_views.py)
+verified 2,320 distinct process IDs and reproduced the [frozen comparison](comparison.json).
+Independent review remains open.
+
+## Earlier captures
+
 The [`0ffdc971` reports](rust-0ffdc971.json.gz) are part of the
 [route and cache replay](../ROUTE-REPLAY-0FFDC971.md) before forwarding reload.
 The [trial observations](witnesses-0ffdc971.json.gz) accompany the reports.
 See the [checkpoint](../../material-improvements/REQUALIFICATION-CHECKPOINT.md)
 for current source checks.
-
-## Earlier captures
 
 The [`946a9264` replay](rust-946a9264.json.gz) and
 [trial observations](witnesses-946a9264.json.gz) cover 1,536 stock and observer processes.

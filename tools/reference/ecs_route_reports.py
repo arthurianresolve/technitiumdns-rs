@@ -70,19 +70,27 @@ def paired_comparison(folder, digests, *, require_current):
 
 
 def validated_routes(folder, digests, validate, *, require_current, legacy=True, controls=()):
-    """Check current producers first, returning all records in witness order."""
-    ids = set(controls)
+    """Check current producers first and return records in witness order.
+
+    PIDs can recur when a new run is paired with frozen controls. Reject
+    the overlap and identify both captures so the affected run can be repeated.
+    """
+    owners = dict.fromkeys(controls, 'control')
 
     def check(records):
         for (role, position), record in records.items():
             found = validate(record, role, position, require_current=require_current)
-            require(ids.isdisjoint(found), f'{folder.name} process reused across captures')
-            ids.update(found)
+            label = f'{role}-{position}'
+            for pid in found:
+                if pid in owners:
+                    raise ValueError(f'{folder.name} process reused across captures '
+                                     f'(PID {pid} in {owners[pid]} and {label})')
+                owners[pid] = label
 
     if not require_current:
         records = route_reports(folder, digests, require_current=require_current, legacy=legacy)
         check(records)
-        return records, ids
+        return records, set(owners)
 
     # A stale producer triggers a separate archive replay. Defer the large
     # original reports so that only that replay decodes and validates them.
@@ -97,4 +105,4 @@ def validated_routes(folder, digests, validate, *, require_current, legacy=True,
             'ECS route observer substituted for stock')
     originals = _original_routes(folder, legacy)
     check(originals)
-    return originals | rust, ids
+    return originals | rust, set(owners)
