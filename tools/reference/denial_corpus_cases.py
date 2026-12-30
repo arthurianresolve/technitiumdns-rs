@@ -12,10 +12,10 @@ CORPUS = 'evidence/s05/RFC8198-REVIEW-CORPUS.json'
 CORPUS_SHA = 'a9a94f7472f8cabcd3eae317de828e1306169965f957cf6b182a0be7b17f73ef'
 CASE = 'S05-VALIDATION-002'
 FOLDER = ROOT / 'evidence/s05/denial-corpus-68dc24e0'
-CANDIDATE = ROOT / 'evidence/s05/denial-corpus-83de0832'
+CANDIDATE = ROOT / 'evidence/s05/denial-corpus-6dff0228'
 PLAN = ROOT / 'evidence/s05/denial-corpus-608c18b5/plan.json'
 PLAN_SHA = '70e81ca244002155e2d04b5dbd047e8047b072d84fcb5173803c60443e8bee5e'
-BUILD_SHA = '9482f7d3b78890cd83b4f623c77b87b7e076e271793aa5b7049acc3c60ed3e0e'
+BUILD_SHA = '6c153a21e0a040cb83586c199004320a856f75508e3905a41e56336a38fc5a00'
 SOURCES = (CORPUS, 'tools/reference/denial_corpus_cases.py', 'tools/reference/denial_corpus_fixture.py',
            'tools/reference/capture_denial_corpus.py', 'tools/reference/compare_policy_lists.py',
            'tools/reference/replay_resolver_service.py', 'tools/reference/replay_native_stale_referral.py',
