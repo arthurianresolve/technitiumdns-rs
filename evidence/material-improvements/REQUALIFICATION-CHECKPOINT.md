@@ -2911,3 +2911,33 @@ used separately built stock and observer pairs. Across both captures,
 16 processes covered the stale reads and recovery after either deadline
 expired first. The prior client results and reference differences reproduced.
 All 51 focused DNSSEC, FIN, plain retry and referral tests passed.
+
+### ECS and offline replay at `479c868a`
+
+[Verify 52680390989](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52680390989)
+stopped at the first of four incorrect referral checksums. The verifier
+expects the digest of each group, including repository-relative filenames.
+The corrected pins passed the full comparison replay on `6bd3f734`.
+All 1,942 offline tests passed there with one shared checkout for current
+route, cache and transport fixtures. Interrupted test checkouts now release
+their Git registrations.
+
+The 15 ECS schedules used `b142287c` for both builds. Each build ran 4,704
+trials and recorded 32,448 client replies. The observer also recorded 32,736
+cache snapshots. The [overlap replay](../s05/overlap-views/README.md)
+required a new conditional observer run because three process IDs coincided
+with frozen original controls. All 43 S05 follow-up checks passed after the
+repeat. The original reports and previous Rust digests remain pinned.
+
+Removing the build checkout's UDP source exposed a dependency on its absolute
+path in the [S03 release replay](../../qualification/s03_udp_destination_current_release.py).
+Restoring the source reproduced the recorded exports. With the source absent
+again, selecting the embedded filename in one LLVM export per profile
+reproduced all four branch maps and export digests. All 47 focused tests
+passed. These observations confer no MC/DC or independent review credit.
+
+The [clean snapshot](replay-479c868a.json) passed 32 of 33 campaigns.
+[Q042 deployment qualification](../performance/q042-qualification-plan.json)
+remains unqualified with six missing inputs. Its baseline stays in place.
+The S05 follow-up check covers the registry and this checkpoint, so it
+runs again after the other 31 passing baselines are recorded.
