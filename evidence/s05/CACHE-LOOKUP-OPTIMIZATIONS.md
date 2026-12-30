@@ -115,6 +115,16 @@ daemons. Both observers saw the indexed key and its 1,268-byte charge disappear
 on expiry and return on recovery. The observer checks FIFO membership
 independently of the answer map so it can detect an orphaned key.
 
+All 32 [caller deadline](waiter-deadlines-63a2c9c9/report.json) and 56
+[retry deadline](waiter-retry-deadlines-eca66a1b/report.json) replies matched
+the original reply hashes and TTLs. The upstream DNSSEC OK bit differed in
+10 and 18 observations, respectively. Independent review remains open.
+
+The [admission](admission-cache-27880ce3/report.json) and
+[cache state](cache-state-eca66a1b/report.json) checks covered eight physical
+UDP executions and 52 cache runs. The [maintenance checks](cache-maintenance-eca66a1b/report.json)
+also exercised the daemon and library separately.
+
 ## Qualification still required
 
 The runtime inputs changed. Other campaign baselines still require

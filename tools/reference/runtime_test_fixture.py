@@ -20,7 +20,7 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 REPLAY_FIXTURE = 'd6b581e9e24ffe58761fd4a8fd45a772eaea8cc4'
-INDEXED_CACHE_FIXTURE = 'd8bcf33829fd3b5b3b27526a07a62fa59c6da715'
+INDEXED_CACHE_FIXTURE = '7611d7c8b6123782826f6b45002dc57f812dc435'
 
 
 @cache
@@ -51,7 +51,8 @@ def _populate(root, commit):
         folders = subprocess.check_output(
             ['git', 'ls-tree', '-d', '--name-only', commit, 'evidence/s05/'], cwd=root, text=True)
         prefixes = ('integrated-forwarder-', 'integrated-denial-', 'forwarder-trials-',
-                    'forwarding-index-', 'waiter-deadlines', 'admission-cache-', 'cache-state')
+                    'forwarding-index-', 'waiter-deadlines', 'admission-cache-', 'cache-state',
+                    'native-route-pairs-')
         captures = [path for path in folders.splitlines() if Path(path).name.startswith(prefixes)]
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'tools/transport', 'tools/resolver-spike',
