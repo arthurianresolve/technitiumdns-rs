@@ -1,5 +1,40 @@
 # Requalification checkpoint
 
+<!-- published replay: replay-d5534219.json -->
+<!-- replay status -->
+
+[Replay at `d5534219`](replay-d5534219.json) recorded **32 of 33 campaigns passing**.
+
+- `q042-target-host-qualification` — **unqualified**
+
+<!-- end replay status -->
+
+The [deployment plan](../performance/q042-qualification-plan.json) lists six
+outstanding inputs. The shared-host replay remains diagnostic. No independent
+review, MC/DC credit or slice acceptance follows from a campaign pass.
+
+## Baseline update at `d5534219`
+
+The [clean run at `479c868a`](replay-479c868a.json) supported 31 baseline
+updates in `3119cafe`. All 43 S05 follow-ups passed again on that revision.
+Commit `d5534219` pinned their baseline to `3119cafe` and left the Q042
+deployment baseline unchanged. The committed-input scan then found 32
+unchanged sets and no missing registered paths.
+
+The first isolated replay lacked the private S03 UDP build log. Restoring
+the [14 recorded files](../README.md#offline-verification) allowed the
+release check to pass separately. A full rerun with those artifacts produced
+the published report. The separate Q045 check and configured-route Q046
+comparison also passed. See the [selected reports](../README.md#selected-reports)
+for producer identities.
+
+## Historical checks
+
+The entries below record earlier revisions, including superseded failures.
+Start with [the persistence fixture repair](#recovery-on-b142287c) or
+[the ECS and offline replay](#ecs-and-offline-replay-at-479c868a) for the
+sequence leading to the baseline update.
+
 ## Recovery on `6dff0228`
 
 [Verify 52657417669](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52657417669)
@@ -2939,5 +2974,5 @@ passed. These observations confer no MC/DC or independent review credit.
 The [clean snapshot](replay-479c868a.json) passed 32 of 33 campaigns.
 [Q042 deployment qualification](../performance/q042-qualification-plan.json)
 remains unqualified with six missing inputs. Its baseline stays in place.
-The S05 follow-up check covers the registry and this checkpoint, so it
-runs again after the other 31 passing baselines are recorded.
+The S05 follow-up check covers this checkpoint. The separate
+[baseline update](#baseline-update-at-d5534219) records the completed retry.

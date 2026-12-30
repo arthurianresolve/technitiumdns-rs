@@ -21,18 +21,26 @@ listener ownership. Broader residency and pressure qualification remain open.
 <a name="current-schema-7-pair"></a>
 ## Selected schema-7 pair
 
-The [report index](../README.md#selected-reports) identifies the producers of
-[candidate A](candidate-resource-report-a.json), [candidate B](candidate-resource-report-b.json),
-their [comparison](candidate-resource-comparison.json) and the separate DNSCrypt
-schedule. Check the [runtime checkpoint](REQUALIFICATION-CHECKPOINT.md) before
-applying either schedule to a newer build.
+<!-- replay status -->
 
-At `ea0c373b`, each configured-route capture checked 42 checkpoints with
-default features. The comparison mapped 13 original fields, recorded 25
-candidate-only fields and rejected 63 candidate and 14 original controls.
-The [DNSCrypt captures](dnscrypt-ownership-ea0c373b/manifest.json) separately
-measured logical payloads and Linux TCP/UDP listener ownership. These schedules
-predate the [native persistent-cache report](../s05/MI-039-PERSISTENT-CACHE.md).
+- Selected [Q046 configured routes](candidate-resource-comparison.json) from `b142287c`.
+- Selected [Q046 DNSCrypt](dnscrypt-ownership-b142287c/manifest.json) from `b142287c`.
+- [Replay at `d5534219`](replay-d5534219.json) recorded `q046-dnscrypt-ownership` as **passed**.
+
+<!-- end replay status -->
+
+The separate configured-route verifier passed at `d5534219` for the
+[`b142287c` comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/d5534219/evidence/material-improvements/candidate-resource-comparison.json).
+The two default-feature captures checked 42 checkpoints each. The verifier
+matched 13 original fields, recorded 25 candidate-only fields and rejected
+63 candidate and 14 original controls. The [feature-enabled lifecycle](dnscrypt-ownership-b142287c/manifest.json)
+measured 14 samples and 24 listener observations in two daemons. Original
+DNSCrypt counters remain unmeasured.
+
+The earlier [DNSCrypt captures](dnscrypt-ownership-ea0c373b/manifest.json)
+and configured-route observations at `ea0c373b` predate the
+[native persistent-cache report](../s05/MI-039-PERSISTENT-CACHE.md).
+The later captures do not establish coverage of its opt-in budget.
 The [QUIC tests](Q046-QUIC-SOCKETS.md) cover specific socket lifetimes.
 Original DNSCrypt and DoH resource counterparts, signed load, full heap and
 buffer residency, broader QUIC ownership, structural coverage, independent

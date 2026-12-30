@@ -8,10 +8,18 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-See the [requalification checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
-for the tested revision, first failure and outstanding measurements. A selected
-report identifies the inputs to replay. Its producer may differ from the
-checked-out runtime.
+<!-- replay status -->
+
+[Replay at `d5534219`](material-improvements/replay-d5534219.json) recorded **32 of 33 campaigns passing**.
+
+- `q042-target-host-qualification` — **unqualified**
+
+<!-- end replay status -->
+
+The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
+records the baseline changes and the remaining [Q042 deployment requirements](performance/q042-qualification-plan.json).
+The results apply to the named revision. Check input freshness separately
+before reusing them. The table below follows the verifiers' selections.
 
 ### Selected reports
 
@@ -583,7 +591,7 @@ describe earlier builds.
 | S06 | [Authority review](s06/EXIT.md), [routing and referrals](#selected-reports), [live handoff](s06/authority-handoff/README.md) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
 | S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [dispatcher replay](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](#selected-reports), [refactor replay](s15/q042-fd337d68/README.md#warm-cache-repeat-at-a6f57f7d) | Candidate `915263b8` and the `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all timed peer deltas are zero and both injected-query controls are rejected. The refactor replay at `a6f57f7d` added 4,000 samples across all five transports including UDP. Q042, independent review and S15 acceptance remain open. The [earlier VM108 run](s15/vm108-cache-a7330b6f/README.md) remains historical. |
-| Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/REVIEW.md#decision-replay-at-6d33d34d) and source checks. Review remains open. |
+| Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/DECISIONS.md#tracked-shared-keys) and source checks. Review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and
 [concurrent receive trials](s03/udp-reply-evaluation/CONCURRENT.md) support
@@ -601,12 +609,27 @@ changing source-bound collector code. All ten owning files must exist before
 selection; their verifiers still check content, provenance and current-source
 bindings. Changing selection requires replay of the seven registered input
 sets that include it. See [selected reports](#selected-reports) for the inventory.
-After changing a selection or the campaign registry, run
+
+The S03 UDP destination release check needs 14 local files from the
+[recorded build](s03/udp-destination-daemon-current.json). Keep the build
+log, release binary and each of the four profiles with its stdout and
+stderr under their recorded paths outside Git. A clean checkout alone
+lacks these files. From the checkout holding the artifacts, use
+`python3 -B tools/reference/replay_campaigns.py --snapshot --jobs 4`.
+The runner copies only the listed files into a temporary worktree, then
+the verifier checks their hashes and the pinned nightly toolchain. See the
+[release replay](s03/UDP-DEST-SITE-INVENTORY.md#current-source-release-requalification).
+Missing artifacts leave this check unverified.
+
+To publish a replay, retain the full JSON output from a clean run as
+`material-improvements/replay-<short-commit>.json` under this directory.
+Review every result, including nonzero exits, and update the
+`published replay` marker in the [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md).
+After changing that marker, a selection or the registry, run
 `python3 -B tools/reference/evidence_index.py --write` with the reference
-dependencies installed. Review the generated links and update the
-[checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md) with the
-actual replay outcomes. The offline reference tests check the table, and
-`python3 -B tools/check_migration_plan.py` checks local evidence links.
+dependencies installed. Review the generated summaries and record any
+failures and retries separately. Run the same command without `--write`
+to check for drift. The migration plan checker validates local links.
 
 Run each command from a clean checkout with full Git history. Omit
 `--committed-only` to include local changes. The first command checks the

@@ -1,5 +1,10 @@
 # VM108 mixed-TTL replay at `6dff0228`
 
+**Superseded plan.** This directory retains the predeclared schedule.
+No completed measurement report is recorded here. The [later plan](../vm108-cache-b142287c/REPLAY-PLAN.md)
+and [completed report](../vm108-cache-b142287c/report.json) apply to
+`b142287c` only.
+
 Repeat the [frozen VM108 workload](../VM108-CACHE-QUALIFICATION-PLAN.md)
 for S15-IO-001 and S05-NATIVE-EXPIRED-EVICTION on the user-confirmed VM108.
 Use the retained, independently rebuilt `825426c5` baseline and the ordinary

@@ -1,10 +1,17 @@
 # DNSCrypt decision reconciliation
 
-The [release refresh at `4c12875b`](SOURCE-REFRESH-4C12875B.md) and a separate
-rebuild reproduced all 57 protocol and 18 administration site maps and both
-event digests after native socket reporting changed the administration
-inputs. Current-input and source-boundary checks pass. Compiled-occurrence
-reconciliation and independent review remain open.
+## Tracked shared keys
+
+The [hosted release run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52667144981)
+at `051aa85e` captured and independently replayed the plain and instrumented
+builds after the harness adopted tracked shared keys. Commit `aff56d66`
+recorded the [decision data](decisions.json). The operands and outcomes
+reproduced at all 57 protocol and 18 administration sites. Source locations
+and enclosing symbols changed. Compiled-occurrence reconciliation and
+independent review remain open.
+
+The [earlier release refresh at `4c12875b`](SOURCE-REFRESH-4C12875B.md)
+retains its original build and event digests.
 
 The [capture workflow](../../.github/workflows/dnscrypt-capture.yml) produces
 a source-bound replacement when the committed record becomes stale. It runs

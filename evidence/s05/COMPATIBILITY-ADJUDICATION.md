@@ -17,14 +17,24 @@ behavior, implementation, regressions and review status.
 
 ## Current-source freshness
 
-The [forwarding build at `83de0832`](integrated-forwarder-83de0832/build.json)
-predates the [unsigned AAAA persistence change](MI-039-PERSISTENT-CACHE.md).
-At `cc8d3421` the integrated checker rejected the runtime binding.
-Requalify the build and replay the common checks before relying on these
-observations for a new runtime. The [PQ validation replay](DNSSEC-REPLAY-C1EE97D7.md)
-records the accepted comparison inputs and the excluded attempts.
+<!-- replay status -->
+
+- Selected [S05 integrated forwarding](integrated-forwarder-b142287c/build.json) from `b142287c`.
+- [Replay at `d5534219`](../material-improvements/replay-d5534219.json) recorded `integrated-forwarder` as **passed**.
+- [Replay at `d5534219`](../material-improvements/replay-d5534219.json) recorded `s05-followups` as **passed**.
+
+<!-- end replay status -->
+
+At `d5534219` the integrated comparison and all 43 follow-up checks
+passed. The [baseline update](../material-improvements/REQUALIFICATION-CHECKPOINT.md#baseline-update-at-d5534219)
+records the retry. These checks do not approve any of the 94 deviations.
 
 ### Earlier source checks
+
+The integrated checker rejected the [`83de0832` build](integrated-forwarder-83de0832/build.json)
+at `cc8d3421` after the [unsigned AAAA change](MI-039-PERSISTENT-CACHE.md).
+The [PQ validation replay](DNSSEC-REPLAY-C1EE97D7.md) records accepted inputs
+and excluded attempts.
 
 The [forwarding replay at `4d5426ec`](integrated-forwarder-4d5426ec/README.md)
 passed 134 release tests across five build roles and 162 daemons.

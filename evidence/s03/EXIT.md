@@ -48,12 +48,19 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 ## Current structural coverage follow-up
 
-See the [selected inventory](../README.md#selected-reports) and
-[runtime checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md).
-The [inventory at `83de0832`](current-refresh-83de0832/summary.json) records
-3,602 compiled occurrences, six functions with ambiguous mappings and 132
-functions without linked counters. It grants no pair credit. The release
-denominator and coverage percentage remain undetermined.
+<!-- replay status -->
+
+- Selected [S03 transport inventory](current-refresh-b142287c/summary.json) from `b142287c`.
+- [Replay at `d5534219`](../material-improvements/replay-d5534219.json) recorded `transport-inventory` as **passed**.
+
+<!-- end replay status -->
+
+The [`b142287c` inventory](current-refresh-b142287c/summary.json) records
+3,685 compiled occurrences, six functions with ambiguous mappings and 127
+functions without linked counters. The [earlier inventory](current-refresh-83de0832/summary.json)
+had 3,602 occurrences and 132 counterless functions. Neither inventory
+grants pair credit. The release denominator and coverage percentage remain
+undetermined.
 
 ### Structural evidence at `a7330b6f`
 

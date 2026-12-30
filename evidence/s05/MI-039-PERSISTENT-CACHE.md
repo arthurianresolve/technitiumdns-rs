@@ -78,21 +78,28 @@ git diff --check
 The resolver suite measured nonzero charge for two retained entries and
 read the configured entry and byte limits.
 
-The [daemon output regression](../../crates/tdnsd/src/main.rs#L1393)
-`native_persistent_cache_report_separates_its_budget_and_live_charge` remains
-unverified. Its test build stopped while compiling `reqwest` because the host
-filesystem ran out of space (`No space left on device`). The earlier resolver
-build attempt in a second target directory stopped for the same reason while
-building `aws-lc-sys`. The resolver run above completed after space became
-available. The daemon test never ran. To repeat it once space is available,
-run the following command.
+### Daemon report regression
+
+The first daemon build at `cc8d3421` ran out of space while compiling
+`reqwest`. A separate resolver attempt stopped at `aws-lc-sys` for the
+same reason before the successful resolver run above. Neither interrupted
+build supplied a test result.
+
+The [fixture repair at `b142287c`](https://github.com/arthurianresolve/technitiumdns-rs/commit/b142287c)
+corrected an array reference that did not implement `Read` and an assertion
+that expected a 64 MiB default instead of 16 MiB. The [daemon test](../../crates/tdnsd/src/main.rs#L1393)
+now passes a readable slice, checks that disabled persistence emits no line,
+then checks the configured limits of 17 entries and 65,536 bytes with zero
+entries and zero charge. The [recovery record](../material-improvements/REQUALIFICATION-CHECKPOINT.md#recovery-on-b142287c)
+reports 32 passing default-feature and 35 passing DNSCrypt daemon tests.
+The resolver test above separately covers a nonempty cache.
 
 ```sh
 cargo +1.99.1 test --locked --offline -p tdnsd --bin tdnsd native_persistent_cache_report_separates_its_budget_and_live_charge
 ```
 
-No Technitium or Knot Resolver comparison, performance trial, independent
-review, or slice acceptance was produced by this change. The [runtime checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+The persistence tests supplied no Technitium or Knot Resolver comparison,
+performance trial, independent review or slice acceptance. The [runtime checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
 records the effect on source-bound campaigns.
 
 ## Remaining qualification
@@ -100,6 +107,6 @@ records the effect on source-bound campaigns.
 MI-039 remains **Partial**. Hickory-owned recursive and ordinary resolver
 caches and other answer owners remain outside persistence. Compare the
 supported scope with pinned Knot Resolver and the original server where
-applicable, decide whether to cover the remaining owners, complete the daemon
-report regression, and obtain independent review. Persistence remains opt-in
+applicable, decide whether to cover the remaining owners, and obtain
+independent review. Persistence remains opt-in
 and experimental.

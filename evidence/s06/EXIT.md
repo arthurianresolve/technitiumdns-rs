@@ -1,10 +1,16 @@
 # S06 functional review
 
-**Current-source review remains open.** The [routing and referral report at
-`dbf58b30`](native-integration-dbf58b30/report.json) records two passes of
-11 routing and eight referral daemons each. The [runtime checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
-records the subsequent source mismatch. See the [report index](../README.md#selected-reports)
-for the selected input.
+<!-- replay status -->
+
+- Selected [S06 routing and referrals](native-integration-266af6cb/report.json) from `266af6cb`.
+- [Replay at `d5534219`](../material-improvements/replay-d5534219.json) recorded `authority-routing` as **passed**.
+
+<!-- end replay status -->
+
+The [`266af6cb` report](native-integration-266af6cb/report.json) records two
+passes with 11 routing and eight referral daemons each. The campaign passed
+at `d5534219` after the earlier [`dbf58b30` report](native-integration-dbf58b30/report.json)
+had failed the runtime source check. Independent review remains open.
 
 The earlier [routing and referral replay](native-integration-1024c3eb/report.json)
 covered 38 daemons in two passes after the [signature-expiry correction](../s05/RESOLVER-REPLAY-1024c3eb.md).

@@ -22,7 +22,15 @@ The manual-transition Rust feed suite was rerun on merged source
 Rust 1.99.1 and target `x86_64-unknown-linux-gnu`: 11 passed, zero failed,
 one ignored restart helper. The Q022 parent test invokes the helper separately.
 The [qualification record](feed-status/transitions-qualification-3e9f93c2.json)
-records lockfile/source/log identities, commands and scope limits. The subsequent [automatic-update qualification](feed-status/automatic-qualification-915023c8.json) records the source at `915023c8`, 12 passing Rust tests and the independent timer-enabled original repetitions. Both new observation sets await independent review. The same record includes a merged-source recheck at `80336a72`: 12 Rust tests and 15 Python tests passed, with engine all-target Clippy, formatting and plan/API checks. The aggregate passed Q046/Q045 and stopped at stale integrated-forwarder source qualification; all 32 campaign input baselines still require requalification, with no missing inputs.
+records source, lockfile and log identities, commands and scope limits.
+The [automatic-update qualification](feed-status/automatic-qualification-915023c8.json)
+records 12 Rust tests and independent timer-enabled original repetitions at
+`915023c8`. Both observation sets await independent review. The recheck at
+`80336a72` passed 12 Rust and 15 Python tests, engine all-target Clippy,
+formatting and plan/API checks. At that revision all 32 input sets required
+requalification. The aggregate passed Q046 and Q045 before stopping at the
+forwarding source check. See the [published replay](../README.md#current-runtime-qualification)
+for subsequent results.
 
 ## Exit criteria
 
@@ -34,7 +42,7 @@ records lockfile/source/log identities, commands and scope limits. The subsequen
 | Q022 r8 per-feed recovery and last-valid policy | Existing [retention review](LIST-REFRESH.md#q022-review), [publication](FEED-PUBLICATION.md), [clock scope](CHECK-TIME.md) and [review addendum](REVIEW-02.md). Internal original per-feed check clocks remain unobserved, distinct from measured fetch work. Q022-CHECK-TIME disposition remains pending. |
 | Q023 independent source attribution | Existing [Core report review](CORE-REPORT.md#q023-review); S08 disclosure/redaction rerun remains a later owning obligation. |
 | Q024 before/after policy decisions | Existing [configuration impact](CONFIGURATION-IMPACT.md); retain unknown rows whose client/listener inputs were absent. Optional CLI preview does not confer live API parity. |
-| Q047 r9 obsolete configuration publication | Two manual URL schedules independently approved. Five new parser/enable/ABA/no-op schedules have original observations and Rust regressions; independent disposition is pending. Ten automatic-update observations from another 20 processes measure the unchanged startup timer and edit-triggered overlap. Rust queued-refresh regressions cover all five configurations. The [real-hour baselines](feed-schedule/README.md) measure plain expiry, publication and restart at recorded producers; separate original warm-start runs measure aggregate-clock reset/automatic 304. The extra Rust canary request and the first collector's pre-readiness counting gap remain explicit. The [original periodic-plus-edit trials](periodic-edits-23cf44db/README.md) now match the precommitted model; current Rust daemon scheduler/API parity and independent disposition remain open. S09 owns group membership, removal, concurrent configuration writers and durable transaction/restart reconciliation. |
+| Q047 r10 obsolete configuration publication | Two manual URL schedules independently approved. Five new parser/enable/ABA/no-op schedules have original observations and Rust regressions; independent disposition is pending. Ten automatic-update observations from another 20 processes measure the unchanged startup timer and edit-triggered overlap. Rust queued-refresh regressions cover all five configurations. The [real-hour baselines](feed-schedule/README.md) measure plain expiry, publication and restart at recorded producers; separate original warm-start runs measure aggregate-clock reset/automatic 304. The extra Rust canary request and the first collector's pre-readiness counting gap remain explicit. The [original periodic-plus-edit trials](periodic-edits-23cf44db/README.md) now match the precommitted model; current Rust daemon scheduler/API parity and independent disposition remain open. S09 owns group membership, removal, concurrent configuration writers and durable transaction/restart reconciliation. |
 | Review differences from last-valid retention | Preserve the deviation register's separate pending statuses, including S04-LAST-VALID, S04-FEED-STATUS and S04-FEED-CONFIG-GENERATION. An offline verifier grants no approval. |
 | Critical decisions | Retained profiles and proposed pairs have their recorded build scopes. No current whole-slice release denominator, compiler attribution or independently accepted coverage total is supplied here. |
 
@@ -73,24 +81,16 @@ The original aggregate clock is distinct from internal per-feed clocks and
 Rust publication time. The frozen hourly collector's broad early-HTTP scope
 text is corrected by the documented pre-readiness observation gap.
 
-[Qualification](feed-schedule/qualification-0daf5ba8.json) preserves current
-freshness limits. The DoH native FIN campaign has been requalified and its
-input baseline advanced after the passing merged replay; 31 other registered
-campaigns still need requalification. At that checkpoint, Q046 rejected current applicability first
-at `vendor/hickory-resolver/Cargo.toml` after the standalone harness changes.
-The later [fresh Q046 pairs](../material-improvements/q046-23cf44db/README.md)
-now pass source qualification while preserving that refusal and the prior pair.
-No source-scope exception or slice acceptance is inferred from feed-only or
-resource-only observations.
-
+The [historical qualification](feed-schedule/qualification-0daf5ba8.json)
+retains its source limits. The [`b142287c` policy suites](policy-b142287c)
+matched all 32 cases, reproduced 13 candidate pairs and rejected 22 controls.
+The [feed replay](feed-status/README.md) records the separate feed profiles.
+Independent review and coverage credit remain open.
 
 The [periodic-edit observer controls](periodic-edit-controls-23cf44db/README.md)
-now qualify all five configurations twice against the prior common original
-observations. They use 20 fresh original processes and receive no hourly credit.
-The [real periodic-edit plan](feed-schedule/PERIODIC-EDITS-PLAN.md) is committed
-with the independent model before capture. Its separate long-running trials
-remain unqualified until their terminal results are inspected; no acceptance
-or deviation status changes because a collector has merely started.
+covered all five configurations twice in 20 original processes. Those short
+controls receive no hourly credit. The [real periodic-edit plan](feed-schedule/PERIODIC-EDITS-PLAN.md)
+and independent model preceded the completed observations below.
 
 ## Completed original periodic-edit observations awaiting disposition
 
