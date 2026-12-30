@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 
 import check_powerdns_authority as auth
 from check_powerdns_recursor import REC_ADDR, REC_SHA, REC_VERSION, configure, response
@@ -27,6 +28,15 @@ def query_delta(queries, offset, source):
     # PowerDNS refreshes the root NS set independently of client lookups.
     # Count it once over the full authority trace, including between actors.
     return sorted(q for q in queries[offset:] if q[1] == source and q != ROOT_REFRESH)
+
+
+def wait_for_root_refresh(peer_log, recursor):
+    """Keep the Recursor alive if its first periodic refresh trails the last client."""
+    deadline = time.monotonic() + 5
+    while ROOT_REFRESH not in auth.peer_queries(peer_log):
+        require(recursor.poll() is None, 'Recursor exited before its root refresh')
+        require(time.monotonic() < deadline, 'Recursor root refresh was not observed')
+        time.sleep(0.02)
 
 
 def setup_zones(root, files):
@@ -131,6 +141,7 @@ def trial(root, daemon, recursor, files, before):
                         rows.append(dict(name=name, actor=actor, phase=phase, reply=reply,
                                          peer_query_delta=delta,
                                          rust_peer_queries=rust_queries))
+        wait_for_root_refresh(peer_log, rec)
         pids = [peer.pid, rec.pid, resolver.pid]
     refreshes = [q for q in auth.peer_queries(peer_log) if q == ROOT_REFRESH]
     return dict(pids=pids, rows=rows, recursor_root_refreshes=refreshes)
