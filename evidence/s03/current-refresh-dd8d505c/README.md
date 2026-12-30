@@ -1,0 +1,51 @@
+# S03 current refresh at `dd8d505c`
+
+This cohort binds the default-feature Linux x86-64 instrumented daemon to
+source commit `dd8d505c45beb6dc1c51d074d8fa50a3df6a0bab` and SHA-256
+`50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5`. The
+paired ordinary daemon is SHA-256
+`2b8865bc63faabd18b88c3da642fab77758bdeeca675c6339439012d65bb1421`.
+
+The compiled inventory contains 3,694 condition occurrences in 900 branch
+functions and 2,790 source spans. It has zero unresolved LLVM file records,
+six ambiguous mapping functions and 127 counterless functions. The inventory
+and mapping disposition checkers reconstruct the recorded build and ELF map;
+15 inventory and 13 mapping rejection controls pass. None of these totals
+defines a release critical denominator.
+
+| Evidence | Fresh observations | Result |
+| --- | ---: | --- |
+| [Multi-interface UDP](multi-interface-udp.json) | Two repeated dual-interface runs | Destination and reply identity checks pass. |
+| [UDP destination](udp-destination.json) | Two instrumented cases and their controls | Two source and send candidates remain uncredited. |
+| [CLI admission](client-admission-cli.json) | 20 processes; 10 retained profiles | Four candidate pairs and 26 rejection controls pass. |
+| [Listener socket matching](listener-socket.json) | 24 processes; 12 retained profiles | Four candidate pairs, 26 rejection controls and all wire reconstructions pass. |
+| [HTTP physical counters](http-physical.json) | 72 processes; 36 retained profiles | Three candidate pairs and 12 rejection controls pass. The streaming oversize true outcome remains open. |
+| [ECS maximum copies](ecs-maximum-copies.json) | Eight processes; four retained profiles | Physical record 5259 is attributed to the exercised family branch; record 5977 is zero only in these observations. |
+| [Resource quiescence copies](quiescence-copies.json) | 48 processes; 24 retained profiles | Explicit and native idle paths map separately to records 15107 and 18284. No predicate pair is claimed. |
+
+Each report remains candidate evidence pending independent source, observer and
+mapping review. This refresh grants no accepted pair credit, does not exclude
+unobserved conditions, and leaves release denominator and coverage percentage
+unset. The six-scope release mapping, full source classification and complete
+critical decision coverage remain open.
+
+The raw profiles and process logs stay under ignored `.reference/` storage.
+Run the normalized cohort checks from the repository root:
+
+```sh
+python3 -B tools/reference/verify_s03_refresh_inventory.py \
+  evidence/s03/current-refresh-dd8d505c/inventory.json.gz --controls
+python3 -B tools/reference/s03_mapping_dispositions.py
+python3 -B tools/reference/verify_s03_client_admission_cli.py \
+  evidence/s03/current-refresh-dd8d505c/client-admission-cli.json
+python3 -B tools/reference/verify_s03_listener_socket.py \
+  evidence/s03/current-refresh-dd8d505c/listener-socket.json
+python3 -B tools/reference/verify_s03_http_physical.py
+python3 -B tools/reference/ecs_maximum_copies.py --verify \
+  evidence/s03/current-refresh-dd8d505c/ecs-maximum-copies.json
+python3 -B tools/reference/verify_quiescence_copies.py --report \
+  evidence/s03/current-refresh-dd8d505c/quiescence-copies.json \
+  --cohort evidence/s03/current-refresh-dd8d505c
+python3 -B tools/transport/multi_interface_udp.py verify \
+  evidence/s03/current-refresh-dd8d505c/multi-interface-udp.json
+```

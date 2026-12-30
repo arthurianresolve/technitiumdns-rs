@@ -4,7 +4,7 @@ import copy
 import json
 import unittest
 
-from verify_quiescence_copies import REPORT, validate, verify
+from verify_quiescence_copies import NATIVE_RESOURCE_VERSIONS, REPORT, validate, verify
 
 
 class QuiescenceCopiesTests(unittest.TestCase):
@@ -65,6 +65,12 @@ class QuiescenceCopiesTests(unittest.TestCase):
 
     def test_shared_record_cannot_claim_separate_copies(self):
         self.reject(lambda r: r['physical_records'].update(native=1))
+
+    def test_dd8d_build_uses_native_schema_six(self):
+        self.assertEqual(
+            NATIVE_RESOURCE_VERSIONS['50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5'],
+            6,
+        )
 
     def test_duplicated_physical_record(self):
         self.reject(lambda r: r['rows'][1]['copies'].extend(r['rows'][1]['copies'][:]))
