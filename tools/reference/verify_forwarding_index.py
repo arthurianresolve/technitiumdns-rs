@@ -50,12 +50,14 @@ PRE_PERSISTENCE = evidence.ROOT / 'evidence/s05/forwarding-index-873b419e'
 PRE_PERSISTENCE_SHA = '8133a338998fd8306409f9a1a7afc949b268d8e34a05114c3539d3a5a52e525d'
 PRE_MULTI_PEER = evidence.ROOT / 'evidence/s05/forwarding-index-22cc80b7'
 PRE_MULTI_PEER_SHA = 'ff668d7efa76018e4e89f179cdc8b01d224c0dd88627600148c93c1b6dddaf7c'
-FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-dbf58b30'
+PRE_NATIVE_QUIC = evidence.ROOT / 'evidence/s05/forwarding-index-dbf58b30'
+PRE_NATIVE_QUIC_SHA = 'e0d7955df7ffd1f7a264c0c196a90a9ebf1eadbc93babc58d848516d783fef44'
+FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-bc33404c'
 PREVIOUS_SHA = '42e90a1e5266ed5c126a7bdfeab6de77956e489b97d92079eb56a61ea281ead4'
 ACCOUNTING_SHA = '18003df1637c2eb6b1555e5efe3bd5207ef9d464c0a5fbbfedf9fe7712ca792c'
 MATERIAL_SHA = 'cfd05f16d93a44911e252928f8773fa88e739ee4a1eeeceef59a76216f2e5b37'
 REFRESHED_SHA = '4b88b05c4e1ab9bcd6bd11204e4405ad7710728951870220b156c1c29ab2ac0a'
-GROUP_SHA = 'e0d7955df7ffd1f7a264c0c196a90a9ebf1eadbc93babc58d848516d783fef44'
+GROUP_SHA = 'ad8fb8da88fa4277f8f272115221096627ff4a47827c9eb1856b4612da1302b6'
 
 
 def verify():
@@ -76,7 +78,8 @@ def verify():
             (PRE_DOH_BODY, PRE_DOH_BODY_SHA),
             (PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA),
             (PRE_PERSISTENCE, PRE_PERSISTENCE_SHA),
-            (PRE_MULTI_PEER, PRE_MULTI_PEER_SHA)):
+            (PRE_MULTI_PEER, PRE_MULTI_PEER_SHA),
+            (PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)):
         report = folder / 'report.json'
         verify_group(evidence.ROOT, [folder / 'inputs.json', report], digest, folder.name)
         require(evidence.validate(json.loads(report.read_bytes()), current=False) == 10,
