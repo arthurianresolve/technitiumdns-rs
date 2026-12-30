@@ -33,6 +33,14 @@ SOURCE_REVIEW_KINDS = DECISION_KINDS | {
     'loop', 'break', 'negation', 'closure', 'async_block',
     'unparsed_expression', 'unparsed_item',
 }
+PROPOSED_OWNER_TO_SCOPE = {
+    'S03-EARLY': 'S03-EARLY',
+    'S03-CLIENT-ADMISSION': 'S03-EARLY',
+    'S03-EGRESS': 'S03-EGRESS',
+    'S03-TLS-POLICY': 'S03-TLS-POLICY',
+    'S03-UDP': 'S03-UDP',
+    'S03-UDP-DEST': 'S03-UDP-DEST',
+}
 
 # These source changes are visible in the pinned source history. They remain
 # candidate relocations until an independent source reviewer confirms them.
@@ -87,11 +95,19 @@ def collect(binary, profile, inventory_path):
         for site in legacy['scopes'][scope]['sites']:
             selected[scope][site['path']].add(site['nearest_function'])
 
+    relevant_paths = set()
+    proposed_file_scopes = defaultdict(set)
+    for path, file in inventory['files'].items():
+        for owner in file['proposed_owners']:
+            scope = PROPOSED_OWNER_TO_SCOPE.get(owner)
+            if scope:
+                proposed_file_scopes[path].add(scope)
+                relevant_paths.add(path)
+
     relocations = []
     candidate_functions = defaultdict(dict)
     unresolved_selectors = []
     selector_resolutions = defaultdict(list)
-    relevant_paths = set()
     for scope in SCOPES:
         for path, names in sorted(selected[scope].items()):
             relevant_paths.add(path)
@@ -129,7 +145,12 @@ def collect(binary, profile, inventory_path):
                                     for body in matches],
                     resolution=('candidate relocation' if relocation else 'name anchor matched; scope review pending')))
 
-    source_facts_by_scope = defaultdict(list)
+    source_facts_by_scope = defaultdict(dict)
+    for path, scopes in proposed_file_scopes.items():
+        for scope in scopes:
+            for fact in inventory['files'][path]['source_facts']:
+                if fact['kind'] in SOURCE_REVIEW_KINDS:
+                    source_facts_by_scope[scope][path, fact['id']] = (path, fact)
     for scope, paths in candidate_functions.items():
         for path, functions in paths.items():
             file = inventory['files'][path]
@@ -140,10 +161,18 @@ def collect(binary, profile, inventory_path):
                         if fact['kind'] in SOURCE_REVIEW_KINDS:
                             fact_start, fact_end = fact['location']['bytes']
                             if start <= fact_start and fact_end <= end:
-                                source_facts_by_scope[scope].append((path, fact))
+                                source_facts_by_scope[scope][path, fact['id']] = (path, fact)
 
     scope_sites = defaultdict(dict)
     site_memberships = defaultdict(set)
+    site_scope_basis = defaultdict(lambda: defaultdict(set))
+    for site in inventory['sites']:
+        path = site['path']
+        key = (path, tuple(site['span']))
+        for scope in proposed_file_scopes.get(path, ()):
+            scope_sites[scope][key] = site
+            site_memberships[key].add(scope)
+            site_scope_basis[key][scope].add('current inventory file-owner proposal')
     for scope, paths in candidate_functions.items():
         for path, functions in paths.items():
             for site in inventory['sites']:
@@ -156,6 +185,7 @@ def collect(binary, profile, inventory_path):
                 key = (path, tuple(site['span']))
                 scope_sites[scope][key] = site
                 site_memberships[key].add(scope)
+                site_scope_basis[key][scope].add('legacy function anchor relocated by name')
 
     candidate_sites = []
     for key in sorted({key for sites in scope_sites.values() for key in sites}):
@@ -164,6 +194,8 @@ def collect(binary, profile, inventory_path):
         owners = sorted({body['detail']['name'] for body in facts_by_function(inventory['files'][path])
                          if contains(body['location']['span'], span)})
         candidate_sites.append(dict(path=path, span=list(span), scopes=sorted(site_memberships[key]),
+                                     scope_basis={scope: sorted(bases)
+                                                  for scope, bases in sorted(site_scope_basis[key].items())},
                                      source_functions=owners,
                                      llvm_file_records=site['llvm_file_records'],
                                      compiled_occurrences=[dict(symbol=symbol, branch_index=index)
@@ -184,12 +216,18 @@ def collect(binary, profile, inventory_path):
     scope_reports = {}
     for scope in SCOPES:
         sites = list(scope_sites[scope].values())
-        source_facts = source_facts_by_scope[scope]
+        source_facts = list(source_facts_by_scope[scope].values())
         fact_counts = Counter(fact['kind'] for _, fact in source_facts)
         symbols = {symbol for site in sites for symbol, _ in site['compiled_occurrences']}
         scope_reports[scope] = dict(
             legacy_function_anchors=sum(len(names) for names in selected[scope].values()),
             function_anchors=selector_resolutions[scope],
+            proposed_whole_file_sources=sum(scope in scopes for scopes in proposed_file_scopes.values()),
+            proposed_whole_file_compiled_spans=sum(
+                sum(scope in site_memberships.get((path, tuple(site['span'])), ())
+                    and 'current inventory file-owner proposal' in site_scope_basis[path, tuple(site['span'])][scope]
+                    for site in inventory['sites'] if site['path'] == path)
+                for path, scopes in proposed_file_scopes.items() if scope in scopes),
             current_function_bodies=sum(len(bodies) for functions in candidate_functions[scope].values()
                                         for bodies in functions.values()),
             ambiguous_function_names=sum(1 for functions in candidate_functions[scope].values()
@@ -225,7 +263,8 @@ def collect(binary, profile, inventory_path):
                              and any(site['path'] == path and contains(body['location']['span'], site['span'])
                                      for site in inventory['sites'])})
         if unselected:
-            transport_unmapped.append(dict(path=path, functions=unselected))
+            transport_unmapped.append(dict(path=path, functions=unselected,
+                                           proposed_scopes=sorted(proposed_file_scopes.get(path, ()))))
 
     mapped_keys = {key for sites in scope_sites.values() for key in sites}
     unmapped_candidate_source = []
@@ -250,9 +289,24 @@ def collect(binary, profile, inventory_path):
         mapper_sha256=sha(Path(__file__)),
         configuration=build['configuration'],
         measurement_status='startup inventory only; no per-case measurements or pair credit',
-        source_classification_status='open; function anchors are candidates pending independent source review',
+        source_classification_status='open; file-owner proposals and function anchors need independent review',
         review_status='pending independent source, scope, relocation and occurrence review',
         scopes=scope_reports,
+        proposed_source_files=[dict(path=path, proposed_scopes=sorted(scopes),
+                                    proposed_owners=inventory['files'][path]['proposed_owners'],
+                                    source_sha256=inventory['files'][path]['source_sha256'],
+                                    compiled_source_spans=sum(site['path'] == path for site in inventory['sites']),
+                                    source_review_facts=sum(fact['kind'] in SOURCE_REVIEW_KINDS
+                                                            for fact in inventory['files'][path]['source_facts']),
+                                    status='file-level proposal only; decision classification pending')
+                              for path, scopes in sorted(proposed_file_scopes.items())],
+        shared_s03_s05_sources=[dict(path=path, source_sha256=file['source_sha256'],
+                                     compiled_source_spans=sum(site['path'] == path for site in inventory['sites']),
+                                     source_decision_facts=sum(fact['kind'] in SOURCE_REVIEW_KINDS
+                                                               for fact in file['source_facts']),
+                                     status='shared S03/S05 owner proposal; scope assignment remains open')
+                                for path, file in sorted(inventory['files'].items())
+                                if 'shared-S03-S05' in file['proposed_owners']],
         candidate_sites=candidate_sites,
         compiled_function_linkage=compiled_function_linkage,
         candidate_site_memberships=sum(len(scopes) for scopes in site_memberships.values()),
@@ -260,11 +314,11 @@ def collect(binary, profile, inventory_path):
         unmapped_release_sites_in_candidate_files=unmapped_candidate_source,
         unresolved_selectors=unresolved_selectors,
         candidate_relocations=relocations,
-        transport_functions_without_legacy_scope_anchor=transport_unmapped,
+        transport_functions_without_legacy_function_anchor=transport_unmapped,
         release_critical_denominator=None,
         release_coverage_percent=None,
         accepted_pair_credit=0,
-        status='current release function-anchor map; critical classification and full coverage remain open',
+        status='current release candidate map; critical classification and full coverage remain open',
     )
     validate(report)
     return report
@@ -281,11 +335,11 @@ def validate(report):
         raise ValueError('current S03 release map cannot grant pair credit')
     if report['review_status'] != 'pending independent source, scope, relocation and occurrence review':
         raise ValueError('current S03 release map review status differs')
-    if report['source_classification_status'] != 'open; function anchors are candidates pending independent source review':
+    if report['source_classification_status'] != 'open; file-owner proposals and function anchors need independent review':
         raise ValueError('current S03 release map source classification status differs')
     if report['measurement_status'] != 'startup inventory only; no per-case measurements or pair credit':
         raise ValueError('current S03 release map measurement status differs')
-    if report['status'] != 'current release function-anchor map; critical classification and full coverage remain open':
+    if report['status'] != 'current release candidate map; critical classification and full coverage remain open':
         raise ValueError('current S03 release map status differs')
     seen = set()
     branch_keys = set()
@@ -298,6 +352,12 @@ def validate(report):
         seen.add(key)
         if any(scope not in SCOPES for scope in site['scopes']):
             raise ValueError('current S03 release map contains an unknown scope')
+        if set(site['scope_basis']) != set(site['scopes']):
+            raise ValueError('current S03 release map scope basis differs')
+        if any(not basis or not set(basis) <= {
+                'current inventory file-owner proposal', 'legacy function anchor relocated by name'}
+               for basis in site['scope_basis'].values()):
+            raise ValueError('current S03 release map scope basis is unsupported')
         if site['unresolved_file_records']:
             raise ValueError('current S03 release map has unresolved LLVM file records')
         for occurrence in site['compiled_occurrences']:
@@ -329,6 +389,19 @@ def validate(report):
                     not report['compiled_function_linkage'][symbol]['linked']['counter_records']
                     for symbol in scope_symbols)):
             raise ValueError(f'{scope} compiled function linkage totals differ')
+        proposed_files = [file for file in report['proposed_source_files'] if scope in file['proposed_scopes']]
+        proposed_spans = sum(scope in site['scopes'] and
+                             'current inventory file-owner proposal' in site['scope_basis'][scope]
+                             for site in report['candidate_sites'])
+        if (row['proposed_whole_file_sources'] != len(proposed_files) or
+                row['proposed_whole_file_compiled_spans'] != proposed_spans):
+            raise ValueError(f'{scope} file-owner proposal totals differ')
+    if any(file['status'] != 'file-level proposal only; decision classification pending'
+           for file in report['proposed_source_files']):
+        raise ValueError('current S03 file-owner proposal claims review')
+    if any(file['status'] != 'shared S03/S05 owner proposal; scope assignment remains open'
+           for file in report['shared_s03_s05_sources']):
+        raise ValueError('current S03/S05 shared-source disposition differs')
     if report['candidate_site_memberships'] != sum(len(site['scopes']) for site in report['candidate_sites']):
         raise ValueError('current S03 release map scope membership total differs')
 
@@ -385,9 +458,18 @@ def main():
                                                ambiguous_function_names=row['ambiguous_function_names'])
                                   for scope, row in result['scopes'].items()},
                           unique_candidate_source_spans=result['unique_candidate_source_spans'],
+                          candidate_site_memberships=result['candidate_site_memberships'],
+                          proposed_source_files=len(result['proposed_source_files']),
+                          shared_s03_s05_sources=len(result['shared_s03_s05_sources']),
                           unresolved_selectors=len(result['unresolved_selectors']),
                           candidate_relocations=len(result['candidate_relocations']),
-                          unclassified_transport_files=len(result['transport_functions_without_legacy_scope_anchor']),
+                          transport_files_with_functions_outside_legacy_anchors=len(
+                              result['transport_functions_without_legacy_function_anchor']),
+                          unmapped_release_sites_in_candidate_files=len(
+                              result['unmapped_release_sites_in_candidate_files']),
+                          compiled_symbols=len(result['compiled_function_linkage']),
+                          counterless_symbols=sum(not row['linked']['counter_records']
+                                                  for row in result['compiled_function_linkage'].values()),
                           accepted_pair_credit=result['accepted_pair_credit'],
                           release_critical_denominator=result['release_critical_denominator'],
                           release_coverage_percent=result['release_coverage_percent'],

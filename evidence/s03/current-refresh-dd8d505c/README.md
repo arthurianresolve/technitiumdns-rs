@@ -58,26 +58,30 @@ It binds the current instrumented executable, startup profile, compressed
 inventory, old map and mapper digests. The old line map is not reused as a
 current release result.
 
-| Scope | Candidate compiled spans | Branch occurrences | Source decision facts |
+| Scope | Candidate compiled spans | Branch occurrences | Candidate source decision facts |
 | --- | ---: | ---: | ---: |
 | S03-RECURSE | 42 | 72 | 26 |
-| S03-UDP | 46 | 82 | 26 |
+| S03-UDP | 148 | 293 | 119 |
 | S03-UDP-DEST | 22 | 32 | 12 |
-| S03-EGRESS | 167 | 230 | 102 |
-| S03-EARLY | 43 | 140 | 23 |
-| S03-TLS-POLICY | 178 | 180 | 129 |
+| S03-EGRESS | 306 | 519 | 206 |
+| S03-EARLY | 127 | 248 | 118 |
+| S03-TLS-POLICY | 180 | 184 | 142 |
 
 These are overlapping candidate memberships, not a critical denominator.
-They retain 114 distinct compiled symbols across the selected scopes; nine
-candidate symbols have no linked counter record.
-The map retains three candidate helper relocations, two duplicate
-`udp_destination` function names for cfg-specific implementations, 558
-compiled spans in candidate files outside the retained function anchors, and
-compiled transport functions in 19 files without a legacy scope anchor. The
-startup-only profile supplies no case outcomes or pairs. Full source
-classification, exact condition-to-occurrence review, pair evidence and the
-release denominator remain open. Accepted pair credit is zero and the coverage
-percentage is unset.
+The map includes 538 unique compiled spans across 825 scope memberships and
+241 distinct symbols; 36 candidate symbols have no linked counter record.
+Thirty current source files have proposed S03 ownership, while 58 files remain
+proposed as shared between S03 and S05 with their scope assignment open. The
+file-level proposals are deliberately broad and can include unrelated
+decisions within a file. The map also retains three candidate helper
+relocations, two duplicate `udp_destination` function names for cfg-specific
+implementations, 497 compiled spans in legacy candidate files outside both
+the retained function anchors and proposed file scopes, and compiled transport
+functions in 19 files beyond the legacy function anchors. The startup-only
+profile supplies no case outcomes or pairs. Full source classification, exact
+condition-to-occurrence review, pair evidence and the release denominator
+remain open. Accepted pair credit is zero and the coverage percentage is
+unset.
 
 Replay the candidate map from the retained executable and profile and run its
 six rejection controls:
