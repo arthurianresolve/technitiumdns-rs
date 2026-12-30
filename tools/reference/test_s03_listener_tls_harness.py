@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from runtime_test_fixture import TRANSPORT_FIXTURE, recorded_runtime
+from runtime_test_fixture import INDEXED_CACHE_FIXTURE, recorded_runtime
 from verify_s03_listener_tls_harness import FOLDER, PRE_TTL, validate, validate_repetition
 
 
@@ -14,7 +14,7 @@ def report(name):
 class ListenerTlsHarnessTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(TRANSPORT_FIXTURE, 'verify_s03_listener_tls_harness'))
+        cls.enterClassContext(recorded_runtime(INDEXED_CACHE_FIXTURE, 'verify_s03_listener_tls_harness'))
 
     def test_archive_still_checks_handshake_outcomes(self):
         previous = json.loads((PRE_TTL / 'a.json').read_bytes())

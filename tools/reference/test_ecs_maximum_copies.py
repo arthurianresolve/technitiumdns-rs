@@ -5,14 +5,14 @@ import json
 from pathlib import Path
 import unittest
 
-from runtime_test_fixture import TRANSPORT_FIXTURE, recorded_runtime
+from runtime_test_fixture import INDEXED_CACHE_FIXTURE, recorded_runtime
 import ecs_maximum_copies as evidence
 
 
 class EcsMaximumPhysicalCopies(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(TRANSPORT_FIXTURE, 'ecs_maximum_copies'))
+        cls.enterClassContext(recorded_runtime(INDEXED_CACHE_FIXTURE, 'ecs_maximum_copies'))
         cls.report = json.loads(evidence.REPORT.read_bytes())
 
     def reject(self, mutate):

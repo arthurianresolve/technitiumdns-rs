@@ -6,7 +6,7 @@ import unittest
 import zlib
 from unittest.mock import patch
 
-from runtime_test_fixture import TRANSPORT_FIXTURE, recorded_runtime
+from runtime_test_fixture import INDEXED_CACHE_FIXTURE, recorded_runtime
 import runtime_source
 import s03_mapping_dispositions as evidence
 from s03_mapping_payload import (
@@ -153,7 +153,7 @@ class MappingPayloadControls(unittest.TestCase):
 class MappingDispositionControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(TRANSPORT_FIXTURE, 's03_mapping_dispositions'))
+        cls.enterClassContext(recorded_runtime(INDEXED_CACHE_FIXTURE, 's03_mapping_dispositions'))
         cls.report = json.loads(evidence.REPORT.read_bytes())
 
     def test_all_six_names_reconcile_without_physical_copy_or_coverage_transfer(self):
