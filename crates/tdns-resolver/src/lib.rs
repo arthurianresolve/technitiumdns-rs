@@ -8,6 +8,7 @@ use std::future::Future;
 use std::io;
 use std::net::{IpAddr, SocketAddr};
 use std::num::NonZeroUsize;
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -30,6 +31,8 @@ mod counters;
 pub use counters::{ResolverCounters, ResolverEvent, ResolverSnapshot};
 mod native_sockets;
 pub use native_sockets::NativeSocketSnapshot;
+mod persistent_cache;
+pub use persistent_cache::PersistentCacheRestore;
 mod forwarder_resources;
 pub use forwarder_resources::{ForwarderResourceMonitor, ForwarderResourceSnapshot};
 pub mod dnssec;
@@ -89,6 +92,7 @@ struct CachedReply {
     upstream_query: Datagram,
     response: Datagram,
     stored_at_ms: u64,
+    age_at_store_ms: u64,
 }
 
 impl CachedReply {
@@ -100,7 +104,10 @@ impl CachedReply {
         + 2 * std::mem::size_of::<usize>();
 
     fn rebind(&self, request: &Datagram, now_ms: u64, limit: u16) -> Option<Datagram> {
-        let age = Duration::from_millis(now_ms.saturating_sub(self.stored_at_ms));
+        let age = Duration::from_millis(
+            self.age_at_store_ms
+                .saturating_add(now_ms.saturating_sub(self.stored_at_ms)),
+        );
         self.response
             .rebind_cached_unsigned_a_after(&self.upstream_query, request, age, limit)
             .or_else(|| {
@@ -362,6 +369,8 @@ pub struct PeerForwarder {
     queued_capacity: usize,
     waiters: Arc<Semaphore>,
     cache: Arc<Mutex<AnswerCache>>,
+    cache_sieve: bool,
+    persistent_cache: Option<Arc<persistent_cache::PersistentCache>>,
     invalid_responses: Arc<Mutex<InvalidResponseCache>>,
     flights: Arc<Mutex<HashMap<FlightKey, Arc<Flight>>>>,
     multi_flights: MultiFlights,
@@ -840,6 +849,8 @@ impl PeerForwarder {
             } else {
                 ScopedCache::new(limits.cache)
             })),
+            cache_sieve: sieve,
+            persistent_cache: None,
             invalid_responses: Arc::new(Mutex::new(InvalidResponseCache::default())),
             flights: Arc::new(Mutex::new(HashMap::new())),
             multi_flights: Arc::new(Mutex::new(HashMap::new())),
@@ -847,6 +858,51 @@ impl PeerForwarder {
             stale: None,
             started: Instant::now(),
         })
+    }
+
+    /// Enable experimental, opt-in persistence for the fresh unsigned answer
+    /// cache. The caller must pass a stable digest of all effective forwarding
+    /// policy inputs; a mismatch discards the old snapshot. The file checksum
+    /// detects accidental corruption but is not keyed authentication, so the
+    /// configured path must remain under operator-controlled filesystem access.
+    pub fn with_persistent_cache(
+        mut self,
+        path: impl AsRef<Path>,
+        policy: [u8; 32],
+    ) -> Result<(Self, PersistentCacheRestore), io::Error> {
+        let (persistence, cache, status) = persistent_cache::PersistentCache::open(
+            path.as_ref(),
+            policy,
+            self.limits.cache,
+            self.cache_sieve,
+            self.now_ms(),
+        )?;
+        self.cache = Arc::new(Mutex::new(cache));
+        self.persistent_cache = Some(Arc::new(persistence));
+        Ok((self, status))
+    }
+
+    /// Atomically save the currently fresh, cacheable unsigned answers.
+    /// Multi-peer route cache entries are omitted because their route key is
+    /// intentionally process-local.
+    pub async fn persist_cache(&self) -> Result<(), io::Error> {
+        let Some(persistence) = self.persistent_cache.clone() else {
+            return Ok(());
+        };
+        let saved_wall_ms = persistent_cache::current_wall_ms()?;
+        let now_ms = self.now_ms();
+        let entries = self.cache.lock().await.snapshot(now_ms);
+        tokio::task::spawn_blocking(move || persistence.save(&entries, now_ms, saved_wall_ms))
+            .await
+            .map_err(io::Error::other)?
+    }
+
+    /// Rebind future snapshots to a newly published forwarding configuration.
+    pub fn update_persistent_cache_policy(&self, policy: [u8; 32]) -> Result<(), io::Error> {
+        if let Some(persistence) = &self.persistent_cache {
+            persistence.set_policy(policy)?;
+        }
+        Ok(())
     }
 
     fn reset_doh_pool(&mut self) {
@@ -1365,6 +1421,7 @@ impl PeerForwarder {
                             upstream_query: request.clone(),
                             response: response.clone(),
                             stored_at_ms: now,
+                            age_at_store_ms: 0,
                         }),
                     ) {
                         cache.remove_key(key);
@@ -1774,6 +1831,7 @@ impl PeerForwarder {
                 upstream_query,
                 response,
                 stored_at_ms: now,
+                age_at_store_ms: 0,
             });
             let bytes = query_bytes
                 .len()

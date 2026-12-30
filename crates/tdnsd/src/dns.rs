@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
 use ipnet::IpNet;
+use sha2::{Digest, Sha256};
 use tdns_cache::{CacheLimits, Namespace};
 use tdns_engine::blocking::{AdvancedPolicy, CoreFeedPolicy};
 use tdns_engine::{Dispatcher, ForwardRoute, Lookup, Resolve, ResolveOutcome};
@@ -26,7 +27,7 @@ use tokio::net::{TcpListener, UdpSocket};
 use tokio::signal::unix::{Signal, SignalKind, signal};
 use tokio::sync::{Mutex, watch};
 use tokio::task::JoinSet;
-use tokio::time::Instant;
+use tokio::time::{Instant, sleep};
 use zeroize::Zeroizing;
 
 use crate::blocking::ActivePolicy;
@@ -435,7 +436,7 @@ struct RoutePeers {
     trust: Option<TlsTrust>,
     doh_trust: Option<TlsTrust>,
     quic_trust: Option<tdns_transport::DoqTrust>,
-    generation: u64,
+    policy_generation: u64,
     ids: Mutex<RouteIds>,
 }
 
@@ -456,7 +457,15 @@ impl RouteIds {
         let view = match self.views.get(&view_key) {
             Some(&view) => view,
             None => {
-                let view = u64::try_from(self.views.len().checked_add(1)?).ok()?;
+                let network = route.network.to_string();
+                let view = stable_route_id(b"view", &[network.as_bytes(), route.group.as_bytes()]);
+                if self
+                    .views
+                    .iter()
+                    .any(|(existing, &id)| existing != &view_key && id == view)
+                {
+                    return None;
+                }
                 self.views.insert(view_key, view);
                 view
             }
@@ -465,7 +474,24 @@ impl RouteIds {
         let selected = match self.routes.get(&route_key) {
             Some(&selected) => selected,
             None => {
-                let selected = u64::try_from(self.routes.len().checked_add(1)?).ok()?;
+                let target = &route_key.2;
+                let transport = format!("{:?}", target.transport);
+                let selected = stable_route_id(
+                    b"route",
+                    &[
+                        &view.to_be_bytes(),
+                        route_key.1.as_bytes(),
+                        transport.as_bytes(),
+                        target.endpoint.as_bytes(),
+                    ],
+                );
+                if self
+                    .routes
+                    .iter()
+                    .any(|(existing, &id)| existing != &route_key && id == selected)
+                {
+                    return None;
+                }
                 self.routes.insert(route_key, selected);
                 selected
             }
@@ -481,6 +507,23 @@ impl RouteIds {
     }
 }
 
+/// Route namespace IDs must be independent of which client query first
+/// touches a route; snapshots need the same policy identity after restart.
+fn stable_route_id(domain: &[u8], parts: &[&[u8]]) -> u64 {
+    let mut digest = Sha256::new();
+    digest.update(b"tdnsd route namespace v1\0");
+    digest.update(domain);
+    for part in parts {
+        digest.update((part.len() as u64).to_be_bytes());
+        digest.update(part);
+    }
+    u64::from_be_bytes(digest.finalize()[..8].try_into().expect("digest prefix"))
+}
+
+fn stable_config_generation(identity: [u8; 32]) -> u64 {
+    u64::from_be_bytes(identity[..8].try_into().expect("digest prefix")).max(1)
+}
+
 impl ConfiguredResolver {
     async fn selected_peers(&self, route: Option<ForwardRoute<'_>>) -> Option<SelectedPeers> {
         let base = self.base.as_ref()?;
@@ -494,7 +537,7 @@ impl ConfiguredResolver {
                     }
                     let key = TargetKey::selected(target);
                     let peer = routes.peers.get(&key)?;
-                    let namespace = ids.namespace(&route, key, routes.generation)?;
+                    let namespace = ids.namespace(&route, key, routes.policy_generation)?;
                     let forwarder = match peer.protocol {
                         PeerProtocol::Tls => base.for_tls_peer(
                             peer.address,
@@ -654,6 +697,7 @@ pub(crate) struct ResolverConfig {
     pub(crate) active: NonZeroUsize,
     pub(crate) waiters: NonZeroUsize,
     pub(crate) cache_entries: NonZeroUsize,
+    pub(crate) persistent_cache: Option<PathBuf>,
 }
 
 type Admission = Box<dyn Fn(Ingress) -> bool + Send + Sync>;
@@ -675,6 +719,20 @@ struct ResolverTuning {
     active: NonZeroUsize,
     waiters: NonZeroUsize,
     cache_entries: NonZeroUsize,
+    persistent_cache: Option<(PathBuf, [u8; 32])>,
+}
+
+#[derive(Clone, Copy)]
+struct CachePolicyInputs {
+    default_peer: Option<SocketAddr>,
+    forwarding_identity: Option<[u8; 32]>,
+    stale_window: Option<u64>,
+    outbound_sources: OutboundSources,
+    ecs_max_v4: u8,
+    ecs_max_v6: u8,
+    cache_entries: NonZeroUsize,
+    edns_padding: bool,
+    require_hybrid: bool,
 }
 
 #[derive(Clone)]
@@ -721,6 +779,28 @@ fn base_forwarder(peer: Peer, tuning: &ResolverTuning) -> io::Result<PeerForward
     .with_doh_reuse(tuning.doh_reuse)
     .with_doq_reuse(tuning.doq_reuse)
     .with_edns_padding(tuning.edns_padding);
+    let forwarder = match &tuning.persistent_cache {
+        Some((path, identity)) => {
+            let (forwarder, status) = forwarder.with_persistent_cache(path, *identity)?;
+            match status {
+                tdns_resolver::PersistentCacheRestore::Missing => {}
+                tdns_resolver::PersistentCacheRestore::Restored(entries) if entries > 0 => {
+                    eprintln!("tdnsd: restored {entries} forwarder cache scopes");
+                }
+                tdns_resolver::PersistentCacheRestore::Restored(_) => {}
+                tdns_resolver::PersistentCacheRestore::PolicyMismatch => {
+                    eprintln!("tdnsd: forwarder cache snapshot policy changed; starting empty");
+                }
+                tdns_resolver::PersistentCacheRestore::Rejected(reason) => {
+                    eprintln!(
+                        "tdnsd: forwarder cache snapshot rejected ({reason}); starting empty"
+                    );
+                }
+            }
+            forwarder
+        }
+        None => forwarder,
+    };
     let forwarder = match tuning.adaptive_health {
         Some(settings) => forwarder
             .with_adaptive_endpoint_health(settings)
@@ -740,11 +820,68 @@ fn base_forwarder(peer: Peer, tuning: &ResolverTuning) -> io::Result<PeerForward
     }
 }
 
+fn cache_policy_identity(inputs: CachePolicyInputs) -> [u8; 32] {
+    let mut digest = Sha256::new();
+    digest.update(b"tdnsd explicit-peer cache policy v1\0");
+    match inputs.default_peer {
+        Some(peer) => {
+            digest.update([1]);
+            digest.update(peer.to_string().as_bytes());
+        }
+        None => digest.update([0]),
+    }
+    match inputs.forwarding_identity {
+        Some(identity) => {
+            digest.update([1]);
+            digest.update(identity);
+        }
+        None => digest.update([0]),
+    }
+    match inputs.stale_window {
+        Some(window) => {
+            digest.update([1]);
+            digest.update(window.to_be_bytes());
+        }
+        None => digest.update([0]),
+    }
+    digest.update(format!("{:?}", inputs.outbound_sources).as_bytes());
+    digest.update([
+        inputs.ecs_max_v4,
+        inputs.ecs_max_v6,
+        u8::from(inputs.edns_padding),
+        u8::from(inputs.require_hybrid),
+    ]);
+    digest.update((inputs.cache_entries.get() as u64).to_be_bytes());
+    digest.update((16_u64 * 1024 * 1024).to_be_bytes());
+    digest.finalize().into()
+}
+
+async fn persist_cache_periodically(
+    forwarder: PeerForwarder,
+    stop: watch::Receiver<bool>,
+) -> io::Result<()> {
+    loop {
+        tokio::select! {
+            biased;
+            _ = wait_for_shutdown(stop.clone()) => {
+                if let Err(error) = forwarder.persist_cache().await {
+                    eprintln!("tdnsd: final forwarder cache snapshot failed: {error}");
+                }
+                return Ok(());
+            }
+            _ = sleep(Duration::from_secs(1)) => {
+                if let Err(error) = forwarder.persist_cache().await {
+                    eprintln!("tdnsd: forwarder cache snapshot failed: {error}");
+                }
+            }
+        }
+    }
+}
+
 fn build_dispatcher(
     build: &DispatchBuild,
     base: Option<PeerForwarder>,
     prepared: Option<Prepared>,
-    generation: u64,
 ) -> io::Result<(RequestDispatcher, Option<PeerForwarder>)> {
     let base = match base {
         Some(base) => Some(base),
@@ -755,17 +892,20 @@ fn build_dispatcher(
             .transpose()?,
     };
     let (forwarding, routes) = match prepared {
-        Some(prepared) => (
-            Some(prepared.policy),
-            Some(RoutePeers {
-                peers: prepared.peers,
-                trust: prepared.trust,
-                doh_trust: prepared.doh_trust,
-                quic_trust: prepared.quic_trust,
-                generation,
-                ids: Mutex::new(RouteIds::default()),
-            }),
-        ),
+        Some(prepared) => {
+            let policy_generation = stable_config_generation(prepared.identity);
+            (
+                Some(prepared.policy),
+                Some(RoutePeers {
+                    peers: prepared.peers,
+                    trust: prepared.trust,
+                    doh_trust: prepared.doh_trust,
+                    quic_trust: prepared.quic_trust,
+                    policy_generation,
+                    ids: Mutex::new(RouteIds::default()),
+                }),
+            )
+        }
         None => (None, None),
     };
     let has_resolver = base.is_some();
@@ -814,6 +954,7 @@ struct ForwardingReload {
     path: PathBuf,
     ca: Option<PathBuf>,
     require_hybrid: bool,
+    default_peer: Option<SocketAddr>,
     build: DispatchBuild,
     published: watch::Sender<Arc<RequestDispatcher>>,
     base: Option<PeerForwarder>,
@@ -868,15 +1009,42 @@ impl ForwardingReload {
             };
             let next_identity = prepared.identity;
             let had_base = self.base.is_some();
-            match build_dispatcher(
-                &self.build,
-                self.base.clone(),
-                Some(prepared),
-                next_generation,
-            ) {
+            let mut candidate_build = self.build.clone();
+            let next_cache_policy =
+                candidate_build
+                    .tuning
+                    .persistent_cache
+                    .as_ref()
+                    .map(|(path, _)| {
+                        (
+                            path.clone(),
+                            cache_policy_identity(CachePolicyInputs {
+                                default_peer: self.default_peer,
+                                forwarding_identity: Some(next_identity),
+                                stale_window: candidate_build.tuning.stale_window,
+                                outbound_sources: candidate_build.tuning.outbound_sources,
+                                ecs_max_v4: candidate_build.tuning.ecs_max_v4,
+                                ecs_max_v6: candidate_build.tuning.ecs_max_v6,
+                                cache_entries: candidate_build.tuning.cache_entries,
+                                edns_padding: candidate_build.tuning.edns_padding,
+                                require_hybrid: self.require_hybrid,
+                            }),
+                        )
+                    });
+            candidate_build.tuning.persistent_cache = next_cache_policy;
+            match build_dispatcher(&candidate_build, self.base.clone(), Some(prepared)) {
                 Ok((candidate, candidate_base)) => {
                     if *stop.borrow() {
                         return Ok(());
+                    }
+                    if let (Some((_, policy)), Some(base)) =
+                        (&candidate_build.tuning.persistent_cache, &candidate_base)
+                        && let Err(error) = base.update_persistent_cache_policy(*policy)
+                    {
+                        eprintln!(
+                            "tdnsd: forwarding reload failed to bind cache policy: {error} (serving generation {generation})"
+                        );
+                        continue;
                     }
                     self.published.send_replace(Arc::new(candidate));
                     if !had_base
@@ -886,6 +1054,7 @@ impl ForwardingReload {
                         *monitor = Some(base.resource_monitor());
                     }
                     self.base = candidate_base;
+                    self.build = candidate_build;
                     self.generation = next_generation;
                     self.identity = Some(next_identity);
                     eprintln!("tdnsd: forwarding published generation={next_generation}");
@@ -957,6 +1126,7 @@ pub(crate) fn start(
         active,
         waiters,
         cache_entries,
+        persistent_cache,
     } = resolver_config;
     let active_peer = upstream_udp.is_some()
         || forwarding
@@ -975,6 +1145,21 @@ pub(crate) fn start(
         ));
     }
 
+    let persistence_enabled = persistent_cache.is_some();
+    let cache_persistence = persistent_cache.map(|path| {
+        let identity = cache_policy_identity(CachePolicyInputs {
+            default_peer: upstream_udp,
+            forwarding_identity: forwarding.as_ref().map(|prepared| prepared.identity),
+            stale_window,
+            outbound_sources,
+            ecs_max_v4,
+            ecs_max_v6,
+            cache_entries,
+            edns_padding,
+            require_hybrid,
+        });
+        (path, identity)
+    });
     let tuning = ResolverTuning {
         health,
         adaptive_health,
@@ -990,6 +1175,7 @@ pub(crate) fn start(
         active,
         waiters,
         cache_entries,
+        persistent_cache: cache_persistence,
     };
     let allow_loopback_default = policy.is_none();
     let (clients, core, advanced) = match policy {
@@ -1021,7 +1207,18 @@ pub(crate) fn start(
         .transpose()?;
     let initial_identity = forwarding.as_ref().map(|prepared| prepared.identity);
     let generation = 1;
-    let (dispatcher, base) = build_dispatcher(&build, initial_base, forwarding, generation)?;
+    if persistence_enabled && !active_peer {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "cache persistence requires an active resolver peer",
+        ));
+    }
+    let (dispatcher, base) = build_dispatcher(&build, initial_base, forwarding)?;
+    if build.tuning.persistent_cache.is_some()
+        && let Some(base) = base.as_ref()
+    {
+        services.spawn(persist_cache_periodically(base.clone(), stop.clone()));
+    }
     let resources = report_resources.then(|| {
         Arc::new(StdMutex::new(
             base.as_ref().map(PeerForwarder::resource_monitor),
@@ -1038,6 +1235,7 @@ pub(crate) fn start(
             path,
             ca: forwarding_ca,
             require_hybrid,
+            default_peer: upstream_udp,
             build,
             published,
             base,
@@ -1130,6 +1328,38 @@ mod tests {
     use tdns_policy::forwarding::{ForwardTarget, ForwardTransport};
     use tdns_transport::Transport;
     use tokio::time::timeout;
+
+    #[test]
+    fn persistent_route_namespace_is_independent_of_first_query_order() {
+        let target = || ForwardTarget {
+            transport: ForwardTransport::Udp,
+            endpoint: "peer-a".to_owned(),
+            validate_dnssec: false,
+        };
+        let one = ForwardRoute {
+            network: "192.0.2.0/24".parse().unwrap(),
+            group: "one",
+            rule: Arc::from("one.example."),
+            targets: Arc::from([target()]),
+        };
+        let two = ForwardRoute {
+            network: "198.51.100.0/24".parse().unwrap(),
+            group: "two",
+            rule: Arc::from("two.example."),
+            targets: Arc::from([target()]),
+        };
+        let key = TargetKey::selected(&target());
+
+        let mut forward = RouteIds::default();
+        let one_first = forward.namespace(&one, key.clone(), 41).unwrap();
+        let two_second = forward.namespace(&two, key.clone(), 41).unwrap();
+
+        let mut reverse = RouteIds::default();
+        let two_first = reverse.namespace(&two, key.clone(), 41).unwrap();
+        let one_second = reverse.namespace(&one, key, 41).unwrap();
+        assert_eq!(one_first, one_second);
+        assert_eq!(two_first, two_second);
+    }
 
     #[cfg(feature = "dnscrypt")]
     #[test]
@@ -1239,7 +1469,7 @@ mod tests {
                 trust: None,
                 doh_trust: None,
                 quic_trust: None,
-                generation: 1,
+                policy_generation: 1,
                 ids: Mutex::new(RouteIds::default()),
             }),
         });
