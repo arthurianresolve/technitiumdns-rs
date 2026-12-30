@@ -30,7 +30,10 @@ class DohBodyPublicationTests(unittest.TestCase):
         metadata = json.loads((publication.CURRENT / 'execution.json').read_bytes())
         self.assertEqual(len(metadata['executions']), 12)
         self.assertNotIn('reference_source_commit', metadata)
-        self.assertNotEqual(metadata['build_source_commit'], metadata['source_commit'])
+        self.assertEqual(metadata['build_source_commit'], metadata['source_commit'])
+        self.assertEqual(metadata['daemon_build']['source_commit'], metadata['source_commit'])
+        previous = json.loads((publication.PRE_INDEXED_CACHE / 'execution.json').read_bytes())
+        self.assertNotEqual(previous['build_source_commit'], previous['source_commit'])
 
     def test_candidate_cannot_reuse_a_different_runtime(self):
         metadata = json.loads((publication.CURRENT / 'execution.json').read_bytes())
@@ -46,7 +49,8 @@ class DohBodyPublicationTests(unittest.TestCase):
                                    publication.PRE_FEED_REFRESH, publication.PRE_FEED_REGISTRY,
                                    publication.PRE_UDP_REFRESH, publication.PRE_DNSCRYPT_OWNERSHIP,
                                    publication.PRE_UDP_SUPPLEMENT, publication.PRE_PERSISTENCE,
-                                   publication.PRE_NATIVE_QUIC, publication.PRE_REPORT_TEST, publication.PRE_POLICY_REFRESH)
+                                   publication.PRE_NATIVE_QUIC, publication.PRE_REPORT_TEST, publication.PRE_POLICY_REFRESH,
+                                   publication.PRE_INDEXED_CACHE, publication.PRE_DESTINATION_REFRESH)
                     for path in folder.glob('*-tls*-*.json')}
         pids = [json.loads(path.read_bytes())['process']
                 for path in publication.CURRENT.glob('*-tls*-*.json')]
