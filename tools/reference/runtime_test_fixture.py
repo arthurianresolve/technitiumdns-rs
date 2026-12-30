@@ -20,6 +20,7 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 REPLAY_FIXTURE = 'd6b581e9e24ffe58761fd4a8fd45a772eaea8cc4'
+FORWARDER_FIXTURE = '2dfab60dac1ec60adf485483d6709d8831569e09'
 
 
 @cache
@@ -45,6 +46,15 @@ def _populate(root, commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
                         'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
+    elif commit == FORWARDER_FIXTURE:
+        # Keep the forwarding captures together without duplicating unrelated campaigns.
+        folders = subprocess.check_output(
+            ['git', 'ls-tree', '-d', '--name-only', commit, 'evidence/s05/'], cwd=root, text=True)
+        forwarding = [path for path in folders.splitlines() if Path(path).name.startswith(
+            ('integrated-forwarder-', 'integrated-denial-', 'forwarder-trials-'))]
+        subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
+                        'tools/reference', 'tools/resolver-spike', 'tools/perf', 'evidence/s05/cache-state',
+                        'evidence/s05/encrypted-options', *forwarding], cwd=root, check=True, capture_output=True)
     elif commit != REPLAY_FIXTURE:
         # Historical expiry tests read committed fixtures through Git.
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',

@@ -3,12 +3,12 @@
 import json
 import unittest
 
-from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
+from runtime_test_fixture import FORWARDER_FIXTURE, recorded_runtime
 import verify_forwarder_trials as trials
 
 
 class ForwarderRefreshTests(unittest.TestCase):
-    @recorded_runtime(REPLAY_FIXTURE, 'verify_forwarder_trials')
+    @recorded_runtime(FORWARDER_FIXTURE, 'verify_forwarder_trials')
     def test_release_and_frozen_inputs(self):
         trials.verify()
 
