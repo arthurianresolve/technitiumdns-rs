@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "source_commit": "bb7b3d53292ae6d0cf2fddf07da2c3806aeb24c3",
+  "archived_before_source_commit": "c4799e07071ab96c564133d5fcb8c7cd536bfc50",
+  "files": {
+    "candidate-resource-report-a.json": "12fa7c3b55b78c52ab0eff8c090ef8a8130038ebd944133b0379f8bc46e77545",
+    "candidate-resource-report-b.json": "d4d8a0b7e501732dac9d978b13505473a169aa75f938b477fbb557e2864514d7",
+    "candidate-resource-comparison.json": "0e863c320d55a67775b902db92ef3ab0fb51024c1457e09d1721e5ce873eae8a"
+  },
+  "reason": "Current verifier rejected the changed Cargo.lock after MI-039; normalized observations preserved unchanged"
+}

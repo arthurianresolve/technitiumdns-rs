@@ -126,6 +126,13 @@ def source_fixture(root: Path) -> str:
     return git(root, "rev-parse", "HEAD")
 
 
+def reviewed_profile(*sources: str) -> dict[str, bytes]:
+    """Keep old, narrowly reviewed exceptions tied to their actual recipe and source."""
+    paths = (*sources, OBSERVER, "crates/tdnsd/Cargo.toml",
+             "tools/reference/capture_q046_candidate_resource.sh")
+    return dict(source_blobs(ROOT, UNSIGNED_CAPTURE, paths))
+
+
 class CurrentQ046VerificationTests(unittest.TestCase):
     def pool_with_scan_bound(self, value):
         source, count = re.subn(
@@ -556,8 +563,9 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 )
 
     def test_native_failure_cap_requires_matching_admission_and_report_clamps(self):
-        source = (ROOT / POOL).read_bytes()
-        observer = project_source(OBSERVER, (ROOT / OBSERVER).read_bytes())
+        frozen = reviewed_profile(POOL)
+        source = frozen[POOL]
+        observer = project_source(OBSERVER, frozen[OBSERVER])
         clamp = rb"entries\.clamp\(1, [0-9]+\)"
 
         def capped(value, content=source, count=0):
@@ -591,9 +599,8 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source_fixture(root)
-            for path in (OBSERVER, "crates/tdnsd/Cargo.toml",
-                         "tools/reference/capture_q046_candidate_resource.sh"):
-                (root / path).write_bytes((ROOT / path).read_bytes())
+            for path, content in frozen.items():
+                (root / path).write_bytes(content)
             pool = root / POOL
             pool.write_bytes(original)
             git(root, "commit", "-qam", "Use the four-entry Q046 observer and native pool")
@@ -607,13 +614,14 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 check_source_freshness(root, capture)
 
     def test_explicit_cache_index_threshold_requires_the_reviewed_four_entry_profile(self):
+        frozen = reviewed_profile(SCOPED_CACHE)
         declaration = b"const ECS_SCOPE_INDEX_THRESHOLD: usize = 16;"
         source, count = re.subn(
             rb"const ECS_SCOPE_INDEX_THRESHOLD: usize = [0-9]+;", declaration,
-            (ROOT / SCOPED_CACHE).read_bytes(),
+            frozen[SCOPED_CACHE],
         )
         self.assertEqual(count, 1)
-        observer = project_source(OBSERVER, (ROOT / OBSERVER).read_bytes())
+        observer = project_source(OBSERVER, frozen[OBSERVER])
 
         def threshold(value, content=source):
             return content.replace(declaration, f"const ECS_SCOPE_INDEX_THRESHOLD: usize = {value};".encode())
@@ -643,9 +651,8 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source_fixture(root)
-            for path in (OBSERVER, "crates/tdnsd/Cargo.toml",
-                         "tools/reference/capture_q046_candidate_resource.sh"):
-                (root / path).write_bytes((ROOT / path).read_bytes())
+            for path, content in frozen.items():
+                (root / path).write_bytes(content)
             cache = root / SCOPED_CACHE
             cache.write_bytes(source)
             git(root, "commit", "-qam", "Use the four-entry Q046 observer and hybrid cache")
@@ -761,8 +768,8 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source_fixture(root)
-            for path in (manifest, script, OBSERVER):
-                (root / path).write_bytes((ROOT / path).read_bytes())
+            for path, content in reviewed_profile().items():
+                (root / path).write_bytes(content)
             listener = root / dns
             daemon = root / main
             listener.write_text("impl Listener { fn announce() { announce_dns(); } } " + fixture_items(dns))
@@ -1004,6 +1011,23 @@ fn write_dnscrypt_resource_report(
             owner.write_text(original)
             with self.assertRaisesRegex(SourceScopeError, "changed after capture: .*persistent_cache.rs"):
                 check_source_freshness(root, source_commit)
+
+    def test_unreviewed_capture_recipe_cannot_enable_old_cap_equivalence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_fixture(root)
+            for path, content in reviewed_profile(POOL).items():
+                (root / path).write_bytes(content)
+            script = root / "tools/reference/capture_q046_candidate_resource.sh"
+            script.write_bytes(script.read_bytes().replace(b"--locked -p tdnsd", b"--locked --offline -p tdnsd"))
+            git(root, "commit", "-qam", "Use a different capture recipe")
+            capture = git(root, "rev-parse", "HEAD")
+            pool = root / POOL
+            changed, count = re.subn(rb"entries\.clamp\(1, [0-9]+\)", b"entries.clamp(1, 2048)", pool.read_bytes())
+            self.assertEqual(count, 2)
+            pool.write_bytes(changed)
+            with self.assertRaisesRegex(SourceScopeError, POOL):
+                check_source_freshness(root, capture)
 
     def test_dirty_revert_cannot_mask_committed_owner_change(self):
         with tempfile.TemporaryDirectory() as temporary:

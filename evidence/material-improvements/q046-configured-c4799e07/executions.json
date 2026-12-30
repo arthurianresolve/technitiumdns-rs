@@ -1,0 +1,71 @@
+{
+  "source_commit": "c4799e07071ab96c564133d5fcb8c7cd536bfc50",
+  "controller_sha256": "efa52ba0a618c31b135ac13e87981a3f0e26c0d00f6cc421cb99aa7e15fb4a26",
+  "namespace_wrapper_sha256": "a497ea4c4f29a1cb9c1a96466866633eb630e9a8856d7ceb3f6870ee94faa101",
+  "original_sha256": {
+    "observations.json": "acef4a90ad808e388a59b4ea9d83bea64414bada34fff9a1605029733029f325",
+    "comparison.json": "a16eeeef6c705191a706e443fe2ba81341eeb50e2f9137ed8dea92d7aa80781f"
+  },
+  "executions": [
+    {
+      "label": "a",
+      "exit_code": 0,
+      "namespace": "net:[4026532715]",
+      "capture_process_id": 1503872,
+      "daemon_process_ids": [
+        1504228,
+        1504501,
+        1504988,
+        1506206,
+        1506449,
+        1506963
+      ],
+      "capture_sha256": "1479a134818271927288d1965004dac2e3cef7fd9bed4eea69372e3a3c0f6eba",
+      "raw_log_sha256": "b9a5705da9e029d21bedd0ba0e79bafa894918c85ceb5d07616c640e45b6b4c5",
+      "actual_command_sha256": "bccd4fcbae2485e7073a8186c427e651a3e06b16b69edbdfd3141135eec34ee2",
+      "command_template": [
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "python3",
+        "-B",
+        "PRIVATE_NAMESPACE_WRAPPER",
+        "QUALIFIED_Q046_OBSERVER",
+        "PRIVATE_LOG",
+        "QUALIFIED_DAEMON"
+      ]
+    },
+    {
+      "label": "b",
+      "exit_code": 0,
+      "namespace": "net:[4026532668]",
+      "capture_process_id": 1509231,
+      "daemon_process_ids": [
+        1509807,
+        1511017,
+        1512654,
+        1514117,
+        1515493,
+        1516716
+      ],
+      "capture_sha256": "495bdde2df9c4727adf58f9347e469f345d05b3b0e2f5f0ceb70fea8166c1f9e",
+      "raw_log_sha256": "7c4021adb6f468983552137e0dc65b9be72f6ab4d42bb44233f25a70291a4608",
+      "actual_command_sha256": "4c8fe65acdbd23f099089dff9a16caf1eadb2cacb7541d5a4e6795119182d518",
+      "command_template": [
+        "unshare",
+        "--user",
+        "--map-root-user",
+        "--net",
+        "--",
+        "python3",
+        "-B",
+        "PRIVATE_NAMESPACE_WRAPPER",
+        "QUALIFIED_Q046_OBSERVER",
+        "PRIVATE_LOG",
+        "QUALIFIED_DAEMON"
+      ]
+    }
+  ]
+}
