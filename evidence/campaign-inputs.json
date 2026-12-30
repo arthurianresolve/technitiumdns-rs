@@ -3115,6 +3115,7 @@
         "tools/reference/committed_sources.py",
         "tools/reference/compare_policy_lists.py",
         "evidence/material-improvements/dnscrypt-ownership-83de0832",
+        "evidence/material-improvements/dnscrypt-ownership-6dff0228",
         "evidence/material-improvements/dnscrypt-ownership-ea0c373b",
         "evidence/material-improvements/dnscrypt-ownership-v2",
         "evidence/material-improvements/dnscrypt-ownership-f743a539",

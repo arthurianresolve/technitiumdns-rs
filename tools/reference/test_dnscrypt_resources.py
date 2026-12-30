@@ -118,7 +118,8 @@ class DNSCryptResourceTests(unittest.TestCase):
         for folder in (verifier.FOLDER, verifier.FOLDER.parent / 'dnscrypt-ownership-v2',
                        verifier.FOLDER.parent / 'dnscrypt-ownership-f743a539',
                        verifier.FOLDER.parent / 'dnscrypt-ownership-f61434e2',
-                       verifier.FOLDER.parent / 'dnscrypt-ownership-83de0832'):
+                       verifier.FOLDER.parent / 'dnscrypt-ownership-83de0832',
+                       verifier.FOLDER.parent / 'dnscrypt-ownership-ea0c373b'):
             with self.subTest(folder=folder.name):
                 self.assertEqual(verifier.verify(folder, require_current=False)['daemon_processes'], 2)
 
