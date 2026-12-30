@@ -49,3 +49,44 @@ python3 -B tools/reference/verify_quiescence_copies.py --report \
 python3 -B tools/transport/multi_interface_udp.py verify \
   evidence/s03/current-refresh-dd8d505c/multi-interface-udp.json
 ```
+
+## Current six-scope release mapping
+
+[`release-scope-mapping.json`](release-scope-mapping.json) relocates the old
+six-scope function anchors onto this cohort's `dd8d505c` release inventory.
+It binds the current instrumented executable, startup profile, compressed
+inventory, old map and mapper digests. The old line map is not reused as a
+current release result.
+
+| Scope | Candidate compiled spans | Branch occurrences | Source decision facts |
+| --- | ---: | ---: | ---: |
+| S03-RECURSE | 42 | 72 | 26 |
+| S03-UDP | 46 | 82 | 26 |
+| S03-UDP-DEST | 22 | 32 | 12 |
+| S03-EGRESS | 167 | 230 | 102 |
+| S03-EARLY | 43 | 140 | 23 |
+| S03-TLS-POLICY | 178 | 180 | 129 |
+
+These are overlapping candidate memberships, not a critical denominator.
+They retain 114 distinct compiled symbols across the selected scopes; nine
+candidate symbols have no linked counter record.
+The map retains three candidate helper relocations, two duplicate
+`udp_destination` function names for cfg-specific implementations, 558
+compiled spans in candidate files outside the retained function anchors, and
+compiled transport functions in 19 files without a legacy scope anchor. The
+startup-only profile supplies no case outcomes or pairs. Full source
+classification, exact condition-to-occurrence review, pair evidence and the
+release denominator remain open. Accepted pair credit is zero and the coverage
+percentage is unset.
+
+Replay the candidate map from the retained executable and profile and run its
+six rejection controls:
+
+```sh
+python3 -B tools/decision-coverage/s03_current_release_scopes.py \
+  --binary .reference/s03-current-coverage-dd8d505c/target/release/tdnsd \
+  --profile .reference/s03-current-coverage-dd8d505c/inventory.profdata \
+  --inventory evidence/s03/current-refresh-dd8d505c/inventory.json.gz \
+  --output evidence/s03/current-refresh-dd8d505c/release-scope-mapping.json \
+  --verify --controls
+```

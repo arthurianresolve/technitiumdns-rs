@@ -1,5 +1,16 @@
 # S03 decision observations
 
+## Current release scope mapping
+
+The current-source [`dd8d505c` cohort](current-refresh-dd8d505c/README.md)
+now has a release-bound six-scope function-anchor map at
+[`release-scope-mapping.json`](current-refresh-dd8d505c/release-scope-mapping.json).
+The older [`critical-coverage-status.json`](critical-coverage-status.json)
+is tied to source `25cdaf3c` and must be treated as historical. The current map
+relocates candidate functions, but leaves source classification, exact
+condition-to-occurrence attribution, per-case release pairs, and the complete
+critical denominator open. It grants no pair credit or coverage percentage.
+
 The optional probe measured the compiled `Dispatcher::route` guard on the
 source and tests in `d9d20cc5c5a9a734053afe33a28c72cfb21317c1`. Its
 [observation manifest](recursion-decisions.json) records the source, compiler,
