@@ -139,11 +139,11 @@ def validate_native(record, *, require_current=True):
 
 def validate_build(record, *, require_current=True):
     validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
-    revision = '6e772bd' if require_current else '68700e9'
+    revision = '97b09ef' if require_current else '68700e9'
     path = ROOT / f'evidence/s05/pq-dnssec-policy-{revision}.json'
     if require_current:
         require(hashlib.sha256(path.read_bytes()).hexdigest() ==
-                '4e5382ed692bf30043c4a45c21c1853df2662229c664c9fa2ef0662f9cbaa342',
+                'c3fd1ab4b6d31f307a7994e1baf27129b553dd4cb334a4617bd5de24ef1c6542',
                 'signed replay build reference changed')
         require(all(hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
                     for path, digest in record['source_sha256'].items()), 'signed replay inputs changed')
@@ -212,9 +212,14 @@ def verify(folder=FOLDER, *, require_current=True):
     require(hashlib.sha256((ROOT / 'evidence/s05/pq-dnssec-policy-bc8be5d.json').read_bytes()).hexdigest() ==
             '5999c927a032f3a84e40ee44b0828c841bc35172de1d530adb5ca99ad9403def',
             'signed replay build reference at bc8be5d9 changed')
-    suffix = '-6e772bdb' if require_current else ''
+    verify_group(ROOT, paths('-6e772bdb'), '990e1368abc4ff2d22c7cdd3ade4d6f4177d471e37fcce5f64ad5cd97690448a',
+                 'signed-route comparison at 6e772bdb')
+    require(hashlib.sha256((ROOT / 'evidence/s05/pq-dnssec-policy-6e772bd.json').read_bytes()).hexdigest() ==
+            '4e5382ed692bf30043c4a45c21c1853df2662229c664c9fa2ef0662f9cbaa342',
+            'signed replay build reference at 6e772bdb changed')
+    suffix = '-97b09ef5' if require_current else ''
     if require_current:
-        verify_group(ROOT, paths(suffix), '990e1368abc4ff2d22c7cdd3ade4d6f4177d471e37fcce5f64ad5cd97690448a',
+        verify_group(ROOT, paths(suffix), 'd7bec9dee519b1d360a0d8f3193b3179646bddf83e4139221a0917777000ca55',
                      'current signed-route comparison')
     original = json.loads((folder / 'original.json').read_bytes())
     ids = validate_original(original)

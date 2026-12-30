@@ -1,7 +1,7 @@
 {
   "schema": "technitiumdns-rs.s03-udp-destination-current-release.v2",
-  "source_commit": "561c75f8be78b10c14a7d6c1bc205038d431a7ac",
-  "collector_source_commit": "561c75f8be78b10c14a7d6c1bc205038d431a7ac",
+  "source_commit": "4e0864be26364232885953bb5472985f20eb9858",
+  "collector_source_commit": "4e0864be26364232885953bb5472985f20eb9858",
   "runtime_source": {
     ".cargo": null,
     "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
@@ -27,9 +27,9 @@
     "crates/tdns-dnscrypt/src/bin/tdns-dnscrypt-key.rs": "c9c75125ae831e274d82005c367a0c12246e50ad",
     "crates/tdns-dnscrypt/src/client.rs": "23f7533419a08cf6c1747e688e245293f8619477",
     "crates/tdns-dnscrypt/src/lib.rs": "dcdec57ebf056df8d037c2b047fb50fb81a6a19d",
-    "crates/tdns-dnscrypt/src/server.rs": "86b5119e4d74bdc155b9aeb10ef789b66fd72e48",
+    "crates/tdns-dnscrypt/src/server.rs": "21a41e443dafa545fd1de64d031f50a5369a173d",
     "crates/tdns-dnscrypt/src/stamp.rs": "514b66e15b5a243fbf1fbd43dbc6a1e9ee3169fa",
-    "crates/tdns-dnscrypt/src/tests.rs": "b43bf9073d665ea24618c40bf7db6ea80c47ebda",
+    "crates/tdns-dnscrypt/src/tests.rs": "e4a2c746d68c4a447eedff07172bb32ffadfed85",
     "crates/tdns-engine/Cargo.toml": "9c1e569ce5ddf68e72c50bbffa6a730a79762fbc",
     "crates/tdns-engine/src/blocking.rs": "5acf38c3c344f189f48befb9ddda9d03a7ed92ad",
     "crates/tdns-engine/src/blocking/advanced.rs": "2a400cf1c7e983b58aa03dded15d33e3a1ca5a54",
@@ -357,10 +357,10 @@
     "--bin",
     "tdnsd"
   ],
-  "build_log": ".reference/udp-dest-561c75f8/build.log",
-  "build_log_sha256": "aaf2c290e5634910a02e3554d1991674cecdf52e61e4316836750edbbf8e92c1",
-  "binary": ".reference/udp-dest-561c75f8/target/release/tdnsd",
-  "binary_sha256": "270947aece6e64a2c1e7943d8087965fde6a1a10044c405d8438be52f14d1802",
+  "build_log": ".reference/udp-dest-4e0864be/build.log",
+  "build_log_sha256": "50a3aab0f97a9e57a309728ccd422bae296723c58f2947efd66b352fdc4b83ed",
+  "binary": ".reference/udp-dest-4e0864be/target/release/tdnsd",
+  "binary_sha256": "7b9c91241b4184b9136201c17e309a7a2406b2347aa32d015d02748b87f0be91",
   "collector_sha256": "0d3ed67e59531bdfde4b5b84aa6dfe961274bd809dc7e067bac530a3b03dc4df",
   "inputs_sha256": {
     "crates/tdns-transport/src/udp_destination.rs": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c",
@@ -377,22 +377,22 @@
       "listener": "wildcard",
       "listener_endpoint": [
         "0.0.0.0",
-        34080
+        58091
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        34080
+        58091
       ],
       "exit_code": 0,
-      "binary_sha256": "270947aece6e64a2c1e7943d8087965fde6a1a10044c405d8438be52f14d1802",
-      "profile": ".reference/udp-dest-561c75f8/wildcard-1.profraw",
-      "profile_sha256": "14ab8894641cd222317ba1f8024f2c53a938a1b4c1a838d6ab71fd958d7b1afc",
-      "stdout": ".reference/udp-dest-561c75f8/wildcard-1.stdout",
-      "stdout_sha256": "b4eb40ec58321e8c70109b55673beac824627da40677a12452daf2362654854c",
-      "stderr": ".reference/udp-dest-561c75f8/wildcard-1.stderr",
+      "binary_sha256": "7b9c91241b4184b9136201c17e309a7a2406b2347aa32d015d02748b87f0be91",
+      "profile": ".reference/udp-dest-4e0864be/wildcard-1.profraw",
+      "profile_sha256": "21435214fcfa0cd7774d9d48dfd1a771c74815ca48d9f732c9c9e24038ab8f5b",
+      "stdout": ".reference/udp-dest-4e0864be/wildcard-1.stdout",
+      "stdout_sha256": "7d2a929626d6ec9a6dce5f4936b7d79a63e3ebf2bc7a4bac892af8df19f07946",
+      "stderr": ".reference/udp-dest-4e0864be/wildcard-1.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "1c1d89a6698fcfeb6528d85602394249ce211d2942bb2e9ec80d66a2dca73515",
+      "coverage_export_sha256": "bda1e4d8aa187b2214e52890b80a064120b86dfcb495cc5bd5e4679b44594cf2",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB5_11Destination3new",
@@ -428,22 +428,22 @@
       "listener": "concrete",
       "listener_endpoint": [
         "127.0.0.1",
-        38645
+        49804
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        38645
+        49804
       ],
       "exit_code": 0,
-      "binary_sha256": "270947aece6e64a2c1e7943d8087965fde6a1a10044c405d8438be52f14d1802",
-      "profile": ".reference/udp-dest-561c75f8/concrete-1.profraw",
-      "profile_sha256": "a064575c55786482231315048e49ea7caa14866655a6d26198dd0b9ed506e527",
-      "stdout": ".reference/udp-dest-561c75f8/concrete-1.stdout",
-      "stdout_sha256": "a58709a230c4424109d1cc139e58a7e9a791ac3807a0cf3def9aa893ab3f1428",
-      "stderr": ".reference/udp-dest-561c75f8/concrete-1.stderr",
+      "binary_sha256": "7b9c91241b4184b9136201c17e309a7a2406b2347aa32d015d02748b87f0be91",
+      "profile": ".reference/udp-dest-4e0864be/concrete-1.profraw",
+      "profile_sha256": "af2c7c4a24222520a2a91aabd29f10ba4f898ae3f0d6d62f00b1a4a11a92b6c6",
+      "stdout": ".reference/udp-dest-4e0864be/concrete-1.stdout",
+      "stdout_sha256": "6c8ede9fb6f7c3f0275ffe84d495f9ba9627cc3c758b7f00419489d3679f0be9",
+      "stderr": ".reference/udp-dest-4e0864be/concrete-1.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "b9aec3e56e4580065d73e01280a926fa07b6b67f90fd2a0ba28f68e96cfca9e4",
+      "coverage_export_sha256": "53bb57aa6fd111abdc35993bf7bf339362da76f9f604449f590415e90481304d",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB5_11Destination3new",
@@ -479,22 +479,22 @@
       "listener": "wildcard",
       "listener_endpoint": [
         "0.0.0.0",
-        56748
+        54332
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        56748
+        54332
       ],
       "exit_code": 0,
-      "binary_sha256": "270947aece6e64a2c1e7943d8087965fde6a1a10044c405d8438be52f14d1802",
-      "profile": ".reference/udp-dest-561c75f8/wildcard-2.profraw",
-      "profile_sha256": "149a813b0313f19dba7ac75b4c94886455d7016bbf8129a5188a1408439d9e7d",
-      "stdout": ".reference/udp-dest-561c75f8/wildcard-2.stdout",
-      "stdout_sha256": "3ac815fa72173e2c7057d9bdda52ef9bc434d02231cc15ff32ac6fdd6855d84b",
-      "stderr": ".reference/udp-dest-561c75f8/wildcard-2.stderr",
+      "binary_sha256": "7b9c91241b4184b9136201c17e309a7a2406b2347aa32d015d02748b87f0be91",
+      "profile": ".reference/udp-dest-4e0864be/wildcard-2.profraw",
+      "profile_sha256": "2ce8839db366bb9159ad4c16641f65f0dc2ccd0f51445d2878715be965e3f6bf",
+      "stdout": ".reference/udp-dest-4e0864be/wildcard-2.stdout",
+      "stdout_sha256": "f9d441bea9b904a28b7b69f1b1b8e1b90bf8863300040066b62b009ec10d3f5a",
+      "stderr": ".reference/udp-dest-4e0864be/wildcard-2.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "52f744af75df347c235d93baf759c897c80c3f5469a6cdb03776f6bddc648d71",
+      "coverage_export_sha256": "a3f6747e4af60132db0d74bbf343d82129f89716e072819e18405f8b003f0718",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB5_11Destination3new",
@@ -530,22 +530,22 @@
       "listener": "concrete",
       "listener_endpoint": [
         "127.0.0.1",
-        52150
+        50119
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        52150
+        50119
       ],
       "exit_code": 0,
-      "binary_sha256": "270947aece6e64a2c1e7943d8087965fde6a1a10044c405d8438be52f14d1802",
-      "profile": ".reference/udp-dest-561c75f8/concrete-2.profraw",
-      "profile_sha256": "05e29c91e32f147f82753c4c0c41752ca511b975be613c3f00573196f8d21ac6",
-      "stdout": ".reference/udp-dest-561c75f8/concrete-2.stdout",
-      "stdout_sha256": "00b5e23dd6c005bb674c428ea81fcf8dc9a46b47a8df8ec6e53b4244c1a6bcac",
-      "stderr": ".reference/udp-dest-561c75f8/concrete-2.stderr",
+      "binary_sha256": "7b9c91241b4184b9136201c17e309a7a2406b2347aa32d015d02748b87f0be91",
+      "profile": ".reference/udp-dest-4e0864be/concrete-2.profraw",
+      "profile_sha256": "c8ad1a6397e9da3a80458331f818a7a2e059db1663b1bc7d67b6898dc0db6899",
+      "stdout": ".reference/udp-dest-4e0864be/concrete-2.stdout",
+      "stdout_sha256": "342ea1c01c25b815da8ac0f7d3afa00945e633a4e6ffd9f292426ebfdc712f8f",
+      "stderr": ".reference/udp-dest-4e0864be/concrete-2.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "ae8dd5b389d8c1437d6c2088144c0339ac7630dc5ff45fc1eda145994e6df12a",
+      "coverage_export_sha256": "ee9ace615e4d09e768e871c901e53126fc91538431ca383360002f07087c0101",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB5_11Destination3new",

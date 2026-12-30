@@ -9,7 +9,7 @@ from compare_policy_lists import require
 from runtime_source import validate_runtime_source
 
 
-LATEST_PQ_REPLAY = '6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64'
+LATEST_PQ_REPLAY = '97b09ef5ea689d648a5a17714b6a0b88bf78fe5b'
 CASE = 'S05-PQ-DNSSEC-002'
 # Ordinary/strict expectations come from the synthetic signing inputs and the
 # policy in PQ-DNSSEC-POLICY-CANDIDATE.md. They are never inferred from AD.

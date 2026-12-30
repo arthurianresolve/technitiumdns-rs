@@ -1,0 +1,142 @@
+{
+  "case": "S05-FORWARD-003/native-fin",
+  "original_processes": 4,
+  "rust_processes": 8,
+  "client_replies": 84,
+  "reply_differences": [],
+  "upstream_comparisons": [
+    {
+      "protocol": "TLSv1_2",
+      "mode": "rust-managed",
+      "original_posts": 4,
+      "rust_posts": 4,
+      "original_fin_commands": 1,
+      "rust_fin_commands": 1,
+      "original_dnssec_ok": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "rust_dnssec_ok": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "original_authorities": [
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854"
+      ],
+      "rust_authorities": [
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854"
+      ],
+      "disposition": "pending independent review of upstream differences"
+    },
+    {
+      "protocol": "TLSv1_2",
+      "mode": "rust-hickory",
+      "original_posts": 4,
+      "rust_posts": 4,
+      "original_fin_commands": 1,
+      "rust_fin_commands": 1,
+      "original_dnssec_ok": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "rust_dnssec_ok": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "original_authorities": [
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854"
+      ],
+      "rust_authorities": [
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854"
+      ],
+      "disposition": "pending independent review of upstream differences"
+    },
+    {
+      "protocol": "TLSv1_3",
+      "mode": "rust-managed",
+      "original_posts": 4,
+      "rust_posts": 4,
+      "original_fin_commands": 1,
+      "rust_fin_commands": 1,
+      "original_dnssec_ok": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "rust_dnssec_ok": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "original_authorities": [
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854"
+      ],
+      "rust_authorities": [
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854"
+      ],
+      "disposition": "pending independent review of upstream differences"
+    },
+    {
+      "protocol": "TLSv1_3",
+      "mode": "rust-hickory",
+      "original_posts": 4,
+      "rust_posts": 4,
+      "original_fin_commands": 1,
+      "rust_fin_commands": 1,
+      "original_dnssec_ok": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "rust_dnssec_ok": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "original_authorities": [
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854"
+      ],
+      "rust_authorities": [
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854",
+        "peer.lab.example.com:8854"
+      ],
+      "disposition": "pending independent review of upstream differences"
+    }
+  ],
+  "independent_review": "pending"
+}

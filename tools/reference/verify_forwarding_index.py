@@ -44,12 +44,14 @@ PRE_HTTPS_ORIGIN = evidence.ROOT / 'evidence/s05/forwarding-index-f0e77236'
 PRE_HTTPS_ORIGIN_SHA = '7235d728c9be635617ac385e7622a014aca12e674d43b73819c9c7e570552d34'
 PRE_DOH_BODY = evidence.ROOT / 'evidence/s05/forwarding-index-0f904f94'
 PRE_DOH_BODY_SHA = 'bc4dbd84fc1a18ed12f4c9b579f422c93d6104fd6a04f47179941912499810fc'
-FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-1c08325c'
+PRE_DNSCRYPT_OWNERSHIP = evidence.ROOT / 'evidence/s05/forwarding-index-1c08325c'
+PRE_DNSCRYPT_OWNERSHIP_SHA = 'd552da441afd7b367dc20e4f43e69aa1254a3ddc7f94edac2c27e098e6b36063'
+FOLDER = evidence.ROOT / 'evidence/s05/forwarding-index-873b419e'
 PREVIOUS_SHA = '42e90a1e5266ed5c126a7bdfeab6de77956e489b97d92079eb56a61ea281ead4'
 ACCOUNTING_SHA = '18003df1637c2eb6b1555e5efe3bd5207ef9d464c0a5fbbfedf9fe7712ca792c'
 MATERIAL_SHA = 'cfd05f16d93a44911e252928f8773fa88e739ee4a1eeeceef59a76216f2e5b37'
 REFRESHED_SHA = '4b88b05c4e1ab9bcd6bd11204e4405ad7710728951870220b156c1c29ab2ac0a'
-GROUP_SHA = 'd552da441afd7b367dc20e4f43e69aa1254a3ddc7f94edac2c27e098e6b36063'
+GROUP_SHA = '8133a338998fd8306409f9a1a7afc949b268d8e34a05114c3539d3a5a52e525d'
 
 
 def verify():
@@ -67,7 +69,8 @@ def verify():
             (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA),
             (PRE_ACCOUNTING, PRE_ACCOUNTING_SHA),
             (PRE_HTTPS_ORIGIN, PRE_HTTPS_ORIGIN_SHA),
-            (PRE_DOH_BODY, PRE_DOH_BODY_SHA)):
+            (PRE_DOH_BODY, PRE_DOH_BODY_SHA),
+            (PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)):
         report = folder / 'report.json'
         verify_group(evidence.ROOT, [folder / 'inputs.json', report], digest, folder.name)
         require(evidence.validate(json.loads(report.read_bytes()), current=False) == 10,

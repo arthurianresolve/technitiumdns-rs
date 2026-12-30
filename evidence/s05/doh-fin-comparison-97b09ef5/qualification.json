@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "source_commit": "97b09ef5ea689d648a5a17714b6a0b88bf78fe5b",
+  "daemon_sha256": "e5153665d83a3aee3f3eae6edf2fb11d70d342b757d1700bc7c9060a252918b5",
+  "candidate_processes_new": 8,
+  "original_processes_reused": 4,
+  "scope": "Functional comparison only. Independent review remains open."
+}

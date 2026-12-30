@@ -61,7 +61,9 @@ PRE_HTTPS_ORIGIN = ROOT / 'evidence/s05/cache-maintenance-f0e77236'
 PRE_HTTPS_ORIGIN_SHA = '56b6968d8d067151b28fc013f01f291e12290ab8547e9f908a396a500c606ed8'
 PRE_DOH_BODY = ROOT / 'evidence/s05/cache-maintenance-0f904f94'
 PRE_DOH_BODY_SHA = 'd79ef9c84898841e30e7a2a04bc8f9b05672451adfcd79ddb0a78f1757b440b5'
-FOLDER = ROOT / 'evidence/s05/cache-maintenance-1c08325c'
+PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s05/cache-maintenance-1c08325c'
+PRE_DNSCRYPT_OWNERSHIP_SHA = '01a3a840baf83f62e2dbcd0765629075a20795ea37a085e34d4dc2d3ea0c36d4'
+FOLDER = ROOT / 'evidence/s05/cache-maintenance-873b419e'
 INPUT = 'evidence/s05/resolver-cache-pressure-inputs.json'
 REFERENCE = 'evidence/s05/resolver-cache-pressure-reference.json'
 DAEMON_PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
@@ -70,7 +72,7 @@ SELF = 'tools/reference/cache_maintenance_evidence.py'
 PREVIOUS_SHA = '512eb6cce3fa7c166bd53505556a85bb78cd0aeb7c63604d00f6165a650dec21'
 ACCOUNTING_SHA = 'e2142ad6f54373195f3b110edc210e875e9b79fa3d44d618c4612cbd02ffba91'
 MATERIAL_SHA = 'e6669e16a69859609c9e459fd0f0da1669691a88b7745bcbb05d398e40df358a'
-GROUP_SHA = '01a3a840baf83f62e2dbcd0765629075a20795ea37a085e34d4dc2d3ea0c36d4'
+GROUP_SHA = '3a8807da68d6505623d14cd8a51ca48bbccd765f5a454a37bea7a100d9fc74b0'
 LEGACY_TESTS = tuple('native::pool::tests::' + name for name in (
     'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
     'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',
@@ -342,7 +344,8 @@ def verify():
             (PRE_SCHEMA_SEVEN, PRE_SCHEMA_SEVEN_SHA),
             (PRE_ACCOUNTING, PRE_ACCOUNTING_SHA),
             (PRE_HTTPS_ORIGIN, PRE_HTTPS_ORIGIN_SHA),
-            (PRE_DOH_BODY, PRE_DOH_BODY_SHA)):
+            (PRE_DOH_BODY, PRE_DOH_BODY_SHA),
+            (PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)):
         report = folder / 'report.json'
         verify_group(ROOT, [folder / 'inputs.json', report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), require_current=False) == 8,

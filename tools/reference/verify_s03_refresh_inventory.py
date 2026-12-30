@@ -208,6 +208,7 @@ def controls(report):
 
 
 ARCHIVES = (
+    (ROOT/'evidence/s03/current-refresh-6e772bdb', 'ab84d8519910a8e564bf134f262040998fe3541ec4a38035aa825c7621160a29'),
     (ROOT/'evidence/s03/current-refresh-7664bbfc', 'd36328872489c895a7166bdbd74ef0056deb20050055156878c5d13b3e2fbecf'),
     (ROOT/'evidence/s03/current-refresh-989de08f', '06de909b6a88885b0036409404879407175fb41c5a098113a1814789eda99f13'),
     (ROOT/'evidence/s03/current-refresh-dab34453', '54d2cdfcafbd1caff75618719d1b6f2619b2a88d8f9a7e2d3ad193e8559e4dd1'),

@@ -67,10 +67,15 @@ class CandidateReportTests(unittest.TestCase):
         digests['bc8be5d9'] = hashlib.sha256(archive.read_bytes()).hexdigest()
         with self.assertRaisesRegex(ValueError, 'revisions differ'):
             candidates(folder, digests, require_current=True)
-        (folder / 'rust-6e772bdb.json.gz').write_bytes(data)
-        digests['6e772bdb'] = hashlib.sha256(data).hexdigest()
+        previous = folder / 'rust-6e772bdb.json.gz'
+        previous.write_bytes(gzip.compress(b'{"archive": 6}', mtime=0))
+        digests['6e772bdb'] = hashlib.sha256(previous.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, 'revisions differ'):
+            candidates(folder, digests, require_current=True)
+        (folder / 'rust-97b09ef5.json.gz').write_bytes(data)
+        digests['97b09ef5'] = hashlib.sha256(data).hexdigest()
         self.assertEqual(candidates(folder, digests, require_current=True)['stock']['build'], 1)
-        for revision in ('0ffdc971', 'bc8be5d9', '6e772bdb'):
+        for revision in ('0ffdc971', 'bc8be5d9', '6e772bdb', '97b09ef5'):
             path = folder / f'rust-{revision}.json.gz'
             original = path.read_bytes()
             path.write_bytes(b'changed')

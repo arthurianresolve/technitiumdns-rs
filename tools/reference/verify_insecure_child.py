@@ -16,15 +16,17 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import same_runtime_source
 
 
-CAPTURE = 'a270ccb18d41ae61cf79cd26b25d8a5736e419cb'
-REPORT = ROOT / 'evidence/s05/insecure-child-control/a270ccb1-report.json.gz'
+CAPTURE = '474888c85123182db036f118b660dff6e99c93fc'
+REPORT = ROOT / 'evidence/s05/insecure-child-control/474888c8-report.json.gz'
 PRE_RELOAD_BUILD = FOLDER / '0ffdc971-build.json'
 PRE_RELOAD_BUILD_SHA = '45491fe7499e1c9b438512744985225b303637be15b8a68d18f8f501104f3d9b'
 PRE_DOH_BODY_BUILD = ROOT / 'evidence/s05/insecure-child-control/bc8be5d9-build.json'
 PRE_DOH_BODY_BUILD_SHA = '6d9bc10e838f213cd4a5f9c45081ba7564d9c08b048bb827309eeaa7c128e040'
-BUILD = ROOT / 'evidence/s05/insecure-child-control/6e772bdb-build.json'
-BUILD_SHA = '703ec55556edd40ce5ed716ebc9c13aeba938bf9ad8fd52d4d95b94190bac516'
-REPORT_SHA = '128514c08fec28ee6e090174742fc534f97b73c3331424ee76ad9068570a0df2'
+PRE_DNSCRYPT_OWNERSHIP_BUILD = ROOT / 'evidence/s05/insecure-child-control/6e772bdb-build.json'
+PRE_DNSCRYPT_OWNERSHIP_BUILD_SHA = '703ec55556edd40ce5ed716ebc9c13aeba938bf9ad8fd52d4d95b94190bac516'
+BUILD = ROOT / 'evidence/s05/insecure-child-control/97b09ef5-build.json'
+BUILD_SHA = '4ee67bc97d63981aedafe940b88e59c26ab773b73b5c45f36194489072e3c692'
+REPORT_SHA = '930613a1b90d16ae1f31bac5581d1ed14a8b35ab4d33457d9953cdfa22cd5069'
 
 
 @dataclass(frozen=True)
@@ -46,10 +48,14 @@ class Cohort:
 
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA, budget_version=6, dnscrypt_reported=True),
+    'before-ownership': Cohort('a270ccb18d41ae61cf79cd26b25d8a5736e419cb',
+        ROOT / 'evidence/s05/insecure-child-control/a270ccb1-report.json.gz',
+        '128514c08fec28ee6e090174742fc534f97b73c3331424ee76ad9068570a0df2',
+        PRE_DNSCRYPT_OWNERSHIP_BUILD, PRE_DNSCRYPT_OWNERSHIP_BUILD_SHA, budget_version=6, dnscrypt_reported=True),
     'before-build-refresh': Cohort('6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64',
         ROOT / 'evidence/s05/insecure-child-control/6e772bdb-report.json.gz',
         '6cf8cf0294bc94be056e808d96909fc244c3ea41c15338d1425446279823146c',
-        BUILD, BUILD_SHA, budget_version=6, dnscrypt_reported=True),
+        PRE_DNSCRYPT_OWNERSHIP_BUILD, PRE_DNSCRYPT_OWNERSHIP_BUILD_SHA, budget_version=6, dnscrypt_reported=True),
     'pre-doh-body': Cohort('ff1933d3bfde5d0b6c70cdd92ff1a6fdbfe2b33c',
         ROOT / 'evidence/s05/insecure-child-control/ff1933d3-report.json.gz',
         '6c35de984dbbbd064bc3f8bdaa55019ec97ad5c393e32d06e484fc72d5da6c33',

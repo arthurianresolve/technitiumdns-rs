@@ -41,9 +41,12 @@ PRE_SCHEMA_SIX_CAPTURE = 'bf58869fa2c46b5e9db5c4754aa408e362c40453'
 PRE_DOH_BODY = ROOT / 'evidence/s06/authority-handoff/bc8be5d9-report.json.gz'
 PRE_DOH_BODY_SHA = '196fffb067b0f6188b4f75e076a904c3bfe69cb58cebf270925dfbb9f1d3f611'
 PRE_DOH_BODY_CAPTURE = 'bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408'
-REPORT = ROOT / 'evidence/s06/authority-handoff/6e772bdb-report.json.gz'
-REPORT_SHA = '26906a19a61b3327b921fbbd7707e36e6dcf6f1da698d5041492e8aced3f69b2'
-CAPTURE = '6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64'
+PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s06/authority-handoff/6e772bdb-report.json.gz'
+PRE_DNSCRYPT_OWNERSHIP_SHA = '26906a19a61b3327b921fbbd7707e36e6dcf6f1da698d5041492e8aced3f69b2'
+PRE_DNSCRYPT_OWNERSHIP_CAPTURE = '6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64'
+REPORT = ROOT / 'evidence/s06/authority-handoff/97b09ef5-report.json.gz'
+REPORT_SHA = '8a288e2c749a5b2262b6557f1188ba66820f8d75370ca23c35756521ee4c1a7f'
+CAPTURE = '97b09ef5ea689d648a5a17714b6a0b88bf78fe5b'
 SECOND = 10**9
 ZERO = ('stale_responses', 'prefetch_started', 'refresh_started', 'worker_failures', 'refresh_failures',
         'worker_queue_full', 'waiter_limit', 'background_limit', 'prefetch_limit', 'refresh_limit')
@@ -212,14 +215,15 @@ def validate(record, *, require_current=True, archive_commit=None):
           'handoff harness or input digest differs')
     equal(record['versions'], dict(dnspython='2.9.2', h2='4.3.0'), 'capture dependencies differ')
     require(len(record['passes']) == 2, 'missing independent capture pass')
-    budget_version = 6 if archive_commit in (None, PRE_DOH_BODY_CAPTURE) else 4
+    dnscrypt_reported = archive_commit in (None, PRE_DNSCRYPT_OWNERSHIP_CAPTURE)
+    budget_version = 6 if dnscrypt_reported or archive_commit == PRE_DOH_BODY_CAPTURE else 4
     processes = []
     for current, (order, profiles) in zip(record['passes'], orders(ROUTES), strict=True):
         equal(current['order'], order, 'capture pass order differs')
         reverse = order == 'reverse'
         equal([r['report'] for r in current['lifecycle']], [reverse, not reverse], 'report modes differ')
         for row in current['lifecycle']:
-            check_lifecycle(row, budget_version, archive_commit is None)
+            check_lifecycle(row, budget_version, dnscrypt_reported)
             processes.append(row['process'])
         for key, check, count in (('views', lambda r: check_views(r, reverse), 3),
                                   ('approvals', check_approvals, 3), ('catalogue', check_catalogue, 2)):
@@ -229,7 +233,7 @@ def validate(record, *, require_current=True, archive_commit=None):
             processes.extend(row['processes'])
         require(len(current['routes']) == len(profiles), 'missing route or TTL profile')
         for row, profile in zip(current['routes'], profiles, strict=True):
-            check_route(row, profile, budget_version, archive_commit is None)
+            check_route(row, profile, budget_version, dnscrypt_reported)
             processes.append(row['process'])
     require(len(processes) == len(set(processes)) == 212 and
             all(type(p) is str and len(p) == 64 and all(c in '0123456789abcdef' for c in p) for p in processes),
@@ -248,6 +252,8 @@ def verify(*, require_current=True):
     validate(pinned(PRE_DOH_WRITE, PRE_DOH_WRITE_SHA), require_current=False, archive_commit=PRE_DOH_WRITE_CAPTURE)
     validate(pinned(PRE_SCHEMA_SIX, PRE_SCHEMA_SIX_SHA), require_current=False, archive_commit=PRE_SCHEMA_SIX_CAPTURE)
     validate(pinned(PRE_DOH_BODY, PRE_DOH_BODY_SHA), require_current=False, archive_commit=PRE_DOH_BODY_CAPTURE)
+    validate(pinned(PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA), require_current=False,
+             archive_commit=PRE_DNSCRYPT_OWNERSHIP_CAPTURE)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
