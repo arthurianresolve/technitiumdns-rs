@@ -35,6 +35,7 @@ COHORTS = (
     ('f7ae5a153110f7bca3b45a4b7500df47b0d9a7d0', '3a99d03d7d7e204db251e5ebf6c8c2fdc8eaed9a6cb13209fb7ceb5bb4061513'),
     ('2f95645acbcd955f76c4a10d19eb3ae2e1f87b37', '0dffc84a8d1fc37f90d7fe5ac323f1570aa53c3e860f95b62295ac5760cb1e94'),
     ('5957fe79cb748011bf24bf53f9d773652684fae8', 'bbc4533c0615abe2fcc623673b509a4b303659ed4305a02fbb79ba57f18bc456'),
+    ('83de0832491a1887a10777fe2516382bd3a1c1bc', '0d9c91daf74acae52073c6f52fc95dbaef4ac19bf54535884e8cdaf21d9182c8'),
 )
 PAIRS = ('cap-zero', 'iterative-ecs', 'iterative-nxdomain')
 
