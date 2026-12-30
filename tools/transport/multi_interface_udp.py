@@ -376,6 +376,22 @@ def git(*arguments):
     return subprocess.check_output(['git', *arguments], cwd=ROOT, text=True).strip()
 
 
+def check_ordinary_build(artifacts):
+    # A shared Cargo target can carry an observer overlay from a different worktree.
+    # Registry dependencies can be warm, but every local crate must be rebuilt.
+    manifests = set()
+    for item in artifacts:
+        if item.get('reason') != 'compiler-artifact':
+            continue
+        manifest = Path(item['manifest_path']).resolve()
+        if manifest.is_relative_to(ROOT):
+            require(item['fresh'] is False,
+                    f'reused project artifact {manifest.relative_to(ROOT)}, use a fresh CARGO_TARGET_DIR')
+            manifests.add(manifest.relative_to(ROOT).as_posix())
+    require({'crates/tdnsd/Cargo.toml', 'crates/tdns-policy/Cargo.toml',
+             'crates/tdns-resolver/Cargo.toml'} <= manifests, 'ordinary daemon build incomplete')
+
+
 def capture(output):
     paths = ['crates', 'vendor', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo', str(SELF.relative_to(ROOT))]
     require(not git('status', '--porcelain', '--untracked-files=all', '--', *paths), 'capture runtime/tool source is dirty')
@@ -384,11 +400,14 @@ def capture(output):
             'RUSTC_WRAPPER', 'RUSTC_WORKSPACE_WRAPPER', 'CARGO_BUILD_RUSTFLAGS')), 'unrecorded compiler override present')
     output.mkdir()
     source = git('rev-parse', 'HEAD')
+    environment = os.environ.copy()
+    environment.setdefault('CARGO_TARGET_DIR', str(output.resolve() / 'target'))
     build = subprocess.run(['cargo', '+1.99.1', 'build', '-p', 'tdnsd', '--locked', '--offline', '--message-format=json'],
-                           cwd=ROOT, capture_output=True, text=True, check=True)
+                           cwd=ROOT, env=environment, capture_output=True, text=True, check=True)
     (output / 'build.jsonl').write_text(build.stdout)
     (output / 'build.log').write_text(build.stderr)
     artifacts = [json.loads(row) for row in build.stdout.splitlines()]
+    check_ordinary_build(artifacts)
     executables = [item['executable'] for item in artifacts if item.get('reason') == 'compiler-artifact'
                    and item.get('target', {}).get('name') == 'tdnsd' and item.get('executable')]
     require(len(executables) == 1, 'missing daemon build artifact')

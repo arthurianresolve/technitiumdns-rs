@@ -12,6 +12,25 @@ PROBE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PROBE)
 
 
+class OrdinaryBuild(unittest.TestCase):
+    def setUp(self):
+        self.artifacts = [dict(reason='compiler-artifact', manifest_path=str(ROOT/'crates'/name/'Cargo.toml'),
+                               fresh=False) for name in ('tdnsd', 'tdns-policy', 'tdns-resolver')]
+
+    def test_external_cache_is_allowed(self):
+        registry = dict(reason='compiler-artifact', manifest_path='/registry/dep/Cargo.toml', fresh=True)
+        PROBE.check_ordinary_build([registry, *self.artifacts, dict(reason='build-finished')])
+
+    def test_relinked_daemon_cannot_hide_a_cached_policy_observer(self):
+        self.artifacts[1]['fresh'] = True
+        with self.assertRaisesRegex(ValueError, 'reused project artifact crates/tdns-policy'):
+            PROBE.check_ordinary_build(self.artifacts)
+
+    def test_missing_dependency_is_not_a_rebuild(self):
+        with self.assertRaisesRegex(ValueError, 'ordinary daemon build incomplete'):
+            PROBE.check_ordinary_build(self.artifacts[:1])
+
+
 class MultiInterfaceEvidence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
