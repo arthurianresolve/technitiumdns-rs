@@ -2971,7 +2971,8 @@
         "evidence/material-improvements/doh-fin-4d5426ec-qualification.json",
         "evidence/s05/doh-fin-comparison-ca372bd6",
         "evidence/s05/doh-fin-comparison-6e772bdb",
-        "evidence/s05/doh-fin-comparison-97b09ef5"
+        "evidence/s05/doh-fin-comparison-97b09ef5",
+        "evidence/s05/doh-fin-comparison-83de0832"
       ],
       "checker": "tools/reference/verify_doh_fin_comparison.py"
     },

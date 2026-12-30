@@ -20,9 +20,14 @@ PRE_DNSCRYPT_OWNERSHIP_PINS = {
     'execution.json': 'aefd05ba792dcbae5b98259c42fb230fbbd7ab6a6cdcd157754ec1e08e4c08a6',
     'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
 }
-COHORT = ROOT / 'evidence/s05/doh-fin-comparison-97b09ef5'
-PINS = {
+PRE_PERSISTENCE = ROOT / 'evidence/s05/doh-fin-comparison-97b09ef5'
+PRE_PERSISTENCE_PINS = {
     'execution.json': 'aecbf1bc82c442be7080666fabec0b43dcc9920d9e81b2ae4d2786d8c2aaa2b2',
+    'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
+}
+COHORT = ROOT / 'evidence/s05/doh-fin-comparison-83de0832'
+PINS = {
+    'execution.json': '6e813b9210a4b8e4b588196a56d94c006c1adcd11a2098439078209db99a0fcd',
     'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
 }
 
@@ -43,6 +48,7 @@ def check_publication(cohort, pins, *, current):
 
 def verify():
     result = check_publication(COHORT, PINS, current=True)
+    check_publication(PRE_PERSISTENCE, PRE_PERSISTENCE_PINS, current=False)
     check_publication(PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_PINS, current=False)
     check_publication(PRE_DOH_BODY, PRE_DOH_BODY_PINS, current=False)
     check_publication(PREVIOUS, {
