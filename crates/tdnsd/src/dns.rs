@@ -4,7 +4,7 @@ use std::io::{self, Read, Write};
 use std::net::{IpAddr, SocketAddr};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex as StdMutex};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use ipnet::IpNet;
@@ -969,7 +969,7 @@ struct ForwardingReload {
     base: Option<PeerForwarder>,
     generation: u64,
     identity: Option<[u8; 32]>,
-    resources: Option<Arc<StdMutex<Option<tdns_resolver::ForwarderResourceMonitor>>>>,
+    resources: Option<Arc<OnceLock<tdns_resolver::ForwarderResourceMonitor>>>,
 }
 
 impl ForwardingReload {
@@ -1055,13 +1055,12 @@ impl ForwardingReload {
                         );
                         continue;
                     }
-                    self.published.send_replace(Arc::new(candidate));
                     if !had_base
                         && let (Some(slot), Some(base)) = (&self.resources, &candidate_base)
-                        && let Ok(mut monitor) = slot.lock()
                     {
-                        *monitor = Some(base.resource_monitor());
+                        let _ = slot.set(base.resource_monitor());
                     }
+                    self.published.send_replace(Arc::new(candidate));
                     self.base = candidate_base;
                     self.build = candidate_build;
                     self.generation = next_generation;
@@ -1113,7 +1112,7 @@ pub(crate) fn start(
     policy: Option<ActivePolicy>,
     limits: DispatchLimits,
     resolver_config: ResolverConfig,
-) -> io::Result<Option<Arc<StdMutex<Option<tdns_resolver::ForwarderResourceMonitor>>>>> {
+) -> io::Result<Option<Arc<OnceLock<tdns_resolver::ForwarderResourceMonitor>>>> {
     let ResolverConfig {
         report_resources,
         health,
@@ -1229,9 +1228,11 @@ pub(crate) fn start(
         services.spawn(persist_cache_periodically(base.clone(), stop.clone()));
     }
     let resources = report_resources.then(|| {
-        Arc::new(StdMutex::new(
-            base.as_ref().map(PeerForwarder::resource_monitor),
-        ))
+        let slot = OnceLock::new();
+        if let Some(base) = &base {
+            let _ = slot.set(base.resource_monitor());
+        }
+        Arc::new(slot)
     });
     let (published, active) = watch::channel(Arc::new(dispatcher));
     let handler = move |request| {

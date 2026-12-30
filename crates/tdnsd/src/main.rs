@@ -14,7 +14,7 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::{Arc, Mutex as StdMutex};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
@@ -1193,10 +1193,10 @@ fn write_quic_resource_report(
 }
 
 fn current_forwarder_monitor(
-    resources: &Option<Arc<StdMutex<Option<tdns_resolver::ForwarderResourceMonitor>>>>,
+    resources: &Option<Arc<OnceLock<tdns_resolver::ForwarderResourceMonitor>>>,
 ) -> Option<tdns_resolver::ForwarderResourceMonitor> {
     let slot = resources.as_ref()?;
-    slot.lock().ok()?.clone()
+    slot.get().cloned()
 }
 
 #[cfg(feature = "dnscrypt")]

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild the committed Q046 comparison and check its Rust source binding."""
 
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -13,6 +14,27 @@ from q046_source_scope import check_source_freshness
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "evidence/material-improvements"
+
+
+def verify_candidate_lockfile_bindings(
+    root: Path, source_commit: str, captures: tuple[dict, ...]
+) -> str:
+    """Bind every reported lockfile digest to the candidate source commit."""
+    result = subprocess.run(
+        ["git", "show", f"{source_commit}:Cargo.lock"],
+        cwd=root,
+        capture_output=True,
+        check=True,
+    )
+    expected = hashlib.sha256(result.stdout).hexdigest()
+    require(
+        all(
+            type(capture) is dict and capture.get("lockfile_sha256") == expected
+            for capture in captures
+        ),
+        "Q046 candidate lockfile digest does not match Cargo.lock at source commit",
+    )
+    return expected
 
 
 def verify(root: Path = ROOT) -> dict:
@@ -30,6 +52,8 @@ def verify(root: Path = ROOT) -> dict:
     require(len(source_commit) == 40 and all(c in "0123456789abcdef" for c in source_commit),
             "Q046 candidate source commit is malformed")
     check_source_freshness(root, source_commit)
+    captures = (json.loads(candidate_a.read_bytes()), json.loads(candidate_b.read_bytes()))
+    verify_candidate_lockfile_bindings(root, source_commit, captures)
 
     with tempfile.TemporaryDirectory(prefix="tdns-q046-verify-") as temporary:
         output = Path(temporary)

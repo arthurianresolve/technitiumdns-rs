@@ -9,7 +9,11 @@ import tempfile
 
 from compare_q046_resource_reporting import EvidenceError, validate_sample
 from committed_sources import source_blobs
-from verify_q046_current import FOLDER, verify
+from verify_q046_current import (
+    FOLDER,
+    verify,
+    verify_candidate_lockfile_bindings,
+)
 from q046_source_scope import (
     ROOT,
     SOURCE_PATHS,
@@ -1101,18 +1105,25 @@ fn write_dnscrypt_resource_report(
                 with self.assertRaisesRegex(ValueError, r"explicit-peer socket ownership \(schema v7\)"):
                     verify(root=root)
 
-    def test_committed_pair_replays_against_original_with_source_freshness(self):
-        result = verify()
-        self.assertEqual(result["field_mappings"], 13)
-        self.assertEqual(result["candidate_only_field_mappings"], 25)
-        self.assertEqual(result["candidate_captures"], 2)
+    def test_retained_pair_is_rejected_after_report_monitor_source_change(self):
+        with self.assertRaises(SourceScopeError):
+            verify()
+
+    def test_equal_but_false_lockfile_digests_are_rejected(self):
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
-        self.assertEqual(
-            result["candidate_controls_rejected"],
-            len(comparison["negative_controls_rejected"]),
-        )
-        self.assertEqual(result["original_controls_rejected"], 14)
-        self.assertEqual(result["independent_review"], "pending")
+        captures = [
+            json.loads((FOLDER / f"candidate-resource-report-{label}.json").read_bytes())
+            for label in ("a", "b")
+        ]
+        for capture in captures:
+            capture["lockfile_sha256"] = "0" * 64
+
+        with self.assertRaisesRegex(
+            ValueError, "does not match Cargo.lock at source commit"
+        ):
+            verify_candidate_lockfile_bindings(
+                ROOT, comparison["candidate_source_commit"], tuple(captures)
+            )
 
 
 if __name__ == "__main__":
