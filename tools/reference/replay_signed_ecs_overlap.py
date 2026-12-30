@@ -36,6 +36,12 @@ from replay_resolver_service import require
 from runtime_source import capture_runtime_source
 
 
+CAPTURE_CHECKOUT_PATHS = (
+    'crates', 'vendor', '.cargo', 'tools/reference',
+    'evidence/s00', 'evidence/s04', 'evidence/s05',
+)
+
+
 class Peer:
     def __init__(self, records, *, allow_unscoped_leaf=False):
         self.records = records
@@ -331,7 +337,19 @@ def capture(profiles):
     env = dict(os.environ, TDNS_STALE_PARENT_NETNS=os.readlink('/proc/self/ns/net'))
     with tempfile.TemporaryDirectory(prefix='signed-ecs-overlap-') as scratch:
         worktree = Path(scratch) / 'source'
-        git('worktree', 'add', '--detach', str(worktree), commit)
+        # A normal worktree copies every tracked evidence artifact before Cargo
+        # starts. Keep only the daemon and replay inputs needed here; later
+        # evidence slices are not build inputs and can occupy several gigabytes.
+        git('worktree', 'add', '--detach', '--no-checkout', str(worktree), commit)
+        subprocess.run(
+            ['git', '-C', str(worktree), 'sparse-checkout', 'set', '--cone',
+             *CAPTURE_CHECKOUT_PATHS], cwd=ROOT, check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        subprocess.run(
+            ['git', '-C', str(worktree), 'checkout', '--detach', commit],
+            cwd=ROOT, check=True, stdout=subprocess.DEVNULL,
+        )
         try:
             for role in ('stock', 'observer'):
                 target = worktree / POOL
