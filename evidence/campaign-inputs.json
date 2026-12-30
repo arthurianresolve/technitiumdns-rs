@@ -3178,7 +3178,8 @@
         "evidence/s05/doh-fin-comparison-97b09ef5",
         "evidence/s05/doh-fin-comparison-83de0832",
         "evidence/s05/doh-fin-comparison-6dff0228",
-        "evidence/s05/doh-fin-comparison-b142287c"
+        "evidence/s05/doh-fin-comparison-b142287c",
+        "evidence/s05/doh-fin-comparison-3972c64f"
       ],
       "checker": "tools/reference/verify_doh_fin_comparison.py"
     },
@@ -3266,7 +3267,8 @@
         "evidence/s05/denial-corpus-97b09ef5/build.json",
         "evidence/s05/denial-corpus-83de0832/build.json",
         "evidence/s05/denial-corpus-6dff0228/build.json",
-        "evidence/s05/denial-corpus-b142287c/build.json"
+        "evidence/s05/denial-corpus-b142287c/build.json",
+        "evidence/s05/native-doh-fin-3972c64f"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     },

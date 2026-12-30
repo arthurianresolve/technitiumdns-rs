@@ -43,8 +43,10 @@ PRE_REPORT_TEST_PINS = {'execution.json': 'bd003898dbbed7a269874c8ea3c9540578fc7
 PRE_POLICY_REFRESH = ROOT / 'evidence/s05/native-doh-fin-5d078e1b'
 PRE_POLICY_REFRESH_PINS = {'execution.json': '4ed516f8b41940f517892811583edac64664030bbfc64a0e30f20965f939b4ba', 'reference.json': 'd3c353fbd045f2da2d0d0da5541cb824fbbea6991be78e9b1ae61ea369ac26d3', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
 
-CURRENT = ROOT / 'evidence/s05/native-doh-fin-040f5988'
-CURRENT_PINS = {'execution.json': '3dc0f717385c0b152ea099156f79a4223f7de623a46146ee40239bec4291faa9', 'reference.json': 'b9e32728775edd1d19f3cb5c9420a13b22d85b804ba6a72992660deab4f39e34', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
+PRE_INDEXED_CACHE = ROOT / 'evidence/s05/native-doh-fin-040f5988'
+PRE_INDEXED_CACHE_PINS = {'execution.json': '3dc0f717385c0b152ea099156f79a4223f7de623a46146ee40239bec4291faa9', 'reference.json': 'b9e32728775edd1d19f3cb5c9420a13b22d85b804ba6a72992660deab4f39e34', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
+CURRENT = ROOT / 'evidence/s05/native-doh-fin-3972c64f'
+CURRENT_PINS = {'execution.json': '9dfcd51e52b938e6bf54be9d59314de96ebb9d9fe839d965d79d1be42d001011', 'reference.json': 'a2769aaf54b295985f645cd6971462805f3eefa1305b5b230476dae1ce3f244a', 'comparison.json': 'ff021d7aa13b968671721f9db7229b825ee7e6ff52f5564c2e2376552371dc3e'}
 
 
 def verify_publication(cohort, pins, *, current):
@@ -100,6 +102,7 @@ def verify(*, current=True):
         require_no_body_replay(verify_publication(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_PINS, current=False))
         require_no_body_replay(verify_publication(PRE_REPORT_TEST, PRE_REPORT_TEST_PINS, current=False))
         require_no_body_replay(verify_publication(PRE_POLICY_REFRESH, PRE_POLICY_REFRESH_PINS, current=False))
+        require_no_body_replay(verify_publication(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_PINS, current=False))
         result = verify_publication(CURRENT, CURRENT_PINS, current=True)
         require_no_body_replay(result)
         return result

@@ -1,0 +1,376 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003/native-fin",
+  "mode": "original",
+  "protocol": "TLSv1_3",
+  "namespace": "net:[4026532663]",
+  "outer_namespace": "net:[4026531840]",
+  "queries": [
+    {
+      "phase": "prime",
+      "id": 8201,
+      "name": "prime.fin.example.",
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "prime.fin.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "fin",
+      "id": 8202,
+      "name": "held.fin.example.",
+      "flags": 33154,
+      "rcode": 2,
+      "answers": [],
+      "ttl": [],
+      "answer_types": [],
+      "answer_owners": [],
+      "answer_classes": [],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [
+        {
+          "code": 15,
+          "data": "00005265736f6c76657220657863657074696f6e20666f722068656c642e66696e2e6578616d706c652e204120494e3a204572726f72207768696c6520636f7079696e6720636f6e74656e7420746f20612073747265616d2e"
+        },
+        {
+          "code": 15,
+          "data": "000d68656c642e66696e2e6578616d706c652e204120494e"
+        }
+      ],
+      "ede": [
+        {
+          "code": 0,
+          "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+        },
+        {
+          "code": 13,
+          "text": "held.fin.example. A IN"
+        }
+      ],
+      "peer_delta": 1
+    },
+    {
+      "phase": "failure-warm",
+      "id": 8203,
+      "name": "held.fin.example.",
+      "flags": 33154,
+      "rcode": 2,
+      "answers": [],
+      "ttl": [],
+      "answer_types": [],
+      "answer_owners": [],
+      "answer_classes": [],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [
+        {
+          "code": 15,
+          "data": "00005265736f6c76657220657863657074696f6e20666f722068656c642e66696e2e6578616d706c652e204120494e3a204572726f72207768696c6520636f7079696e6720636f6e74656e7420746f20612073747265616d2e"
+        },
+        {
+          "code": 15,
+          "data": "000d68656c642e66696e2e6578616d706c652e204120494e"
+        }
+      ],
+      "ede": [
+        {
+          "code": 0,
+          "text": "Resolver exception for held.fin.example. A IN: Error while copying content to a stream."
+        },
+        {
+          "code": 13,
+          "text": "held.fin.example. A IN"
+        }
+      ],
+      "peer_delta": 0
+    },
+    {
+      "phase": "recovery",
+      "id": 8204,
+      "name": "recovery.fin.example.",
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "recovery.fin.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "recovery-warm",
+      "id": 8205,
+      "name": "recovery.fin.example.",
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "recovery.fin.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 0
+    },
+    {
+      "phase": "failed-key-refetch",
+      "id": 8206,
+      "name": "held.fin.example.",
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "held.fin.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 1
+    },
+    {
+      "phase": "failed-key-warm",
+      "id": 8207,
+      "name": "held.fin.example.",
+      "flags": 33152,
+      "rcode": 0,
+      "answers": [
+        "192.0.2.45"
+      ],
+      "ttl": [
+        60
+      ],
+      "answer_types": [
+        1
+      ],
+      "answer_owners": [
+        "held.fin.example."
+      ],
+      "answer_classes": [
+        1
+      ],
+      "authority_count": 0,
+      "additional_count": 0,
+      "edns": 0,
+      "edns_payload": 1232,
+      "edns_flags": 0,
+      "edns_options": [],
+      "ede": [],
+      "peer_delta": 0
+    }
+  ],
+  "incomplete_windows": [
+    {
+      "connection": 1,
+      "stream": 3,
+      "ping_ack": true,
+      "no_reply_ms": 50,
+      "end_stream": false,
+      "answer": "192.0.2.46"
+    }
+  ],
+  "quiet_ms": 150,
+  "failure_expiry_wait_ms": 10200,
+  "reference_files_sha256": {
+    "TechnitiumLibrary": "940f5c5273c6a9ef69a4bb6c08ddd741e5679a2353a655f76acd1850b2e38bc1",
+    "TechnitiumLibrary.IO": "4d2e35729078cdd0640bf166e4a24b1164f1fa035863576ab2cee411524803c1",
+    "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+    "TechnitiumLibrary.ByteTree": "7c73213b425773fb47f141ba99d1e2943ad36b195708090ea52d1f2cdc7da1a8",
+    "TechnitiumLibrary.Security.OTP": "c94cfeb484c88d6481a74cd132a0f090d401049594fc0ba0973755afddbd8e7e",
+    "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+    "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+    "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+  },
+  "process": 2206575,
+  "assemblies": {
+    "DnsServerCore": "7ad006125926ecd437bc4c6ba7ba1be5b9a293b22c0d75553c8c198198d31178",
+    "TechnitiumLibrary.Net": "222f6b06851bf4c9a9f623af3d574a8b4e092a9f15f89839d06f57d02739663f",
+    "DnsServerCore.ApplicationCommon": "414ec1cae26154f247bed39a20f11eb3f492a67f0f7573de0687994ee87b45bc",
+    "AdvancedForwardingApp": "bbceb861a835a54d0257ec27345e9eba6e155fba9c3814d551512ef5c6523806"
+  },
+  "runtime": "10.0.16",
+  "runner_sha256": "620ef5e7f1bdaf1aff0691460577f2254261e7c5080403e835347bb4914b26dc",
+  "fin_failure_bound_ms": 2000,
+  "fin_result_before_deadline": true,
+  "peer_requests": [
+    {
+      "connection": 1,
+      "name": "prime.fin.example.",
+      "id": 0,
+      "remote": "127.0.0.1",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "edns": 0,
+      "question_type": 1,
+      "question_class": 1,
+      "method": "POST",
+      "path": "/dns-query",
+      "authority": "peer.lab.example.com:8854",
+      "body_bytes": 46,
+      "declared_length": 46,
+      "alpn": "h2"
+    },
+    {
+      "connection": 1,
+      "name": "held.fin.example.",
+      "id": 0,
+      "remote": "127.0.0.1",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "edns": 0,
+      "question_type": 1,
+      "question_class": 1,
+      "method": "POST",
+      "path": "/dns-query",
+      "authority": "peer.lab.example.com:8854",
+      "body_bytes": 45,
+      "declared_length": 45,
+      "alpn": "h2"
+    },
+    {
+      "connection": 2,
+      "name": "recovery.fin.example.",
+      "id": 0,
+      "remote": "127.0.0.1",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "edns": 0,
+      "question_type": 1,
+      "question_class": 1,
+      "method": "POST",
+      "path": "/dns-query",
+      "authority": "peer.lab.example.com:8854",
+      "body_bytes": 49,
+      "declared_length": 49,
+      "alpn": "h2"
+    },
+    {
+      "connection": 2,
+      "name": "held.fin.example.",
+      "id": 0,
+      "remote": "127.0.0.1",
+      "flags": 256,
+      "dnssec_ok": false,
+      "udp_payload": 1232,
+      "edns": 0,
+      "question_type": 1,
+      "question_class": 1,
+      "method": "POST",
+      "path": "/dns-query",
+      "authority": "peer.lab.example.com:8854",
+      "body_bytes": 45,
+      "declared_length": 45,
+      "alpn": "h2"
+    }
+  ],
+  "handshakes": [
+    {
+      "connection": 1,
+      "version": "TLSv1.3",
+      "resumed": false
+    },
+    {
+      "connection": 2,
+      "version": "TLSv1.3",
+      "resumed": true
+    }
+  ],
+  "fin_commands": [
+    {
+      "connection": 1,
+      "operation": "shutdown-write",
+      "tls_close_notify": false
+    }
+  ],
+  "data_witnesses": [
+    {
+      "connection": 1,
+      "stream": 3,
+      "data_bytes": 50,
+      "end_stream": false,
+      "ping_ack": true
+    }
+  ],
+  "tls_connections": 2,
+  "live_tls_before_shutdown": 1,
+  "retained_entries": 3,
+  "live_tls_after_shutdown": 0,
+  "peer_errors": []
+}

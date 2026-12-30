@@ -35,9 +35,14 @@ PRE_REPORT_TEST_PINS = {
     'execution.json': '3d8349d4c220194c25ec4da47d55f9d64dc9cea3e4fe51c1048a9f3a1194eb56',
     'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
 }
-COHORT = ROOT / 'evidence/s05/doh-fin-comparison-b142287c'
-PINS = {
+PRE_INDEXED_CACHE = ROOT / 'evidence/s05/doh-fin-comparison-b142287c'
+PRE_INDEXED_CACHE_PINS = {
     'execution.json': 'a12bddf222340d8da3428afa30ccbd136db7a05296f9091ee12d57dc94aedef9',
+    'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
+}
+COHORT = ROOT / 'evidence/s05/doh-fin-comparison-3972c64f'
+PINS = {
+    'execution.json': 'c00c27ef5f68c87997596536359e94baf9985944c212ed0e015b4a2e94c7eb86',
     'comparison.json': '53106fc4daf34bdfd973bb298527bb686813a7686bce8877a29a7d99847a66b9',
 }
 
@@ -58,6 +63,7 @@ def check_publication(cohort, pins, *, current):
 
 def verify():
     result = check_publication(COHORT, PINS, current=True)
+    check_publication(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_PINS, current=False)
     check_publication(PRE_REPORT_TEST, PRE_REPORT_TEST_PINS, current=False)
     check_publication(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_PINS, current=False)
     check_publication(PRE_PERSISTENCE, PRE_PERSISTENCE_PINS, current=False)

@@ -1,0 +1,24 @@
+{
+  "source_commit": "3972c64f72928eadea5cf95b1b0f321b466769f2",
+  "daemon_sha256": "fa5274e88946a9da7602f9d5206f71fb7d58732fda60b3f1a043de355c781960",
+  "build": {
+    "source_commit": "3972c64f72928eadea5cf95b1b0f321b466769f2",
+    "command": [
+      "cargo",
+      "+1.99.1",
+      "build",
+      "-p",
+      "tdnsd",
+      "--locked",
+      "--offline",
+      "--message-format=json"
+    ],
+    "features": [],
+    "build_log_sha256": "d38b7da9672979cd2791b24fdac6afb192ccf6d0e16b428f7e8c91c66331ee94",
+    "immutable_artifact_hash_checked_after_each_run": true,
+    "compiler_messages_sha256": "9b0214ea6719a2e25ef45be9bae6f1e0dabb3051bdd329dedf02a4204e122834"
+  },
+  "candidate_processes_new": 8,
+  "original_processes_new": 4,
+  "scope": "Functional comparison only. Independent review remains open."
+}
