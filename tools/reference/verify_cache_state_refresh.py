@@ -71,11 +71,13 @@ PRE_NATIVE_QUIC = case.ROOT / 'evidence/s05/cache-state-83de0832'
 PRE_NATIVE_QUIC_SHA = '18d12bdd3eec9250459fd5f2eb1cadec74b35cc77aa7a71615fb89a47c8952e4'
 PRE_AAAA = case.ROOT / 'evidence/s05/cache-state-ea0c373b'
 PRE_AAAA_SHA = 'a79897c6e446492e957e5816f2efc6d58ffd449354e8b1ff17ad02afd448fd75'
-FOLDER = case.ROOT / 'evidence/s05/cache-state-6dff0228'
+PRE_REPORT_TEST = case.ROOT / 'evidence/s05/cache-state-6dff0228'
+PRE_REPORT_TEST_SHA = '8c299c93b83b4f84ab6e469bc84f5d3963ce1be4db77bd15e74053a823e93908'
+FOLDER = case.ROOT / 'evidence/s05/cache-state-b142287c'
 PREVIOUS_SHA = '75f49c919012a32f0219a98dd3bc712db61ad18a94f0ab9f38e8e29573df4b35'
 ACCOUNTING_SHA = '225e62af23dbabeaf498aace9198febceadec3ceed30e9dc7992ea3dea8aa5e0'
 MATERIAL_SHA = '584aacb738b4bb52566c1ef30ff9d1e794640e9fddb6c8736ad938c7f1aa5bf4'
-GROUP_SHA = '8c299c93b83b4f84ab6e469bc84f5d3963ce1be4db77bd15e74053a823e93908'
+GROUP_SHA = 'ebecae02ef786050802414b4adaa135f36a8ba1ec1ab64c36747cb5d798220b7'
 
 
 def validate(report, *, current=True):
@@ -111,7 +113,8 @@ def verify():
             (PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA),
             (PRE_PERSISTENCE, PRE_PERSISTENCE_SHA),
             (PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA),
-            (PRE_AAAA, PRE_AAAA_SHA)):
+            (PRE_AAAA, PRE_AAAA_SHA),
+            (PRE_REPORT_TEST, PRE_REPORT_TEST_SHA)):
         report = folder / 'report.json'
         verify_group(case.ROOT, [report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), current=False) == 13,

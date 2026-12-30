@@ -179,7 +179,8 @@
         "evidence/s05/admission-cache-97b09ef5/report.json",
         "evidence/s05/admission-cache-83de0832/report.json",
         "evidence/s05/admission-cache-ea0c373b/report.json",
-        "evidence/s05/admission-cache-6dff0228/report.json"
+        "evidence/s05/admission-cache-6dff0228/report.json",
+        "evidence/s05/admission-cache-b142287c/report.json"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py",
       "exclude_inputs": [
@@ -2110,7 +2111,8 @@
         "evidence/s05/cache-state-97b09ef5/report.json",
         "evidence/s05/cache-state-83de0832/report.json",
         "evidence/s05/cache-state-ea0c373b/report.json",
-        "evidence/s05/cache-state-6dff0228/report.json"
+        "evidence/s05/cache-state-6dff0228/report.json",
+        "evidence/s05/cache-state-b142287c/report.json"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py",
       "exclude_inputs": [
