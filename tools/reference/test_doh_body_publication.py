@@ -9,18 +9,29 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from compare_native_doh_fin import verify as verify_cohort
+from runtime_source import same_runtime_source
+from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
 import verify_native_doh_fin as publication
 
 
 class DohBodyPublicationTests(unittest.TestCase):
     def test_current_cohort_requalifies_all_capture_inputs(self):
-        result = publication.verify()
+        with recorded_runtime(REPLAY_FIXTURE, 'verify_native_doh_fin', 'compare_native_doh_fin'):
+            result = publication.verify()
         self.assertEqual(result['reply_differences'], [])
         publication.require_no_body_replay(result)
         metadata = json.loads((publication.CURRENT / 'execution.json').read_bytes())
         self.assertEqual(len(metadata['executions']), 12)
         self.assertNotIn('reference_source_commit', metadata)
         self.assertNotEqual(metadata['build_source_commit'], metadata['source_commit'])
+
+    def test_candidate_cannot_reuse_a_different_runtime(self):
+        metadata = json.loads((publication.CURRENT / 'execution.json').read_bytes())
+        if same_runtime_source(publication.ROOT, metadata['source_commit'], 'HEAD'):
+            publication.require_no_body_replay(publication.verify())
+        else:
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                publication.verify()
 
     def test_current_cohort_uses_twelve_fresh_processes(self):
         old_pids = {json.loads(path.read_bytes())['process']

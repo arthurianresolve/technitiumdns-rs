@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import PERSISTENCE_FIXTURE, recorded_runtime
+from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
 import runtime_source
 import verify_integrated_forwarder as integrated
 import verify_forwarder_trials as trials
@@ -15,7 +15,7 @@ import verify_forwarder_trials as trials
 class IntegratedForwarderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(PERSISTENCE_FIXTURE, 'verify_forwarder_trials',
+        cls.enterClassContext(recorded_runtime(REPLAY_FIXTURE, 'verify_forwarder_trials',
                                                'verify_s05_gap_evidence', 'check_signed_ecs_overlap',
                                                'replay_native_ecs_zero_denial', 'verify_integrated_denial_supplement'))
         cls.build = integrated.read('build.json')

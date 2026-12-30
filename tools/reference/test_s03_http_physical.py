@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import PERSISTENCE_FIXTURE, recorded_runtime
+from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
 import runtime_source
 
 import s03_physical_profile as physical
@@ -16,7 +16,7 @@ class PhysicalCounterTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.enterClassContext(recorded_runtime(
-            PERSISTENCE_FIXTURE, 's03_mapping_dispositions', 's03_listener_socket',
+            REPLAY_FIXTURE, 's03_mapping_dispositions', 's03_listener_socket',
             's03_http_physical', 'verify_s03_http_physical'))
         cls.report = json.loads(verifier.REPORT.read_bytes())
         cls.metadata, disposition, _ = verifier.capture.bindings()
