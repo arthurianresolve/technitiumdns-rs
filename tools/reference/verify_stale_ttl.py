@@ -15,7 +15,7 @@ from runtime_source import same_runtime_source
 from stale_ttl_cases import EVENTS, REFERENCE, ROOT, ROLES, original, schedule, sha, sources
 
 
-CAPTURE = '6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64'
+CAPTURE = '97b09ef5ea689d648a5a17714b6a0b88bf78fe5b'
 ARCHIVE = ROOT / 'evidence/s05/stale-ttl-d465cf5e/report.json.gz'
 ARCHIVE_SHA = '8acd8eb8c2cf0dbeb19d588a1a5b660929aae4611134326182b4d06575c26344'
 PRE_RELOAD = ROOT / 'evidence/s05/stale-ttl-502ece5a/report.json.gz'
@@ -24,10 +24,12 @@ PRE_ACCOUNTING = ROOT / 'evidence/s05/stale-ttl-c1ee97d7/report.json.gz'
 PRE_ACCOUNTING_SHA = '3650205a11228510a8b937d44e66d4a5d1b2ca67b9fbcf783c33b0cc5953069c'
 PRE_DOH_BODY = ROOT / 'evidence/s05/stale-ttl-bc8be5d9/report.json.gz'
 PRE_DOH_BODY_SHA = 'b3a7686742090ab56d5a428d2de72297f2b5d9d55aa3c95ff16b9d35f7d4815b'
-REPORT = ROOT / 'evidence/s05/stale-ttl-6e772bdb/report.json.gz'
-REPORT_SHA = 'b9e14830ed2a9e873ae55bfe7c6c5abbf9771f10e8b54510f92fd15f0f064b46'
-BUILDS = ROOT / 'evidence/s05/cache-default-6e772bdb/schedules.json.gz'
-BUILDS_SHA = 'b7289512f47560f3afed92bcc58c8957b1fe00e2cdf06d1adf8535dfcd5cda43'
+PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s05/stale-ttl-6e772bdb/report.json.gz'
+PRE_DNSCRYPT_OWNERSHIP_SHA = 'b9e14830ed2a9e873ae55bfe7c6c5abbf9771f10e8b54510f92fd15f0f064b46'
+REPORT = ROOT / 'evidence/s05/stale-ttl-97b09ef5/report.json.gz'
+REPORT_SHA = '0cbef7f939df3344fd35830736ea483cd0fa8d8fdc5466a3f6b82f180db75656'
+BUILDS = ROOT / 'evidence/s05/cache-default-97b09ef5/schedules.json.gz'
+BUILDS_SHA = 'd24ce05997da6dde39b1fa06275a0d73154eb7a78bbbc7d01231235e478df8b2'
 AUTHORITY_SHA = '73a399bdd15b63951820b817d5ee80c2d4ebddd221a0b7d4082e6a70c9046224'
 INVALID_SHA = 'bb969c0722b5769e3d2558d313b43c333e8756bf5b814fc52b8e2854d0ae4826'
 SECOND = 10**9
@@ -232,11 +234,14 @@ def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
     pinned(PRE_RELOAD, PRE_RELOAD_SHA)
     pinned(PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)
+    pinned(PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)
     pinned(PRE_DOH_BODY, PRE_DOH_BODY_SHA)
     pinned(ROOT / 'evidence/s05/cache-default-c1ee97d7/schedules.json.gz',
            '6c30ef1a1c41052b33b07be4e23828b7177b0317d24d33f17d20400f5a34fa1a')
     pinned(ROOT / 'evidence/s05/cache-default-bc8be5d9/schedules.json.gz',
            '846d68bd91c94bb79a6a5ddd56cdd8d6b903e06428b0bf4c4ab53c9a517f4921')
+    pinned(ROOT / 'evidence/s05/cache-default-6e772bdb/schedules.json.gz',
+           'b7289512f47560f3afed92bcc58c8957b1fe00e2cdf06d1adf8535dfcd5cda43')
     report = pinned(REPORT, REPORT_SHA)
     result = validate(report, require_current=require_current)
     spec, _ = original()
