@@ -5,33 +5,34 @@ retains 72 fresh HTTP/2 and HTTP/3 daemon processes and 36 raw reconstructions
 at the schema-six runtime. The newer schema-seven cohorts remain selected;
 independent review and slice acceptance remain open.
 
-The [current schema-7 Q046 pair](candidate-resource-comparison.json) at `988875aa`
+The [current schema-7 Q046 pair](candidate-resource-comparison.json) at `d032896c`
 checks 42 owner checkpoints in each capture. It maps 13 original fields and
 records 25 candidate-only owner fields. The [source-bound verifier](../../tools/reference/verify_q046_current.py)
 rejected 63 candidate and 14 original controls. The [ownership report](Q046-NATIVE-SOCKETS.md)
 describes the 3,200 ms release target, timing bounds, ordinary and iterative
-resolver owners, and explicit-peer socket ownership. Both candidate deadlines
+resolver owners, and explicit-peer socket ownership. The iterative resolver and listener deadlines
 match the original capture's 10,000 ms schedule. DNSCrypt now reports active
 reply, shared-key and replay-nonce state through a separate candidate-only
 monitor. Version 2 also reports logical certificate, retained cipher-key and
 replay-index payload bytes. Its zero socket count is scoped to the DNSCrypt
-server component; listener sockets remain daemon-owned. The feature-enabled
-runtime schedule and listener socket attribution are still unmeasured. Signed-load cache
+server component; listener sockets remain daemon-owned. The [feature-enabled lifecycle pair](dnscrypt-ownership-v2/README.md) at `d032896c`
+now measures logical payloads and attributes the Linux TCP/UDP listener sockets.
+Original DNSCrypt counterparts, full heap/buffer residency, signed-load cache
 residency, QUIC ownership, independent review and S01 acceptance remain open.
 
 The [Q046 source fingerprint](../../tools/reference/q046_source_scope.py) uses
 batched Git reads and skips owner projections when capture, current `HEAD`, and
 worktree bytes are identical. Its regression tests verify the unchanged fast
-path and project only changed owners. The reviewed ECS threshold projection
-remains bound to one normalized owner digest; unrelated edits cannot inherit
-it. See the [fingerprinting record](Q046-NATIVE-SOCKETS.md#stable-source-fingerprinting)
+path and project only changed owners. The historical ECS threshold projection
+remains bound to its reviewed owner and recipe; new cache implementations do not
+inherit that exception. See the [fingerprinting record](Q046-NATIVE-SOCKETS.md#stable-source-fingerprinting)
 and the [archived prior pair](q046-bb7b3d53/README.md).
 
 The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitiumdns-rs/Technitium-Material-Improvements.md) describes the completed scope and all remaining recommendations. Tests use synthetic inputs, local stores and loopback sockets. No production service, DHCP segment or cluster is exercised.
 
 | Case | Implementation | Regression and observation |
 |---|---|---|
-| S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | [Regression tests](../../tools/reference/test_evidence_freshness.py) check tracked archives, shared inputs, verifier sources, worktree edits, ignored Cargo configuration and literal paths. The [registry](../campaign-inputs.json) covers 29 campaigns. Q045 and Q046 run separately. |
+| S00-BUILD-001, S01-EVIDENCE-001 | tools/reference/evidence_freshness.py | [Regression tests](../../tools/reference/test_evidence_freshness.py) check tracked archives, shared inputs, verifier sources, worktree edits, ignored Cargo configuration and literal paths. The [registry](../campaign-inputs.json) covers 33 campaigns, including DNSCrypt ownership. The configured-route Q046 verifier and additional Q045 checks run separately. |
 | S05-SHARING-001 | `crates/tdnsd/src/dns.rs` reserves bounded response time for eligible shared lookups. | [Response-margin follow-up](../s05/SHARED-WAITER-RESPONSE-MARGIN.md): process, multi-target, one-second admission and encrypted-sharing cases pass with the original 1,000 ms input schedule. Original EDE completion timing remains unmeasured; independent review is pending. |
 | S01-RESOURCE-001 | Native, explicit-peer and DNSCrypt resource monitors and daemon reports | The [schema-7 Q046 pair](Q046-NATIVE-SOCKETS.md) retains 13 original mappings, 25 candidate-only owner fields and 42 checkpoints per capture. Its bounded iterative lifecycle matches the original 10,000 ms deadline and holds the A flight for 3,200–3,299 ms before UDP rejoin and shutdown. Direct explicit-peer UDP measures one owner while held and zero after release; TCP fallback ownership has a separate regression. DNSCrypt version 2 reports active replies and logical certificate, shared-key and replay-index payload bytes; focused crate tests cover rotation and retained reply owners. Five minimized NS names, peer counts and warm read remain candidate-only. Original defaults and equivalent socket-owner gauges were not captured. Linux process FD/socket totals remain unattributed. Feature-enabled DNSCrypt runtime evidence, daemon listener attribution, signed-load cache residency, QUIC, independent review and complete owner accounting remain open. |
 | S02-DECODE-001 | Existing private record codecs | Seeded property test generates 10,000 ANAME/FWD/APP examples and checks fields and encoded bytes after decode/re-encode. This adds property evidence, without an additional original capture. |

@@ -2758,3 +2758,17 @@ The [clean selected DNSCrypt replay at `ae483ca8`](replay-q046-ordered-ae483ca8.
 freshness baseline records that tested revision. The configured-route verifier
 also passes on the same clean commit. These scoped results do not advance other
 campaigns, original counterpart claims, coverage decisions or slice acceptance.
+
+
+The evidence-only `1a0f6f89` update supplied another pair at `988875aa` and
+changed Q046's record without advancing revision 28. The incoming pair is
+preserved unchanged and its original-field comparison passes. The current
+source guard rejects its older capture recipe; the registered `d032896c` pair
+uses the current offline recipe. Reconciliation retains the historical reviewed
+threshold fingerprint and adopts no new source exception. Q046 advances to
+revision 30, preserving all pending review and coverage obligations.
+
+Shared disk exhaustion interrupted the first incoming archive replay and recipe
+check before a verdict could be produced. Only obsolete library cache files in
+this task's target directory were reclaimed; executable images and captures
+remain intact. Both interrupted logs and retry outcomes are retained separately.

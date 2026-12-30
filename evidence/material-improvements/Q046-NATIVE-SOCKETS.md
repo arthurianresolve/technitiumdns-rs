@@ -14,17 +14,18 @@ while an active reply retains an evicted or rotated key. The report excludes
 spare collection capacity, allocator metadata, Arc headers and request/reply
 buffers. `dnscrypt_socket_owners=0` is scoped to the protocol server object,
 which owns no listener socket; daemon transport sockets are not attributed by
-this monitor. The default-feature schema-7 pair below does not exercise
-DNSCrypt request ownership, so feature-enabled runtime qualification remains
-open.
+this monitor. The default-feature schema-7 pair below has a separate scope
+from the [feature-enabled lifecycle pair](dnscrypt-ownership-v2/README.md), which
+measures basic payload and listener ownership. Broader residency and pressure
+qualification remain open.
 
 <a name="current-schema-7-pair"></a>
-## Current schema-7 pair at `988875aa`
+## Current schema-7 pair at `d032896c`
 
 The current [candidate A](candidate-resource-report-a.json),
 [candidate B](candidate-resource-report-b.json) and
 [comparison](candidate-resource-comparison.json) bind to
-`988875aa37becc306dec7901a4b392d741da0dcf`. Two fresh isolated captures each
+`d032896c944222c2e9fb08ea603b5e0da106cf1c`. Two fresh isolated captures each
 checked 42 checkpoints, matched 13 original fields, recorded 25 candidate-only
 fields, and rejected 63 candidate plus 14 original controls. Both use Rust
 1.99.1 on Linux x86-64 with default features. The retained original gauges and
@@ -32,15 +33,17 @@ candidate-only fields remain separate. The locked/offline current-source
 verifier passes after the multi-peer persistence and daemon changes.
 
 The former current pair at [`bb7b3d53`](q046-bb7b3d53/README.md) is archived
-byte-for-byte. The new pair binds to the current published `dev` runtime and
-preserves the same comparison scope. It does not extend the original's
-telemetry; candidate-only ownership fields remain unpaired observations.
+byte-for-byte. A [concurrent pair at `988875aa`](q046-configured-988875aa/README.md)
+is also retained unchanged. Its older capture recipe differs from the current
+offline recipe; the current registration uses fresh exact inputs and binds the
+new persistence module. Candidate-only fields remain unpaired observations.
 
 These unsigned/default-feature observations requalify their stated source and
 ownership schedules. Focused DNSCrypt crate regressions verify the new payload
-accounting through rotation, cache eviction and active reply lifetime, but no
-feature-enabled Q046 runtime capture exercises those fields. DoH resource
-counterparts, signed load, daemon listener socket attribution, QUIC owners,
+accounting through rotation, cache eviction and active reply lifetime. The
+[feature-enabled Q046 lifecycle pair](dnscrypt-ownership-v2/README.md) at
+`d032896c` measures logical payloads and attributes the Linux listener sockets.
+DoH resource counterparts, signed load, full heap/buffer residency, QUIC owners,
 structural coverage, independent review and S01 acceptance remain open.
 
 ## Archived schema-7 pair at `bb7b3d53`
@@ -202,8 +205,8 @@ The current checker also avoids re-projecting unchanged source: it reads the
 current manifest in one Git batch, requests capture-revision blobs only for
 changed capture inputs, and skips Rust projection when capture, `HEAD`, and
 worktree bytes agree. A cached observer profile is shared when a changed owner
-needs projection. The reviewed ECS threshold exception is pinned to the
-normalized owner source with its 16-entry promotion threshold; other edits to
+needs projection. The historical ECS threshold exception is pinned to its
+reviewed owner and capture recipe with the 16-entry promotion threshold; other edits to
 that file do not inherit the exception. Regression tests verify the fast path,
 single projection of a changed owner, rejection of relevant edits, and that
 unrelated health and S05 cap changes do not stale a committed Q046 pair. Checker

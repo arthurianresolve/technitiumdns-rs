@@ -48,10 +48,19 @@
     "tdns-q046-ordered-selected-replay.json": "9d29c8e49bbaf8765e01d33e4af98a96d9bfb93fad6be9698a792ee7e050e330",
     "tdns-q046-ordered-selected-replay.log": "6ae1f53eaf3b72148305b062cb29ea2b99a16090ef08c92c872793d029e3e3d8",
     "tdns-q046-ordered-committed-current.log": "1b5629930fc5eb304c1bb72c9718be80c40bf1efd3f1f7df52bbcd573760ad76",
-    "tdns-q046-ordered-committed-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd"
+    "tdns-q046-ordered-committed-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
+    "tdns-q046-incoming-pair-replay.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-q046-incoming-recipe-refusal.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-q046-incoming-pair-replay-retry.log": "e5ad8c56c9886b665d06852746d02eea91b30c10726f09a417ce06a95936a081",
+    "tdns-q046-incoming-recipe-refusal-retry.log": "86835b5bd59e0f118a7260f485c83106bd1e9eb80466444fd497362ee5d8e8b7",
+    "tdns-q046-post-reconciliation-tests.log": "020c7d9b9ea1965e19f0d63df0475bdca7c4179b96d545bd9ef00d77b7f011ea",
+    "tdns-q046-reconciled-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
+    "tdns-q046-reconciled-current.log": "1b5629930fc5eb304c1bb72c9718be80c40bf1efd3f1f7df52bbcd573760ad76",
+    "tdns-q046-dnscrypt-reconciled-current.log": "3308f0d2785da72ad9b36182792e9db4571d1d23f8f5286bd850656579aa3c3b",
+    "tdns-q046-final-image-source-audit.log": "b4801d22ce8172c220a650e85901a52638ce596b55b7087447de6467d404de90"
   },
   "case": "S01-RESOURCE-DNSCRYPT-LIFECYCLE",
-  "question_revision": 29,
+  "question_revision": 30,
   "current_pair": "evidence/material-improvements/dnscrypt-ownership-v2",
   "original_counterparts": "not measured",
   "pre_payload_reproduction": "No feature-enabled daemon run of this schedule before 97b09ef5 is retained",
@@ -88,5 +97,24 @@
     "api_plan": "287 local pairs passed; no upstream/client source comparison claimed"
   },
   "verified_commit": "ae483ca8f3006aff35e688fd33b9ac6d7677f4c2",
-  "selected_dnscrypt_replay": "evidence/material-improvements/replay-q046-ordered-ae483ca8.json"
+  "selected_dnscrypt_replay": "evidence/material-improvements/replay-q046-ordered-ae483ca8.json",
+  "concurrent_pair": {
+    "source": "988875aa37becc306dec7901a4b392d741da0dcf",
+    "archive": "evidence/material-improvements/q046-configured-988875aa",
+    "original_comparison": "passed unchanged",
+    "current_source_applicability": "Rejected at the changed capture recipe; no waiver applied",
+    "source_exception_policy": "Retain the historical reviewed fingerprint; do not extend it to the new cache body"
+  },
+  "disk_interruption": {
+    "exit_code": 120,
+    "scope": "Final incoming archive replay and recipe check interrupted by shared disk exhaustion",
+    "native_behavior_verdict": "not produced",
+    "recovery": "Reclaimed only 143686617 bytes of obsolete owned library cache; all captures and executable images preserved; retry succeeds as recorded"
+  },
+  "reconciled_commit": "8693ee3ec26115faf9bd183bd4fd707670c4fa08",
+  "runtime_source_equivalent_after_reconciliation": true,
+  "post_reconciliation_reference_tests": {
+    "passed": 132,
+    "failed": 0
+  }
 }
