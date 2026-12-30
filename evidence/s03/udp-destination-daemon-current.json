@@ -1,10 +1,10 @@
 {
   "schema": "technitiumdns-rs.s03-udp-destination-current-release.v2",
-  "source_commit": "4e0864be26364232885953bb5472985f20eb9858",
-  "collector_source_commit": "4e0864be26364232885953bb5472985f20eb9858",
+  "source_commit": "83de0832491a1887a10777fe2516382bd3a1c1bc",
+  "collector_source_commit": "83de0832491a1887a10777fe2516382bd3a1c1bc",
   "runtime_source": {
     ".cargo": null,
-    "Cargo.lock": "7f25030d2aac67ec5b532eb7f1be0b2e916632d5",
+    "Cargo.lock": "ff42b19d78784eba67cfff0a17b835e464414e38",
     "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
     "crates/tdns-authority/Cargo.toml": "24c721f81c80ab7a03a57d26dde616f18f2572ad",
     "crates/tdns-authority/src/lib.rs": "833bd28eec85e8d9cda8a7b47f7f074ffb3a97a3",
@@ -15,7 +15,7 @@
     "crates/tdns-authority/src/zone.rs": "45a4e23f7c61f9fa64382a5e0758e2b71c9d4753",
     "crates/tdns-cache/Cargo.toml": "d48e280f3601001c6affe73fed8cc89ec550b525",
     "crates/tdns-cache/src/ecs_cache.rs": "5c0c1b18e42f5a212ee5b6834d3a1fcab92adde0",
-    "crates/tdns-cache/src/lib.rs": "9a33f685e4ff6fa5abd51f72cba91030bf3b794c",
+    "crates/tdns-cache/src/lib.rs": "255a994054b57fe9f8662c51845fce41169e282e",
     "crates/tdns-cache/src/tests/sieve.rs": "6c6dbde54914eb2f779c00e8ee4309b8baca907d",
     "crates/tdns-config/Cargo.toml": "f24f5730c32fcf4d98ccc8d053f49728aad57098",
     "crates/tdns-config/src/blocking.rs": "a6a358a0cf8feb40737a30da717c5a453fdded20",
@@ -51,7 +51,7 @@
     "crates/tdns-policy/src/patterns.rs": "0236f7b5917ca67f1d272cf792f4d09b60bd0b77",
     "crates/tdns-policy/src/refresh.rs": "4b1d3307d651f768caf6de042c57f39c84001f5c",
     "crates/tdns-policy/src/selector.rs": "53f7d3537246b70c7429fc90d895a379af4b27de",
-    "crates/tdns-resolver/Cargo.toml": "75ffba5c6ecd5f473fd50b8f9e35a6491ca5345d",
+    "crates/tdns-resolver/Cargo.toml": "ff59ff5d5d34076a2a642a926b7ad028d39644b2",
     "crates/tdns-resolver/src/backend.rs": "48cd2c650a47f16eb6112a6b44c540fcd642d2f1",
     "crates/tdns-resolver/src/backend/child.rs": "957ec1ce944005e693e536ef121421552d561fd8",
     "crates/tdns-resolver/src/backend/diagnostics.rs": "d234526458ffc3bc3737cdc250d7de81c47867c8",
@@ -68,11 +68,12 @@
     "crates/tdns-resolver/src/health.rs": "28889758bef817a26f7f14a8d4e31ff9c7c9ae00",
     "crates/tdns-resolver/src/health/adaptive.rs": "beb716f82f7d15cbc50e23e2a192033591af0ffc",
     "crates/tdns-resolver/src/health/encrypted.rs": "bb05a44c1ccf3539b13d0360b1b5fd8b50f343bd",
-    "crates/tdns-resolver/src/lib.rs": "d427cbaa08215678b98de5af17cbd5b5e94b3132",
+    "crates/tdns-resolver/src/lib.rs": "b98da24d66a42451b18da5a5c3c1f4a1dfa13dc3",
     "crates/tdns-resolver/src/native.rs": "bad7a5b7f3f98348f1af03ecfba9e1cc88c5e6cf",
     "crates/tdns-resolver/src/native/do_tests.rs": "f453df3d630c7e7735994e6b7608da10595afdc6",
     "crates/tdns-resolver/src/native/ecs_tests.rs": "261a905d8e623b573d8a351e18ce4da9fbf6466b",
     "crates/tdns-resolver/src/native_sockets.rs": "7354f276c1eb63df069c8e62c5e17d5ac6052f15",
+    "crates/tdns-resolver/src/persistent_cache.rs": "d3e446e0801cfcd58f9d9953a1796e1927533d56",
     "crates/tdns-resolver/src/pool.rs": "eb11f4d42f83dddfa19b8a03571150f08bcbd821",
     "crates/tdns-resolver/src/pool/tests.rs": "8497881fbb1d3e1cb544aa30cba369aac8168889",
     "crates/tdns-resolver/src/pool/tests/background.rs": "7ebf6c7c4bd59b5db0c82078fabd1c0b4c57470b",
@@ -132,10 +133,10 @@
     "crates/tdnsd/src/crypt_admin.html": "d061d1243c5d7754394b94416ed7039abea1f838",
     "crates/tdnsd/src/crypt_admin.js": "6b485c2ed38673443a622e2456c3edc6f36a5cc6",
     "crates/tdnsd/src/crypt_admin.rs": "a597174e15a49d8c715391bbca09a40c414dc067",
-    "crates/tdnsd/src/dns.rs": "28891acc626cf728a8cc44f553a45378a4d2a1cf",
-    "crates/tdnsd/src/forwarding.rs": "69fdaa8c65e0be3ee52cb3f6a4e2c2eba6f90832",
+    "crates/tdnsd/src/dns.rs": "24e2bf8f0f8c27fa636f4af3045c17db42bc5e69",
+    "crates/tdnsd/src/forwarding.rs": "4789458c8585c3239e5320cc878566015fc4408f",
     "crates/tdnsd/src/lifecycle.rs": "9bf500b3b77b52f5384ab17168cb0b95c1a8fa00",
-    "crates/tdnsd/src/main.rs": "613f32449bf059b33798d7a26f7d0efe6a8fc16e",
+    "crates/tdnsd/src/main.rs": "bd7a1ff7dbd28397890d51aeb04e3db6d111dba8",
     "crates/tdnsd/tests/forwarding_config/doh_signal.py": "878051e6e893ced16552c1c4fd5373d8193ebab1",
     "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
     "tools/reference/runtime_source.py": "7e0d68c35e8bb7cd6c388a71336b5803ce92d267",
@@ -357,14 +358,14 @@
     "--bin",
     "tdnsd"
   ],
-  "build_log": ".reference/udp-dest-4e0864be/build.log",
-  "build_log_sha256": "50a3aab0f97a9e57a309728ccd422bae296723c58f2947efd66b352fdc4b83ed",
-  "binary": ".reference/udp-dest-4e0864be/target/release/tdnsd",
-  "binary_sha256": "7b9c91241b4184b9136201c17e309a7a2406b2347aa32d015d02748b87f0be91",
+  "build_log": ".reference/udp-dest-83de0832/build.log",
+  "build_log_sha256": "56c61a3d083d1d6328853b902956d8fddd2f89a444693bcd77585df475c4ae6f",
+  "binary": ".reference/udp-dest-83de0832/target/release/tdnsd",
+  "binary_sha256": "c08f1077b889ea228204430fcd5cbedaaef17f36d34d7676caf522fa0082b7d1",
   "collector_sha256": "0d3ed67e59531bdfde4b5b84aa6dfe961274bd809dc7e067bac530a3b03dc4df",
   "inputs_sha256": {
     "crates/tdns-transport/src/udp_destination.rs": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c",
-    "Cargo.lock": "779bcb0d1930b4ca1b4b22a321019c7febaada6fb35b3d797e8ec7f47c47d64a"
+    "Cargo.lock": "e847e48d3bd47e60b1ccf3aa15ff1689a31afd6290d2b4a07465b002b13c6366"
   },
   "source_lines": {
     "new": 46,
@@ -377,22 +378,22 @@
       "listener": "wildcard",
       "listener_endpoint": [
         "0.0.0.0",
-        58091
+        49070
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        58091
+        49070
       ],
       "exit_code": 0,
-      "binary_sha256": "7b9c91241b4184b9136201c17e309a7a2406b2347aa32d015d02748b87f0be91",
-      "profile": ".reference/udp-dest-4e0864be/wildcard-1.profraw",
-      "profile_sha256": "21435214fcfa0cd7774d9d48dfd1a771c74815ca48d9f732c9c9e24038ab8f5b",
-      "stdout": ".reference/udp-dest-4e0864be/wildcard-1.stdout",
-      "stdout_sha256": "7d2a929626d6ec9a6dce5f4936b7d79a63e3ebf2bc7a4bac892af8df19f07946",
-      "stderr": ".reference/udp-dest-4e0864be/wildcard-1.stderr",
+      "binary_sha256": "c08f1077b889ea228204430fcd5cbedaaef17f36d34d7676caf522fa0082b7d1",
+      "profile": ".reference/udp-dest-83de0832/wildcard-1.profraw",
+      "profile_sha256": "f5c1f67c5d12d456652e7a094094f8776cf74266fe40e7516e84ec36f0614d14",
+      "stdout": ".reference/udp-dest-83de0832/wildcard-1.stdout",
+      "stdout_sha256": "5303ac204d6cbc750de6213e6aceee966ccb12fcc53b1a6f851ca532eb5076b2",
+      "stderr": ".reference/udp-dest-83de0832/wildcard-1.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "bda1e4d8aa187b2214e52890b80a064120b86dfcb495cc5bd5e4679b44594cf2",
+      "coverage_export_sha256": "3b0a0f9d8a5de8d0fe3d8eb5464bc7a2b6e20c99f52871a07eb4715ddbf78500",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB5_11Destination3new",
@@ -404,7 +405,7 @@
           "mcdc_records": 0
         },
         "receive": {
-          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs2rjIUAVAENJ_5tdnsd",
+          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs4FWfwvIGww4_5tdnsd",
           "line": 62,
           "column": 12,
           "function_count": 3,
@@ -413,7 +414,7 @@
           "mcdc_records": 0
         },
         "send": {
-          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs2rjIUAVAENJ_5tdnsd",
+          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs4FWfwvIGww4_5tdnsd",
           "line": 81,
           "column": 23,
           "function_count": 1,
@@ -428,22 +429,22 @@
       "listener": "concrete",
       "listener_endpoint": [
         "127.0.0.1",
-        49804
+        56528
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        49804
+        56528
       ],
       "exit_code": 0,
-      "binary_sha256": "7b9c91241b4184b9136201c17e309a7a2406b2347aa32d015d02748b87f0be91",
-      "profile": ".reference/udp-dest-4e0864be/concrete-1.profraw",
-      "profile_sha256": "af2c7c4a24222520a2a91aabd29f10ba4f898ae3f0d6d62f00b1a4a11a92b6c6",
-      "stdout": ".reference/udp-dest-4e0864be/concrete-1.stdout",
-      "stdout_sha256": "6c8ede9fb6f7c3f0275ffe84d495f9ba9627cc3c758b7f00419489d3679f0be9",
-      "stderr": ".reference/udp-dest-4e0864be/concrete-1.stderr",
+      "binary_sha256": "c08f1077b889ea228204430fcd5cbedaaef17f36d34d7676caf522fa0082b7d1",
+      "profile": ".reference/udp-dest-83de0832/concrete-1.profraw",
+      "profile_sha256": "40cbe329b5861cee521400216a76d6cf8e32bd3cef264380fec4b9d091d71574",
+      "stdout": ".reference/udp-dest-83de0832/concrete-1.stdout",
+      "stdout_sha256": "2bc7a9ea93a6cfe1a45bdb69e6b1d7089aa51baa460d85adeff12f05c3b3e2f6",
+      "stderr": ".reference/udp-dest-83de0832/concrete-1.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "53bb57aa6fd111abdc35993bf7bf339362da76f9f604449f590415e90481304d",
+      "coverage_export_sha256": "67306fe1d08a859a1c0edfb395375907df4ada1e7a19983b82b68ef3eea4c4b9",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB5_11Destination3new",
@@ -455,7 +456,7 @@
           "mcdc_records": 0
         },
         "receive": {
-          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs2rjIUAVAENJ_5tdnsd",
+          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs4FWfwvIGww4_5tdnsd",
           "line": 62,
           "column": 12,
           "function_count": 3,
@@ -464,7 +465,7 @@
           "mcdc_records": 0
         },
         "send": {
-          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs2rjIUAVAENJ_5tdnsd",
+          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs4FWfwvIGww4_5tdnsd",
           "line": 81,
           "column": 23,
           "function_count": 1,
@@ -479,22 +480,22 @@
       "listener": "wildcard",
       "listener_endpoint": [
         "0.0.0.0",
-        54332
+        49693
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        54332
+        49693
       ],
       "exit_code": 0,
-      "binary_sha256": "7b9c91241b4184b9136201c17e309a7a2406b2347aa32d015d02748b87f0be91",
-      "profile": ".reference/udp-dest-4e0864be/wildcard-2.profraw",
-      "profile_sha256": "2ce8839db366bb9159ad4c16641f65f0dc2ccd0f51445d2878715be965e3f6bf",
-      "stdout": ".reference/udp-dest-4e0864be/wildcard-2.stdout",
-      "stdout_sha256": "f9d441bea9b904a28b7b69f1b1b8e1b90bf8863300040066b62b009ec10d3f5a",
-      "stderr": ".reference/udp-dest-4e0864be/wildcard-2.stderr",
+      "binary_sha256": "c08f1077b889ea228204430fcd5cbedaaef17f36d34d7676caf522fa0082b7d1",
+      "profile": ".reference/udp-dest-83de0832/wildcard-2.profraw",
+      "profile_sha256": "3eb2b907ea68f69ead3a2096fe8c83507c314f00b43f49ba6679ec30297260f3",
+      "stdout": ".reference/udp-dest-83de0832/wildcard-2.stdout",
+      "stdout_sha256": "ed24b290ce5041b12809ed2f3d5aac35bcfd7a0267c61828026eceaa3f38b79b",
+      "stderr": ".reference/udp-dest-83de0832/wildcard-2.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "a3f6747e4af60132db0d74bbf343d82129f89716e072819e18405f8b003f0718",
+      "coverage_export_sha256": "b22acba250ba6e69c78d4f743a72616ac99605cc5503856d4f45360144db3491",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB5_11Destination3new",
@@ -506,7 +507,7 @@
           "mcdc_records": 0
         },
         "receive": {
-          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs2rjIUAVAENJ_5tdnsd",
+          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs4FWfwvIGww4_5tdnsd",
           "line": 62,
           "column": 12,
           "function_count": 3,
@@ -515,7 +516,7 @@
           "mcdc_records": 0
         },
         "send": {
-          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs2rjIUAVAENJ_5tdnsd",
+          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs4FWfwvIGww4_5tdnsd",
           "line": 81,
           "column": 23,
           "function_count": 1,
@@ -530,22 +531,22 @@
       "listener": "concrete",
       "listener_endpoint": [
         "127.0.0.1",
-        50119
+        58530
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        50119
+        58530
       ],
       "exit_code": 0,
-      "binary_sha256": "7b9c91241b4184b9136201c17e309a7a2406b2347aa32d015d02748b87f0be91",
-      "profile": ".reference/udp-dest-4e0864be/concrete-2.profraw",
-      "profile_sha256": "c8ad1a6397e9da3a80458331f818a7a2e059db1663b1bc7d67b6898dc0db6899",
-      "stdout": ".reference/udp-dest-4e0864be/concrete-2.stdout",
-      "stdout_sha256": "342ea1c01c25b815da8ac0f7d3afa00945e633a4e6ffd9f292426ebfdc712f8f",
-      "stderr": ".reference/udp-dest-4e0864be/concrete-2.stderr",
+      "binary_sha256": "c08f1077b889ea228204430fcd5cbedaaef17f36d34d7676caf522fa0082b7d1",
+      "profile": ".reference/udp-dest-83de0832/concrete-2.profraw",
+      "profile_sha256": "7b27a8fbb98c9975f89c533a476855f0e33265a8e8afadb883b19ef42c527a39",
+      "stdout": ".reference/udp-dest-83de0832/concrete-2.stdout",
+      "stdout_sha256": "33276f05ce23247ae7a1ffadbe5de3fdf094c4e9dd72bbb1686c4f25bb32b9e1",
+      "stderr": ".reference/udp-dest-83de0832/concrete-2.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "ee9ace615e4d09e768e871c901e53126fc91538431ca383360002f07087c0101",
+      "coverage_export_sha256": "b02c9e289db2871d07bdc898df4db342d4faa8407deb1c0fb2bff248f908a906",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB5_11Destination3new",
@@ -557,7 +558,7 @@
           "mcdc_records": 0
         },
         "receive": {
-          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs2rjIUAVAENJ_5tdnsd",
+          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs4FWfwvIGww4_5tdnsd",
           "line": 62,
           "column": 12,
           "function_count": 3,
@@ -566,7 +567,7 @@
           "mcdc_records": 0
         },
         "send": {
-          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs2rjIUAVAENJ_5tdnsd",
+          "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs4FWfwvIGww4_5tdnsd",
           "line": 81,
           "column": 23,
           "function_count": 1,
@@ -597,7 +598,7 @@
         "S03-UDP-DEST-CURRENT-WILDCARD-1",
         "S03-UDP-DEST-CURRENT-CONCRETE-1"
       ],
-      "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs2rjIUAVAENJ_5tdnsd",
+      "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs4FWfwvIGww4_5tdnsd",
       "evaluations_per_case": [
         3,
         3
@@ -610,7 +611,7 @@
         "S03-UDP-DEST-CURRENT-WILDCARD-1",
         "S03-UDP-DEST-CURRENT-CONCRETE-1"
       ],
-      "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs2rjIUAVAENJ_5tdnsd",
+      "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs4FWfwvIGww4_5tdnsd",
       "evaluations_per_case": [
         1,
         1
@@ -636,7 +637,7 @@
         "S03-UDP-DEST-CURRENT-WILDCARD-2",
         "S03-UDP-DEST-CURRENT-CONCRETE-2"
       ],
-      "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs2rjIUAVAENJ_5tdnsd",
+      "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination7receive0Cs4FWfwvIGww4_5tdnsd",
       "evaluations_per_case": [
         3,
         3
@@ -649,7 +650,7 @@
         "S03-UDP-DEST-CURRENT-WILDCARD-2",
         "S03-UDP-DEST-CURRENT-CONCRETE-2"
       ],
-      "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs2rjIUAVAENJ_5tdnsd",
+      "compiled_occurrence": "_RNCNvMs0_NtCscbZ4quBpkJY_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs4FWfwvIGww4_5tdnsd",
       "evaluations_per_case": [
         1,
         1
