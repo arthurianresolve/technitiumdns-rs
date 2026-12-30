@@ -536,9 +536,13 @@ def _project_runtime_items(path: str, source: str, four_entry_cache: bool, unsig
 # The 4bd0c3b0 capture builds tdnsd with its default features. Keep the
 # projection off for any unreviewed manifest or capture script.
 _DEFAULT_DAEMON = {
-    "crates/tdnsd/Cargo.toml": "4bd1771329a49a02cae827e98578bfffbf5283e13ddbe3120178375e7b1bc040",
-    "tools/reference/capture_q046_candidate_resource.sh":
+    "crates/tdnsd/Cargo.toml": frozenset({
+        "4bd1771329a49a02cae827e98578bfffbf5283e13ddbe3120178375e7b1bc040",
+    }),
+    "tools/reference/capture_q046_candidate_resource.sh": frozenset({
         "53c77913a26c14dc5d7129fa44434c7a3f6ae725d1e037bd7fd5edf62c86a297",
+        "ed392f9bc878202dbcdf81e1b9cb1bc4da6ef71c065eed7225dbca0e64baa8f8",
+    }),
 }
 _DNS = "crates/tdnsd/src/dns.rs"
 # Raw dab34453 dispatch, configuration and validator inputs at capture.
@@ -738,8 +742,8 @@ def check_source_freshness(
     def profile() -> tuple[bytes, bool, bool]:
         observer = project_source(_OBSERVER, committed.get(_OBSERVER, b""))
         default_daemon = all(
-            hashlib.sha256(committed.get(path, b"")).hexdigest() == digest
-            for path, digest in _DEFAULT_DAEMON.items()
+            hashlib.sha256(committed.get(path, b"")).hexdigest() in digests
+            for path, digests in _DEFAULT_DAEMON.items()
         )
         unsigned = (
             default_daemon and hashlib.sha256(observer).hexdigest() == _SAMPLE_OBSERVER

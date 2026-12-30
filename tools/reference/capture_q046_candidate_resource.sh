@@ -9,6 +9,7 @@ check_source() {
         --source-commit "$source_commit" --expected-head "$source_commit"
 }
 check_source
+export CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_PROFILE_TEST_DEBUG=0
 export TDNS_Q046_RUSTC TDNS_Q046_TARGET
 TDNS_Q046_RUSTC=$(rustc +1.99.1 -vV | awk '/^release:/ {print $2}')
 TDNS_Q046_TARGET=$(rustc +1.99.1 -vV | awk '/^host:/ {print $2}')

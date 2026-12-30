@@ -1072,6 +1072,10 @@ fn write_dnscrypt_resource_report(
             with self.assertRaisesRegex(SourceScopeError, POOL):
                 check_source_freshness(root, capture)
 
+    def test_capture_recipe_bounds_temporary_build_storage(self):
+        recipe = (ROOT / "tools/reference/capture_q046_candidate_resource.sh").read_text()
+        self.assertIn("export CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_PROFILE_TEST_DEBUG=0", recipe)
+
     def test_dirty_revert_cannot_mask_committed_owner_change(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
