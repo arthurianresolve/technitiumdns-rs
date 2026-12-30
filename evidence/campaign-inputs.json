@@ -371,7 +371,9 @@
         "tools/reference/policy_report_wire.py",
         "tools/reference/capture_process.py",
         "evidence/s05/waiter-deadlines-6336c082/inputs.json",
-        "evidence/s05/waiter-deadlines-6336c082/report.json"
+        "evidence/s05/waiter-deadlines-6336c082/report.json",
+        "evidence/s05/waiter-deadlines-83de0832/inputs.json",
+        "evidence/s05/waiter-deadlines-83de0832/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py",
       "exclude_inputs": [
