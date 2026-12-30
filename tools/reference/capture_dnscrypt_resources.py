@@ -11,21 +11,25 @@ import sys
 
 from committed_sources import source_digests
 from runtime_source import capture_runtime_source
-from verify_dnscrypt_resources import CASE, verify_pair
+from verify_dnscrypt_resources import (
+    BUILD_ARGUMENTS,
+    BUILD_SCHEMA,
+    CAPTURE_CONTROLLER,
+    CAPTURE_INPUTS,
+    CASE,
+    CLEAN_COMMAND,
+    COMPILE_COMMAND,
+    MANIFEST_SCHEMA,
+    NAMESPACE_COMMAND,
+    NAMESPACE_WRAPPER,
+    RUN_ARGUMENTS,
+    RUN_COMMAND,
+    verify_pair,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
 TEST_SOURCE = "crates/tdnsd/tests/dnscrypt_resources.rs"
-TEST_NAME = "s01_resource_dnscrypt_lifecycle_tracks_rotation_reply_and_listener_owners"
-BUILD_ARGUMENTS = (
-    "-p", "tdnsd", "--features", "dnscrypt", "--test", "dnscrypt_resources",
-    "--no-run", "--message-format=json",
-)
-RUN_ARGUMENTS = (
-    "-p", "tdnsd", "--features", "dnscrypt", "--test", "dnscrypt_resources",
-    TEST_NAME, "--", "--exact", "--nocapture",
-)
-NAMESPACE_WRAPPER = "ip link set lo up\nexec python3 -B tools/run_workspace_tests.py -- " + " ".join(RUN_ARGUMENTS)
 
 
 def sha(raw: bytes) -> str:
@@ -46,8 +50,10 @@ def run(command, *, environment, stdout=subprocess.PIPE):
     return result.stdout if isinstance(result.stdout, bytes) else b""
 
 
-def cargo_artifacts(log: bytes) -> set[tuple[str, tuple[str, ...]]]:
-    artifacts = set()
+def compiled_artifact(
+    log: bytes, *, target_name: str, kind: tuple[str, ...], executable_name: str,
+) -> Path:
+    matches = []
     for line in log.splitlines():
         try:
             message = json.loads(line)
@@ -56,17 +62,40 @@ def cargo_artifacts(log: bytes) -> set[tuple[str, tuple[str, ...]]]:
         if message.get("reason") != "compiler-artifact":
             continue
         target = message.get("target", {})
-        artifacts.add((target.get("name", ""), tuple(target.get("kind", ()))))
-    return artifacts
+        if target.get("name") == target_name and tuple(target.get("kind", ())) == kind:
+            matches.append(message)
+    if len(matches) != 1:
+        raise ValueError(f"expected one compiled {target_name} artifact, got {len(matches)}")
+    artifact = matches[0]
+    if type(artifact.get("fresh")) is not bool or artifact["fresh"]:
+        raise ValueError(f"{target_name} artifact was reused instead of freshly compiled")
+    executable = artifact.get("executable")
+    if type(executable) is not str:
+        filenames = artifact.get("filenames")
+        candidates = [name for name in filenames if type(name) is str
+                      and Path(name).name == executable_name]
+        if len(candidates) != 1:
+            raise ValueError(f"{target_name} fresh executable path is missing or ambiguous")
+        executable = candidates[0]
+    path = Path(executable).resolve()
+    if not path.is_file():
+        raise ValueError(f"{target_name} compiled executable is missing")
+    return path
 
 
 def record_from_log(log: bytes) -> dict:
     prefix = b"Q046_DNSCRYPT_OWNERSHIP "
-    records = [
-        json.loads(line.split(prefix, 1)[1])
-        for line in log.splitlines()
-        if prefix in line
-    ]
+    records = []
+    for line in log.splitlines():
+        count = line.count(prefix)
+        if count == 0:
+            continue
+        if count != 1:
+            raise ValueError("DNSCrypt capture line contains duplicate record markers")
+        record = json.loads(line.split(prefix, 1)[1])
+        if type(record) is not dict:
+            raise ValueError("DNSCrypt capture record is not an object")
+        records.append(record)
     if len(records) != 1:
         raise ValueError(f"expected one DNSCrypt capture record, got {len(records)}")
     return records[0]
@@ -80,8 +109,13 @@ def capture(args) -> dict:
     raw_dir = ROOT / ".reference" / "dnscrypt-captures" / source_commit[:8]
     if args.output_dir.exists():
         raise ValueError(f"output directory already exists: {args.output_dir}")
+    committed_capture_inputs = source_digests(ROOT, source_commit, CAPTURE_INPUTS)
+    current_capture_inputs = {
+        path: sha((ROOT / path).read_bytes()) for path in CAPTURE_INPUTS
+    }
+    if current_capture_inputs != committed_capture_inputs:
+        raise ValueError("capture controller or helper inputs must match the committed source")
     raw_dir.mkdir(parents=True, exist_ok=True)
-    args.output_dir.mkdir(parents=True)
 
     environment = os.environ.copy()
     environment.update({
@@ -100,19 +134,19 @@ def capture(args) -> dict:
         sys.executable, "-B", "tools/run_workspace_tests.py", "--", *BUILD_ARGUMENTS,
     ]
     compiler_log = run(compile_command, environment=environment)
-    artifacts = cargo_artifacts(compiler_log)
-    if ("tdnsd", ("bin",)) not in artifacts or (
-        "dnscrypt_resources", ("test",)
-    ) not in artifacts:
-        raise ValueError("clean build did not physically compile the DNSCrypt daemon and observer")
+    daemon_binary = compiled_artifact(
+        compiler_log, target_name="tdnsd", kind=("bin",), executable_name="tdnsd",
+    )
+    observer_binary = compiled_artifact(
+        compiler_log, target_name="dnscrypt_resources", kind=("test",),
+        executable_name="dnscrypt_resources",
+    )
+    daemon_sha256, observer_sha256 = sha(daemon_binary.read_bytes()), sha(observer_binary.read_bytes())
 
     records = []
     raw_log_hashes = {}
     for label in ("a", "b"):
-        command = [
-            "unshare", "--user", "--map-root-user", "--net", "--",
-            "sh", "-ec", NAMESPACE_WRAPPER,
-        ]
+        command = list(NAMESPACE_COMMAND)
         output = run(command, environment=environment)
         (raw_dir / f"{label}.log").write_bytes(output)
         record = record_from_log(output)
@@ -123,24 +157,37 @@ def capture(args) -> dict:
     rustc = subprocess.check_output(
         ["rustc", "+1.99.1", "-vV"], cwd=ROOT, env=environment, text=True
     )
+    host = next(line.removeprefix("host: ") for line in rustc.splitlines()
+                if line.startswith("host: "))
     build = {
-        "schema": 1,
+        "schema": BUILD_SCHEMA,
         "source_commit": source_commit,
         "runtime_source": capture_runtime_source(ROOT, source_commit),
         "test_sources_sha256": source_digests(ROOT, source_commit, (TEST_SOURCE,)),
+        "capture_inputs_sha256": committed_capture_inputs,
         "toolchain": "1.99.1",
         "rustc": rustc,
+        "host": host,
         "features": ["dnscrypt"],
         "profile": "test-unoptimized-debug0-incremental0",
         "locked": True,
         "offline": True,
-        "daemon_sha256": records[0]["daemon_sha256"],
-        "observer_sha256": records[0]["observer_sha256"],
+        "daemon_sha256": daemon_sha256,
+        "observer_sha256": observer_sha256,
+        "artifacts": {
+            "daemon": {"target": "tdnsd", "kind": ["bin"], "fresh": False,
+                       "sha256": daemon_sha256},
+            "observer": {"target": "dnscrypt_resources", "kind": ["test"], "fresh": False,
+                         "sha256": observer_sha256},
+        },
         "compiler_log_sha256": sha(compiler_log),
         "clean_log_sha256": sha(clean_log),
+        "clean_command": list(CLEAN_COMMAND),
         "physical_daemon_compilation": True,
         "physical_observer_compilation": True,
-        "command": compile_command,
+        "compile_command": list(COMPILE_COMMAND),
+        "run_command": list(RUN_COMMAND),
+        "namespace_command": list(NAMESPACE_COMMAND),
         "environment": {
             "TMPDIR": "/var/tmp",
             "CARGO_PROFILE_DEV_DEBUG": environment["CARGO_PROFILE_DEV_DEBUG"],
@@ -154,11 +201,17 @@ def capture(args) -> dict:
     )):
         raise ValueError("daemon or observer binary changed between isolated runs")
 
+    if any(record[key] != build[key] for record in records for key in (
+        "daemon_sha256", "observer_sha256"
+    )):
+        raise ValueError("executed daemon or observer differs from the fresh Cargo artifacts")
+
+    args.output_dir.mkdir(parents=True)
     for label, record in zip(("candidate-a.json", "candidate-b.json"), records, strict=True):
         (args.output_dir / label).write_text(json.dumps(record, indent=2) + "\n")
     (args.output_dir / "build.json").write_text(json.dumps(build, indent=2) + "\n")
     manifest = {
-        "schema": 1,
+        "schema": MANIFEST_SCHEMA,
         "case": CASE,
         "files": {
             name: sha((args.output_dir / name).read_bytes())

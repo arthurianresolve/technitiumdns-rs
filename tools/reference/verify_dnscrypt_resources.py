@@ -16,6 +16,49 @@ FOLDER = ROOT / 'evidence/material-improvements/dnscrypt-ownership-26a78139'
 CASE = 'S01-RESOURCE-DNSCRYPT-LIFECYCLE'
 SOURCES = ('crates/tdnsd/tests/dnscrypt_resources.rs',)
 REPORTS = ('candidate-a.json', 'candidate-b.json')
+CAPTURE_CONTROLLER = 'tools/reference/capture_dnscrypt_resources.py'
+CAPTURE_INPUTS = (
+    CAPTURE_CONTROLLER,
+    'tools/run_workspace_tests.py',
+    'tools/reference/verify_dnscrypt_resources.py',
+    'tools/reference/committed_sources.py',
+    'tools/reference/runtime_source.py',
+)
+TEST_NAME = 's01_resource_dnscrypt_lifecycle_tracks_rotation_reply_and_listener_owners'
+BUILD_ARGUMENTS = (
+    '-p', 'tdnsd', '--features', 'dnscrypt', '--test', 'dnscrypt_resources',
+    '--no-run', '--message-format=json',
+)
+RUN_ARGUMENTS = (
+    '-p', 'tdnsd', '--features', 'dnscrypt', '--test', 'dnscrypt_resources',
+    TEST_NAME, '--', '--exact', '--nocapture',
+)
+COMPILE_COMMAND = ('python3', '-B', 'tools/run_workspace_tests.py', '--', *BUILD_ARGUMENTS)
+RUN_COMMAND = ('python3', '-B', 'tools/run_workspace_tests.py', '--', *RUN_ARGUMENTS)
+CLEAN_COMMAND = (
+    'cargo', '+1.99.1', 'clean', '--package', 'tdnsd', '--profile', 'test',
+    '--target-dir', '<isolated-target-dir>',
+)
+NAMESPACE_WRAPPER = (
+    'ip link set lo up\nexec python3 -B tools/run_workspace_tests.py -- '
+    + ' '.join(RUN_ARGUMENTS)
+)
+NAMESPACE_COMMAND = (
+    'unshare', '--user', '--map-root-user', '--net', '--', 'sh', '-ec', NAMESPACE_WRAPPER,
+)
+BUILD_SCHEMA = 2
+MANIFEST_SCHEMA = 2
+BUILD_FIELDS_V2 = frozenset((
+    'schema', 'source_commit', 'runtime_source', 'test_sources_sha256',
+    'capture_inputs_sha256', 'toolchain', 'rustc', 'host', 'features', 'profile',
+    'locked', 'offline', 'daemon_sha256', 'observer_sha256', 'artifacts',
+    'compiler_log_sha256', 'clean_log_sha256', 'clean_command', 'compile_command',
+    'run_command', 'namespace_command', 'environment',
+))
+MANIFEST_FIELDS_V2 = frozenset((
+    'schema', 'case', 'files', 'controller_sha256', 'namespace_wrapper_sha256',
+    'raw_log_sha256', 'summary', 'original_counterparts', 'review_status',
+))
 MANIFEST_SHAS = frozenset({
     '2f65edfea120ee35a24fed7c7d640f169f4df0a6e05969ccb8a97acc657ebb0f',
     '89cf5482b5eff6fffa15462f3be2c74a214d8efa6590b5a98c289bfa1a0f5de2',
@@ -130,11 +173,76 @@ def verify_pair(records):
                 independent_review='pending')
 
 
+def verify_capture_metadata(manifest, build, *, committed_inputs, current_inputs=None):
+    """Check the controller, helper, wrapper and fixed command provenance."""
+    require(type(manifest) is dict and manifest.get('schema') == MANIFEST_SCHEMA,
+            'DNSCrypt capture manifest schema differs')
+    require(type(build) is dict and build.get('schema') == BUILD_SCHEMA,
+            'DNSCrypt capture build schema differs')
+    require(set(manifest) == MANIFEST_FIELDS_V2,
+            'DNSCrypt capture manifest fields differ')
+    require(set(build) == BUILD_FIELDS_V2,
+            'DNSCrypt capture build fields differ')
+    require(type(manifest.get('controller_sha256')) is str
+            and hash_value(manifest['controller_sha256']), 'DNSCrypt controller digest is malformed')
+    require(type(manifest.get('namespace_wrapper_sha256')) is str
+            and hash_value(manifest['namespace_wrapper_sha256']),
+            'DNSCrypt namespace-wrapper digest is malformed')
+    logs = manifest.get('raw_log_sha256')
+    require(type(logs) is dict and set(logs) == {'a', 'b'}
+            and all(hash_value(value) for value in logs.values()),
+            'DNSCrypt raw-log digests are malformed')
+    require(build.get('capture_inputs_sha256') == committed_inputs,
+            'DNSCrypt controller or helper inputs differ from their capture commit')
+    require(manifest['controller_sha256'] == committed_inputs[CAPTURE_CONTROLLER],
+            'DNSCrypt controller digest differs from the committed capture input')
+    require(manifest['namespace_wrapper_sha256'] == sha(NAMESPACE_WRAPPER.encode()),
+            'DNSCrypt namespace wrapper differs from the reviewed command')
+    require(build.get('clean_command') == list(CLEAN_COMMAND)
+            and build.get('compile_command') == list(COMPILE_COMMAND)
+            and build.get('run_command') == list(RUN_COMMAND)
+            and build.get('namespace_command') == list(NAMESPACE_COMMAND),
+            'DNSCrypt compile or execution command differs')
+    require(type(build.get('artifacts')) is dict
+            and set(build['artifacts']) == {'daemon', 'observer'},
+            'DNSCrypt physical artifact records differ')
+    daemon, observer = build['artifacts']['daemon'], build['artifacts']['observer']
+    require(daemon == {
+        'target': 'tdnsd', 'kind': ['bin'], 'fresh': False,
+        'sha256': build.get('daemon_sha256'),
+    }, 'DNSCrypt daemon was not freshly compiled or its artifact digest differs')
+    require(observer == {
+        'target': 'dnscrypt_resources', 'kind': ['test'], 'fresh': False,
+        'sha256': build.get('observer_sha256'),
+    }, 'DNSCrypt observer was not freshly compiled or its artifact digest differs')
+    rustc = build.get('rustc')
+    require(type(rustc) is str and rustc.startswith('rustc 1.99.1 ')
+            and any(line == 'release: 1.99.1' for line in rustc.splitlines())
+            and any(line.startswith('host: ') for line in rustc.splitlines()),
+            'DNSCrypt compiler version or host is missing')
+    host = next(line.removeprefix('host: ') for line in rustc.splitlines()
+                if line.startswith('host: '))
+    require(build.get('host') == host == 'x86_64-unknown-linux-gnu',
+            'DNSCrypt build host differs')
+    require(build.get('environment') == {
+        'TMPDIR': '/var/tmp',
+        'CARGO_PROFILE_DEV_DEBUG': '0',
+        'CARGO_PROFILE_TEST_DEBUG': '0',
+        'CARGO_INCREMENTAL': '0',
+        'CARGO_BUILD_JOBS': '1',
+    }, 'DNSCrypt build environment differs')
+    if current_inputs is not None:
+        require(current_inputs == committed_inputs,
+                'DNSCrypt current capture controller or helper differs from the recorded build')
+    return True
+
+
 def verify(folder=FOLDER, *, require_current=True):
     raw = (folder / 'manifest.json').read_bytes()
     require(sha(raw) in MANIFEST_SHAS, 'DNSCrypt frozen manifest differs')
     manifest = json.loads(raw)
-    require(type(manifest['schema']) is int and manifest['schema'] == 1 and manifest['case'] == CASE
+    require(type(manifest['schema']) is int and manifest['schema'] in (1, MANIFEST_SCHEMA)
+            and manifest['case'] == CASE
             and set(manifest['files']) == {*REPORTS, 'build.json'}, 'DNSCrypt manifest identity differs')
     for name in manifest['files']:
         require(hash_value(manifest['files'][name]) and sha((folder / name).read_bytes()) == manifest['files'][name],
@@ -148,13 +256,20 @@ def verify(folder=FOLDER, *, require_current=True):
     if require_current:
         require(build['test_sources_sha256'] == {path: sha((ROOT / path).read_bytes()) for path in SOURCES},
                 'DNSCrypt current observer source differs')
-    require(type(build['schema']) is int and build['schema'] == 1
+    require(type(build['schema']) is int and build['schema'] == manifest['schema']
             and build['locked'] is True and build['offline'] is True
-            and build['physical_daemon_compilation'] is True and build['physical_observer_compilation'] is True
             and build['toolchain'] == '1.99.1' and build['features'] == ['dnscrypt']
             and build['profile'] == 'test-unoptimized-debug0-incremental0'
             and all(hash_value(build[key]) for key in ('daemon_sha256', 'observer_sha256', 'compiler_log_sha256')),
             'DNSCrypt build identity differs')
+    if manifest['schema'] == MANIFEST_SCHEMA:
+        committed_inputs = source_digests(ROOT, commit, CAPTURE_INPUTS)
+        current_inputs = ({path: sha((ROOT / path).read_bytes()) for path in CAPTURE_INPUTS}
+                          if require_current else None)
+        verify_capture_metadata(manifest, build, committed_inputs=committed_inputs,
+                                current_inputs=current_inputs)
+    else:
+        require(not require_current, 'legacy DNSCrypt capture cannot establish current provenance')
     records = [json.loads((folder / name).read_bytes()) for name in REPORTS]
     require(all(record[key] == build[key] for record in records
                 for key in ('daemon_sha256', 'observer_sha256')), 'DNSCrypt captured image differs from build')

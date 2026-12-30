@@ -8,8 +8,20 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+import capture_dnscrypt_resources as capture
 import verify_dnscrypt_resources as verifier
-from verify_dnscrypt_resources import CASE, PHASES, verify_observation, verify_pair
+from verify_dnscrypt_resources import (
+    BUILD_SCHEMA,
+    CAPTURE_CONTROLLER,
+    CAPTURE_INPUTS,
+    CASE,
+    MANIFEST_SCHEMA,
+    NAMESPACE_WRAPPER,
+    PHASES,
+    verify_capture_metadata,
+    verify_observation,
+    verify_pair,
+)
 
 
 def observation():
@@ -33,6 +45,148 @@ def observation():
 
 
 class DNSCryptResourceTests(unittest.TestCase):
+    def test_cargo_cached_artifacts_cannot_claim_physical_compilation(self):
+        with TemporaryDirectory() as temporary:
+            binary = Path(temporary) / 'tdnsd'
+            binary.write_bytes(b'fresh synthetic executable')
+            record = dict(reason='compiler-artifact', target=dict(name='tdnsd', kind=['bin']),
+                          fresh=False, executable=str(binary), filenames=[str(binary)])
+            log = json.dumps(record).encode() + b'\n'
+            self.assertEqual(capture.compiled_artifact(
+                log, target_name='tdnsd', kind=('bin',), executable_name='tdnsd'), binary)
+            cached = dict(record, fresh=True)
+            with self.assertRaisesRegex(ValueError, 'reused instead of freshly compiled'):
+                capture.compiled_artifact(
+                    json.dumps(cached).encode(), target_name='tdnsd', kind=('bin',),
+                    executable_name='tdnsd')
+            observer = dict(
+                reason='compiler-artifact',
+                target=dict(name='dnscrypt_resources', kind=['test']),
+                fresh=False,
+                executable=str(binary),
+                filenames=[str(binary)],
+            )
+            self.assertEqual(capture.compiled_artifact(
+                json.dumps(observer).encode(), target_name='dnscrypt_resources',
+                kind=('test',), executable_name='dnscrypt_resources'), binary)
+
+    def test_capture_log_requires_one_unambiguous_json_observation(self):
+        record = dict(case=CASE, sample='synthetic')
+        line = 'Q046_DNSCRYPT_OWNERSHIP ' + json.dumps(record)
+        self.assertEqual(capture.record_from_log(line.encode()), record)
+        for damaged in (
+            line + '\n' + line,
+            line + ' Q046_DNSCRYPT_OWNERSHIP ' + json.dumps(record),
+            'Q046_DNSCRYPT_OWNERSHIP []',
+        ):
+            with self.subTest(damaged=damaged), self.assertRaises(ValueError):
+                capture.record_from_log(damaged.encode())
+
+    def test_capture_metadata_binds_controller_runner_wrapper_and_commands(self):
+        inputs = {path: str(index + 1) * 64 for index, path in enumerate(CAPTURE_INPUTS)}
+        daemon_hash, observer_hash = 'a' * 64, 'b' * 64
+        build = dict(
+            schema=BUILD_SCHEMA,
+            source_commit='0' * 40,
+            runtime_source={'schema': 3, 'objects': {}},
+            test_sources_sha256={verifier.SOURCES[0]: 'c' * 64},
+            capture_inputs_sha256=inputs,
+            toolchain='1.99.1',
+            features=['dnscrypt'],
+            profile='test-unoptimized-debug0-incremental0',
+            locked=True,
+            offline=True,
+            host='x86_64-unknown-linux-gnu',
+            clean_command=list(verifier.CLEAN_COMMAND),
+            compile_command=list(verifier.COMPILE_COMMAND),
+            run_command=list(verifier.RUN_COMMAND),
+            namespace_command=list(verifier.NAMESPACE_COMMAND),
+            artifacts={
+                'daemon': dict(target='tdnsd', kind=['bin'], fresh=False, sha256=daemon_hash),
+                'observer': dict(target='dnscrypt_resources', kind=['test'], fresh=False,
+                                 sha256=observer_hash),
+            },
+            daemon_sha256=daemon_hash,
+            observer_sha256=observer_hash,
+            compiler_log_sha256='e' * 64,
+            clean_log_sha256='f' * 64,
+            environment={
+                'TMPDIR': '/var/tmp', 'CARGO_PROFILE_DEV_DEBUG': '0',
+                'CARGO_PROFILE_TEST_DEBUG': '0', 'CARGO_INCREMENTAL': '0',
+                'CARGO_BUILD_JOBS': '1',
+            },
+            rustc='rustc 1.99.1 (synthetic)\nrelease: 1.99.1\nhost: x86_64-unknown-linux-gnu\n',
+        )
+        manifest = dict(schema=MANIFEST_SCHEMA, case=CASE,
+                        files={'candidate-a.json': '1' * 64, 'candidate-b.json': '2' * 64,
+                               'build.json': '3' * 64},
+                        controller_sha256=inputs[CAPTURE_CONTROLLER],
+                        namespace_wrapper_sha256=verifier.sha(NAMESPACE_WRAPPER.encode()),
+                        raw_log_sha256={'a': 'c' * 64, 'b': 'd' * 64}, summary={},
+                        original_counterparts='not measured', review_status='pending independent review')
+        self.assertTrue(verify_capture_metadata(
+            manifest, build, committed_inputs=inputs, current_inputs=inputs))
+
+        changed_helper = dict(inputs, **{'tools/run_workspace_tests.py': 'e' * 64})
+        with self.assertRaisesRegex(ValueError, 'controller or helper inputs'):
+            verify_capture_metadata(manifest, build, committed_inputs=changed_helper)
+        manifest['namespace_wrapper_sha256'] = 'f' * 64
+        with self.assertRaisesRegex(ValueError, 'namespace wrapper'):
+            verify_capture_metadata(manifest, build, committed_inputs=inputs)
+
+    def test_capture_metadata_rejects_malformed_raw_log_digests_and_commands(self):
+        inputs = {path: str(index + 1) * 64 for index, path in enumerate(CAPTURE_INPUTS)}
+        daemon_hash, observer_hash = 'a' * 64, 'b' * 64
+        build = dict(
+            schema=BUILD_SCHEMA,
+            source_commit='0' * 40,
+            runtime_source={'schema': 3, 'objects': {}},
+            test_sources_sha256={verifier.SOURCES[0]: 'c' * 64},
+            capture_inputs_sha256=inputs,
+            toolchain='1.99.1',
+            features=['dnscrypt'],
+            profile='test-unoptimized-debug0-incremental0',
+            locked=True,
+            offline=True,
+            host='x86_64-unknown-linux-gnu',
+            clean_command=list(verifier.CLEAN_COMMAND),
+            compile_command=list(verifier.COMPILE_COMMAND),
+            run_command=list(verifier.RUN_COMMAND),
+            namespace_command=list(verifier.NAMESPACE_COMMAND),
+            artifacts={
+                'daemon': dict(target='tdnsd', kind=['bin'], fresh=False, sha256=daemon_hash),
+                'observer': dict(target='dnscrypt_resources', kind=['test'], fresh=False,
+                                 sha256=observer_hash),
+            },
+            daemon_sha256=daemon_hash,
+            observer_sha256=observer_hash,
+            compiler_log_sha256='e' * 64,
+            clean_log_sha256='f' * 64,
+            environment={
+                'TMPDIR': '/var/tmp', 'CARGO_PROFILE_DEV_DEBUG': '0',
+                'CARGO_PROFILE_TEST_DEBUG': '0', 'CARGO_INCREMENTAL': '0',
+                'CARGO_BUILD_JOBS': '1',
+            },
+            rustc='rustc 1.99.1 (synthetic)\nrelease: 1.99.1\nhost: x86_64-unknown-linux-gnu\n',
+        )
+        manifest = dict(schema=MANIFEST_SCHEMA, case=CASE,
+                        files={'candidate-a.json': '1' * 64, 'candidate-b.json': '2' * 64,
+                               'build.json': '3' * 64},
+                        controller_sha256=inputs[CAPTURE_CONTROLLER],
+                        namespace_wrapper_sha256=verifier.sha(NAMESPACE_WRAPPER.encode()),
+                        raw_log_sha256={'a': 'c' * 64, 'b': 'd' * 64}, summary={},
+                        original_counterparts='not measured', review_status='pending independent review')
+        for field, value, message in (
+            ('raw_log_sha256', {'a': 'c' * 64}, 'raw-log digests'),
+            ('raw_log_sha256', {'a': 'c' * 64, 'b': 'bad'}, 'raw-log digests'),
+        ):
+            damaged = dict(manifest, **{field: value})
+            with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, message):
+                verify_capture_metadata(damaged, build, committed_inputs=inputs)
+        damaged_build = dict(build, run_command=['python3', 'wrong'])
+        with self.assertRaisesRegex(ValueError, 'compile or execution command'):
+            verify_capture_metadata(manifest, damaged_build, committed_inputs=inputs)
+
     def test_synthetic_independent_pair(self):
         first = observation()
         second = dict(copy.deepcopy(first), daemon_pid=12, observer_pid=13, network_namespace='net:[1235]')
