@@ -52,8 +52,10 @@ PRE_PERSISTENCE = ROOT / 'evidence/s03/listener-tls-current-97b09ef5'
 PRE_PERSISTENCE_SHA = 'eab01a68043359167e1b6756dcdf924d35ab2fc161f419491b586d4555b0e905'
 PRE_NATIVE_QUIC = ROOT / 'evidence/s03/listener-tls-current-83de0832'
 PRE_NATIVE_QUIC_SHA = '8bb0c51341f3bdd40f7953fd50855034e6ce17f7458361e4ba4482b02752855b'
-FOLDER = ROOT / 'evidence/s03/listener-tls-current-b142287c'
-GROUP_SHA = '907807748fefeaf7753ddfbf89305b5baa6dddbcdec35fbb8433373274c602db'
+PRE_INDEXED_CACHE = ROOT / 'evidence/s03/listener-tls-current-b142287c'
+PRE_INDEXED_CACHE_SHA = '907807748fefeaf7753ddfbf89305b5baa6dddbcdec35fbb8433373274c602db'
+FOLDER = ROOT / 'evidence/s03/listener-tls-current-63a2c9c9'
+GROUP_SHA = 'ef320b9fc74a1bb96ca6267f9e9c268889eb09fe68043a09b25b306425ef51a9'
 CASES = ('dot-default', 'doq-default', 'dot-required', 'dot-bad-client', 'dot-timeout')
 PEERS = ('accepted TLSv1.2 dot', 'bound QUIC listener',
          'rejected TLSv1.2', 'rejected malformed client',
@@ -243,7 +245,8 @@ def verify():
                            (PRE_DOH_BODY, PRE_DOH_BODY_SHA),
                            (PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA),
                            (PRE_PERSISTENCE, PRE_PERSISTENCE_SHA),
-                           (PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)):
+                           (PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA),
+                           (PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA)):
         archived = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, archived, digest, f'archived {folder.name}')
         validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)

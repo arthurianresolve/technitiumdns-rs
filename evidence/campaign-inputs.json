@@ -1312,6 +1312,7 @@
         "evidence/s03/current-refresh-83de0832",
         "evidence/s03/current-refresh-6dff0228",
         "evidence/s03/current-refresh-b142287c",
+        "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -1359,6 +1360,7 @@
         "evidence/s03/current-refresh-83de0832",
         "evidence/s03/current-refresh-6dff0228",
         "evidence/s03/current-refresh-b142287c",
+        "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -1407,6 +1409,7 @@
         "evidence/s03/current-refresh-83de0832",
         "evidence/s03/current-refresh-6dff0228",
         "evidence/s03/current-refresh-b142287c",
+        "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -1455,6 +1458,7 @@
         "evidence/s03/current-refresh-83de0832",
         "evidence/s03/current-refresh-6dff0228",
         "evidence/s03/current-refresh-b142287c",
+        "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -1504,6 +1508,7 @@
         "evidence/s03/current-refresh-83de0832",
         "evidence/s03/current-refresh-6dff0228",
         "evidence/s03/current-refresh-b142287c",
+        "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -2235,7 +2240,9 @@
         "evidence/s03/release-harness-current-83de0832/a.json",
         "evidence/s03/release-harness-current-83de0832/b.json",
         "evidence/s03/release-harness-current-b142287c/a.json",
-        "evidence/s03/release-harness-current-b142287c/b.json"
+        "evidence/s03/release-harness-current-b142287c/b.json",
+        "evidence/s03/release-harness-current-63a2c9c9/a.json",
+        "evidence/s03/release-harness-current-63a2c9c9/b.json"
       ],
       "checker": "tools/reference/verify_s03_release_harness.py"
     },
@@ -2309,7 +2316,9 @@
         "evidence/s03/receive-harness-83de0832/a.json",
         "evidence/s03/receive-harness-83de0832/b.json",
         "evidence/s03/receive-harness-b142287c/a.json",
-        "evidence/s03/receive-harness-b142287c/b.json"
+        "evidence/s03/receive-harness-b142287c/b.json",
+        "evidence/s03/receive-harness-63a2c9c9/a.json",
+        "evidence/s03/receive-harness-63a2c9c9/b.json"
       ],
       "checker": "tools/reference/verify_s03_receive_harness.py"
     },
@@ -2377,7 +2386,9 @@
         "evidence/s03/listener-tls-current-83de0832/a.json",
         "evidence/s03/listener-tls-current-83de0832/b.json",
         "evidence/s03/listener-tls-current-b142287c/a.json",
-        "evidence/s03/listener-tls-current-b142287c/b.json"
+        "evidence/s03/listener-tls-current-b142287c/b.json",
+        "evidence/s03/listener-tls-current-63a2c9c9/a.json",
+        "evidence/s03/listener-tls-current-63a2c9c9/b.json"
       ],
       "checker": "tools/reference/verify_s03_listener_tls_harness.py"
     },
@@ -2590,6 +2601,7 @@
         "evidence/s03/current-refresh-83de0832",
         "evidence/s03/current-refresh-6dff0228",
         "evidence/s03/current-refresh-b142287c",
+        "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],
@@ -2681,6 +2693,7 @@
         "evidence/s03/current-refresh-83de0832",
         "evidence/s03/current-refresh-6dff0228",
         "evidence/s03/current-refresh-b142287c",
+        "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec"
       ],

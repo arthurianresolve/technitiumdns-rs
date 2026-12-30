@@ -1,0 +1,2108 @@
+{
+  "schema": 1,
+  "case": "S03-MAPPING-DISPOSITION-001",
+  "scope": "mapping metadata only; no observations, accepted pairs, exclusions or denominator credit",
+  "review_status": "pending independent format, source and mapping review",
+  "inventory_sha256": "98bb613be1497be955ea013eaaff83999b5b0ab78772e78b46655f4ac4466c2c",
+  "binary_sha256": "4da0716d0e5eee702850f793fd5c62a2978f7ad8441c65d5f644d674a57b9b71",
+  "runtime_source": {
+    "objects": {
+      ".cargo": null,
+      "Cargo.lock": "100644 e12d94df32bcfaa18b193ceb3f7be45cb8536936",
+      "Cargo.toml": "100644 f76488204a3528ac2532543dcd0023d675be8981",
+      "crates/tdns-authority/Cargo.toml": "100644 24c721f81c80ab7a03a57d26dde616f18f2572ad",
+      "crates/tdns-authority/src/lib.rs": "100644 833bd28eec85e8d9cda8a7b47f7f074ffb3a97a3",
+      "crates/tdns-authority/src/preview.rs": "100644 15b6473df255a10818f22d9e3708818def8d7214",
+      "crates/tdns-authority/src/special.rs": "100644 8ada0fa76aad62182d058d2f810a9bc6d4000db5",
+      "crates/tdns-authority/src/store.rs": "100644 6149e732ba57ea9b7d862e494dd0a8f8037fdb7d",
+      "crates/tdns-authority/src/store/tests/publication.rs": "100644 a6f30f7fae749a5172fba38128a3487a9f9d3f5d",
+      "crates/tdns-authority/src/zone.rs": "100644 45a4e23f7c61f9fa64382a5e0758e2b71c9d4753",
+      "crates/tdns-cache/Cargo.toml": "100644 d48e280f3601001c6affe73fed8cc89ec550b525",
+      "crates/tdns-cache/src/ecs_cache.rs": "100644 5c0c1b18e42f5a212ee5b6834d3a1fcab92adde0",
+      "crates/tdns-cache/src/lib.rs": "100644 53f05cf520772ed2fedef0c26adc5b1539c4c0a8",
+      "crates/tdns-config/Cargo.toml": "100644 f24f5730c32fcf4d98ccc8d053f49728aad57098",
+      "crates/tdns-config/src/blocking.rs": "100644 a6a358a0cf8feb40737a30da717c5a453fdded20",
+      "crates/tdns-config/src/blocking/advanced.rs": "100644 0a9241272479eccfd693739c680f3a88c0783c66",
+      "crates/tdns-config/src/connection_pool.rs": "100644 5f4ee53531c7eeee39a31a70fea9812dd10e039c",
+      "crates/tdns-config/src/forwarding.rs": "100644 c4d22165d8b279c361beeaff406723c9c50057c5",
+      "crates/tdns-config/src/lib.rs": "100644 e1852c8041f4724b39f35634fda29f274ec2055f",
+      "crates/tdns-dnscrypt/Cargo.toml": "100644 2497a55722e90bc7527bd0c4e446ed6893b61835",
+      "crates/tdns-dnscrypt/src/bin/tdns-dnscrypt-key.rs": "100644 c9c75125ae831e274d82005c367a0c12246e50ad",
+      "crates/tdns-dnscrypt/src/client.rs": "100644 23f7533419a08cf6c1747e688e245293f8619477",
+      "crates/tdns-dnscrypt/src/lib.rs": "100644 dcdec57ebf056df8d037c2b047fb50fb81a6a19d",
+      "crates/tdns-dnscrypt/src/server.rs": "100644 21a41e443dafa545fd1de64d031f50a5369a173d",
+      "crates/tdns-dnscrypt/src/stamp.rs": "100644 514b66e15b5a243fbf1fbd43dbc6a1e9ee3169fa",
+      "crates/tdns-engine/Cargo.toml": "100644 9c1e569ce5ddf68e72c50bbffa6a730a79762fbc",
+      "crates/tdns-engine/src/blocking.rs": "100644 5acf38c3c344f189f48befb9ddda9d03a7ed92ad",
+      "crates/tdns-engine/src/blocking/advanced.rs": "100644 2a400cf1c7e983b58aa03dded15d33e3a1ca5a54",
+      "crates/tdns-engine/src/blocking/explain.rs": "100644 feb4c74e7fb725fa0c281651b74dde4e0fc3493f",
+      "crates/tdns-engine/src/feeds.rs": "100644 be0b6185889e0f51bb97da66c9fd3f07a2dcbd2b",
+      "crates/tdns-engine/src/lib.rs": "100644 d563152ab7246c12f683270e1f57b5a0602a31b1",
+      "crates/tdns-engine/src/waiters.rs": "100644 ba9a9db62e65ed2bd3d0d9cdd2a7811fbdbf0786",
+      "crates/tdns-legacy/Cargo.toml": "100644 e3bc24cd99b1ee0047bf5692c20a439afed88f1d",
+      "crates/tdns-legacy/src/envelope.rs": "100644 a17f7f7946c5d0517c27e2e36a576fe4c29fcd18",
+      "crates/tdns-legacy/src/lib.rs": "100644 c7f6abac76581cb3846a6fae05252bd07a432154",
+      "crates/tdns-legacy/src/zone.rs": "100644 2e9bde468d179cca3dc31f60005023ce58828058",
+      "crates/tdns-policy/Cargo.toml": "100644 b208b78fc0658f885473ec1a6040cdbc68daef07",
+      "crates/tdns-policy/src/forwarding.rs": "100644 79d80dd9ed25926e5ac517a8cd12da2087284c3e",
+      "crates/tdns-policy/src/forwarding/adguard.rs": "100644 3d83911e5520e063c0156f6561a7aa8020aeeb77",
+      "crates/tdns-policy/src/forwarding/adguard/endpoint.rs": "100644 6f8f1daf45e1f9e5de27ebdce5c06035d10b4545",
+      "crates/tdns-policy/src/forwarding/config.rs": "100644 a6a967079aa7c528139240461e27351b48e81fa1",
+      "crates/tdns-policy/src/forwarding/index.rs": "100644 27a948527ea9fc105a2c0cd7f020ebf9e4692381",
+      "crates/tdns-policy/src/lib.rs": "100644 9cd544a4901d195fef96f68850effe1a67b18a57",
+      "crates/tdns-policy/src/patterns.rs": "100644 0236f7b5917ca67f1d272cf792f4d09b60bd0b77",
+      "crates/tdns-policy/src/refresh.rs": "100644 4b1d3307d651f768caf6de042c57f39c84001f5c",
+      "crates/tdns-policy/src/selector.rs": "100644 53f7d3537246b70c7429fc90d895a379af4b27de",
+      "crates/tdns-resolver/Cargo.toml": "100644 ff59ff5d5d34076a2a642a926b7ad028d39644b2",
+      "crates/tdns-resolver/src/backend.rs": "100644 56d9344a94b81a36eb9a9f52d120aa0569e93dbf",
+      "crates/tdns-resolver/src/backend/child.rs": "100644 083649e7a95ff52226a4defea7c8dce159689296",
+      "crates/tdns-resolver/src/backend/diagnostics.rs": "100644 d234526458ffc3bc3737cdc250d7de81c47867c8",
+      "crates/tdns-resolver/src/backend/encrypted.rs": "100644 c24a13da3c32b75b6160ab12bec4e446e13527e1",
+      "crates/tdns-resolver/src/backend/tls.rs": "100644 e429cb486a29647faaeaa7e2d9d24afea1477ec5",
+      "crates/tdns-resolver/src/backend/udp.rs": "100644 977e9ae67ca01a51dc3bb217008d049483a2a9e9",
+      "crates/tdns-resolver/src/config.rs": "100644 7e7d85939252bc78e12043149ec97fdfbdba3f35",
+      "crates/tdns-resolver/src/counters.rs": "100644 391719330ffd8c2ed861286af9b740bd82de57d4",
+      "crates/tdns-resolver/src/dnssec.rs": "100644 28af2d6efb1f22281a341e652e74cdce79fd7214",
+      "crates/tdns-resolver/src/dnssec/cache.rs": "100644 3ddd1fb120e777f0edc15e843d2302936a9a8ae4",
+      "crates/tdns-resolver/src/dnssec/delegation.rs": "100644 ef4dbcae7744ec50ac333386063c19a3cf0facc6",
+      "crates/tdns-resolver/src/doh_diagnostics.rs": "100644 c9e09fa3cf9e2922563dfdf0ce23f237453a5408",
+      "crates/tdns-resolver/src/forwarder_resources.rs": "100644 09a170f699a91b19c454a254ed8fe67677a00a40",
+      "crates/tdns-resolver/src/health.rs": "100644 28889758bef817a26f7f14a8d4e31ff9c7c9ae00",
+      "crates/tdns-resolver/src/health/adaptive.rs": "100644 beb716f82f7d15cbc50e23e2a192033591af0ffc",
+      "crates/tdns-resolver/src/health/encrypted.rs": "100644 bb05a44c1ccf3539b13d0360b1b5fd8b50f343bd",
+      "crates/tdns-resolver/src/lib.rs": "100644 17dafe0c8c1b4396bc08a7c78bb364d14ed8f0a3",
+      "crates/tdns-resolver/src/native.rs": "100644 1741e0c4a54075f140bc01c92d6adeaf3a5f35e1",
+      "crates/tdns-resolver/src/native_sockets.rs": "100644 7354f276c1eb63df069c8e62c5e17d5ac6052f15",
+      "crates/tdns-resolver/src/persistent_cache.rs": "100644 713e998563e30bafd37416e448d75f56870fda71",
+      "crates/tdns-resolver/src/pool.rs": "100644 686e0153233a2a14fb2313f0a08d88b374c86f4f",
+      "crates/tdns-resolver/src/pool/tests/native_admission.rs": "100644 05fde5f5a09354c15e53406903b30eb7af060187",
+      "crates/tdns-resolver/src/pool/tests/retry.rs": "100644 c62f5e51e2c6e6b74d90c42eb0e3f9ee2feae7fb",
+      "crates/tdns-resolver/src/reply.rs": "100644 1be697acbfa58771f3e198c2fa5ab53afda6ab66",
+      "crates/tdns-testkit/Cargo.toml": "100644 1fda85fc7f84d25f6d7a7f5fee1500b2563b0116",
+      "crates/tdns-testkit/src/dns_fixtures.rs": "100644 a8f4a6c75176b94b4addffefa23a5f69830d8a55",
+      "crates/tdns-testkit/src/lib.rs": "100644 9c917c6828f38c35bc920aa411c6259ea6f841af",
+      "crates/tdns-testkit/src/main.rs": "100644 61cd50678abcb0527b6c65fadc9e39b0294170cc",
+      "crates/tdns-transport/Cargo.toml": "100644 2e7fda0d987cb3c960c62ba74458f0c83e9f220b",
+      "crates/tdns-transport/src/admission.rs": "100644 9f77781c0a55a4a85bcfbcddef763e4b5ce08267",
+      "crates/tdns-transport/src/connection_pool.rs": "100644 8835d18bc8f3c298f3504e32d97bc4af57414b17",
+      "crates/tdns-transport/src/connection_pool/exclusive.rs": "100644 c7192b8bf8fd518b8861446d4cfe05dbaa96f6b6",
+      "crates/tdns-transport/src/connection_pool/resources.rs": "100644 a7e299a14668d6a8a61a57302362eb545c1bdc5e",
+      "crates/tdns-transport/src/counters.rs": "100644 4f34ebfc142c22dc1f32c69cc146ab0a9394c562",
+      "crates/tdns-transport/src/crypto.rs": "100644 74c1e5ab8816ec170a8347e10def50f6784c34b7",
+      "crates/tdns-transport/src/doh.rs": "100644 81ec801cc7ea6e1cebfa74b1234d9ffb6a03b6bb",
+      "crates/tdns-transport/src/doh3.rs": "100644 e4ed829fcebdef5575403edec14fed9705478b05",
+      "crates/tdns-transport/src/doh3/quinn_adapter.rs": "100644 d08399f8e8b91da002e29cdc5c2696f0630a36ae",
+      "crates/tdns-transport/src/doh_client.rs": "100644 352274a4686fb807c294edfbade1f88c260ef80c",
+      "crates/tdns-transport/src/doh_client/body_error.rs": "100644 950e89a9d78e9f4c18eea15fbdb6654e3960efb8",
+      "crates/tdns-transport/src/doh_client/writes.rs": "100644 aa2762855b992d07ebc58d1a977b4804a2e21de4",
+      "crates/tdns-transport/src/doh_pool.rs": "100644 fa3f2cc852ec6744becdc3c53e32dd6cca0981d3",
+      "crates/tdns-transport/src/doq.rs": "100644 a015ba6126f9fb69a4d88a0d79b694566bb62ae7",
+      "crates/tdns-transport/src/doq_client.rs": "100644 899921e13a3a57d00df5f710462e1431d47e4d72",
+      "crates/tdns-transport/src/doq_client/pool.rs": "100644 5485bdfdc6dcb02ad94cdca58f225875fbcc6304",
+      "crates/tdns-transport/src/dot_pool.rs": "100644 4f265704abb0b1a7b26a32e5f592305387c7d5f7",
+      "crates/tdns-transport/src/early_data.rs": "100644 f5918e79d2a5624626eec816007dffdb1732c068",
+      "crates/tdns-transport/src/egress.rs": "100644 1646055d1db53a2fdf5f44ccf6d10b4760c04f5c",
+      "crates/tdns-transport/src/feed.rs": "100644 3401f196cfff3121600383e3dec8447563667f3b",
+      "crates/tdns-transport/src/ingress.rs": "100644 f9bf6e3d884eddbadf335443174fa0159c514e5a",
+      "crates/tdns-transport/src/lib.rs": "100644 d2412f326896bc5cfe87bec38f552d7fd39e16f0",
+      "crates/tdns-transport/src/proxy.rs": "100644 5792541d5473807362600e5214d20c75488b8a4c",
+      "crates/tdns-transport/src/quic.rs": "100644 eb4778b5680bbddd51e5319febf531ef73e516c9",
+      "crates/tdns-transport/src/quic_resources.rs": "100644 01588bbafbad1e6ebbebc7463fd9160abeab7857",
+      "crates/tdns-transport/src/quic_resources/tests.rs": "100644 71f9054572afcbd173d66e123ef8c63171a6fbb2",
+      "crates/tdns-transport/src/tls.rs": "100644 1cef994391b8575d0a72472304612edc22d96d3d",
+      "crates/tdns-transport/src/udp_destination.rs": "100644 d7c878fae491192dd0f386b7a30a8e3a2be5c7db",
+      "crates/tdns-wire/Cargo.toml": "100644 2f26f81674eba2dfd9f9db8d7da893524ef2ea16",
+      "crates/tdns-wire/src/datagram.rs": "100644 d134f8bc59eecb9ea3d9da08458fdf84b28580c8",
+      "crates/tdns-wire/src/datagram/ecs_wire.rs": "100644 eb9b404ab3582dc97527aff41a609f1c43ae009d",
+      "crates/tdns-wire/src/datagram/encode.rs": "100644 d21377c4130f7b178b0ffafcfd2e07dcbf39b1b9",
+      "crates/tdns-wire/src/datagram/measure.rs": "100644 58e12656f1dbfd2f5b7a1974c66428dfe0b96db6",
+      "crates/tdns-wire/src/datagram/policy.rs": "100644 9a58fef2756a2947ceb3a1cbf20569eae7f1eb29",
+      "crates/tdns-wire/src/lib.rs": "100644 a8d36786e70216814a7087c91cf01c38856039f7",
+      "crates/tdns-wire/src/private_rdata.rs": "100644 be6b78bcab0a62c87afce0a609a9bb6ababbdd2c",
+      "crates/tdns-wire/src/standalone.rs": "100644 d22a44ef668f08df8d38624f4335889b5273fbe8",
+      "crates/tdns-wire/src/ttl.rs": "100644 83a38e74b88d408c6f9b679f9a04e7ea443b4d55",
+      "crates/tdnsd/Cargo.toml": "100644 cb2f47a92b60ff8fca7a9919aeba1dded569bc76",
+      "crates/tdnsd/src/authority.rs": "100644 6e1d80f69542707206f22102a8f953c85edd43f2",
+      "crates/tdnsd/src/authority_control.rs": "100644 164e167545b64e05ca01065969d5b9422a6756dc",
+      "crates/tdnsd/src/blocking.rs": "100644 65a95bcf4516932e35e429e06be19d3035cd37e1",
+      "crates/tdnsd/src/blocking/advanced.rs": "100644 5e6104be48215ad3108a47a4e46ca621518f8ff1",
+      "crates/tdnsd/src/blocking/check.rs": "100644 29947714e417f278aaf560f37a0b0cbb448c080e",
+      "crates/tdnsd/src/crypt_admin.html": "100644 d061d1243c5d7754394b94416ed7039abea1f838",
+      "crates/tdnsd/src/crypt_admin.js": "100644 6b485c2ed38673443a622e2456c3edc6f36a5cc6",
+      "crates/tdnsd/src/crypt_admin.rs": "100644 a597174e15a49d8c715391bbca09a40c414dc067",
+      "crates/tdnsd/src/dns.rs": "100644 2a804ccf16b6274e6584823e01728faf0b200cc4",
+      "crates/tdnsd/src/forwarding.rs": "100644 e752a39e85054d011bb6531f29183585e1587926",
+      "crates/tdnsd/src/lifecycle.rs": "100644 9bf500b3b77b52f5384ab17168cb0b95c1a8fa00",
+      "crates/tdnsd/src/main.rs": "100644 02f30c2249990d9ee65c2bb76c56954526692e60",
+      "rust-toolchain.toml": "100644 57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      "vendor/hickory-net/Cargo.toml": "100644 c4bdc1e6ddf59fbde4b7b131efd536bb76680432",
+      "vendor/hickory-net/Cargo.toml.orig": "100644 84dfc4bf2ae9ea49f522baede18706682493084e",
+      "vendor/hickory-net/LICENSE-APACHE": "100644 9b259bdfcf9022e7f4999a318ab7261300644e11",
+      "vendor/hickory-net/LICENSE-MIT": "100644 cc6341a36e971b2bfcceb7860456765131da96e9",
+      "vendor/hickory-net/PATCHES.md": "100644 e01807abee3289f3bae684db1f9442d9593d2125",
+      "vendor/hickory-net/README.md": "100644 4fe4a59fcbb32b78e5e9f103e2aab757264b63ba",
+      "vendor/hickory-net/src/client/dnssec_client.rs": "100644 cceb1df8b27f95c43a53d3c34654950dd5991d3b",
+      "vendor/hickory-net/src/client/memoize_client_handle.rs": "100644 a999e83232463ad3f3e707ef89c487988ca10dbe",
+      "vendor/hickory-net/src/client/mod.rs": "100644 c4f8e9ab198b3c6c73e6f3ce4314547969461087",
+      "vendor/hickory-net/src/client/rc_stream.rs": "100644 c824934da70da3ffd5ee32425afe9526b26e25a4",
+      "vendor/hickory-net/src/dnssec/authenticated_cache.rs": "100644 40cd007a689f79d1188f7eb453070615ede899f4",
+      "vendor/hickory-net/src/dnssec/dname.rs": "100644 7bb4579f466dde16ba5bbd613740fcff471266bd",
+      "vendor/hickory-net/src/dnssec/error.rs": "100644 51c52677c041cb4951b1c269e4bd775cf921aa88",
+      "vendor/hickory-net/src/dnssec/mod.rs": "100644 84d3f2e5cbf43567f8b55c9ff6fc81f89584f982",
+      "vendor/hickory-net/src/dnssec/nsec3.rs": "100644 21348b12ff80e61d07260e08603068591b57c4ce",
+      "vendor/hickory-net/src/error.rs": "100644 1aa770db33ea306df9f7db4d8dd9363697e9d271",
+      "vendor/hickory-net/src/h2.rs": "100644 149e30c07ca91a1fd960a7b94d3aff1839c33c46",
+      "vendor/hickory-net/src/h3/h3_client_stream.rs": "100644 adcba5e223ed636698318c01f5b75c0e3c8e5318",
+      "vendor/hickory-net/src/h3/h3_server.rs": "100644 f4fa60d0acd06b915bba437be9e51a1bff901aea",
+      "vendor/hickory-net/src/h3/mod.rs": "100644 4e34372b4a44c93bd1e9d42c4b6af5140b9de5db",
+      "vendor/hickory-net/src/http.rs": "100644 6ad8e12d8e9f9274e26e55972d5c9b1fd48b7f02",
+      "vendor/hickory-net/src/lib.rs": "100644 b219afac5f1c572f07345fe656a26075185a24e5",
+      "vendor/hickory-net/src/multicast/mdns_client_stream.rs": "100644 d9cf19bb65a453b1aa6c15e647e51f2c33269814",
+      "vendor/hickory-net/src/multicast/mdns_stream.rs": "100644 57026be399e34be8c2ad96407f43eb6c1120c059",
+      "vendor/hickory-net/src/multicast/mod.rs": "100644 ee768b7082f9f04ad54d8e954e4347d9ff380185",
+      "vendor/hickory-net/src/quic/mod.rs": "100644 91327b67c3d164db8233e315ceb920d575589412",
+      "vendor/hickory-net/src/quic/quic_client_stream.rs": "100644 ee44b0fd7952bb56e15f2024ddf6efe8dc06f1ff",
+      "vendor/hickory-net/src/quic/quic_config.rs": "100644 f16cd685a0b04f262c3c9129c54377915b144e6f",
+      "vendor/hickory-net/src/quic/quic_server.rs": "100644 bcda72df540347b45ff2e77cf7ee5ca833e476fb",
+      "vendor/hickory-net/src/quic/quic_stream.rs": "100644 5a1d810f6d1248e816897e9a00dda6d9c0b3dbc9",
+      "vendor/hickory-net/src/runtime.rs": "100644 c55880c9bd9acbbbf517bc3fb0b9b520d410bbfc",
+      "vendor/hickory-net/src/tcp/mod.rs": "100644 7fdaff053caec5425edcb3e189aa7f54520beaae",
+      "vendor/hickory-net/src/tcp/tcp_client_stream.rs": "100644 92a30a037576eaef65fe64fd98e1cab2bf96ddc9",
+      "vendor/hickory-net/src/tcp/tcp_stream.rs": "100644 8bfe27d6e6420a5f56f1fc48bc494c6b2444fd76",
+      "vendor/hickory-net/src/tls.rs": "100644 890a7c229b5df9f3ba4235347807cc88f57a4df3",
+      "vendor/hickory-net/src/udp/mod.rs": "100644 e961510c51df59042bacf206c9f05e70bb432243",
+      "vendor/hickory-net/src/udp/udp_client_stream.rs": "100644 fb7159ee9b6373af79bb840245925f85f53ca18e",
+      "vendor/hickory-net/src/udp/udp_stream.rs": "100644 3168ca1f71aea90322091b7b1ea9d547b827521b",
+      "vendor/hickory-net/src/xfer/dns_exchange.rs": "100644 4869e8e96c47d0f8b59ff26bc1eadfa64e89c301",
+      "vendor/hickory-net/src/xfer/dns_handle.rs": "100644 00cdae2317ed83866c77027d94644432da84b850",
+      "vendor/hickory-net/src/xfer/dns_multiplexer.rs": "100644 391bee0afb796c97dad1536850d235266a5354e2",
+      "vendor/hickory-net/src/xfer/mod.rs": "100644 18e557b69a1ae0fb9ff1b0bb101cb5920db3800d",
+      "vendor/hickory-net/src/xfer/retry_dns_handle.rs": "100644 826ff24f5e74c15b8e2c77f0f0f8f34fdf6fc060",
+      "vendor/hickory-net/test-support/Cargo.toml": "100644 043d76498159f9b8be721165da9c4ea909c21473",
+      "vendor/hickory-net/test-support/README.md": "100644 5b8dfbe678c1cc19273a56a4c4700d413d5ef67a",
+      "vendor/hickory-net/test-support/src/lib.rs": "100644 3b3553d11b99ed2395b556910688b391e0468da8",
+      "vendor/hickory-proto/Cargo.toml": "100644 b0bd2ae32485908e3a3ccacfcc79258aa81bda6b",
+      "vendor/hickory-proto/Cargo.toml.orig": "100644 29f32a7283f8a9e2120106d1bb5dff6fb1b87806",
+      "vendor/hickory-proto/LICENSE-APACHE": "100644 9b259bdfcf9022e7f4999a318ab7261300644e11",
+      "vendor/hickory-proto/LICENSE-MIT": "100644 cc6341a36e971b2bfcceb7860456765131da96e9",
+      "vendor/hickory-proto/PATCHES.md": "100644 6eabf72e2dd412d30aa7710b64f78ff853eda96f",
+      "vendor/hickory-proto/README.md": "100644 3a7700229b0123e2147fc03038cf1ff3358602fc",
+      "vendor/hickory-proto/src/access_control.rs": "100644 15667e5aff082cb9e9bce2620a9f5a235f652474",
+      "vendor/hickory-proto/src/dnssec/algorithm.rs": "100644 8c74c0022cac42185f559662dad189553636d172",
+      "vendor/hickory-proto/src/dnssec/crypto.rs": "100644 c9432717414adad2d10d4d218f56cff6821b5a3c",
+      "vendor/hickory-proto/src/dnssec/ec_public_key.rs": "100644 43e39db2c782cd9cbea98e84da518c868d6f9fa7",
+      "vendor/hickory-proto/src/dnssec/mod.rs": "100644 d6c0f86f47ee5ae9399253be1c7362c9500a80c2",
+      "vendor/hickory-proto/src/dnssec/mtl.rs": "100644 bbb8d85d02cf40f71bc2a77fe41e1914e286ee96",
+      "vendor/hickory-proto/src/dnssec/proof.rs": "100644 3b7a9010ebb233d9cc32ecf6507ccdb352c4ca90",
+      "vendor/hickory-proto/src/dnssec/public_key.rs": "100644 69b65aa60d71f593d63b0d2a19b3f252d36a3b3d",
+      "vendor/hickory-proto/src/dnssec/rdata/cdnskey.rs": "100644 45ae7d06fd011d78df714d781945cbb47c941570",
+      "vendor/hickory-proto/src/dnssec/rdata/cds.rs": "100644 8b8906d41c65858ef845e070d044310608f55bbb",
+      "vendor/hickory-proto/src/dnssec/rdata/dnskey.rs": "100644 2160cc83146960338def08bddb0c5df6f34d5fba",
+      "vendor/hickory-proto/src/dnssec/rdata/ds.rs": "100644 7f10b5dd8f872e01b37536ac0eb20fa8ad62ec3c",
+      "vendor/hickory-proto/src/dnssec/rdata/key.rs": "100644 1c63f191916adc7838008928edc2ec7c1ecdc613",
+      "vendor/hickory-proto/src/dnssec/rdata/mod.rs": "100644 4005637f41248474e5cf803e5fb39f5cf9400589",
+      "vendor/hickory-proto/src/dnssec/rdata/nsec.rs": "100644 5ed801a69cb213d97377fecb43127a5ab3093f93",
+      "vendor/hickory-proto/src/dnssec/rdata/nsec3.rs": "100644 957a74121053206752c8d667dfb75c2c254558bb",
+      "vendor/hickory-proto/src/dnssec/rdata/nsec3param.rs": "100644 615f35266970e8359e7a592b592e0e015c14cb82",
+      "vendor/hickory-proto/src/dnssec/rdata/rrsig.rs": "100644 a8e6ce96929a29e84dd8a71878d1958a2f483e76",
+      "vendor/hickory-proto/src/dnssec/rdata/sig.rs": "100644 18aeeae2cd04c26a2608bd97a905aa5363bb5250",
+      "vendor/hickory-proto/src/dnssec/roots/20326.rsa": "100644 352389e4ed7e8088797a0da946de6662ef93229e",
+      "vendor/hickory-proto/src/dnssec/roots/38696.rsa": "100644 182d1b57410a2c6a3a60903217d33805247af017",
+      "vendor/hickory-proto/src/dnssec/roots/README.md": "100644 8fadbe49b4169f89396966becde0d387583afbb4",
+      "vendor/hickory-proto/src/dnssec/rsa_public_key.rs": "100644 a4f19f33d66f6f5b5fb8a5e13a8de65ca9b815e1",
+      "vendor/hickory-proto/src/dnssec/signer.rs": "100644 6f4f0f50c79c42889e6cecd737902546c54f08f5",
+      "vendor/hickory-proto/src/dnssec/supported_algorithm.rs": "100644 f392e4d458b680c8de9a8cbe1200f81f5d9bb13f",
+      "vendor/hickory-proto/src/dnssec/tbs.rs": "100644 34870a0719336ee825c63d74e33dd031e1d1a51f",
+      "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_a.wire": "100644 28330673eba6fb038fcf77f26741ae81847ecaa5",
+      "vendor/hickory-proto/src/dnssec/testdata/mldsa44_bind_dnskey.wire": "100644 49e3b4b5f57176026b141b08b28fd47f55b85e5d",
+      "vendor/hickory-proto/src/dnssec/testdata/mldsa44_powerdns_draft02.txt": "100644 2cf11217e3a5aa614d325fca4c85b5cdcb29f74e",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_deduplicated.wire": "100644 8b823e60d999affa7f36a5567b4bfb19fbf4e2c2",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_dnskey.wire": "100644 f1e644a8b8b4a2db6a42a5755bcd13b84365b10c",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_full.wire": "100644 25208339c8cf569359ffe5a6eacdbb8dbc3d8116",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_verisign_LICENSE.md": "100644 f331fe7accfb057dd3f8725008436579f541ceb7",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_verisign_draft07.txt": "100644 391e04325a180f4c62bd9bb76c02436b112080a2",
+      "vendor/hickory-proto/src/dnssec/testdata/mtl_wire_provenance.json": "100644 2df9dd183f9a46c69e397310e74b32e2f94217c6",
+      "vendor/hickory-proto/src/dnssec/trust_anchor.rs": "100644 a156674b7498bbb74a1c842c6a3005ec89db6062",
+      "vendor/hickory-proto/src/dnssec/verifier.rs": "100644 e84903fd3fd450768ee0625e5c298e72881a2a6b",
+      "vendor/hickory-proto/src/error.rs": "100644 45ad154b65c0c8e4de83d175eb5be4ba9aca6008",
+      "vendor/hickory-proto/src/lib.rs": "100644 7927b38c1cbb45ad518ee2910cdecfe0f35e8302",
+      "vendor/hickory-proto/src/op/dns_request.rs": "100644 4aeedaeb44a77aabf011807996795461b172b93c",
+      "vendor/hickory-proto/src/op/dns_response.rs": "100644 f368814db154c2e8c3189e3b3a415ed3da0b512e",
+      "vendor/hickory-proto/src/op/edns.rs": "100644 90de47de62a3bfd9f38d9f88f7b57d45ec70ffa2",
+      "vendor/hickory-proto/src/op/header.rs": "100644 ea5e14c366d771b55b8bc31fa1f1767ccdc4579d",
+      "vendor/hickory-proto/src/op/lower_query.rs": "100644 a1ce113e6efa4aaaddef179a885042408ecfc0e5",
+      "vendor/hickory-proto/src/op/message.rs": "100644 4d36d4259bed80df53b5fe798bd2b4f1adc57f51",
+      "vendor/hickory-proto/src/op/mod.rs": "100644 b96b6851206259e80749c30c8a660b6b2e87e3c9",
+      "vendor/hickory-proto/src/op/op_code.rs": "100644 80b533938251b59346d7c1437808301fa6d834b9",
+      "vendor/hickory-proto/src/op/query.rs": "100644 f57202fdf555f469f5afa834b9ae6b38ce98ef42",
+      "vendor/hickory-proto/src/op/response_code.rs": "100644 938f7ab0559f2fdbcc90a30bb87c636ffd42ee61",
+      "vendor/hickory-proto/src/op/serial_message.rs": "100644 1efbfac60a80e9dc1e74ad4e7ed59d3768fc4639",
+      "vendor/hickory-proto/src/op/update_message.rs": "100644 dc7b2c8d13fa2abefea1c4e11c5640b7139e5b1f",
+      "vendor/hickory-proto/src/rr/dns_class.rs": "100644 d312477ee6abd0e99a5f5c50193a4d320083e639",
+      "vendor/hickory-proto/src/rr/domain/label.rs": "100644 7fee915d87a5640af5f949dfe9fc9dfd79ff06ec",
+      "vendor/hickory-proto/src/rr/domain/mod.rs": "100644 7fcce716d1ca3b146dd12b6ac6de6ccf35490a01",
+      "vendor/hickory-proto/src/rr/domain/name.rs": "100644 4f263564dfd0e7d1dd35f7217d73bf07a24d9fdc",
+      "vendor/hickory-proto/src/rr/domain/usage.rs": "100644 2f989e4eee32875231997ced9765837cea04d0bf",
+      "vendor/hickory-proto/src/rr/lower_name.rs": "100644 83db84546d363520ef85db65a9edffbee19b35d1",
+      "vendor/hickory-proto/src/rr/mod.rs": "100644 dedaa28699a2e22b5b101d0861e639c25d7c60f8",
+      "vendor/hickory-proto/src/rr/rdata/a.rs": "100644 a18c2d04d85a2fcf3e4d71f299e480062dd7167c",
+      "vendor/hickory-proto/src/rr/rdata/aaaa.rs": "100644 21c82059dff77caee7591f7303d0572e99d2c645",
+      "vendor/hickory-proto/src/rr/rdata/caa.rs": "100644 7594c094e132305cc3ffdc9e208c092aa797e278",
+      "vendor/hickory-proto/src/rr/rdata/cert.rs": "100644 9beef997b4329310b5ae43d3f1f20ccde465fca4",
+      "vendor/hickory-proto/src/rr/rdata/csync.rs": "100644 bc291b36daf9917e0bb54bf2f4325cf9187fcbcc",
+      "vendor/hickory-proto/src/rr/rdata/hinfo.rs": "100644 43b006b4b26eb2a41eea15ea49c9a4b4d63d659a",
+      "vendor/hickory-proto/src/rr/rdata/https.rs": "100644 af8fad5c41532203687a28762f5ab16078ed5346",
+      "vendor/hickory-proto/src/rr/rdata/mod.rs": "100644 f55bfc197cbba5e559cea3f0c43e91940e1f6126",
+      "vendor/hickory-proto/src/rr/rdata/mx.rs": "100644 5b6dce3a4b99e81d63aae728e0147ad963f5c8b4",
+      "vendor/hickory-proto/src/rr/rdata/name.rs": "100644 242a143d4d5a31ab93eeb292dbcf3aede6ad011e",
+      "vendor/hickory-proto/src/rr/rdata/naptr.rs": "100644 e05d4323de4d3a10b60aa165934b0c066bcb7886",
+      "vendor/hickory-proto/src/rr/rdata/null.rs": "100644 870891e98bead128d4e10d0c47338363e9c47226",
+      "vendor/hickory-proto/src/rr/rdata/openpgpkey.rs": "100644 7dd24503df6ed3de0e196e531fb00f0a2878b51b",
+      "vendor/hickory-proto/src/rr/rdata/opt.rs": "100644 bdafe6944a381a27e17b55e8e5bf5161c2339a96",
+      "vendor/hickory-proto/src/rr/rdata/smimea.rs": "100644 c3e2c2bc2768649457bf459e7b78d8aae6b6d30b",
+      "vendor/hickory-proto/src/rr/rdata/soa.rs": "100644 9b7e029f4f6a63a129c050db54e19602b7505e03",
+      "vendor/hickory-proto/src/rr/rdata/srv.rs": "100644 6e67c4b3c007046bd8df004a75499a46f3b49a84",
+      "vendor/hickory-proto/src/rr/rdata/sshfp.rs": "100644 6afbfeb423adeb439968ce214d8686c78635e254",
+      "vendor/hickory-proto/src/rr/rdata/svcb.rs": "100644 2b71904ed30a0cd71c1a802836aa91f19ff636df",
+      "vendor/hickory-proto/src/rr/rdata/tlsa.rs": "100644 a2d02e40758478b3b39d764e01cb0e24bcc2915c",
+      "vendor/hickory-proto/src/rr/rdata/tsig.rs": "100644 07f41dcf32e73578c2777127aa65bed84bb1ff22",
+      "vendor/hickory-proto/src/rr/rdata/txt.rs": "100644 2a1a8bfe14e1938cb239716967f0d1c74590cd60",
+      "vendor/hickory-proto/src/rr/record.rs": "100644 5f6810a54f03aea02a2a2bc49732a310e2c7e03d",
+      "vendor/hickory-proto/src/rr/record_data.rs": "100644 3cccb0098e022dcb58d367da4cce402554e1a087",
+      "vendor/hickory-proto/src/rr/record_type.rs": "100644 77aaa33ce371aa44108559d6621800a28634ccd5",
+      "vendor/hickory-proto/src/rr/record_type_set.rs": "100644 e1efb3967d7d1dfd826fc773a8bbbb57e930b25c",
+      "vendor/hickory-proto/src/rr/rr_key.rs": "100644 d8465657f57363b84e5244e9d29c388571494915",
+      "vendor/hickory-proto/src/rr/rr_set.rs": "100644 49c61108982f4e83bbfc0188032b0e382a5ee400",
+      "vendor/hickory-proto/src/rr/serial_number.rs": "100644 28a52f5d70bbe4dde16da61f4727d2a5b7f18f75",
+      "vendor/hickory-proto/src/rr/tsig.rs": "100644 ca2fa56d12014e249eb87e6eab72c5cb8837203b",
+      "vendor/hickory-proto/src/serialize/binary/decoder.rs": "100644 0af285121954733e49e757e440f586d4e764bfb3",
+      "vendor/hickory-proto/src/serialize/binary/encoder.rs": "100644 42b0dabd7004eee3a46b69b605f7a90de53b15ec",
+      "vendor/hickory-proto/src/serialize/binary/mod.rs": "100644 251a657281c0f1bd38f9a911bc3d8cc0aa07c872",
+      "vendor/hickory-proto/src/serialize/binary/restrict.rs": "100644 bd3c399052b0178f03291cc8c50d924297df8a30",
+      "vendor/hickory-proto/src/serialize/mod.rs": "100644 bcce74b9a2a1b500ee9b570a6b1b591ce1756353",
+      "vendor/hickory-proto/src/serialize/txt/errors.rs": "100644 fab1f5d81416768afd0caf65cd32a73300196eb3",
+      "vendor/hickory-proto/src/serialize/txt/mod.rs": "100644 8e6617007dc213d2dc42dae9206630b58b8c75d1",
+      "vendor/hickory-proto/src/serialize/txt/rdata_parsers/svcb.rs": "100644 d637dfe338492351ea3e27a35dad8bebc31c61ad",
+      "vendor/hickory-proto/src/serialize/txt/trust_anchor.rs": "100644 8dbf42fe08f872f0066689fe71f28501c21bd2b3",
+      "vendor/hickory-proto/src/serialize/txt/zone.rs": "100644 0f6153433d5d80adfb94e60394d49a1ac03e24ec",
+      "vendor/hickory-proto/src/serialize/txt/zone_lex.rs": "100644 4ee7a584c12e6a942373bd814f5aa1599bf6ae17",
+      "vendor/hickory-resolver/.cargo_vcs_info.json": "100644 58ca40d3fa3f2ef76e7c7352f16038770b777892",
+      "vendor/hickory-resolver/Cargo.toml": "100644 bc6b2f617be235a2d28b72efc5e5c8dd71b38b79",
+      "vendor/hickory-resolver/Cargo.toml.orig": "100644 62e774260a33851200e702381b39d17f66abd483",
+      "vendor/hickory-resolver/LICENSE-APACHE": "100644 d5dd862b1759bce588502bc0a7d4040e5fa9154e",
+      "vendor/hickory-resolver/LICENSE-MIT": "100644 cc6341a36e971b2bfcceb7860456765131da96e9",
+      "vendor/hickory-resolver/PATCHES.md": "100644 32b2c4b60e5d4b7b4cd052b84f24347c84baa52e",
+      "vendor/hickory-resolver/README.md": "100644 938599e01f5fd12400d09e9a9ebcf7f22712b015",
+      "vendor/hickory-resolver/src/cache.rs": "100644 14421d47786d24c43a6b3afc48e48e04fa53ab70",
+      "vendor/hickory-resolver/src/caching_client.rs": "100644 68a7e3f18897e7ac36d9db16d9f11b4635744c30",
+      "vendor/hickory-resolver/src/config.rs": "100644 0b8c14f3ef90f334e5b99deef9a90acc2c11ea59",
+      "vendor/hickory-resolver/src/connection_provider.rs": "100644 524af068eb7022bc06c16af441b7d505de9dec2a",
+      "vendor/hickory-resolver/src/hosts.rs": "100644 08dafd1cca08caea67c7b4bb0eacb1fa9376fc00",
+      "vendor/hickory-resolver/src/lib.rs": "100644 76b1137c9c129a18131f103f17bffbd89e7703a8",
+      "vendor/hickory-resolver/src/lookup.rs": "100644 1dc6a3a0ff8ad4dc1312bcdc5d0f60f71d651602",
+      "vendor/hickory-resolver/src/lookup_ip.rs": "100644 419b8594e40076256cc96cbe9bd2ed0087e93efe",
+      "vendor/hickory-resolver/src/metrics.rs": "100644 40c103cf114b0c3079e326adfc43c7ecba5a648f",
+      "vendor/hickory-resolver/src/name_server.rs": "100644 ebe2c6802e947ce472f4b79cc14f271707cf2d92",
+      "vendor/hickory-resolver/src/name_server_pool.rs": "100644 11976d6f685ddb69bb5f28103b086fe5afb43ba9",
+      "vendor/hickory-resolver/src/recursor/error.rs": "100644 2485a9daac2b29ad5a5a5081fe488648b6010c46",
+      "vendor/hickory-resolver/src/recursor/handle.rs": "100644 a7f158678e248ce4f2c7847bca0306eb023b8d4d",
+      "vendor/hickory-resolver/src/recursor/mod.rs": "100644 dab3077c548bf5297f432445a505c8420e756298",
+      "vendor/hickory-resolver/src/resolver.rs": "100644 470328a6c4f513804f45e93a5539c0692ef3a97f",
+      "vendor/hickory-resolver/src/system_conf/android.rs": "100644 b14640b631dfc7ef9fd46179b534e846685b0f74",
+      "vendor/hickory-resolver/src/system_conf/apple.rs": "100644 f1d659f3c1b38ebe002f00e712ae537d49350596",
+      "vendor/hickory-resolver/src/system_conf/mod.rs": "100644 3655555baac85458280ff1ddb23e4825f17016f0",
+      "vendor/hickory-resolver/src/system_conf/unix.rs": "100644 74ea3222537edd4f66b995153aca76246ec2fdf6",
+      "vendor/hickory-resolver/src/system_conf/windows.rs": "100644 125a29e182548bbeb0f0845d35d6993d66d7a08d",
+      "vendor/hickory-resolver/src/tls.rs": "100644 8b326383151f72056b641302f28258bae2245d30"
+    },
+    "schema": 3
+  },
+  "tool_sha256": {
+    "tools/reference/s03_mapping_payload.py": "7377f0196fc03ac64b64a6af3074b418f01193f45db8352857c38c5bd2983b83",
+    "tools/reference/s03_mapping_dispositions.py": "f452ce63d38201ca1db45ea24ba6571686f11b6556778b7d79bcb8c02b196013",
+    "tools/decision-coverage/s03_refresh_inventory.py": "68def31bb10cc87770a99e292438efe4073ee5d30c290612e367b4039c852e5d",
+    "tools/reference/s03_linked_counters.py": "e35eb8efe30beba5eefb60c19a107bdd32762dda8cbcec1cc99942594f761fd4"
+  },
+  "format_sources": {
+    "reader": {
+      "version": "llvmorg-23.1.5",
+      "blob": "e89efe09d49e819d3b7c15424b4e87e74b704445",
+      "path": "llvm/lib/ProfileData/Coverage/CoverageMappingReader.cpp"
+    },
+    "format": {
+      "version": "llvmorg-23.1.5",
+      "blob": "a664b6b5fa56064ff00d73b84dc51e1f883aa447",
+      "path": "llvm/include/llvm/ProfileData/Coverage/CoverageMapping.h"
+    }
+  },
+  "filename_tables": {
+    "0x03174234a156ad16": {
+      "section_offsets": [
+        32512
+      ],
+      "record_hex": "00000000b6040000000000000600000056a23bb10978dac559cd72db36109ebe46df8184644b4a9c4ed27692c6694fcdb59d0603014b111108d00b40b632695fa0b73e711724ad56f1c8b229d239683c26b5dffeffea5b16aa9a05657de627e7d9fb779b5febd7bfd5cca30456ba0a98820d185703b25c0a5c3986b0d23ee0367d8769abe026972802f85cbb6c7a31bb90c573b958ce97f3f9b382196dd7a0b252f832ab449d4df279be68488d5ee6e87f1f840b0aab087a4ae8ffc3fe6b10ece0d6e9713e9fe5d38602a30d9a70bd2c414543b8553441f3502208c54a92c500b11783b02f43a889fb229f34df2f8945e2286ae2308c8b020aa9ed2a930e2119313f7fd610161a8c222e2f0fc708db80550e59a9e5dae136b3109ac7374592d125ea8f83c858c410117c16833624e3797e3e6b08090144d5b112e3f83b29259442e2b07e0a659c95297c8a61c2674ba4a4cd74da6953a30b8e955386ae89d23f9f42a5ee358fd621852f2816845f13f73f06e1bedcd29ba4e459a7a471ae22f4cf5f47b7361a9723a6bf1555f25d7c0afd0887efa5d94f0faf0704ebcc86046bf28884e61e90fe27945f4e47e1b57366b8bcefca60aa80b3b68d5442a2f38f13f6b6044655a70f9746830d9d0509eacd3d50ad74edcb3da59742ae890d93a56e4af28771d2a67940f0ef4e9111acc46d1d20c9f9fe8140647beb6b87ade9a4b31664d0ce361e6670234df47a9342feb217a272579d23581733affb7b74e74a394e8596aeaa9c65cb58108f72d4162f85315e07189d51054128110431e28330ba8adadac421856fcb220622b93f78bff06cdb0bd30b47ef01b530bc02efc50a06ef1e9d4576d5353540c6b9b601d00ac344709596fc5aac9bf278d9470bfab6071a5093a599d72bc2598d3313a5064b0d42edacfef7375fa7d7a6917bcb83e33495f3ab08b17f91f8a2ec10ce0f7d9c80484291b7d5e300f66a29895234eefb386a56fab8f412f5b289383d4ea4244f765b203704449cecc831d9a512b58c4f30fa06629c5cefb2408da399df5a1a7c5cd0c576f02544d2be6a614fa5aaa6d6d6ce7a7244856e8d364c43f015f5b20dc8d449177b2786874e5c6dd21d2805af7a9514589189fd914270dfd8523ea414dd07106e0196238e8c9c5cf9b8c560aff3120147a0e2dd5487ef7ba2103da6f4f8f4c44b91b08a8712ec60360eda6ebb4026b6edb0d03e1a2e21efb21088a2e3f1e2f1b33120bad444de9e140214b8d6c36087adbbc11a8bf4e1baaa4dbfadae396c2124f7279177b7be0f632cfb11755786f918f0c93c29888f64eec185cf8a403b19f7d40021a422f7634fe7ff37728bf1fc1e68b07e5c80eef93c799bf65072f86ab86de9f0718e9668a712a39f4fde0310db4d408f7b0d6ff699365adf9c60e35d4615a36e5fbb1dfeea29bac5def90c460e9d96cb659f8c26484f32a47b9514b2842335f2204ee1f05aa4052dd57417513657a597fd8bcc91b1e020b57431edd7bdb9eff6b0ef7a99b39dbc5ef4a16d47d7b77d484b1026944c285177b6eba57b5b448e9cca8e50b3db302ac6293eed8196793034ad139b7fee5e2130fa10497cf205556f6d3db37a5506b3cdce26678b6c3acd2617d9cdf3055fccb268d7d65ddb8cd6d57893ad6c4c6e600921fd6dab9d0fe9218a2433ed9aed364316687efce3b40d0ad3056d9789af4e38a612f9bffb3a91cb"
+    },
+    "0x0b51d5e4f091d4d8": {
+      "section_offsets": [
+        17640
+      ],
+      "record_hex": "000000003f040000000000000600000056f736ba0878dabd59dd7aa336107d8fbe0310ff6d9a6d93ee76bbdbb457dddbf6db522106502d2432124ee8d3772470127f896383c19706cf19697e8ece88ef225b56914d9509ccc522f87abbf9a3faf4671519e47954e812a2143620750518859c61ae23845c188b8dfb4f24540a0f214766c1844207b3abe515cfbee7ef9255b25a5d6651d12428d28021b226b80897e16ce90d33d4659ca910cdeffb97106d40a51aa342f0b5c626a8505bed5fd0bf0df0c8626d6ccc142f3412d4dfa32c59540a6c300f67f370d15ab80704ffcf28f05a7188394819ccc2f92c6cc32145420ef8280e12a9f93a48ea2c03a490d33666cf7c7c3c21dca54e09e1df515699d5b64630416d85a4552ec2455718fef9595c1102b0b273958ee2cad5a334e464be089757dea634b9891266809cc873848e369536e46c7d8ee0b96a265fd9a4956b80494847ebc054e460ac7330eb3abc7d420ebe8db38f86de507b3fb59ed625a1d7e7c808e1c43b957df346c7b76eda9784a9e58656e55e248caf890dc8fc9713cc235e08e940de0f016909ebd721a6145c4321056563ce7801a31d0e2f52eb1f10fcd723976991295369b4ed1bad14702bb48a2bad65e4365123f7883f1fcfd43b7bdffe200836ca9e69c95ca8dc354cb85cb5a4c6386ab7c8eb21d929a89f6d41d63f1c697d2f88d77ca332cb7264e501ddb0d773a6f19e610a183f8ff44f43a0b8ae95a53223fbdb819972a549818db91454a904544ec46f2da5c66dd6a24c3c78361da73a4cc1e6adaf8bd69723f19855623441b34f43b6fc304e5f17d656d4d6efba4dd4283af62c466d21ae117c1f2d2ebb0a90d2080b933b2ac132d73ce4e8f3906a57cc8a0dc486720bf6103bede7bb54df3d55fbcd2008c8696187baf650d7b9807f186aaf5526f21300480dacebaadf0e680279a9c4e3a94abf629e9ed954f8863250c268aafb150facb634130aeb84f09721238fae5cacdd315169e5c5fbc7813025952bcbe18094da8b804805734fecad980fd9ed09035c552752f0780d4dbfc17b5b7d0f748a506e9cc474c129984a25f420835735629d560758e9add8a4ba6442455d70be9c865277893ae54e021dcdba1f6d943f0ce449eb05613f96d9d912029d01e30dd1fb0e16532786a348bcdebc1e26a4faf3e94e83919c4cbdfb69af0b9cae89cada92359abfc6d14e9225ada2993f5334c9380913aad90077b3caa29381dda3d184d92b2ebc481bd5875ebbc7e16ab9bd0c68147f4c034c5adb99003fbd5e1e59d65e590c185ddf9c094fe090620bf0f9a413f0ae6e2f476e06a20059f4533b3be6e41e1d93fe36f0bc729b286b694525e1c1f3c47f67be87a16332b605b8dbee4f43d9dc9f2abab23d58f6a91c819bc77b9063ef735a5ade53913ff6cf05d2b82cfc21ada79a72b79367c46dbc612858e2d5c9d098bbc2e192f961e37dff0d03a2ff2a114f7509632aa6a69a02dcb5962bdf7eaaf545df3d2ac4eb8120eda073778e7bf39d2f0fdf26aad1f660f81fef5ace3e"
+    },
+    "0x111e13f9618a8338": {
+      "section_offsets": [
+        1568
+      ],
+      "record_hex": "00000000bf050000000000000600000077d355ba0b78dabd5aeb76e326103e7d8dbe8324cb76bc71d3bdf476da9fdd9fddb6a118c616b1040a20c7dad3a7e8137700f992667336ab82ffc48914e66386b97ef8ebc2366d61b9349999ccb2f7bfec7e6d7ff8d01646b36f9e7f55304d2d98f0528351f50eb47f518b55aecd6f45a51a2838eca0562dbeca19d51b5568d8086375efff55480efb3c48ca85cacae57cc9d6d76cb1ba5a5d5dbd5a17d5349be4f37c5a9e49fefe859bb29a4ad32a6dfd1bae2ac26a01d2a2887594cd59b5c5c7ba33b636b8cde9225f844d1c60fe8a0853e657f33c9841822d3ade22409506c052b3f53f48ad18ad11e8360a906871ebd9342fa7f92cac700f50fc4f63fc4c522b76408c625bb006a590382e37c3b39ce4cb00aea40466859228bf4d636ddd492b50ae384aa203e01f0962e8e89c3f8f0aa3934148ab94738dbb389bec71295aa52cf3f37d7abca2b2b62d11eadde8c81ff6fa669400d8a0df39075b455175d5e31ba7ea7450d53f204de74ee5f7f83e8ccb8036d14e6addd90eed917556d48832cb6773bf303c2f1ac5118aa50915d34b563c50cbaac849fcbfc98f29d50eaa40221817f2ee87f2e75ea5cd2d184616f60ee8fe224e40fb1510ae2420e2f61288774ab88c292f81d5aaba266b194db527a78695c041a318ca09ec29b317c272dee2f2a44a8bf5a08505b2c33aa234248cb173ddd2a358ba75ee2ed2a298aab35c3dc868f9fc33a7446be7107fa6a97cb552ae307d37aa2c53de086342a7c412944dd0aed35c75a2e6a011e3eda85d0a79e81eae5fb69e0fa3ce1a58cf6ae751df8e6d7b66b8f866d4629c6870edebf16df9e80693abfb614e2b86a6ed8576cb406e8484b341f17d8c0eb7803dab3b13545a2773b34783c6f44b3c057f89d69a7e6a67c7f6f1668c370c6798b21fc4c619978de705ee4fbcc0bb2f313ced6ca53047f6c47557daeb7933365471ed3f5f3d3192e3163a948746641515d214526c2a5bf7d974325d6465994d96d9fe7a4116f3ac935b897521ab85ecf6d946762e0a0acf4ee06768068d750f357506b77c30216ea9f2d5df0ffb43fc466d7eef3b21257a961beea6612bc076e4e859a9500c487e42b94d38bda1f84d421737d0d0169d6d7c5aed784b38182be4815c48573235dc7708156f9a7d4460988a7a3ba467630cab8077357022d4ff601fec817d7869827a103a94314e2ddd68dab88943b03ef1cceb4628623c1ff77a94aaad56fb3e1a6df56493a1a85f8f4ad1d1c21fff31c33cb9757c6f7e75b6af38e17f229367f9fc4041360df622c6e2a2686a38460d6dbbc827213b683124fc24e24f0981a4118f3e280dc4a3513465d8b7670c33ae2b28f9ec55380a1c868cb0e9811ab0d4057f348b1d801cc63cb8ad69a94c7522ce9f5a6a5d57c353c93f8f6d11bf9681d64ae31a0b5ad29af83fd3f4d99836ad2a2aecc0409b74542016344f5ca158548a473b9a4f01f97672d5ad11e4efa88cdc10284746ce172e420ec75450ab1ac1c803ddfa917d9de66e6238b1d24f6d9fb9be426b7374a44ab0adc2da1196faaca5b13768b0a9c78ebb816815a415d281dce13089a380055fa8cae559a57a33668e5b51b6454d22db742058cb7c3a64721bdc291eb9f54c8235ddca302d56de4b6ec6f665b896a6ca07c7b1e5431484072aad0f9cf35eea2e7178708145265cd6880bb0d7c2cff07132340e4afd0e98536b365c560f8fe2b1194f21a8d674c04864306fad5ac82d4e35b5f03d194fec053e9c216938af05d42e37fdf8c248c6bcbd169b672eb4df8cc9e6aa2d2030716f472ec71659f7f132cad386c98db3bed0c421f33f8256e22320c8329f9e2595db540d6b10cf12c685038d47f34ab17719777224724c11beab5250ce759adae1c9117e1c1649baa1d4373e2295fcc66c4c5151c951217fabd624d364f89e89ff20835e69bf1f1668b274beecf9abc3c09264be739ca72356d35f1553c77f92e122dca6a3fd1ee385abcf006853cd966795c73f200cd5b4cacf80e6125ae280766e594895b885c4e55d13ae5822f2012bc5fbd308715e24fe0571171347"
+    },
+    "0x4c09bd38cfb15bdb": {
+      "section_offsets": [
+        53512
+      ],
+      "record_hex": "00000000f500000000000000060000000bdc05f00178dab592c14ec3301044ff837f8897280452504fa81547b872dbd89b74d5c46badadd0fc3d56d22bb445e23aa337b3f2f80ed21820391f8b785f151f6fd37b78fd0c10d5ee7fb6c02a268aab49be674f8bdc0e628fec7b4037a1b7e48cc6eddf6332bdfb859ec83b5138b03d8ace455049b218aae06444f6e071a49cd25c79439081edbcc803b7197cb912fc625d4f7798b0571c33dbc241460247130d1248c158d45e40a9e79874ad61efe864d628c352949b878ded1afbd8d66d5d3f7590d8cf13d9a2346565aa85394bb9c2fe5705aae2b9a3b97dbff5ed9e6f073b22172fac7ee9ebd1290c79fa9cf20deca50557"
+    },
+    "0x75928feadaa575ee": {
+      "section_offsets": [
+        131184
+      ],
+      "record_hex": "00000000d1000000000000000600000009ea04cc0178dab591c16ac3300c86df63ef60ab65c9dac2460f83b5c7eedacb7064d931249691dd6e79fbbacb798750761348dff723fe2728638262635679f5ac3e8fd7537a3f27c8821e7a1e092c5d69e044021a8d7806211f7291e97e03215afad128a650d681d57ad7ecd06df1a56bbbb6dd38e8a74e825546c44c6aa51bbd6e7e41273c7eb9a825e3bfe60ca1ab191f7fbf09b3745e261e02ce898ee5db880dd1037274c157cde1218db1fe52c7ead93fe2a9fcdb723ed34058582afdba9c167242b9aff076393c577003305cdd03"
+    },
+    "0xb592500d6ffef068": {
+      "section_offsets": [
+        13976
+      ],
+      "record_hex": "00000000a505000000000000060000006ca450a00b78dabd5a6d73dc34101efe06ffc1d6bde4ae39a0305018f8085f0bad9125d9564e96dc957c2f9d293f825fcc4ab2d3749230b98c942f69ea8bf691b4bbcf3ebbbeaf89eb07e2b8b6855dac8b3f7e3bfc3ebc793b100becf5e31f1106d4091b3f644637b20d8f6b65d85eeab604db92cef482707110ca0c0248c928b4868068a575700e7f2f3517a7321a2ba52996bbab1d6baed9b6ded49bcdab8674e71a242f28003d178bf2aa5c5e85850d98be6a34e2fc9d04c799bd7f5c6e1021acd0c291910f0820d31c6415b6bf5a4edba768f288abccb11a078ecb921de521a421fa44e6bb2bc706a2d088d00210a9cf83a48ce989759c8cdad246544c2885683779d060d44ea25d47ed3e1c0ea13ee585b2ac137c5468978d0042bbca75202827bde188fecf4ba1f7a37272c6eea8e6ca07e890175ede5aa24e1a9fdc2c096060a5a21e9b4600e6c672354793ac9361dc3b943d6b468ed4b10e31ae9f48a542b7528b3b9bdb3d6d218fb96ee04881c75cbfbe64a5928d6067169c4c93dc8715c04575638dc64bc13bdfbc0aebb847787dc9d6e692423036d91e573779fc15929c19334ca996892b472715a1cef492cdecd5e5cd2a2ccf4e9c5cb29bebceb8148196cb096800e30ce996044c08a07d9ef3203b84cbf39454f9b3a964477a8c20aca04af0649599cb5658e70196e53aa643788200efd29ce38c9f78d7aceed44bb42e12a6343320424aafd68b29a5a78c49431c48fe0cd3dddf5279b5096b7acac0d8fcf567ca94f9ff08f8679a8c59e36916e52ec694c300f64e595fc2823d95be1e56e9f78387d6824df5f69bcbeb542304f7bea9335c9580031ababdb19c95ba1fd1f588f1ef57f74060b46ec45b3146b10efd6089966de7d4b9582d56db62b92c16bbe274bdadb657c5a8f7da1c75a1a41e4f45ab475fc789b7e0ff8dc1669d7f08d46fd8f1690b78b1416c55484554118d0ae83027d6ea9248c15f70c9fb3c7c121ea0f96f9f18274709314ab0c3a12d042fbe8458f7248550bf3e719bc839da0e065cdcabf9503125517c93017d9e5972dc18a92b2b7c11f8e5f2ecbb5547e234a8c8113f3cebd0680384f5befd2b53eb16f46c9bf126cf52285e61fae5d35401c7ff88699aacd1bdaf0ca218a962e9238d3c897425d6767415b1169f83a8a2834cc6b18f8d6d6210a421a7ceb9017db39d0e31829ce8b24baa4382def162641d3b1874bbb232cc6bf202f5c2514f9b17100366b051a164faa94c28219545df0ae713fbc7671103e5bdb436ca039eb3351400c68f8ebe7be23607a3248b90201a3c7a974e20dd0fad81ba2e59023e60df8f5e82e4e4b910e8e83a03d29d93813cd4a2050d83e495afd0872610290c8308d5529ccaa98c50988780cd7aecd9d329dd87c130f578d6497087fe49d6113e0410d57a2579fe49008659e5e32d4c9cdbcc13e7b941e832e3c0d1576304faf032cd6ef2573683d4c500e6069b4a6c839caf69d83eeceed4ffe7c9f2cf8d6a35c9f2f779e65988270d9ad72f366c0fb2e526ab9ab0636d19c83ae44aced92676befbcfc49ca9d058d96aec92472d4ff91c759b92d3b876b4f2a34826911f514110f999671c7568e36473ce17065f74e231b645d6d86e7ce387283f5ffec2fa3ea9d419272715161184f8e9b9d31312352f9af8fe7f4c1c84e6064827d9dec0b988e379ff81198888e3219159c22087be507c013de6939ab3d038a26c16150d6f6bc674fabc36fc5c788010cc9b2920fb5a62eb66c092da9c2aff37c928ae19dd888dd28cb92ed7d3b729c2731f5d2a7ea9e26dfa616e5087f9f413ba2a6c1fcda2aee189df76dd3a69b5982542d801c2985c03a079284398ab0e1424adc3dbb594a11ee6d2d60bb46db99dc3af377a62ed37cf211900029eaf906d3272c0172f03a576b95a7f4fdb15aece3704c693505f96aba9f2b79961029765a5cc88333767c95e6e7e1460508021d8ae5cdde926de654ac0689d6792036313dad7280844e617f3319d2ffa46c8dd69d17f692a14c3"
+    },
+    "0xeecfd84e8efd694d": {
+      "section_offsets": [
+        52936
+      ],
+      "record_hex": "000000000601000000000000060000000c9008810278dab592cb4ec4300c45ff837f68cc3c0a0cd2ac10124bd8b260d4266e6b354da2d89d99f2f5a4ad58228144b6b6ce3d71746f408600621c177cbb2bde5eceafe1e93d0047fdfcf30a74ac04795da26bc9e132aeadd73db916f01a6c454e45fe80ce0f0806cf687dc0084a57b1f510b12596382d1c398357b5862af2c5e6b03fe8e641dfd5655d96f70d507028c5566db66ab712f320c5eb7f8917dfcf6355eed5662178721a2e95e82e391efffe110da2e1841e7f89066f49af8f65b4a8c5c744b7798eb3de0fc062601825a191bbcc9e78997b91449447340a59b0e47a34279b8292c9653ea9123f903e8d4c9f987426630d9d176aa6cc5dffaec217bba96d48"
+    },
+    "0xf97edad19d1f3326": {
+      "section_offsets": [
+        62112
+      ],
+      "record_hex": "000000006703000000000000060000003ef42ae20678dabd57d98ed3301415bfc13f386ebacd54ec2031c013bc8e04c1b5ddc653c74ebd74e133f862ae9d5453180d0fae3352a54a49ee39bedbb9d7cfb16b5aec98b2c88e26e8dba7ddd7f6c36d8bada12b5ceb8663c6775cea961b5c5062d61a1bbe16d69963f8060bc5f8a1a086386e0ba151b9982ee8ea9ace97b3e56c7605184730456551c22f5ab4463b8deb1253ad54616c3d300d5754330e446c6022a181446421717a131e17b3694f62bc7202701db11b6cc87eb8b85129b8729809db1247ebe1e24675d368153d7aa2b8359a01d3d0656db40cd5268771c81e15c54d6b29f66aa93dd8079fbe67215b1ee14df069dc9349ad1b40ff310c7a7c00f09f1f9720dce1752f9d21cab6dab8f886e9baea6b756f44877437706acf9a82e7a172ae454bcd8ec83b21d1a8804c47cb9597125874c622ea19ae8af1a8ef3fc681c89086b34a346de0fb9985cf78eb28aa89ad11e4ba9876b52496d94a093e4452d30db833ee039613fe41017063b401789239e9805f74c9886918a0acee19acf8c5ab5a28379c040646300361176a9dcf9947dbb1d3739a2f646531efa35573c2006a47a40f69a9b2706cbd502a347910c168d2780726c3ef40d0e9dd0eb47982316b1d1802d73a0b572b14023fee38754882cec79e2f17674d7f9b85674f9403ecc969f445e8260bf4ca3b6f60f6d19a28c565649974aa1827f9d6f358656a98e484290e49619838e84c5af92005d9a6e5ff6be14e0b954f97ffee51c3217036e8d972c005a5821e1d6e098e9229b95abb3a9b943dc8484cc7698655834d98ae6556197d088b84b4a1e3e7c5fcec7602342f93964650600ac6af928c41850e47b07e93640d231134206ca9ef92ec096b84b54287767a9b8440e1bae0b8b1c90061e56eb50e8be2b7c41380fe51074e441ccc0f54821aed821abd483dd205b6db645b28cbe42284334fc0f84bb271b74854849116f299b9e7ce74a321d4688b2d979034a0b9493ab1676dc540a78522ae2bdfd74938fcd43f69515ff17853fefdec41ac82ca7800848a84092d94c54aac6b278f683c1acf5159a2d1021daee7d57c8abcda28bd57b089287f406be583eac50b4ff8efc69f75e1a12121ee3075bb5b3b9ca936b05456706f21128758ec78bfc1bebff0029cad1f21c0da1b1aefd237a93d75ba95f74a912a35ee24351f9395bebadc9f7f227441b2b6f7c9fa03b54099c9"
+    }
+  },
+  "mapping_records": {
+    "_RNvCsinUl3H0WjQ9_11tdns_engine12truncate_any": [
+      {
+        "section_offset": 874992,
+        "record_hex": "1dacc10d7cede2d526000000a55cec7122549ff668f0fe6f0d5092b5010e010509060125010040010105000d01000e0017050045005c2009020045005c0101010002"
+      },
+      {
+        "section_offset": 2100304,
+        "record_hex": "1dacc10d7cede2d5240000000000000000000000db5bb1cf38bd094c010800060025010040000105000d00000e0017000045005c2000000045005c0001010002"
+      }
+    ],
+    "_RNvMNtNtCs9qr7xAR5zsi_14tdns_transport15connection_pool9resourcesNtB2_24ConnectionBudgetSnapshot9quiescent": [
+      {
+        "section_offset": 1069944,
+        "record_hex": "2968921789c49d9f54000000a0669e9cd6256d41d8d491f0e4d5510b01150501050509090d0d1111150c0142050024010109001b2005020009001b0501100021200906001000210901100028200d0a001000280d0110002220110e00100022110110001e2015120010050f0106050006"
+      },
+      {
+        "section_offset": 2291096,
+        "record_hex": "2968921789c49d9f4a000000000000000000000026331f9dd1da7ef90138000c0042050024000109001b2000000009001b000110002120000000100021000110002820000000100028000110002220000000100022000110001e2000000010050f0006050006"
+      }
+    ],
+    "_RNvMs2_Csd62wxMX1rE9_11tdns_policyNtB5_11DomainZones12has_patterns": [
+      {
+        "section_offset": 2096320,
+        "record_hex": "40c5d7cb2abc295b2d0000004c6e39b7c314ff09db5bb1cf38bd094c0104030105010b05090601a30105002701010900262005020009002602002a0047200906002a00470101050006"
+      },
+      {
+        "section_offset": 4082120,
+        "record_hex": "40c5d7cb2abc295b270000000000000000000000ee75a5daea8f92750108000600a30105002700010900262000000009002600002a0047200000002a00470001050006"
+      }
+    ],
+    "_RNvMs7_NtNtCs6qcjVi07Aoj_13tdns_resolver6native4poolNtB5_4Pool11ecs_maximum": [
+      {
+        "section_offset": 375904,
+        "record_hex": "1b38664ca9f85e94270000009c07563e3bce03f138838a61f9131e11012f0101050601870a05003f01010c001d200502000c001d05010d002302020d00230102050006"
+      },
+      {
+        "section_offset": 1618416,
+        "record_hex": "1b38664ca9f85e9425000000000000000000000016ad56a134421703014e000600870a05003f00010c001d200000000c001d00010d002300020d00230002050006"
+      }
+    ],
+    "_RNvNtCs9qr7xAR5zsi_14tdns_transport3doh17validate_dns_size": [
+      {
+        "section_offset": 387016,
+        "record_hex": "a9470e2edc6204af4e00000038467174a51c31ba38838a61f9131e110133070105011b0509011b0509011b05090b01ed01010057010108001920050200080019050109002c020105000602010800162009160008001609010900321601050006160105000b0101010002"
+      },
+      {
+        "section_offset": 2292904,
+        "record_hex": "a9470e2edc6204af40000000000000000000000026331f9dd1da7ef9012d000b00ed01010057000108001920000000080019000109002c000105000600010800162000000008001600010900320001050006000105000b0001010002"
+      }
+    ],
+    "_RNvNtCsd62wxMX1rE9_11tdns_policy8selector14socket_matches": [
+      {
+        "section_offset": 2092024,
+        "record_hex": "2ee137b790dffd3969000000693099a8fcb0e0084d69fd8e4ed8cfee010509010505090109010901171b11090d111515190f0161010044010108001c2005020008001c05002000402009060020004009010900150e010500060e010b001d12013f005b11020d002920151e000d002915002d0055201922002d00550d020e00130102010002"
+      },
+      {
+        "section_offset": 4082384,
+        "record_hex": "2ee137b790dffd39570000000000000000000000ee75a5daea8f92750106000f0061010044000108001c2000000008001c0000200040200000002000400001090015000105000600010b001d00013f005b00020d0029200000000d002900002d0055200000002d005500020e00130002010002"
+      }
+    ]
+  },
+  "functions": {
+    "_RNvCsinUl3H0WjQ9_11tdns_engine12truncate_any": {
+      "source_path": "crates/tdns-engine/src/lib.rs",
+      "live_mapping": {
+        "name_ref": "0xd5e2ed7c0dc1ac1d",
+        "cfg": "0xf69f542271ec5ca5",
+        "filename_reference": "0xb592500d6ffef068",
+        "filename_index": 14,
+        "source_path": "crates/tdns-engine/src/lib.rs",
+        "expressions": [
+          [
+            5,
+            9
+          ]
+        ],
+        "counter_ids": [
+          0,
+          1,
+          2
+        ],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              37,
+              1,
+              37,
+              64
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              38,
+              5,
+              38,
+              13
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              38,
+              14,
+              38,
+              23
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              38,
+              69,
+              38,
+              92
+            ],
+            "true_counter": 5,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              38,
+              69,
+              38,
+              92
+            ],
+            "true_counter": 9,
+            "false_counter": 2
+          },
+          {
+            "kind": 0,
+            "span": [
+              39,
+              1,
+              39,
+              2
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 874992
+      },
+      "placeholder_mapping": {
+        "name_ref": "0xd5e2ed7c0dc1ac1d",
+        "cfg": "0x0000000000000000",
+        "filename_reference": "0x4c09bd38cfb15bdb",
+        "filename_index": 8,
+        "source_path": "crates/tdns-engine/src/lib.rs",
+        "expressions": [],
+        "counter_ids": [],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              37,
+              1,
+              37,
+              64
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              38,
+              5,
+              38,
+              13
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              38,
+              14,
+              38,
+              23
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              38,
+              69,
+              38,
+              92
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              38,
+              69,
+              38,
+              92
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              39,
+              1,
+              39,
+              2
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 2100304
+      },
+      "physical_counter_records": [
+        {
+          "cfg": "0xf69f542271ec5ca5",
+          "count": 3,
+          "first_counter": 9698,
+          "physical_record": 5158
+        },
+        {
+          "cfg": "0xf69f542271ec5ca5",
+          "count": 3,
+          "first_counter": 11503,
+          "physical_record": 5913
+        },
+        {
+          "cfg": "0xf69f542271ec5ca5",
+          "count": 3,
+          "first_counter": 25152,
+          "physical_record": 13371
+        }
+      ],
+      "physical_attribution": "duplicate physical counter blocks; per-copy evaluation attribution remains open",
+      "branch_indices": [
+        0
+      ]
+    },
+    "_RNvMNtNtCs9qr7xAR5zsi_14tdns_transport15connection_pool9resourcesNtB2_24ConnectionBudgetSnapshot9quiescent": {
+      "source_path": "crates/tdns-transport/src/connection_pool/resources.rs",
+      "live_mapping": {
+        "name_ref": "0x9f9dc48917926829",
+        "cfg": "0x416d25d69c9e66a0",
+        "filename_reference": "0x0b51d5e4f091d4d8",
+        "filename_index": 21,
+        "source_path": "crates/tdns-transport/src/connection_pool/resources.rs",
+        "expressions": [
+          [
+            1,
+            5
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            9,
+            13
+          ],
+          [
+            13,
+            17
+          ],
+          [
+            17,
+            21
+          ]
+        ],
+        "counter_ids": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              66,
+              5,
+              66,
+              36
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              67,
+              9,
+              67,
+              27
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              67,
+              9,
+              67,
+              27
+            ],
+            "true_counter": 5,
+            "false_counter": 2
+          },
+          {
+            "kind": 0,
+            "span": [
+              68,
+              16,
+              68,
+              33
+            ],
+            "true_counter": 5,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              68,
+              16,
+              68,
+              33
+            ],
+            "true_counter": 9,
+            "false_counter": 6
+          },
+          {
+            "kind": 0,
+            "span": [
+              69,
+              16,
+              69,
+              40
+            ],
+            "true_counter": 9,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              69,
+              16,
+              69,
+              40
+            ],
+            "true_counter": 13,
+            "false_counter": 10
+          },
+          {
+            "kind": 0,
+            "span": [
+              70,
+              16,
+              70,
+              34
+            ],
+            "true_counter": 13,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              70,
+              16,
+              70,
+              34
+            ],
+            "true_counter": 17,
+            "false_counter": 14
+          },
+          {
+            "kind": 0,
+            "span": [
+              71,
+              16,
+              71,
+              30
+            ],
+            "true_counter": 17,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              71,
+              16,
+              76,
+              15
+            ],
+            "true_counter": 21,
+            "false_counter": 18
+          },
+          {
+            "kind": 0,
+            "span": [
+              77,
+              5,
+              77,
+              6
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 1069944
+      },
+      "placeholder_mapping": {
+        "name_ref": "0x9f9dc48917926829",
+        "cfg": "0x0000000000000000",
+        "filename_reference": "0xf97edad19d1f3326",
+        "filename_index": 56,
+        "source_path": "crates/tdns-transport/src/connection_pool/resources.rs",
+        "expressions": [],
+        "counter_ids": [],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              66,
+              5,
+              66,
+              36
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              67,
+              9,
+              67,
+              27
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              67,
+              9,
+              67,
+              27
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              68,
+              16,
+              68,
+              33
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              68,
+              16,
+              68,
+              33
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              69,
+              16,
+              69,
+              40
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              69,
+              16,
+              69,
+              40
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              70,
+              16,
+              70,
+              34
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              70,
+              16,
+              70,
+              34
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              71,
+              16,
+              71,
+              30
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              71,
+              16,
+              76,
+              15
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              77,
+              5,
+              77,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 2291096
+      },
+      "physical_counter_records": [
+        {
+          "cfg": "0x416d25d69c9e66a0",
+          "count": 6,
+          "first_counter": 28925,
+          "physical_record": 15105
+        },
+        {
+          "cfg": "0x416d25d69c9e66a0",
+          "count": 6,
+          "first_counter": 35457,
+          "physical_record": 18282
+        }
+      ],
+      "physical_attribution": "duplicate physical counter blocks; per-copy evaluation attribution remains open",
+      "branch_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "_RNvMs2_Csd62wxMX1rE9_11tdns_policyNtB5_11DomainZones12has_patterns": {
+      "source_path": "crates/tdns-policy/src/lib.rs",
+      "live_mapping": {
+        "name_ref": "0x5b29bc2acbd7c540",
+        "cfg": "0x09ff14c3b7396e4c",
+        "filename_reference": "0x4c09bd38cfb15bdb",
+        "filename_index": 4,
+        "source_path": "crates/tdns-policy/src/lib.rs",
+        "expressions": [
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            11
+          ],
+          [
+            5,
+            9
+          ]
+        ],
+        "counter_ids": [
+          0,
+          1,
+          2
+        ],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              163,
+              5,
+              163,
+              39
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              164,
+              9,
+              164,
+              38
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              164,
+              9,
+              164,
+              38
+            ],
+            "true_counter": 5,
+            "false_counter": 2
+          },
+          {
+            "kind": 0,
+            "span": [
+              164,
+              42,
+              164,
+              71
+            ],
+            "true_counter": 2,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              164,
+              42,
+              164,
+              71
+            ],
+            "true_counter": 9,
+            "false_counter": 6
+          },
+          {
+            "kind": 0,
+            "span": [
+              165,
+              5,
+              165,
+              6
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 2096320
+      },
+      "placeholder_mapping": {
+        "name_ref": "0x5b29bc2acbd7c540",
+        "cfg": "0x0000000000000000",
+        "filename_reference": "0x75928feadaa575ee",
+        "filename_index": 8,
+        "source_path": "crates/tdns-policy/src/lib.rs",
+        "expressions": [],
+        "counter_ids": [],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              163,
+              5,
+              163,
+              39
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              164,
+              9,
+              164,
+              38
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              164,
+              9,
+              164,
+              38
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              164,
+              42,
+              164,
+              71
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              164,
+              42,
+              164,
+              71
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              165,
+              5,
+              165,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 4082120
+      },
+      "physical_counter_records": [
+        {
+          "cfg": "0x09ff14c3b7396e4c",
+          "count": 3,
+          "first_counter": 50882,
+          "physical_record": 26641
+        }
+      ],
+      "physical_attribution": "one physical counter block; no observation credit",
+      "branch_indices": [
+        0,
+        1
+      ]
+    },
+    "_RNvMs7_NtNtCs6qcjVi07Aoj_13tdns_resolver6native4poolNtB5_4Pool11ecs_maximum": {
+      "source_path": "crates/tdns-resolver/src/pool.rs",
+      "live_mapping": {
+        "name_ref": "0x945ef8a94c66381b",
+        "cfg": "0xf103ce3b3e56079c",
+        "filename_reference": "0x111e13f9618a8338",
+        "filename_index": 47,
+        "source_path": "crates/tdns-resolver/src/pool.rs",
+        "expressions": [
+          [
+            1,
+            5
+          ]
+        ],
+        "counter_ids": [
+          0,
+          1
+        ],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              1287,
+              5,
+              1287,
+              63
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              1288,
+              12,
+              1288,
+              29
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              1288,
+              12,
+              1288,
+              29
+            ],
+            "true_counter": 5,
+            "false_counter": 2
+          },
+          {
+            "kind": 0,
+            "span": [
+              1289,
+              13,
+              1289,
+              35
+            ],
+            "true_counter": 5,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              1291,
+              13,
+              1291,
+              35
+            ],
+            "true_counter": 2,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              1293,
+              5,
+              1293,
+              6
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 375904
+      },
+      "placeholder_mapping": {
+        "name_ref": "0x945ef8a94c66381b",
+        "cfg": "0x0000000000000000",
+        "filename_reference": "0x03174234a156ad16",
+        "filename_index": 78,
+        "source_path": "crates/tdns-resolver/src/pool.rs",
+        "expressions": [],
+        "counter_ids": [],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              1287,
+              5,
+              1287,
+              63
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              1288,
+              12,
+              1288,
+              29
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              1288,
+              12,
+              1288,
+              29
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              1289,
+              13,
+              1289,
+              35
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              1291,
+              13,
+              1291,
+              35
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              1293,
+              5,
+              1293,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 1618416
+      },
+      "physical_counter_records": [
+        {
+          "cfg": "0xf103ce3b3e56079c",
+          "count": 2,
+          "first_counter": 9821,
+          "physical_record": 5259
+        },
+        {
+          "cfg": "0xf103ce3b3e56079c",
+          "count": 2,
+          "first_counter": 11586,
+          "physical_record": 5977
+        }
+      ],
+      "physical_attribution": "duplicate physical counter blocks; per-copy evaluation attribution remains open",
+      "branch_indices": [
+        0
+      ]
+    },
+    "_RNvNtCs9qr7xAR5zsi_14tdns_transport3doh17validate_dns_size": {
+      "source_path": "crates/tdns-transport/src/doh.rs",
+      "live_mapping": {
+        "name_ref": "0xaf0462dc2e0e47a9",
+        "cfg": "0xba311ca574714638",
+        "filename_reference": "0x111e13f9618a8338",
+        "filename_index": 51,
+        "source_path": "crates/tdns-transport/src/doh.rs",
+        "expressions": [
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            27
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            1,
+            27
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            1,
+            27
+          ],
+          [
+            5,
+            9
+          ]
+        ],
+        "counter_ids": [
+          0,
+          1,
+          2
+        ],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              237,
+              1,
+              237,
+              87
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              238,
+              8,
+              238,
+              25
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              238,
+              8,
+              238,
+              25
+            ],
+            "true_counter": 5,
+            "false_counter": 2
+          },
+          {
+            "kind": 0,
+            "span": [
+              239,
+              9,
+              239,
+              44
+            ],
+            "true_counter": 5,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              240,
+              5,
+              240,
+              6
+            ],
+            "true_counter": 2,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              241,
+              8,
+              241,
+              22
+            ],
+            "true_counter": 2,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              241,
+              8,
+              241,
+              22
+            ],
+            "true_counter": 9,
+            "false_counter": 22
+          },
+          {
+            "kind": 0,
+            "span": [
+              242,
+              9,
+              242,
+              50
+            ],
+            "true_counter": 9,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              243,
+              5,
+              243,
+              6
+            ],
+            "true_counter": 22,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              244,
+              5,
+              244,
+              11
+            ],
+            "true_counter": 22,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              245,
+              1,
+              245,
+              2
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 387016
+      },
+      "placeholder_mapping": {
+        "name_ref": "0xaf0462dc2e0e47a9",
+        "cfg": "0x0000000000000000",
+        "filename_reference": "0xf97edad19d1f3326",
+        "filename_index": 45,
+        "source_path": "crates/tdns-transport/src/doh.rs",
+        "expressions": [],
+        "counter_ids": [],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              237,
+              1,
+              237,
+              87
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              238,
+              8,
+              238,
+              25
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              238,
+              8,
+              238,
+              25
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              239,
+              9,
+              239,
+              44
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              240,
+              5,
+              240,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              241,
+              8,
+              241,
+              22
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              241,
+              8,
+              241,
+              22
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              242,
+              9,
+              242,
+              50
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              243,
+              5,
+              243,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              244,
+              5,
+              244,
+              11
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              245,
+              1,
+              245,
+              2
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 2292904
+      },
+      "physical_counter_records": [
+        {
+          "cfg": "0xba311ca574714638",
+          "count": 3,
+          "first_counter": 9888,
+          "physical_record": 5319
+        },
+        {
+          "cfg": "0xba311ca574714638",
+          "count": 3,
+          "first_counter": 22214,
+          "physical_record": 12013
+        }
+      ],
+      "physical_attribution": "duplicate physical counter blocks; per-copy evaluation attribution remains open",
+      "branch_indices": [
+        0,
+        1
+      ]
+    },
+    "_RNvNtCsd62wxMX1rE9_11tdns_policy8selector14socket_matches": {
+      "source_path": "crates/tdns-policy/src/selector.rs",
+      "live_mapping": {
+        "name_ref": "0x39fddf90b737e12e",
+        "cfg": "0x08e0b0fca8993069",
+        "filename_reference": "0xeecfd84e8efd694d",
+        "filename_index": 5,
+        "source_path": "crates/tdns-policy/src/selector.rs",
+        "expressions": [
+          [
+            1,
+            5
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            1,
+            23
+          ],
+          [
+            27,
+            17
+          ],
+          [
+            9,
+            13
+          ],
+          [
+            17,
+            21
+          ],
+          [
+            21,
+            25
+          ]
+        ],
+        "counter_ids": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              97,
+              1,
+              97,
+              68
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              98,
+              8,
+              98,
+              28
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              98,
+              8,
+              98,
+              28
+            ],
+            "true_counter": 5,
+            "false_counter": 2
+          },
+          {
+            "kind": 0,
+            "span": [
+              98,
+              32,
+              98,
+              64
+            ],
+            "true_counter": 5,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              98,
+              32,
+              98,
+              64
+            ],
+            "true_counter": 9,
+            "false_counter": 6
+          },
+          {
+            "kind": 0,
+            "span": [
+              99,
+              9,
+              99,
+              21
+            ],
+            "true_counter": 9,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              100,
+              5,
+              100,
+              6
+            ],
+            "true_counter": 14,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              101,
+              11,
+              101,
+              29
+            ],
+            "true_counter": 14,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              102,
+              63,
+              102,
+              91
+            ],
+            "true_counter": 18,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              104,
+              13,
+              104,
+              41
+            ],
+            "true_counter": 17,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              104,
+              13,
+              104,
+              41
+            ],
+            "true_counter": 21,
+            "false_counter": 30
+          },
+          {
+            "kind": 0,
+            "span": [
+              104,
+              45,
+              104,
+              85
+            ],
+            "true_counter": 21,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              104,
+              45,
+              104,
+              85
+            ],
+            "true_counter": 25,
+            "false_counter": 34
+          },
+          {
+            "kind": 0,
+            "span": [
+              106,
+              14,
+              106,
+              19
+            ],
+            "true_counter": 13,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              108,
+              1,
+              108,
+              2
+            ],
+            "true_counter": 1,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 2092024
+      },
+      "placeholder_mapping": {
+        "name_ref": "0x39fddf90b737e12e",
+        "cfg": "0x0000000000000000",
+        "filename_reference": "0x75928feadaa575ee",
+        "filename_index": 6,
+        "source_path": "crates/tdns-policy/src/selector.rs",
+        "expressions": [],
+        "counter_ids": [],
+        "regions": [
+          {
+            "kind": 0,
+            "span": [
+              97,
+              1,
+              97,
+              68
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              98,
+              8,
+              98,
+              28
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              98,
+              8,
+              98,
+              28
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              98,
+              32,
+              98,
+              64
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              98,
+              32,
+              98,
+              64
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              99,
+              9,
+              99,
+              21
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              100,
+              5,
+              100,
+              6
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              101,
+              11,
+              101,
+              29
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              102,
+              63,
+              102,
+              91
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              104,
+              13,
+              104,
+              41
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              104,
+              13,
+              104,
+              41
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              104,
+              45,
+              104,
+              85
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 4,
+            "span": [
+              104,
+              45,
+              104,
+              85
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              106,
+              14,
+              106,
+              19
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          },
+          {
+            "kind": 0,
+            "span": [
+              108,
+              1,
+              108,
+              2
+            ],
+            "true_counter": 0,
+            "false_counter": 0
+          }
+        ],
+        "section_offset": 4082384
+      },
+      "physical_counter_records": [
+        {
+          "cfg": "0x08e0b0fca8993069",
+          "count": 7,
+          "first_counter": 50761,
+          "physical_record": 26578
+        }
+      ],
+      "physical_attribution": "one physical counter block; no observation credit",
+      "branch_indices": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "totals": {
+    "duplicate_mapping_names": 6,
+    "explained_zero_counter_placeholders": 6,
+    "exported_branches": 15,
+    "unique_physical_symbols": 2,
+    "duplicate_physical_symbols": 4,
+    "counterless_functions_retained": 127
+  },
+  "accepted_pair_credit": 0,
+  "release_critical_denominator": null,
+  "release_coverage_percent": null
+}
