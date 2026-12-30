@@ -47,9 +47,12 @@ PRE_DNSCRYPT_OWNERSHIP_CAPTURE = '6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64'
 PRE_PERSISTENCE = ROOT / 'evidence/s06/authority-handoff/97b09ef5-report.json.gz'
 PRE_PERSISTENCE_SHA = '8a288e2c749a5b2262b6557f1188ba66820f8d75370ca23c35756521ee4c1a7f'
 PRE_PERSISTENCE_CAPTURE = '97b09ef5ea689d648a5a17714b6a0b88bf78fe5b'
-REPORT = ROOT / 'evidence/s06/authority-handoff/6336c082-report.json.gz'
-REPORT_SHA = '7a5d553c344d7e6c73f920dc74db0e4c7b5eabe664129ffe18249b435771d9a1'
-CAPTURE = '6336c082e7a51b6237dae3938778cc3ad837266e'
+PRE_MULTI_PEER = ROOT / 'evidence/s06/authority-handoff/6336c082-report.json.gz'
+PRE_MULTI_PEER_SHA = '7a5d553c344d7e6c73f920dc74db0e4c7b5eabe664129ffe18249b435771d9a1'
+PRE_MULTI_PEER_CAPTURE = '6336c082e7a51b6237dae3938778cc3ad837266e'
+REPORT = ROOT / 'evidence/s06/authority-handoff/83de0832-report.json.gz'
+REPORT_SHA = '5daefdbd7bb1cece1cdfa3667d0fdd52cf1ea8387f9f394c7b18fa1189efaca7'
+CAPTURE = '83de0832491a1887a10777fe2516382bd3a1c1bc'
 SECOND = 10**9
 ZERO = ('stale_responses', 'prefetch_started', 'refresh_started', 'worker_failures', 'refresh_failures',
         'worker_queue_full', 'waiter_limit', 'background_limit', 'prefetch_limit', 'refresh_limit')
@@ -218,7 +221,7 @@ def validate(record, *, require_current=True, archive_commit=None):
           'handoff harness or input digest differs')
     equal(record['versions'], dict(dnspython='2.9.2', h2='4.3.0'), 'capture dependencies differ')
     require(len(record['passes']) == 2, 'missing independent capture pass')
-    dnscrypt_reported = archive_commit in (None, PRE_PERSISTENCE_CAPTURE, PRE_DNSCRYPT_OWNERSHIP_CAPTURE)
+    dnscrypt_reported = archive_commit in (None, PRE_MULTI_PEER_CAPTURE, PRE_PERSISTENCE_CAPTURE, PRE_DNSCRYPT_OWNERSHIP_CAPTURE)
     budget_version = 6 if dnscrypt_reported or archive_commit == PRE_DOH_BODY_CAPTURE else 4
     processes = []
     for current, (order, profiles) in zip(record['passes'], orders(ROUTES), strict=True):
@@ -259,6 +262,8 @@ def verify(*, require_current=True):
              archive_commit=PRE_DNSCRYPT_OWNERSHIP_CAPTURE)
     validate(pinned(PRE_PERSISTENCE, PRE_PERSISTENCE_SHA), require_current=False,
              archive_commit=PRE_PERSISTENCE_CAPTURE)
+    validate(pinned(PRE_MULTI_PEER, PRE_MULTI_PEER_SHA), require_current=False,
+             archive_commit=PRE_MULTI_PEER_CAPTURE)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
