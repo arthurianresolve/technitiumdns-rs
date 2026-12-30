@@ -630,6 +630,7 @@ pub struct ResourceMonitor {
     prefetch: Arc<Semaphore>,
     refresh: Arc<Semaphore>,
     limits: Limits,
+    persistence: Option<Arc<NativePersistentCache>>,
     connections: Arc<tdns_transport::ConnectionBudget>,
     validation_reuse: Vec<hickory_net::dnssec::AuthenticatedCacheMonitor>,
     backends: Vec<Weak<Backend>>,
@@ -762,6 +763,23 @@ pub struct ResourceSnapshot {
     pub hickory_resolver_mtl_ladder_cache_entry_capacity: Option<usize>,
     /// Sum of ordinary Resolver MTL ladder byte capacities.
     pub hickory_resolver_mtl_ladder_cache_byte_capacity: Option<usize>,
+}
+
+/// Best-effort ownership sample for the opt-in native persistent-answer cache.
+///
+/// The persisted-answer cache has an independent limit from the regular
+/// resolver answer cache. `None` usage fields mean its lock was busy or
+/// poisoned, never zero use.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct NativePersistentCacheSnapshot {
+    /// Maximum resident entries configured for the persisted-answer cache.
+    pub entry_limit: usize,
+    /// Resident entries, or `None` when the cache could not be sampled.
+    pub entries: Option<usize>,
+    /// Maximum estimated retained bytes configured for this cache.
+    pub byte_limit: usize,
+    /// Estimated retained bytes, or `None` when the cache could not be sampled.
+    pub reserved_bytes: Option<usize>,
 }
 
 impl ResourceSnapshot {
@@ -899,6 +917,22 @@ impl ResourceMonitor {
     /// Observe the shared managed DoQ domain. Opaque native QUIC is outside it.
     pub fn quic_socket_monitor(&self) -> tdns_transport::QuicSocketMonitor {
         self.connections.quic_socket_monitor()
+    }
+
+    /// Sample the optional native persisted-answer cache without waiting for its lock.
+    ///
+    /// `None` means persistence is disabled. A returned sample with `None`
+    /// usage fields means the cache lock was busy or poisoned.
+    pub fn persistent_cache_snapshot(&self) -> Option<NativePersistentCacheSnapshot> {
+        let cache = self.persistence.as_ref()?;
+        let (entry_limit, byte_limit) = cache.limits();
+        let usage = cache.try_usage();
+        Some(NativePersistentCacheSnapshot {
+            entry_limit,
+            entries: usage.map(|(entries, _)| entries),
+            byte_limit,
+            reserved_bytes: usage.map(|(_, bytes)| bytes),
+        })
     }
 
     /// Sample ownership without waiting for resolver or validation-cache locks.
@@ -1105,6 +1139,7 @@ impl Pool {
             prefetch: Arc::clone(&self.prefetch),
             refresh: Arc::clone(&self.refresh),
             limits: self.limits,
+            persistence: self.persistence.clone(),
             connections,
             validation_reuse: self
                 .backends
@@ -1278,7 +1313,7 @@ impl Pool {
         let (sender, result) = watch::channel(None);
         let persistence = self.persistence.as_ref().and_then(|store| {
             let request = request?;
-            if !request.eligible_unsigned_a_cache_query()
+            if !request.eligible_unsigned_address_cache_query()
                 || !request.request_ecs().is_ok_and(|ecs| ecs.is_none())
             {
                 return None;
@@ -1403,7 +1438,7 @@ impl Pool {
         }
         let deadline = ingress_deadline.min(now + Duration::from_millis(limits.client_ms));
         if let (Some(persistence), Some(request)) = (&self.persistence, request)
-            && request.eligible_unsigned_a_cache_query()
+            && request.eligible_unsigned_address_cache_query()
             && request.request_ecs().is_ok_and(|ecs| ecs.is_none())
             && let Some(cache_key) = self.persistent_key(&key)
             && let Some(response) = persistence.lookup(&cache_key, request, server_limit)

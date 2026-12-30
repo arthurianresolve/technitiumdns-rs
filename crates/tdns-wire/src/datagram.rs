@@ -737,6 +737,16 @@ impl Datagram {
     /// diagnostics, extra records or client validation flags is left to the
     /// fuller S05 cache rather than losing information on a warm reply.
     pub fn eligible_unsigned_a_cache_query(&self) -> bool {
+        self.eligible_unsigned_address_cache_query()
+            && self
+                .single_question()
+                .is_some_and(|(_, _, kind)| kind == RecordType::A)
+    }
+
+    /// Conservative positive A or AAAA cache admission for unsigned address
+    /// lookups. A response with DNSSEC, diagnostics, extra records or client
+    /// validation flags is left to the fuller S05 cache.
+    pub fn eligible_unsigned_address_cache_query(&self) -> bool {
         self.is_request()
             && self.is_standard_query()
             && !self.is_signed()
@@ -749,12 +759,24 @@ impl Datagram {
             && self.request_ecs().is_ok()
             && matches!(
                 self.single_question(),
-                Some((_, DNSClass::IN, RecordType::A))
+                Some((_, DNSClass::IN, RecordType::A | RecordType::AAAA))
             )
     }
 
     pub fn cacheable_unsigned_a_ttl(&self, request: &Self) -> Option<u32> {
-        if !request.eligible_unsigned_a_cache_query() {
+        if !request
+            .single_question()
+            .is_some_and(|(_, _, kind)| kind == RecordType::A)
+        {
+            return None;
+        }
+        self.cacheable_unsigned_address_ttl(request)
+    }
+
+    /// Return the TTL of a single unsigned A or AAAA answer that exactly
+    /// matches an eligible address query.
+    pub fn cacheable_unsigned_address_ttl(&self, request: &Self) -> Option<u32> {
+        if !request.eligible_unsigned_address_cache_query() {
             return None;
         }
         let client_ecs = request.request_ecs().ok()?;
@@ -791,11 +813,15 @@ impl Datagram {
         }
         let question = &self.0.queries[0];
         let answer = &self.0.answers[0];
-        if question.query_type != RecordType::A
+        let address_data_matches = matches!(
+            (question.query_type, &answer.data),
+            (RecordType::A, RData::A(_)) | (RecordType::AAAA, RData::AAAA(_))
+        );
+        if !matches!(question.query_type, RecordType::A | RecordType::AAAA)
             || question.query_class != DNSClass::IN
             || answer.name != question.name
             || answer.dns_class != question.query_class
-            || !matches!(answer.data, RData::A(_))
+            || !address_data_matches
             || answer.ttl == 0
         {
             return None;
@@ -807,7 +833,20 @@ impl Datagram {
     /// The SOA owner must cover the question; referrals, signatures and
     /// unrelated EDNS options are kept out of this first negative cache path.
     pub fn cacheable_unsigned_negative_ttl(&self, request: &Self) -> Option<u32> {
-        if !request.eligible_unsigned_a_cache_query()
+        if !request
+            .single_question()
+            .is_some_and(|(_, _, kind)| kind == RecordType::A)
+        {
+            return None;
+        }
+        self.cacheable_unsigned_negative_address_ttl(request)
+    }
+
+    /// Admit an unsigned SOA-backed NXDOMAIN or NODATA for an A or AAAA
+    /// question. The SOA owner must cover the question; referrals, signatures
+    /// and unrelated EDNS options are kept out of this negative cache path.
+    pub fn cacheable_unsigned_negative_address_ttl(&self, request: &Self) -> Option<u32> {
+        if !request.eligible_unsigned_address_cache_query()
             || !self.is_answer_to(request)
             || self.is_signed()
             || self.0.metadata.truncation
@@ -882,15 +921,32 @@ impl Datagram {
         elapsed: Duration,
         server_limit: u16,
     ) -> Option<Self> {
-        let ttl = self.cacheable_unsigned_a_ttl(original_request)?;
+        if !original_request
+            .single_question()
+            .is_some_and(|(_, _, kind)| kind == RecordType::A)
+        {
+            return None;
+        }
+        self.rebind_cached_unsigned_address_after(
+            original_request,
+            new_request,
+            elapsed,
+            server_limit,
+        )
+    }
+
+    /// Like [`Self::rebind_cached_unsigned_a_after`] for a matching unsigned
+    /// A or AAAA cache entry.
+    pub fn rebind_cached_unsigned_address_after(
+        &self,
+        original_request: &Self,
+        new_request: &Self,
+        elapsed: Duration,
+        server_limit: u16,
+    ) -> Option<Self> {
+        let ttl = self.cacheable_unsigned_address_ttl(original_request)?;
         if self.0.queries != new_request.0.queries
-            || new_request.0.metadata.checking_disabled
-            || new_request
-                .0
-                .edns
-                .as_ref()
-                .is_some_and(|edns| edns.flags().dnssec_ok)
-            || new_request.request_ecs().is_err()
+            || !new_request.eligible_unsigned_address_cache_query()
             || elapsed >= Duration::from_secs(u64::from(ttl))
             || server_limit < 512
         {
@@ -938,9 +994,32 @@ impl Datagram {
         elapsed: Duration,
         server_limit: u16,
     ) -> Option<Self> {
-        let ttl = self.cacheable_unsigned_negative_ttl(original_request)?;
+        if !original_request
+            .single_question()
+            .is_some_and(|(_, _, kind)| kind == RecordType::A)
+        {
+            return None;
+        }
+        self.rebind_cached_unsigned_negative_address_after(
+            original_request,
+            new_request,
+            elapsed,
+            server_limit,
+        )
+    }
+
+    /// Like [`Self::rebind_cached_unsigned_negative_after`] for an unsigned
+    /// SOA-backed A or AAAA denial.
+    pub fn rebind_cached_unsigned_negative_address_after(
+        &self,
+        original_request: &Self,
+        new_request: &Self,
+        elapsed: Duration,
+        server_limit: u16,
+    ) -> Option<Self> {
+        let ttl = self.cacheable_unsigned_negative_address_ttl(original_request)?;
         if self.0.queries != new_request.0.queries
-            || !new_request.eligible_unsigned_a_cache_query()
+            || !new_request.eligible_unsigned_address_cache_query()
             || elapsed >= Duration::from_secs(u64::from(ttl))
             || server_limit < 512
         {

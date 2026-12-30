@@ -2,7 +2,7 @@
 //! unsigned, non-ECS direct-route answers under the same resolver policy.
 
 use std::{
-    net::{Ipv4Addr, SocketAddr},
+    net::{Ipv4Addr, Ipv6Addr, SocketAddr},
     sync::atomic::{AtomicUsize, Ordering},
     time::Duration,
 };
@@ -11,7 +11,7 @@ use hickory_proto::{
     op::{Edns, Message, MessageType, OpCode, Query, ResponseCode},
     rr::{
         Name, RData, Record, RecordType,
-        rdata::{A, SOA},
+        rdata::{A, AAAA, SOA},
     },
 };
 use tdns_engine::Resolve;
@@ -53,9 +53,13 @@ impl Drop for TempDirectory {
 }
 
 fn query(id: u16, name: &str) -> Datagram {
+    query_type(id, name, RecordType::A)
+}
+
+fn query_type(id: u16, name: &str, kind: RecordType) -> Datagram {
     let mut message = Message::new(id, MessageType::Query, OpCode::Query);
     message.metadata.recursion_desired = true;
-    message.add_query(Query::query(Name::from_ascii(name).unwrap(), RecordType::A));
+    message.add_query(Query::query(Name::from_ascii(name).unwrap(), kind));
     Datagram::decode(&message.to_vec().unwrap()).unwrap()
 }
 
@@ -126,11 +130,13 @@ async fn serve(peer: UdpSocket, seen: mpsc::UnboundedSender<()>) {
                 )),
             ));
         } else {
-            reply.add_answer(Record::from_rdata(
-                name,
-                60,
-                RData::A(A(Ipv4Addr::new(192, 0, 2, 87))),
-            ));
+            let answer = match question.query_type() {
+                RecordType::AAAA => {
+                    RData::AAAA(AAAA(Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 87)))
+                }
+                _ => RData::A(A(Ipv4Addr::new(192, 0, 2, 87))),
+            };
+            reply.add_answer(Record::from_rdata(name, 60, answer));
         }
         let _ = seen.send(());
         let _ = peer.send_to(&reply.to_vec().unwrap(), client).await;
@@ -210,6 +216,12 @@ async fn s05_cache_persistence_001_native_unsigned_answers_restore_without_peer_
     );
     assert!(received.try_recv().is_ok());
     first.service.persist_cache().await.unwrap();
+    let monitor = first.service.resource_monitor();
+    let owner = monitor.persistent_cache_snapshot().unwrap();
+    assert_eq!(owner.entries, Some(2));
+    assert!(owner.entry_limit >= 2);
+    assert!(owner.reserved_bytes.is_some_and(|bytes| bytes > 0));
+    assert!(owner.byte_limit > 0);
     drop(first);
 
     let restored = setup(address, &path, policy);
@@ -366,6 +378,86 @@ async fn s05_cache_persistence_001_native_policy_mismatch_starts_empty() {
     assert!(
         received.try_recv().is_ok(),
         "policy mismatch must perform fresh peer work"
+    );
+    server.abort();
+}
+
+#[tokio::test]
+async fn s05_cache_persistence_001_native_aaaa_answer_and_denial_restore() {
+    let peer = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let address = peer.local_addr().unwrap();
+    let (sent, mut received) = mpsc::unbounded_channel();
+    let server = tokio::spawn(serve(peer, sent));
+    let directory = TempDirectory::new();
+    let path = directory.0.join("native-aaaa-cache.bin");
+    let policy = [0x6a; 32];
+    let first = setup(address, &path, policy);
+
+    let positive = first
+        .service
+        .resolve(
+            &query_type(901, "warm.native.test.", RecordType::AAAA),
+            ingress(),
+            None,
+        )
+        .await
+        .unwrap();
+    assert!(Message::from_vec(&positive.encode_public().unwrap()).is_ok());
+    assert!(received.try_recv().is_ok());
+    let negative = first
+        .service
+        .resolve(
+            &query_type(902, "absent.native.test.", RecordType::AAAA),
+            ingress(),
+            None,
+        )
+        .await
+        .unwrap();
+    let negative = Message::from_vec(&negative.encode_public().unwrap()).unwrap();
+    assert_eq!(negative.metadata.response_code, ResponseCode::NXDomain);
+    assert!(received.try_recv().is_ok());
+    first.service.persist_cache().await.unwrap();
+    drop(first);
+
+    let restored = setup(address, &path, policy);
+    let positive = restored
+        .service
+        .resolve(
+            &query_type(903, "warm.native.test.", RecordType::AAAA),
+            ingress(),
+            None,
+        )
+        .await
+        .unwrap();
+    let positive = Message::from_vec(&positive.encode_public().unwrap()).unwrap();
+    assert_eq!(positive.metadata.id, 903);
+    assert_eq!(positive.answers.len(), 1);
+    assert_eq!(
+        positive.answers[0].try_borrow::<AAAA>().unwrap().data().0,
+        Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 87)
+    );
+    let negative = restored
+        .service
+        .resolve(
+            &query_type(904, "absent.native.test.", RecordType::AAAA),
+            ingress(),
+            None,
+        )
+        .await
+        .unwrap();
+    let negative = Message::from_vec(&negative.encode_public().unwrap()).unwrap();
+    assert_eq!(negative.metadata.id, 904);
+    assert_eq!(negative.metadata.response_code, ResponseCode::NXDomain);
+    assert!(
+        negative
+            .authorities
+            .iter()
+            .any(|record| { record.record_type() == RecordType::SOA })
+    );
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(
+        received.try_recv().is_err(),
+        "restored AAAA answers must not contact the peer"
     );
     server.abort();
 }

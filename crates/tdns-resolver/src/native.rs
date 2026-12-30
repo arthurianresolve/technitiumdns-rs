@@ -14,7 +14,7 @@ use hickory_resolver::proto::{
     rr::Name,
 };
 use ipnet::IpNet;
-pub use pool::{ResourceMonitor, ResourceSnapshot};
+pub use pool::{NativePersistentCacheSnapshot, ResourceMonitor, ResourceSnapshot};
 use reply::Failure;
 use std::{collections::BTreeMap, future::Future, net::IpAddr, sync::Arc};
 use tdns_engine::{Delegation, ForwardRoute, Resolve, SilentDrop};

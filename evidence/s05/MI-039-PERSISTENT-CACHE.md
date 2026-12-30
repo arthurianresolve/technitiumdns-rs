@@ -1,120 +1,93 @@
 # MI-039 persistent cache implementation evidence
 
-Base implementation: `7e146ed1aea8bc9f7289bcc2531b1925d0efcbb3` (parent
-`e1f4568b7e3a3dac89782c0f882faf6a76e1c2b4`). The multi-peer extension was
-implemented on the reconciled `origin/dev` tip `3c511aa3` and is recorded in
-candidate source commit `04141201d00a4975a23ac23a301945b925c5ff28`.
+## Scope
 
-The candidate uses Rust 1.99.1, locked offline dependencies, Linux loopback
-peers, and synthetic DNS data. Persistence is opt-in through
-`--forwarder-cache-persistence FILE`.
+The original explicit-peer implementation began at
+`7e146ed1aea8bc9f7289bcc2531b1925d0efcbb3`. The ordered multi-peer snapshot
+extension was recorded at `04141201d00a4975a23ac23a301945b925c5ff28`. Native
+UDP/TCP A persistence was committed at
+`48142894ecaecc6923a65ad04cf410d991e5d079` on
+`bff79a64812163c931c74ccf5448e4ebe1a143b9`. This candidate is based on
+current `dev` at `f0aedd8d24b2ad3f6f91c3e87023130d2d064539`.
 
-## Implemented scope
+The opt-in snapshot is versioned and bounded. Version 2 preserves ordered
+multi-peer route identity and reads version-1 single-peer snapshots. Restore
+checks policy identity, file type and permissions, record bounds, checksum,
+clock movement, and record validity. Writes use a private temporary file,
+sync, atomic rename, and parent-directory sync. The checksum detects
+accidental corruption; it does not authenticate a replacement by a writer
+with access to the snapshot path.
 
-The project-owned explicit-peer `PeerForwarder` cache persists fresh unsigned
-positive answers and SOA-backed negative answers. Snapshot version 2 records
-ordered multi-peer route identity: each target's namespace, peer address,
-transport and TLS identity, plus the normalized query key. A restored route
-entry can match only the same ordered route. Single-peer version-1 snapshots
-remain readable.
+The native `--resolver-config` path now admits fresh unsigned IN/A and IN/AAAA
+answers and SOA-backed NXDOMAIN or NODATA answers for those questions. It is
+limited to direct, nonvalidating UDP or TCP routes. Requests with DO, CD, or
+ECS, and signed, validating, truncated, diagnostic, CNAME-chain, or other
+cache-owner results remain memory-only. The policy digest covers the complete
+resolver configuration and post-quantum DNSSEC policy. Snapshot keys include
+route index and generation, peer, protocol, and normalized question.
 
-Snapshots bind to the effective forwarding policy identity and are bounded by
-configured cache limits and file size. Restore rejects invalid records,
-unsupported file types, public file permissions, policy mismatches, and
-wall-clock rollback. Writes use a private temporary file, file sync, atomic
-rename, and parent-directory sync. The SHA-256 checksum detects accidental
-corruption; it does not authenticate a file against a writer who can replace
-it. Operators must keep the configured path under trusted filesystem access.
-Restored answers rebind the client request ID and age TTLs by the saved
-wall-clock interval. SIEVE admission remains enabled when configured.
+Native persistence has a separate best-effort owner sample. It reports entry
+and byte limits plus current charged usage without waiting for its lock. Busy
+or poisoned locks are unavailable, not zero. The daemon emits a versioned
+`native_persistent_cache_ownership` line when persistence is enabled and omits
+it when disabled. This cache budget is separate from the ordinary native
+answer cache.
 
-The feature remains experimental. It does not persist native Hickory caches,
-DNSSEC proof or validation caches, signed answers, or stale-only entries.
+Hickory Recursor and ordinary Resolver caches, DNSSEC proof and validation
+caches, signed answers, stale-only entries, and other answer owners are not
+persisted. UDP restore is shaped to 1232 bytes; stream and encrypted client
+ingress are shaped to the 65535-byte DNS message limit.
 
-## Native resolver extension
+## Verification
 
-The native `--resolver-config` path can now use the same opt-in snapshot file.
-Its policy digest covers the complete resolver configuration bytes and the
-post-quantum DNSSEC policy. Snapshot keys include the direct route index,
-route generation, peer address, UDP or TCP protocol, and normalized question.
-Only direct nonvalidating UDP/TCP routes receive a persistence identity.
+The A and AAAA resolver integration tests use synthetic loopback peers. They
+cover positive and SOA-negative restore, request ID rebinding, no peer work on
+a warm restore, DO bypass, policy mismatch, TCP-route eligibility, crash
+recovery, and separate persistent-cache entry and byte accounting.
 
-Admission stays deliberately narrow. The client request must be a standard
-IN/A query without DO, CD, or ECS. The response must pass the shared unsigned
-wire-cache checks: either one positive A record, or one SOA-backed NXDOMAIN or
-NODATA result, with a positive effective TTL. Signed, validating, ECS,
-truncated, diagnostic, CNAME-chain, and other cache-owner results stay in
-memory-only paths. UDP restore shapes to 1232 bytes; stream and encrypted
-client ingress shape to the 65535-byte DNS message limit.
-
-The focused regressions restore positive and negative UDP answers without
-peer work, reject a policy mismatch, restore an unsigned answer from a
-TCP-only upstream route, and prove that a DO=1 request bypasses the unsigned
-snapshot. A daemon process regression starts from `--resolver-config`, waits
-for the periodic snapshot, kills the daemon, restarts it, and confirms the
-restored answer does not contact the peer. Native snapshots retain the shared
-codec's file validation, atomic replacement, TTL aging, and policy checks.
-
-This closes the native direct-answer subset. It does not persist Hickory
-Recursor or ordinary Resolver caches, DNSSEC proof or validation state, or
-cache owners outside the subset above.
-
-## Executed regressions
-
-The resolver persistence suite covers fresh-answer restore and TTL aging,
-policy mismatch, checksum and truncation rejection, invalid versions, trailing
-bytes, malformed records, backward wall time, private file permissions,
-symlink rejection, ECS-scope selection, and SIEVE eviction after restore. The
-current run also verifies version-1 single-peer snapshot restore, malformed
-multi-peer route rejection, exact ordered-route restore, no upstream work on
-a restored route hit, a miss after route reordering, and a warm hit for the
-reordered route. The daemon crash-recovery and forwarding-policy reload tests
-also pass at this candidate source.
-
-The original multi-peer extension did not rerun the broader resolver and
-daemon suites. This native extension adds focused resolver and daemon process
-coverage. The full resolver and daemon suites and the evidence checks below
-now pass for the candidate.
-
-Commands and results for the current candidate worktree based on reconciled
-`origin/dev` `bff79a64`. The full all-target run was performed immediately
-before reconciliation; the intervening 29 commits changed no files under
-`crates/tdns-resolver` or `crates/tdnsd`. Focused checks were repeated here.
+Executed against the current source with Rust 1.99.1 and locked offline
+dependencies:
 
 ```text
-cargo +1.99.1 fmt --all
+CARGO_TARGET_DIR=/tmp/tdns-mi039-target CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 cargo +1.99.1 test --locked --offline -p tdns-resolver --test native_persistent_cache
+  4 passed, 0 failed
+
+CARGO_TARGET_DIR=/home/developer/technitiumdns-rs-dev-latest/target CARGO_BUILD_JOBS=1 cargo +1.99.1 test --locked --offline -p tdns-wire --test datagram unsigned_aaaa_cache_rebinds_positive_and_soa_negative_answers
+  1 passed, 0 failed
+
+cargo +1.99.1 fmt --all -- --check
   passed
-CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 check -p tdns-resolver -p tdnsd --all-targets --locked --offline
-  passed
-CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdns-resolver --test persistent_cache --locked --offline
-  5 passed, 0 failed
-CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdns-resolver --test native_persistent_cache --locked --offline
-  3 passed, 0 failed
-CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdnsd --test persistent_cache --test forwarding_reload --locked --offline
-  8 passed, 0 failed on the multi-peer base
-CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdnsd --test persistent_cache --locked --offline
-  2 passed, 0 failed, including native daemon crash recovery
-CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdns-resolver -p tdnsd --all-targets --locked --offline -- --test-threads=1
-  passed, 0 failed
-CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 check -p tdns-resolver -p tdnsd --all-targets --locked --offline
-  passed after reconciliation
-CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 clippy -p tdns-resolver -p tdnsd --all-targets --locked --offline -- -D warnings
-  passed
+
 python3 tools/check_migration_plan.py
-  passed: 49 questions, 122 deviations, 61 decision areas
+  passed: 49 questions, 123 deviations, 61 decision areas
+
 git diff --check
   passed
 ```
 
-No reference-server capture or performance trial was run for either
-extension. Repository-wide campaigns that depend on changed resolver or
-daemon sources still need requalification; focused persistence tests do not
-refresh those S05, transport, or slice-acceptance claims.
+The resolver suite also checks the persistent-owner sample: two retained
+entries have nonzero charge, and configured entry and byte limits are
+available.
+
+The daemon output regression
+`native_persistent_cache_report_separates_its_budget_and_live_charge` remains
+unverified. Its test build stopped while compiling `reqwest` because the host
+filesystem ran out of space (`No space left on device`). The earlier resolver
+build attempt in a second target directory stopped for the same reason while
+building `aws-lc-sys`; the successful resolver run above completed after space
+became available. The daemon failure is an environment limit, not a test
+result. Rerun the daemon output regression after space is available.
+
+No Technitium or Knot Resolver comparison, performance trial, independent
+review, or slice acceptance was produced by this change. Earlier A-only
+regressions at `48142894` include resolver and daemon crash-recovery coverage;
+they do not qualify the AAAA extension or the new daemon report line.
 
 ## Remaining qualification
 
-MI-039 remains **Partial**. The implemented native subset does not cover
-Hickory-owned recursive and ordinary resolver caches or other answer owners.
-The supported scopes still need comparison with pinned Knot Resolver and the
-original server where applicable, a broader cache-ownership review, and
-independent review. No production default is enabled.
+MI-039 remains **Partial**. Hickory-owned recursive and ordinary resolver
+caches and other answer owners remain outside persistence. Compare the
+supported scope with pinned Knot Resolver and the original server where
+applicable, decide whether to cover the remaining owners, complete the daemon
+report regression, and obtain independent review. Persistence remains opt-in
+and experimental.

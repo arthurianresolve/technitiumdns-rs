@@ -1185,3 +1185,72 @@ fn s03_udp_002_rejects_bad_limits_mismatches_and_private_glue_before_retry() {
         );
     }
 }
+
+#[test]
+fn unsigned_aaaa_cache_rebinds_positive_and_soa_negative_answers() {
+    use hickory_proto::rr::rdata::{AAAA, SOA};
+    use std::{net::Ipv6Addr, time::Duration};
+
+    let name = Name::from_ascii("address.example.").unwrap();
+    let mut query = Message::query();
+    query.add_query(Query::query(name.clone(), RecordType::AAAA));
+    let request = Datagram::decode(&query.to_vec().unwrap()).unwrap();
+    assert!(request.eligible_unsigned_address_cache_query());
+    assert!(!request.eligible_unsigned_a_cache_query());
+
+    let mut positive = Message::response(query.metadata.id, OpCode::Query);
+    positive.add_query(query.queries[0].clone());
+    positive.add_answer(Record::from_rdata(
+        name.clone(),
+        60,
+        RData::AAAA(AAAA(Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 46))),
+    ));
+    let positive = Datagram::decode(&positive.to_vec().unwrap()).unwrap();
+    assert_eq!(positive.cacheable_unsigned_address_ttl(&request), Some(60));
+    assert_eq!(positive.cacheable_unsigned_a_ttl(&request), None);
+
+    let mut next = query.clone();
+    next.metadata.id = next.metadata.id.wrapping_add(1);
+    let next = Datagram::decode(&next.to_vec().unwrap()).unwrap();
+    let rebound = positive
+        .rebind_cached_unsigned_address_after(&request, &next, Duration::from_secs(3), 1232)
+        .unwrap();
+    let rebound = Message::from_vec(&rebound.encode_public().unwrap()).unwrap();
+    assert_eq!(rebound.metadata.id, next.id());
+    assert_eq!(rebound.answers[0].ttl, 57);
+    assert!(matches!(rebound.answers[0].data, RData::AAAA(_)));
+
+    let mut negative = Message::response(query.metadata.id, OpCode::Query);
+    negative.metadata.response_code = ResponseCode::NXDomain;
+    negative.add_query(query.queries[0].clone());
+    negative.add_authority(Record::from_rdata(
+        name.clone(),
+        60,
+        RData::SOA(SOA::new(
+            name.clone(),
+            Name::from_ascii("hostmaster.address.example.").unwrap(),
+            1,
+            60,
+            60,
+            600,
+            60,
+        )),
+    ));
+    let negative = Datagram::decode(&negative.to_vec().unwrap()).unwrap();
+    assert_eq!(
+        negative.cacheable_unsigned_negative_address_ttl(&request),
+        Some(60)
+    );
+    let rebound = negative
+        .rebind_cached_unsigned_negative_address_after(
+            &request,
+            &next,
+            Duration::from_secs(3),
+            1232,
+        )
+        .unwrap();
+    let rebound = Message::from_vec(&rebound.encode_public().unwrap()).unwrap();
+    assert_eq!(rebound.metadata.id, next.id());
+    assert_eq!(rebound.metadata.response_code, ResponseCode::NXDomain);
+    assert_eq!(rebound.authorities[0].ttl, 57);
+}

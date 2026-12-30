@@ -41,7 +41,10 @@ pub use health::HealthSettings;
 mod doh_diagnostics;
 pub use doh_diagnostics::doh_body_failure_ede;
 pub mod native;
-pub use native::{ForwarderNames, ResourceMonitor, ResourceSnapshot, Service, Setup};
+pub use native::{
+    ForwarderNames, NativePersistentCacheSnapshot, ResourceMonitor, ResourceSnapshot, Service,
+    Setup,
+};
 
 // Q046-SCOPE-EXCLUDE-BEGIN multi-target-mask-cap
 /// Maximum same-priority targets per lookup while adaptive health uses a
@@ -109,9 +112,9 @@ impl CachedReply {
                 .saturating_add(now_ms.saturating_sub(self.stored_at_ms)),
         );
         self.response
-            .rebind_cached_unsigned_a_after(&self.upstream_query, request, age, limit)
+            .rebind_cached_unsigned_address_after(&self.upstream_query, request, age, limit)
             .or_else(|| {
-                self.response.rebind_cached_unsigned_negative_after(
+                self.response.rebind_cached_unsigned_negative_address_after(
                     &self.upstream_query,
                     request,
                     age,

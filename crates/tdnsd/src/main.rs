@@ -1258,6 +1258,7 @@ fn write_resource_report(
         let sample = monitor.snapshot();
         sample.write(out)?;
         sample.upstream_sockets.write(out)?;
+        write_native_persistent_cache_report(out, monitor)?;
     } else {
         writeln!(out, "native_resource_budget unavailable=true")?;
         writeln!(out, "native_socket_ownership unavailable=true")?;
@@ -1277,6 +1278,25 @@ fn write_resource_report(
     )?;
     write_process_descriptor_report(out, process_descriptor_counts())?;
     Ok(())
+}
+
+fn write_native_persistent_cache_report(
+    out: &mut impl io::Write,
+    monitor: &tdns_resolver::ResourceMonitor,
+) -> io::Result<()> {
+    let Some(cache) = monitor.persistent_cache_snapshot() else {
+        return Ok(());
+    };
+    let sampled =
+        |value: Option<usize>| value.map_or_else(|| "unavailable".into(), |n| n.to_string());
+    writeln!(
+        out,
+        "native_persistent_cache_ownership version=1 sampling=best_effort enabled=true entries={} entry_limit={} reserved_bytes={} byte_limit={}",
+        sampled(cache.entries),
+        cache.entry_limit,
+        sampled(cache.reserved_bytes),
+        cache.byte_limit,
+    )
 }
 
 fn write_client_admission_report(
@@ -1368,6 +1388,33 @@ fn process_descriptor_counts() -> Option<(usize, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn native_persistent_cache_report_separates_its_budget_and_live_charge() {
+        let config = br#"{"views":[{"clients":"127.0.0.0/8","default":{"mode":"udp","address":"192.0.2.1:53","validate":false}}]}"#;
+        let mut setup = tdns_resolver::Setup::read(config).unwrap();
+        let path = std::env::temp_dir().join(format!(
+            "tdns-native-resource-report-{}-{}.cache",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        setup
+            .service
+            .enable_persistent_cache(&path, [0x53; 32])
+            .unwrap();
+        let monitor = setup.service.resource_monitor();
+        let mut report = Vec::new();
+        write_native_persistent_cache_report(&mut report, &monitor).unwrap();
+        assert_eq!(
+            String::from_utf8(report).unwrap(),
+            "native_persistent_cache_ownership version=1 sampling=best_effort enabled=true entries=0 entry_limit=4096 reserved_bytes=0 byte_limit=67108864\n"
+        );
+        drop(setup);
+        let _ = std::fs::remove_file(path);
+    }
 
     #[test]
     fn s03_client_fairness_001_cli_requires_tls_or_quic_and_independent_positive_limits() {

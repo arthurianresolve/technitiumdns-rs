@@ -78,6 +78,18 @@ impl NativePersistentCache {
         u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX)
     }
 
+    pub(crate) fn limits(&self) -> (usize, usize) {
+        (
+            self.persistence.limits.entries.get(),
+            self.persistence.limits.bytes.get(),
+        )
+    }
+
+    pub(crate) fn try_usage(&self) -> Option<(usize, usize)> {
+        let cache = self.cache.try_lock().ok()?;
+        Some((cache.len(), cache.bytes()))
+    }
+
     pub(crate) fn lookup(
         &self,
         key: &CacheKey<QuestionKey>,
@@ -677,8 +689,8 @@ fn validate_record(record: &Record) -> bool {
         return false;
     }
     let Some(ttl) = response
-        .cacheable_unsigned_a_ttl(query)
-        .or_else(|| response.cacheable_unsigned_negative_ttl(query))
+        .cacheable_unsigned_address_ttl(query)
+        .or_else(|| response.cacheable_unsigned_negative_address_ttl(query))
     else {
         return false;
     };
@@ -853,7 +865,7 @@ fn validate_multi_flight_key(route: &MultiFlightKey, key: &CacheKey<QuestionKey>
     query.is_request()
         && query.is_standard_query()
         && query.recursion_desired()
-        && query.eligible_unsigned_a_cache_query()
+        && query.eligible_unsigned_address_cache_query()
         && query.id() == 0
         && name.to_lowercase().to_ascii() == key.question.name
         && u16::from(class) == key.question.class
