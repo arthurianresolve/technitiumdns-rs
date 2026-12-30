@@ -5,14 +5,14 @@ import json
 from pathlib import Path
 import unittest
 
-from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
+from runtime_test_fixture import TRANSPORT_FIXTURE, recorded_runtime
 import ecs_maximum_copies as evidence
 
 
 class EcsMaximumPhysicalCopies(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(REPLAY_FIXTURE, 'ecs_maximum_copies'))
+        cls.enterClassContext(recorded_runtime(TRANSPORT_FIXTURE, 'ecs_maximum_copies'))
         cls.report = json.loads(evidence.REPORT.read_bytes())
 
     def reject(self, mutate):
@@ -25,8 +25,8 @@ class EcsMaximumPhysicalCopies(unittest.TestCase):
         result = evidence.validate(self.report)
         self.assertEqual(result['processes'], 8)
         self.assertEqual(result['instrumented_profiles'], 4)
-        self.assertEqual(result['active_record'], 5286)
-        self.assertEqual(result['zero_in_observed_profiles'], 6006)
+        self.assertEqual(result['active_record'], 5259)
+        self.assertEqual(result['zero_in_observed_profiles'], 5977)
         self.assertEqual(result['pair_credit'], 0)
         self.assertFalse(result['global_exclusion'])
 
@@ -54,7 +54,7 @@ class EcsMaximumPhysicalCopies(unittest.TestCase):
 
     def test_inactive_copy_is_not_a_global_exclusion(self):
         self.reject(lambda report: report.update(
-            measured_zero_scope='record 6006 is unreachable and excluded'))
+            measured_zero_scope='record 5977 is unreachable and excluded'))
 
     def test_pair_credit_cannot_be_added(self):
         self.reject(lambda report: report.update(pair_credit=1))

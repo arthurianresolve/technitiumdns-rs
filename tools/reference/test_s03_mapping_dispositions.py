@@ -6,7 +6,7 @@ import unittest
 import zlib
 from unittest.mock import patch
 
-from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
+from runtime_test_fixture import TRANSPORT_FIXTURE, recorded_runtime
 import runtime_source
 import s03_mapping_dispositions as evidence
 from s03_mapping_payload import (
@@ -153,7 +153,7 @@ class MappingPayloadControls(unittest.TestCase):
 class MappingDispositionControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(REPLAY_FIXTURE, 's03_mapping_dispositions'))
+        cls.enterClassContext(recorded_runtime(TRANSPORT_FIXTURE, 's03_mapping_dispositions'))
         cls.report = json.loads(evidence.REPORT.read_bytes())
 
     def test_all_six_names_reconcile_without_physical_copy_or_coverage_transfer(self):
@@ -166,7 +166,7 @@ class MappingDispositionControls(unittest.TestCase):
         row, = [row for name, row in self.report['functions'].items()
                 if name.endswith('ConnectionBudgetSnapshot9quiescent')]
         self.assertEqual([block['physical_record'] for block in row['physical_counter_records']],
-                         [15444, 22364])
+                         [15105, 18282])
         self.assertIn('per-copy evaluation attribution remains open', row['physical_attribution'])
         self.assertEqual(self.report['accepted_pair_credit'], 0)
 
