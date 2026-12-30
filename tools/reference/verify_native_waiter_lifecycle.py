@@ -44,11 +44,13 @@ ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-4ee10ea6'] = 'd8d479c
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-6e772bdb'] = 'a546fb4e02b752c8c0abf0949b34ee692cccb1b0310ce9fe991940e51f10ca09'
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-97b09ef5'] = '21451815ec41a56d2d90098bb15535acd25d65ed07f43badfa20895fc9a63bba'
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-f5fec7a8'] = 'e66d80249d8fc1934b21ef66c19a4ab1111c059260cf5020e00eb886e8cc45bf'
-FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-6336c082'
-GROUP_SHA = '2d1f1f001a35fda394f8e5f60b02424bd98fd2ef4c0310a2c55862ddc61da994'
+ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-6336c082'] = '2d1f1f001a35fda394f8e5f60b02424bd98fd2ef4c0310a2c55862ddc61da994'
+ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-8dc1e5bf'] = '0c833cdc8763b95137675ef8595fc65ff0405847643ed78c3b10c09c516bb72d'
+FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-83de0832'
+GROUP_SHA = '277cd6c9c45ac85f23db0442ef4b2f4008e387eff9d5d126524ca9b944747ac4'
 ADDITIONAL_CURRENT = {
-    case.ROOT / 'evidence/s05/native-waiter-lifecycle-8dc1e5bf':
-        '0c833cdc8763b95137675ef8595fc65ff0405847643ed78c3b10c09c516bb72d',
+    case.ROOT / 'evidence/s05/native-waiter-lifecycle-15afeef1':
+        '72299e762b47ee9650a98def08c016c71c91a1094d0b1b6c069ea8df7b1f3c84',
 }
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-admission-refresh'] = '7b097e7ce4839bd470dce6557436e2d5e65931b67ff2d6844c7a44f0cbb7e261'
 

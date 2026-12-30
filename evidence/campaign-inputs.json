@@ -91,7 +91,11 @@
         "evidence/s05/native-waiter-lifecycle-6336c082/inputs.json",
         "evidence/s05/native-waiter-lifecycle-6336c082/report.json",
         "evidence/s05/native-waiter-lifecycle-8dc1e5bf/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-8dc1e5bf/report.json"
+        "evidence/s05/native-waiter-lifecycle-8dc1e5bf/report.json",
+        "evidence/s05/native-waiter-lifecycle-83de0832/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-83de0832/report.json",
+        "evidence/s05/native-waiter-lifecycle-15afeef1/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-15afeef1/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py",
       "exclude_inputs": [
