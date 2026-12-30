@@ -39,7 +39,7 @@ The configured-route Q046 check runs separately.
 | [S04 policy feed](s04/feed-status/decisions-44e29645.json) | `44e29645` |
 | [S05 integrated forwarding](s05/integrated-forwarder-c76eb208/build.json) | `c76eb208` |
 | [S06 routing and referrals](s06/native-integration-eca66a1b/report.json) | `eca66a1b` |
-| [S15 VM108 mixed TTL](s15/vm108-cache-b142287c/report.json) | `b142287c` |
+| [S15 VM108 mixed TTL](s15/vm108-cache-c76eb208/report.json) | `c76eb208` |
 
 <!-- end selected reports -->
 

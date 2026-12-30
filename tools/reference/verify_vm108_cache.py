@@ -80,10 +80,15 @@ PRE_NATIVE_QUIC = Replay(
     '58dfee514ae5371589615fd1ff1d4ba91a02150e0574aef284a4c76d7e8e6765',
     'e350ef981cc68716e830929dde694e2735a017f684a7a235e0c8a53d8da98565',
 )
-CURRENT = Replay(
+PRE_INDEXED_CACHE = Replay(
     'b142287c',
     'adb2b7ae807ced9bda60db17bb2c1d041b5cb7cf72d608c8ad2bf14bc8ce532b',
     '8685435fd89f4686af854436ffb7ab5f0d72497381a875d2e944cabb0cc69848',
+)
+CURRENT = Replay(
+    'c76eb208',
+    'a9b131fce790d8a187afd11147858d41003b680fbb85e4431234b0f5417e4c28',
+    '153fee5e171cf901fdb0f84a90b2103ee3018816646fb0c6302f4ad4f359f88d',
 )
 BASELINE_LOG_SHA = '6f6bd6dcdb8b6c7a871744e1402f37a2e7920752f4e9f8cb98294c2563c81b19'
 SOURCES = ('tools/perf/qualify_vm108_cache.py', 'tools/perf/qualify_doq_cache.py',
@@ -133,7 +138,7 @@ def validate_builds(record, replay):
                                      '-p', 'tdnsd'] and re.fullmatch('[a-f0-9]{64}', build['build_log_sha256']),
                 'VM108 release build binding differs')
 
-    if replay in (PRE_HYBRID, PRE_DOH_BODY, PRE_PERSISTENCE, PRE_NATIVE_QUIC, CURRENT):
+    if replay in (PRE_HYBRID, PRE_DOH_BODY, PRE_PERSISTENCE, PRE_NATIVE_QUIC, PRE_INDEXED_CACHE, CURRENT):
         # The independent rebuild retains the original executable, compiler and recipe.
         # Its fresh Cargo log and schema-three source manifest are pinned separately.
         original = json.loads((FOLDER / 'report.json').read_bytes())
@@ -152,7 +157,7 @@ def validate(record, *, require_current=True):
 def validate_run(record, replay):
     commit = record['source_commit']
     validate_builds(record, replay)
-    paired = replay in (PRE_EXPIRY, PRE_REFRESH, PRE_RELOAD, PRE_ACCOUNTING, PRE_HYBRID, PRE_DOH_BODY, PRE_PERSISTENCE, PRE_NATIVE_QUIC, CURRENT)
+    paired = replay in (PRE_EXPIRY, PRE_REFRESH, PRE_RELOAD, PRE_ACCOUNTING, PRE_HYBRID, PRE_DOH_BODY, PRE_PERSISTENCE, PRE_NATIVE_QUIC, PRE_INDEXED_CACHE, CURRENT)
     require(type(record['schema']) is int and record['schema'] == (2 if paired else 1) and
             record['case'] == 'S15-IO-001' and
             record['host_label'] == 'VM108' and record['machine'] == 'x86_64' and
@@ -302,6 +307,9 @@ def verify(folder=FOLDER, *, require_current=True):
     pre_native_quic = checked_run(PRE_NATIVE_QUIC.folder, PRE_NATIVE_QUIC)
     require(same_record(pre_native_quic['sources_sha256'], paired['sources_sha256']),
             'VM108 pre-native-QUIC workload differs from paired sampling')
+    pre_indexed_cache = checked_run(PRE_INDEXED_CACHE.folder, PRE_INDEXED_CACHE)
+    require(same_record(pre_indexed_cache['sources_sha256'], paired['sources_sha256']),
+            'VM108 pre-indexed-cache workload differs from paired sampling')
     record = archive
     if require_current:
         record = checked_run(CURRENT.folder, CURRENT)
