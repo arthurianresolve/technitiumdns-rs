@@ -9,7 +9,7 @@ from replay_resolver_service import require
 
 ARCHIVES = ('608c18b5', 'd91aae8d')
 PRE_ACCOUNTING = '0ffdc971'
-# These schedules also retain three additional captures.
+# These schedules also retain additional captures.
 ACCOUNTING_REPLAYS = {'pinned-pq-positive', 'native-zero-coexistence', 'signed-zero-denial'}
 # These schedules were repeated with nonblocking daemon shutdown.
 VIEW_REPLAYS = {'overlap-views': '946a9264', 'source-zero-views': '946a9264'}
@@ -20,8 +20,8 @@ def pinned_replay(folder, stem, digests, label):
     archives = (*ARCHIVES, VIEW_REPLAYS.get(folder.name, 'a7330b6f'))
     current = PRE_ACCOUNTING
     if folder.name in ACCOUNTING_REPLAYS:
-        archives = (*archives, PRE_ACCOUNTING, 'bc8be5d9', '6e772bdb')
-        current = '97b09ef5'
+        archives = (*archives, PRE_ACCOUNTING, 'bc8be5d9', '6e772bdb', '97b09ef5')
+        current = '83de0832'
     require(type(digests) is dict and set(digests) == {*archives, current},
             f'{label} revisions differ')
     extension = 'json' if stem == 'comparison' else 'json.gz'
