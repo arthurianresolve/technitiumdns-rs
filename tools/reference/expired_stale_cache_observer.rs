@@ -28,7 +28,8 @@ fn expired_stale_snapshot(state: &State, key: &Key, limits: Limits) -> serde_jso
         "entries": state.cache.len(),
         "bytes": state.bytes,
         "order": state.order.len(),
-        "ordered_key": state.order.contains(key),
+        // Inspect FIFO membership independently so an orphaned key stays visible.
+        "ordered_key": state.order.values().any(|(ordered, _)| ordered == key),
         "scopes": state.scoped.len(),
         "failures": state.failures.len(),
         "failure_order": state.failure_order.len(),

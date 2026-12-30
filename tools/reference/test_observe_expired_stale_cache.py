@@ -18,6 +18,8 @@ class ExpiredStaleCacheTests(unittest.TestCase):
             ((2, 'snapshots'), [], 'expected prime, failure and recovery'),
             ((2, 'snapshots', 1, 'bytes'), 1204, 'expired entry or byte charge'),
             ((2, 'snapshots', 1, 'bytes'), False, 'noninteger publication field'),
+            ((2, 'snapshots', 1, 'ordered_key'), True, 'positive cache membership'),
+            ((2, 'snapshots', 2, 'ordered_key'), False, 'positive cache membership'),
             ((2, 'snapshots', 1, 'failure_order'), True, 'noninteger publication field'),
             ((2, 'snapshots', 1, 'ordered_failure_key'), False, 'failure cache membership'),
             ((2, 'snapshots', 1, 'failure', 'servfail_peer'), None, 'typed caller failure'),
