@@ -94,13 +94,21 @@ PRE_PERSISTENCE_DIGESTS = {
     'udp-checked-ecs-cache': 'b3b159fbfc3445c5ae33fc10a68d61e94cd101038b4c24c05c69192a1c5e41b8',
     'iterative-cache-boundary': 'be6bdbb264e58cd3ddd85dea436e89ef484bb703489614a403e70a804506f30e',
 }
-CURRENT = S05 / 'cache-signed-83de0832'
-DIGESTS = {
+PRE_NATIVE_QUIC = S05 / 'cache-signed-83de0832'
+PRE_NATIVE_QUIC_DIGESTS = {
     'private-routes': '4819a7ba41d113490495e423773df5683784a3d80ee20d2293dff2b5ffe5d184',
     'private-tcp-routes': '3787ace7a432a0159f424e41a5f9ab141f69d9b0eb3b28b674de6b7561412643',
     'private-additional-routes': 'cd468d6ac2db1ae52f6e972c1b3d45cc5bbebf530f9906afa7302ceeda629531',
     'udp-checked-ecs-cache': 'e4c8e04f5f32a1196452986b2f4dbf45234ccd59c780d9720040a52537eab733',
     'iterative-cache-boundary': '089a95bb4147b25c19b8a9f2c57d880ba25a4a10e8b2abcf4514d71661845dc1',
+}
+CURRENT = S05 / 'cache-signed-b142287c'
+DIGESTS = {
+    'private-routes': '08d16613dd9d5fbe2bb3dde6f050c56b6e04a545635990687eca89a94355ebfa',
+    'private-tcp-routes': '8ce7b2056927928b33053e8a13e6cfc59cb59ff40bb9bed22284b450cd7af45a',
+    'private-additional-routes': 'c0c3c9d763abb736fb699a553fbb222896c1aaa8bf6c27cf1cc6e1acd72e8c06',
+    'udp-checked-ecs-cache': 'e81ca344d867cfea16e9c0798343c78559070e80d09fa69ead2272b20d10d40b',
+    'iterative-cache-boundary': 'f933a1d2de1aefb0d244c6289842bbce3446d3fe1e10d11689593e7733b689d0',
 }
 
 
@@ -127,6 +135,11 @@ def verify_archive(name):
            '7caa49b1d7c1dd270f196812f266d1e8f1f7ed92edde3cd05c3e4295265c3256')
     pinned(S05 / 'cache-state-97b09ef5/report.json',
            'b744b255df6148cbe9522b5746c0318d64ce03517b4a2b3ba5ddb0bd8da715ea')
+    pinned(PRE_NATIVE_QUIC / (name + '.json.gz'), PRE_NATIVE_QUIC_DIGESTS[name])
+    pinned(S05 / 'integrated-forwarder-83de0832/build.json',
+           'e350ef981cc68716e830929dde694e2735a017f684a7a235e0c8a53d8da98565')
+    pinned(S05 / 'cache-state-83de0832/report.json',
+           'f1ef230c86a08270b9431023322442ed68e102fc7a234146ccc91e4191adfa5b')
     pinned(PRE_ACCOUNTING / (name + '.json.gz'), PRE_ACCOUNTING_DIGESTS[name])
     pinned(S05 / 'integrated-forwarder-c1ee97d7/build.json',
            '2cb648a44ab45ad612a6b319edca463d608d7c54c826e7e63fa545f0b7004ee5')
@@ -200,10 +213,10 @@ def validate_build(record, variant, *, current):
 
 def check_binding(record, variant):
     """Compare pinned capture identities without granting current-runtime credit."""
-    forward = json.loads(pinned(S05 / 'integrated-forwarder-83de0832/build.json',
-                                'e350ef981cc68716e830929dde694e2735a017f684a7a235e0c8a53d8da98565'))
-    cache = json.loads(pinned(S05 / 'cache-state-83de0832/report.json',
-                              'f1ef230c86a08270b9431023322442ed68e102fc7a234146ccc91e4191adfa5b'))['build']
+    forward = json.loads(pinned(S05 / 'integrated-forwarder-b142287c/build.json',
+                                '8685435fd89f4686af854436ffb7ab5f0d72497381a875d2e944cabb0cc69848'))
+    cache = json.loads(pinned(S05 / 'cache-state-b142287c/report.json',
+                              '678c1078974d574d5557f4937754bc330a0fe47e55fc3bdbe5ea115103b19ba4'))['build']
     binary = forward['signed'] if variant == 'stock' else cache['observer']
     require(record['source_commit'] == forward['peer_commit'] and
             same_runtime_source(ROOT, record['source_commit'], forward['peer_commit']) and
