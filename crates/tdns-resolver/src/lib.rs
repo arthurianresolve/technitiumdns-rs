@@ -883,8 +883,8 @@ impl PeerForwarder {
     }
 
     /// Atomically save the currently fresh, cacheable unsigned answers.
-    /// Multi-peer route cache entries are omitted because their route key is
-    /// intentionally process-local.
+    /// Multi-peer route entries retain their ordered peer and namespace key so
+    /// they are restored only for the same route after restart.
     pub async fn persist_cache(&self) -> Result<(), io::Error> {
         let Some(persistence) = self.persistent_cache.clone() else {
             return Ok(());
