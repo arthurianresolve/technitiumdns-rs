@@ -14,9 +14,11 @@ from runtime_qualification import qualify_runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = ROOT / 'evidence/s05/integrated-denial-962e356f'
 ARCHIVE_SHA = '6c34afe1427184becce63d01423a016c5ab4aedf0899fe94889352bfcd07d448'
-FOLDER = ROOT / 'evidence/s05/integrated-denial-4e0864be'
-SOURCE = '4e0864be26364232885953bb5472985f20eb9858'
-MANIFEST_SHA = '93a9d7bdb240647a01142f8424f8fceb4d4c37d107f6515e31cc37691521607c'
+PRE_PERSISTENCE = ROOT / 'evidence/s05/integrated-denial-4e0864be'
+PRE_PERSISTENCE_SHA = 'a4788ea980cbcadb2754ebea0b9ca52eb1cb6446c6043dfa1f0cb53242d68ae8'
+FOLDER = ROOT / 'evidence/s05/integrated-denial-8c923d18'
+SOURCE = '8c923d1896be931955476f6cece60282497c0dbb'
+MANIFEST_SHA = '6b4b9ee4343a620b21d273cc4b41b4f6ec8cb05b0ebfb15b9fbbb0ec07c1968d'
 FILES = ('candidate-a.json', 'candidate-b.json', 'comparison.json', 'cache.json')
 
 
@@ -26,6 +28,7 @@ def sha(data):
 
 def verify(build=None, excluded_pids=()):
     verify_group(ROOT, sorted(ARCHIVE.glob('*.json')), ARCHIVE_SHA, 'previous supplemental denial pair')
+    verify_group(ROOT, sorted(PRE_PERSISTENCE.glob('*.json')), PRE_PERSISTENCE_SHA, 'pre-persistence supplemental denial pair')
     raw = (FOLDER / 'manifest.json').read_bytes()
     require(sha(raw) == MANIFEST_SHA, 'supplemental denial manifest differs')
     manifest = json.loads(raw)
@@ -37,7 +40,7 @@ def verify(build=None, excluded_pids=()):
                 'supplemental denial observation differs')
     reference = manifest['build_record']
     require(reference['commit'] == SOURCE
-            and reference['path'] == 'evidence/s05/integrated-forwarder-97b09ef5/build.json',
+            and reference['path'] == 'evidence/s05/integrated-forwarder-83de0832/build.json',
             'supplemental denial retained build reference differs')
     raw = subprocess.check_output(['git', 'show', SOURCE + ':' + reference['path']], cwd=ROOT)
     require(sha(raw) == reference['sha256'], 'supplemental denial retained build changed')
