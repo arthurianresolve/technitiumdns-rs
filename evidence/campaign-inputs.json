@@ -1236,7 +1236,8 @@
         "evidence/s05/integrated-forwarder-b142287c/integrated-a.json",
         "evidence/s05/integrated-forwarder-b142287c/integrated-b.json",
         "evidence/s05/integrated-forwarder-b142287c/run-a.json",
-        "evidence/s05/integrated-forwarder-b142287c/run-b.json"
+        "evidence/s05/integrated-forwarder-b142287c/run-b.json",
+        "evidence/s05/integrated-denial-dde3bd9d"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py",
       "exclude_inputs": [
