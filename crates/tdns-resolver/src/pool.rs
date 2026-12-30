@@ -885,6 +885,11 @@ impl ResourceSnapshot {
 }
 
 impl ResourceMonitor {
+    /// Observe the shared managed DoQ domain. Opaque native QUIC is outside it.
+    pub fn quic_socket_monitor(&self) -> tdns_transport::QuicSocketMonitor {
+        self.connections.quic_socket_monitor()
+    }
+
     /// Sample ownership without waiting for resolver or validation-cache locks.
     /// Lock contention produces unavailable collection samples; sampling does
     /// not acquire work permits or reclaim cache entries. Backend references

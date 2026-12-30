@@ -864,6 +864,10 @@ async fn run(config: Args) -> io::Result<()> {
     }
     let clients = tdns_transport::ClientAdmission::new(client_limits);
     let listeners = config.dns.bind(ingress_limits).await?;
+    let quic_resources: Vec<_> = listeners
+        .iter()
+        .filter_map(dns::Listener::quic_socket_monitor)
+        .collect();
     #[cfg(feature = "dnscrypt")]
     let dnscrypt_resources = listeners
         .iter()
@@ -1046,6 +1050,7 @@ async fn run(config: Args) -> io::Result<()> {
                     let _ = write_dnscrypt_resource_report(&mut stderr, dnscrypt_resources.as_ref());
                     #[cfg(not(feature = "dnscrypt"))]
                     let _ = write_dnscrypt_resource_report(&mut stderr, None);
+                    let _ = write_quic_resource_report(&mut stderr, &quic_resources, resources.as_ref(), forwarder.as_ref(), "running");
                     let _ = write_resource_report(&mut stderr, ingress_limits, &clients, resources.as_ref(), forwarder.as_ref(), "running");
                 }
             }
@@ -1083,6 +1088,13 @@ async fn run(config: Args) -> io::Result<()> {
         let _ = write_dnscrypt_resource_report(&mut stderr, dnscrypt_resources.as_ref());
         #[cfg(not(feature = "dnscrypt"))]
         let _ = write_dnscrypt_resource_report(&mut stderr, None);
+        let _ = write_quic_resource_report(
+            &mut stderr,
+            &quic_resources,
+            resources.as_ref(),
+            forwarder.as_ref(),
+            "shutdown",
+        );
         let _ = write_resource_report(
             &mut stderr,
             ingress_limits,
@@ -1093,6 +1105,55 @@ async fn run(config: Args) -> io::Result<()> {
         );
     }
     result
+}
+
+fn write_quic_resource_report(
+    out: &mut impl io::Write,
+    listeners: &[(
+        tdns_transport::QuicProtocol,
+        tdns_transport::QuicSocketMonitor,
+    )],
+    native: Option<&tdns_resolver::ResourceMonitor>,
+    forwarder: Option<&tdns_resolver::ForwarderResourceMonitor>,
+    phase: &str,
+) -> io::Result<()> {
+    use tdns_transport::QuicProtocol;
+
+    let mut doq = 0;
+    let mut doh3 = 0;
+    for (protocol, monitor) in listeners {
+        let sockets = monitor.snapshot().udp_sockets;
+        match protocol {
+            QuicProtocol::Doq => doq += sockets,
+            QuicProtocol::Doh3 => doh3 += sockets,
+        }
+    }
+    let mut domains = Vec::new();
+    for monitor in native
+        .map(tdns_resolver::ResourceMonitor::quic_socket_monitor)
+        .into_iter()
+        .chain(forwarder.map(tdns_resolver::ForwarderResourceMonitor::quic_socket_monitor))
+    {
+        if !domains
+            .iter()
+            .any(|prior: &tdns_transport::QuicSocketMonitor| prior.same_domain(&monitor))
+        {
+            domains.push(monitor);
+        }
+    }
+    let managed = if domains.is_empty() {
+        "unavailable".to_owned()
+    } else {
+        domains
+            .iter()
+            .map(|monitor| monitor.snapshot().udp_sockets)
+            .sum::<usize>()
+            .to_string()
+    };
+    writeln!(
+        out,
+        "project_quic_socket_ownership version=1 phase={phase} sampling=atomic_best_effort listener_doq_udp_sockets={doq} listener_doh3_udp_sockets={doh3} managed_doq_udp_sockets={managed} native_quic_udp_sockets=unavailable outbound_doh3_udp_sockets=unavailable"
+    )
 }
 
 fn current_forwarder_monitor(

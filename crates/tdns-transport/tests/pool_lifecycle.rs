@@ -438,6 +438,97 @@ async fn s03_pool_lifecycle_001_doh_retains_two_correlated_connections_in_one_vi
 fn doq_settings(connections: usize, idle: usize) -> ConnectionPoolSettings {
     policy(connections, idle, 10000, 60000)
 }
+
+#[tokio::test]
+async fn s01_resource_quic_001_shared_pools_count_sockets_through_reuse_and_draining() {
+    let mut peer = Peer::start(Protocol::Doq, 2, false).await;
+    let trust = DoqTrust::from_pem(&peer.pem).unwrap();
+    let endpoint = DoqEndpoint {
+        trust: &trust,
+        sources: OutboundSources::default(),
+        peer: peer.address,
+        name: "localhost",
+    };
+    let budget = Arc::new(ConnectionBudget::default());
+    let monitor = budget.quic_socket_monitor();
+    let pool = Arc::new(DoqPool::with_budget(budget.clone()));
+    let alias = pool.clone();
+    let options = doq_settings(2, 2);
+    doq_echo(&pool, 0, endpoint, options, 1).await;
+    peer.event(Event::Accepted(1)).await;
+    assert_eq!(monitor.snapshot().udp_sockets, 1);
+    doq_echo(&alias, 0, endpoint, options, 2).await;
+    assert_eq!(monitor.snapshot().udp_sockets, 1);
+    assert!(peer.events.try_recv().is_err());
+    doq_echo(&pool, 1, endpoint, options, 3).await;
+    peer.event(Event::Accepted(2)).await;
+    assert_eq!(monitor.snapshot().udp_sockets, 2);
+    drop(pool);
+    assert_eq!(monitor.snapshot().udp_sockets, 2);
+    drop(alias);
+    // Drop schedules draining; the driver still owns both UDP sockets.
+    assert_eq!(monitor.snapshot().udp_sockets, 2);
+    timeout(WINDOW, async {
+        while monitor.snapshot().udp_sockets != 0 || !budget.snapshot().quiescent() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    let mut closed = vec![];
+    for _ in 0..2 {
+        let Event::Closed(id) = timeout(WINDOW, peer.events.recv()).await.unwrap().unwrap() else {
+            panic!("unexpected new connection");
+        };
+        closed.push(id);
+    }
+    closed.sort();
+    assert_eq!(closed, [1, 2]);
+    peer.finish().await;
+}
+
+#[tokio::test]
+async fn s01_resource_quic_001_cancelled_handshake_releases_socket_and_capacity() {
+    let peer = Peer::start(Protocol::Doq, 1, false).await;
+    let trust = DoqTrust::from_pem(&peer.pem).unwrap();
+    let sink = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let budget = Arc::new(ConnectionBudget::default());
+    let monitor = budget.quic_socket_monitor();
+    let pool = DoqPool::with_budget(budget.clone());
+    let query = message(0);
+    let mut request = Box::pin(pool.exchange_with_settings(
+        0u8,
+        DoqEndpoint {
+            trust: &trust,
+            sources: OutboundSources::default(),
+            peer: sink.local_addr().unwrap(),
+            name: "localhost",
+        },
+        doq_settings(1, 1),
+        &query,
+        deadline(),
+        true,
+    ));
+    let mut packet = [0; 2048];
+    let (_, address) = tokio::select! {
+        result = &mut request => panic!("handshake unexpectedly completed: {result:?}"),
+        result = timeout(WINDOW, sink.recv_from(&mut packet)) => result.unwrap().unwrap(),
+    };
+    assert_eq!(monitor.snapshot().udp_sockets, 1);
+    assert_eq!(budget.snapshot().reserved, 1);
+    drop(request);
+    drop(pool);
+    timeout(WINDOW, async {
+        while monitor.snapshot().udp_sockets != 0 || !budget.snapshot().quiescent() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    // The monitor remains alive; the source socket is nevertheless closed.
+    std::net::UdpSocket::bind(address).unwrap();
+    peer.finish().await;
+}
 async fn doq_echo(
     pool: &DoqPool<u8>,
     scope: u8,

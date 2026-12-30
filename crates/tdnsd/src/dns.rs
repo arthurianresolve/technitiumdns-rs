@@ -224,6 +224,18 @@ pub(crate) enum Listener {
 }
 
 impl Listener {
+    pub(crate) fn quic_socket_monitor(
+        &self,
+    ) -> Option<(
+        tdns_transport::QuicProtocol,
+        tdns_transport::QuicSocketMonitor,
+    )> {
+        match self {
+            Self::Quic(listener, _) => Some((listener.protocol(), listener.socket_monitor())),
+            _ => None,
+        }
+    }
+
     #[cfg(feature = "dnscrypt")]
     pub(crate) fn dnscrypt_resource_monitor(&self) -> Option<tdns_dnscrypt::ResourceMonitor> {
         match self {

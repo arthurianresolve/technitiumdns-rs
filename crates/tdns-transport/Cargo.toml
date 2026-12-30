@@ -23,6 +23,7 @@ quinn.workspace = true
 reqwest.workspace = true
 rustls.workspace = true
 sha2.workspace = true
+socket2 = "0.6.5"
 tokio-rustls.workspace = true
 tokio.workspace = true
 tdns-config = { path = "../tdns-config" }

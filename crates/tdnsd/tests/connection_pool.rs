@@ -19,6 +19,161 @@ use tokio::time::timeout;
 const WINDOW: Duration = Duration::from_secs(3);
 const DAEMON: &str = env!("CARGO_BIN_EXE_tdnsd");
 
+#[cfg(target_os = "linux")]
+fn quic_report(daemon: &Daemon, lines: &std::sync::mpsc::Receiver<String>) -> String {
+    assert!(
+        Command::new("kill")
+            .args(["-USR1", &daemon.0.id().to_string()])
+            .status()
+            .unwrap()
+            .success()
+    );
+    loop {
+        let line = lines.recv_timeout(WINDOW).unwrap();
+        if line.starts_with("project_quic_socket_ownership version=1 phase=running ") {
+            assert!(line.contains("native_quic_udp_sockets=unavailable"));
+            assert!(line.contains("outbound_doh3_udp_sockets=unavailable"));
+            return line;
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn owned_udp_ports(pid: u32) -> Vec<u16> {
+    use std::collections::HashSet;
+    let root = PathBuf::from(format!("/proc/{pid}"));
+    let inodes: HashSet<_> = std::fs::read_dir(root.join("fd"))
+        .unwrap()
+        .filter_map(|entry| std::fs::read_link(entry.ok()?.path()).ok())
+        .filter_map(|target| {
+            target
+                .to_str()?
+                .strip_prefix("socket:[")?
+                .strip_suffix(']')
+                .map(str::to_owned)
+        })
+        .collect();
+    let mut ports = vec![];
+    for table in ["net/udp", "net/udp6"] {
+        let content = std::fs::read_to_string(root.join(table)).unwrap();
+        for line in content.lines().skip(1) {
+            let fields: Vec<_> = line.split_whitespace().collect();
+            if inodes.contains(fields[9]) {
+                ports.push(u16::from_str_radix(fields[1].split_once(':').unwrap().1, 16).unwrap());
+            }
+        }
+    }
+    ports.sort();
+    ports
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn s01_resource_quic_001_daemon_doq_report_matches_owned_kernel_sockets() {
+    let mut peer = Peer::start(Protocol::Doq, 1, true).await;
+    let scratch = Scratch::new();
+    scratch.config(
+        &peer,
+        Protocol::Doq,
+        json!({"maxConnections":1,"maxIdle":1,"idleTimeoutMs":10000,"maxAgeMs":60000}),
+    );
+    let (daemon, lines) = Daemon::start_reporting(&scratch, true);
+    let initial = quic_report(&daemon, &lines);
+    assert!(initial.contains("managed_doq_udp_sockets=0"), "{initial}");
+    assert_eq!(owned_udp_ports(daemon.0.id()), [daemon.1.port()]);
+    let client = UdpSocket::bind("127.0.0.2:0").await.unwrap();
+    for id in 1..=3 {
+        query(&client, &daemon, &mut peer, id).await;
+        let report = quic_report(&daemon, &lines);
+        assert!(report.contains("managed_doq_udp_sockets=1"), "{report}");
+        assert!(report.contains("listener_doq_udp_sockets=0"), "{report}");
+        assert!(report.contains("listener_doh3_udp_sockets=0"), "{report}");
+        let ports = owned_udp_ports(daemon.0.id());
+        assert_eq!(ports.len(), 2, "{ports:?}");
+        assert!(ports.contains(&daemon.1.port()));
+    }
+    peer.event(Event::Accepted(1)).await;
+    assert!(peer.events.try_recv().is_err());
+    let ports = owned_udp_ports(daemon.0.id());
+    daemon.stop();
+    let shutdown = loop {
+        let line = lines.recv_timeout(WINDOW).unwrap();
+        if line.starts_with("project_quic_socket_ownership version=1 phase=shutdown ") {
+            break line;
+        }
+    };
+    // A shutdown sample may still include the endpoint's bounded draining period.
+    assert!(
+        shutdown.contains("managed_doq_udp_sockets=0")
+            || shutdown.contains("managed_doq_udp_sockets=1"),
+        "{shutdown}"
+    );
+    for port in ports {
+        std::net::UdpSocket::bind((std::net::Ipv4Addr::LOCALHOST, port)).unwrap();
+    }
+    peer.event(Event::Closed(1)).await;
+    peer.finish().await;
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn s01_resource_quic_001_daemon_reports_both_listener_protocols() {
+    use base64::Engine as _;
+    let scratch = Scratch::new();
+    let identity = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+    let cert = format!(
+        "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+        base64::engine::general_purpose::STANDARD.encode(identity.cert.der())
+    );
+    let key = format!(
+        "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n",
+        base64::engine::general_purpose::STANDARD.encode(identity.signing_key.serialize_der())
+    );
+    std::fs::write(scratch.0.join("cert.pem"), cert).unwrap();
+    std::fs::write(scratch.0.join("key.pem"), key).unwrap();
+    let mut command = Command::new(DAEMON);
+    command
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--doq-listen",
+            "127.0.0.1:0",
+            "--doh3-listen",
+            "127.0.0.1:0",
+            "--resource-report",
+            "--tls-cert",
+        ])
+        .arg(scratch.0.join("cert.pem"))
+        .arg("--tls-key")
+        .arg(scratch.0.join("key.pem"))
+        .stderr(Stdio::piped());
+    let mut daemon = Daemon::start_command(command);
+    let stderr = daemon.0.stderr.take().unwrap();
+    let (output, lines) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            if output.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let report = quic_report(&daemon, &lines);
+    assert!(report.contains("listener_doq_udp_sockets=1"), "{report}");
+    assert!(report.contains("listener_doh3_udp_sockets=1"), "{report}");
+    assert!(
+        report.contains("managed_doq_udp_sockets=unavailable"),
+        "{report}"
+    );
+    let ports = owned_udp_ports(daemon.0.id());
+    assert_eq!(ports.len(), 3, "{ports:?}");
+    daemon.stop();
+    for port in ports {
+        std::net::UdpSocket::bind((std::net::Ipv4Addr::LOCALHOST, port)).unwrap();
+    }
+}
+
 struct Scratch(PathBuf);
 impl Scratch {
     fn new() -> Self {

@@ -82,6 +82,8 @@ pub struct ForwarderResourceSnapshot {
     pub managed_connections: tdns_transport::ConnectionBudgetSnapshot,
     /// Direct UDP/TCP socket owners outside the managed encrypted pools.
     pub explicit_peer_sockets: crate::NativeSocketSnapshot,
+    /// Registered managed DoQ UDP sockets, including draining endpoint drivers.
+    pub quic_sockets: tdns_transport::QuicSocketSnapshot,
 }
 
 impl ForwarderResourceSnapshot {
@@ -105,6 +107,7 @@ impl ForwarderResourceSnapshot {
             && self.failure_reserved_bytes.is_some()
             && self.managed_connections.quiescent()
             && self.explicit_peer_sockets.quiescent()
+            && self.quic_sockets.udp_sockets == 0
     }
 
     /// Write the versioned local resource report, preserving unavailable samples
@@ -144,6 +147,11 @@ impl ForwarderResourceSnapshot {
 }
 
 impl ForwarderResourceMonitor {
+    /// Monitor the shared managed DoQ domain without retaining transport pools.
+    pub fn quic_socket_monitor(&self) -> tdns_transport::QuicSocketMonitor {
+        self.connections.quic_socket_monitor()
+    }
+
     /// Sampling never waits for a resolver lock or acquires a work permit.
     pub fn snapshot(&self) -> ForwarderResourceSnapshot {
         let cache = self
@@ -194,6 +202,7 @@ impl ForwarderResourceMonitor {
                 .load(std::sync::atomic::Ordering::Relaxed),
             managed_connections: self.connections.snapshot(),
             explicit_peer_sockets: self.sockets.snapshot(),
+            quic_sockets: self.quic_socket_monitor().snapshot(),
         }
     }
 }

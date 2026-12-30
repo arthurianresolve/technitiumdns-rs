@@ -14,7 +14,7 @@ use crate::{Transport, TransportEvent as Event, counters::record};
 use crate::{doh3, doq};
 
 /// The application protocol advertised by a QUIC DNS listener.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum QuicProtocol {
     Doq,
     Doh3,
@@ -25,6 +25,7 @@ pub struct QuicListener {
     endpoint: Endpoint,
     protocol: QuicProtocol,
     limits: IngressLimits,
+    sockets: crate::QuicSocketMonitor,
 }
 
 impl QuicListener {
@@ -65,11 +66,21 @@ impl QuicListener {
                 limits.frame_timeout.try_into().map_err(io::Error::other)?,
             ));
         server.transport_config(Arc::new(transport));
+        let sockets = crate::QuicSocketMonitor::default();
         Ok(Self {
-            endpoint: Endpoint::server(server, addr)?,
+            endpoint: crate::quic_resources::server(server, addr, &sockets)?,
             protocol,
             limits,
+            sockets,
         })
+    }
+
+    pub fn socket_monitor(&self) -> crate::QuicSocketMonitor {
+        self.sockets.clone()
+    }
+
+    pub fn protocol(&self) -> QuicProtocol {
+        self.protocol
     }
 
     pub fn local_addr(&self) -> io::Result<SocketAddr> {
