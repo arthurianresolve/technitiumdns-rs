@@ -337,6 +337,8 @@ _IMPORT_NAMES = re.compile(r"\s*[a-zA-Z_]\w*(?:\s*,\s*[a-zA-Z_]\w*)*\s*,?\s*\}\s
 # so changes to admission, promotion, lookup or removal disable equivalence.
 _SCOPED_CACHE = "crates/tdns-cache/src/lib.rs"
 _INDEX_THRESHOLD = re.compile(rb"const ECS_SCOPE_INDEX_THRESHOLD: usize = ([1-9][0-9]{0,8});")
+# Keep this historical exception tied to its reviewed owner and recipe.
+# Fresh captures bind new cache implementations through their actual inputs.
 _HYBRID_CACHE_SHA256 = "59b045acd008e4bb163f6a844dbc1c3b3cd49348a720db74e4f71806de7982e4"
 
 _NATIVE_POOL = "crates/tdns-resolver/src/pool.rs"
