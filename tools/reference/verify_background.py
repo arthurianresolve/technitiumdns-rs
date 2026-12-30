@@ -16,7 +16,7 @@ from stale_ttl_cases import EVENTS, REFERENCE, original
 from verify_stale_ttl import BUILDS, BUILDS_SHA
 
 
-CAPTURE = '83de0832491a1887a10777fe2516382bd3a1c1bc'
+CAPTURE = 'b142287c1796e412e798a9d43461815f23a2f7a1'
 ARCHIVE = ROOT / 'evidence/s05/background-87ce2fb2/report.json.gz'
 ARCHIVE_SHA = '3daea74c9138c998cbc70278b1bf3f3415aef4f32cb0c7022b90585e2d364d74'
 PRE_RELOAD = ROOT / 'evidence/s05/background-502ece5a/report.json.gz'
@@ -29,8 +29,10 @@ PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s05/background-6e772bdb/report.json.gz
 PRE_DNSCRYPT_OWNERSHIP_SHA = 'fa644d9e64b65ce3d5a70fe71f105fb135661d43e31e46a898b6bb6e1f6ef966'
 PRE_PERSISTENCE = ROOT / 'evidence/s05/background-97b09ef5/report.json.gz'
 PRE_PERSISTENCE_SHA = 'ad8f91bba55208d8ecfc91cdda2ba213f0b57b6bb876acbf2859482b3c62a3f8'
-REPORT = ROOT / 'evidence/s05/background-83de0832/report.json.gz'
-REPORT_SHA = '204b2be2c88cdb66eb0b1669364c220e23b7c876745009ca380181ec488feec0'
+PRE_NATIVE_QUIC = ROOT / 'evidence/s05/background-83de0832/report.json.gz'
+PRE_NATIVE_QUIC_SHA = '204b2be2c88cdb66eb0b1669364c220e23b7c876745009ca380181ec488feec0'
+REPORT = ROOT / 'evidence/s05/background-b142287c/report.json.gz'
+REPORT_SHA = '3bc609463e27dd294fee0ab460aa3336aba9d897c7052dfb75a3ac41b1a7e0bd'
 DRIVER_SHA = 'f73271daae4c9007dd0984fb5e3de08a7210491f41e296b7879577e2a1d05e65'
 MS = 10**6
 
@@ -284,6 +286,7 @@ def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
     pinned(PRE_RELOAD, PRE_RELOAD_SHA)
     pinned(PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)
+    pinned(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     pinned(PRE_PERSISTENCE, PRE_PERSISTENCE_SHA)
     pinned(PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)
     pinned(PRE_DOH_BODY, PRE_DOH_BODY_SHA)

@@ -227,9 +227,12 @@ def verify(*, require_current=True):
     require(sha(FOLDER.parent / 'multi-ede-cache-97b09ef5.json') ==
             'cb564b95e30541b58f7e6f6d03d843d8b72e69bf8be4ed64e6a71f17e648b26f',
             'multi-EDE cache evidence at 97b09ef5 changed')
+    require(sha(FOLDER.parent / 'multi-ede-cache-83de0832.json') ==
+            '0f1b73927ddee3665442297ec6e20fab621b928eebf58c85c8985e74aab011ae',
+            'multi-EDE cache evidence at 83de0832 changed')
     if require_current:
-        path = FOLDER.parent / 'multi-ede-cache-83de0832.json'
-        require(sha(path) == '0f1b73927ddee3665442297ec6e20fab621b928eebf58c85c8985e74aab011ae',
+        path = FOLDER.parent / 'multi-ede-cache-b142287c.json'
+        require(sha(path) == '9867a8bb68a1a31b28fc400d4326c3c9a72352771e9eb9cf70ed7c1af6a6ba49',
                 'current multi-EDE cache evidence changed')
     return validate(json.loads(path.read_bytes()), require_current=require_current)
 
