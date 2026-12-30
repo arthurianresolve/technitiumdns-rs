@@ -669,7 +669,7 @@ command exits 3 when only requalification remains, 1 on a failed check and
 `requalification_required` and keeps the campaign open. The integrated
 verifier continues past stale captures and rejects the incomplete suite.
 
-Check the optional DNSCrypt configuration separately. The [release replay](dnscrypt/REVIEW.md#decision-replay-at-6d33d34d)
+Check the optional DNSCrypt configuration separately. The [tracked shared-key replay](dnscrypt/DECISIONS.md#tracked-shared-keys)
 requires a separate build.
 
 ```sh
