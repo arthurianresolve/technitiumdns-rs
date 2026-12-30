@@ -2,6 +2,7 @@
 
 from importlib import import_module
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,6 +12,27 @@ import runtime_test_fixture as fixture
 
 
 class FixtureIsolationTests(unittest.TestCase):
+    def test_failed_checkout_releases_files_and_git_registration_before_retry(self):
+        def partial_checkout(root, commit):
+            (root / 'unfinished').write_text(commit)
+            raise OSError('checkout interrupted')
+
+        with tempfile.TemporaryDirectory() as work, patch.object(fixture, 'ROOT', Path(work)):
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=work, text=True).strip()
+
+            git('init', '--quiet')
+            git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                'commit', '--quiet', '--allow-empty', '-m', 'fixture')
+            commit = git('rev-parse', 'HEAD')
+            before = git('worktree', 'list', '--porcelain')
+            with patch.object(fixture, '_populate', side_effect=partial_checkout):
+                for _ in range(2):
+                    with self.assertRaisesRegex(OSError, 'checkout interrupted'):
+                        fixture.checkout(commit)
+                    self.assertEqual(git('worktree', 'list', '--porcelain'), before)
+                    self.assertEqual(list((Path(work) / '.reference').iterdir()), [])
+
     def test_collector_imports_are_scoped_even_on_failure(self):
         original = sys.path.copy()
         name = '_synthetic_runtime_fixture_checker'

@@ -25,12 +25,22 @@ REPLAY_FIXTURE = '1da362c5555ceba783caa1906e88760789501943'
 
 @cache
 def checkout(commit):
+    """Share one test checkout per revision and discard partial checkouts immediately."""
     folder = ROOT / '.reference'
     folder.mkdir(exist_ok=True)
-    root = Path(tempfile.mkdtemp(prefix='runtime-tests-', dir=folder))
-    subprocess.run(['git', 'worktree', 'add', '--quiet', '--detach', '--no-checkout', str(root), commit],
-                   cwd=ROOT, check=True, capture_output=True)
-    atexit.register(subprocess.run, ['git', 'worktree', 'remove', str(root)], cwd=ROOT)
+    with ExitStack() as cleanup:
+        parent = cleanup.enter_context(tempfile.TemporaryDirectory(prefix='runtime-tests-', dir=folder))
+        root = Path(parent) / 'source'
+        subprocess.run(['git', 'worktree', 'add', '--quiet', '--detach', '--no-checkout', str(root), commit],
+                       cwd=ROOT, check=True, capture_output=True)
+        # A failed reset can leave untracked files in this private, disposable tree.
+        cleanup.callback(subprocess.run, ['git', 'worktree', 'remove', '--force', str(root)], cwd=ROOT)
+        _populate(root, commit)
+        atexit.register(cleanup.pop_all().close)
+    return root
+
+
+def _populate(root, commit):
     if commit == CACHE:
         # Feed decision tests also need their compiled inventory and historical reports.
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
@@ -48,7 +58,6 @@ def checkout(commit):
     subprocess.run(['git', 'reset', '--quiet', '--hard', commit], cwd=root, check=True, capture_output=True)
     if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() != commit:
         raise ValueError('test checkout differs from the pinned revision')
-    return root
 
 
 @contextmanager
