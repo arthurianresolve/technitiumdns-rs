@@ -34,8 +34,6 @@ OBSERVER = "crates/tdnsd/tests/q046_resource_comparison.rs"
 MAIN = "crates/tdnsd/src/main.rs"
 DNSSEC = "vendor/hickory-net/src/dnssec/mod.rs"
 UNSIGNED_CAPTURE = "dab34453151951db6821a44be699f7799969733f"
-PRE_PERSISTENCE_CACHE = "96fc4a13b8a5a1cfc6a9852d5d1b7353e370ec47"
-PERSISTENT_CACHE = "988875aa37becc306dec7901a4b392d741da0dcf"
 COUNTER_TEST = b"""
 #[test]
 fn s05_resource_counter_cap() {
@@ -128,6 +126,13 @@ def source_fixture(root: Path) -> str:
     return git(root, "rev-parse", "HEAD")
 
 
+def reviewed_profile(*sources: str) -> dict[str, bytes]:
+    """Keep old, narrowly reviewed exceptions tied to their actual recipe and source."""
+    paths = (*sources, OBSERVER, "crates/tdnsd/Cargo.toml",
+             "tools/reference/capture_q046_candidate_resource.sh")
+    return dict(source_blobs(ROOT, UNSIGNED_CAPTURE, paths))
+
+
 class CurrentQ046VerificationTests(unittest.TestCase):
     def pool_with_scan_bound(self, value):
         source, count = re.subn(
@@ -146,6 +151,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         self.assertNotIn("crates/tdns-resolver/tests/multi_target.rs", SOURCE_PATHS)
         self.assertIn("crates/tdns-resolver/src/pool.rs", SOURCE_PATHS)
         self.assertIn("crates/tdns-resolver/src/native_sockets.rs", SOURCE_PATHS)
+        self.assertIn("crates/tdns-resolver/src/persistent_cache.rs", SOURCE_PATHS)
         self.assertIn("vendor/hickory-resolver/src/caching_client.rs", SOURCE_PATHS)
         self.assertIn("vendor/hickory-resolver/src/resolver.rs", SOURCE_PATHS)
         self.assertIn("crates/tdnsd/src/main.rs", SOURCE_PATHS)
@@ -557,8 +563,9 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 )
 
     def test_native_failure_cap_requires_matching_admission_and_report_clamps(self):
-        source = (ROOT / POOL).read_bytes()
-        observer = project_source(OBSERVER, (ROOT / OBSERVER).read_bytes())
+        frozen = reviewed_profile(POOL)
+        source = frozen[POOL]
+        observer = project_source(OBSERVER, frozen[OBSERVER])
         clamp = rb"entries\.clamp\(1, [0-9]+\)"
 
         def capped(value, content=source, count=0):
@@ -592,9 +599,8 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source_fixture(root)
-            for path in (OBSERVER, "crates/tdnsd/Cargo.toml",
-                         "tools/reference/capture_q046_candidate_resource.sh"):
-                (root / path).write_bytes((ROOT / path).read_bytes())
+            for path, content in frozen.items():
+                (root / path).write_bytes(content)
             pool = root / POOL
             pool.write_bytes(original)
             git(root, "commit", "-qam", "Use the four-entry Q046 observer and native pool")
@@ -608,12 +614,14 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 check_source_freshness(root, capture)
 
     def test_explicit_cache_index_threshold_requires_the_reviewed_four_entry_profile(self):
-        # Only the reviewed cache implementation can inherit the threshold
-        # exception, even when both implementations declare the same limit.
-        source = dict(source_blobs(ROOT, PERSISTENT_CACHE, (SCOPED_CACHE,)))[SCOPED_CACHE]
+        frozen = reviewed_profile(SCOPED_CACHE)
         declaration = b"const ECS_SCOPE_INDEX_THRESHOLD: usize = 16;"
-        self.assertEqual(source.count(declaration), 1)
-        observer = project_source(OBSERVER, (ROOT / OBSERVER).read_bytes())
+        source, count = re.subn(
+            rb"const ECS_SCOPE_INDEX_THRESHOLD: usize = [0-9]+;", declaration,
+            frozen[SCOPED_CACHE],
+        )
+        self.assertEqual(count, 1)
+        observer = project_source(OBSERVER, frozen[OBSERVER])
 
         def threshold(value, content=source):
             return content.replace(declaration, f"const ECS_SCOPE_INDEX_THRESHOLD: usize = {value};".encode())
@@ -625,9 +633,11 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         for value in (0, 1, 2, 3, 4, 5, 32):
             with self.subTest(value=value):
                 self.assertEqual(baseline == project(threshold(value)), value > 4)
-        previous = dict(source_blobs(ROOT, PRE_PERSISTENCE_CACHE, (SCOPED_CACHE,)))[SCOPED_CACHE]
-        self.assertEqual(previous.count(declaration), 1)
-        self.assertNotEqual(project(previous), project(threshold(32, previous)))
+        # A newer cache with the same threshold cannot inherit the MI-028 exception.
+        persistent = dict(source_blobs(ROOT, "988875aa37becc306dec7901a4b392d741da0dcf",
+                                       (SCOPED_CACHE,)))[SCOPED_CACHE]
+        self.assertEqual(persistent.count(declaration), 1)
+        self.assertNotEqual(project(persistent), project(threshold(32, persistent)))
         larger = observer.replace(b'"--forwarder-cache-entries", "4"', b'"--forwarder-cache-entries", "32"')
         self.assertNotEqual(larger, observer)
         for profile, default in ((b"", True), (larger, True), (observer, False)):
@@ -646,9 +656,8 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source_fixture(root)
-            for path in (OBSERVER, "crates/tdnsd/Cargo.toml",
-                         "tools/reference/capture_q046_candidate_resource.sh"):
-                (root / path).write_bytes((ROOT / path).read_bytes())
+            for path, content in frozen.items():
+                (root / path).write_bytes(content)
             cache = root / SCOPED_CACHE
             cache.write_bytes(source)
             git(root, "commit", "-qam", "Use the four-entry Q046 observer and hybrid cache")
@@ -764,8 +773,8 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source_fixture(root)
-            for path in (manifest, script, OBSERVER):
-                (root / path).write_bytes((ROOT / path).read_bytes())
+            for path, content in reviewed_profile().items():
+                (root / path).write_bytes(content)
             listener = root / dns
             daemon = root / main
             listener.write_text("impl Listener { fn announce() { announce_dns(); } } " + fixture_items(dns))
@@ -991,6 +1000,39 @@ fn write_dnscrypt_resource_report(
             pool.write_text(pool.read_text().replace("resource owner v1", "resource owner changed"))
             with self.assertRaisesRegex(SourceScopeError, "relevant worktree edits: .*pool.rs"):
                 check_source_freshness(root, source_commit)
+
+    def test_persistent_cache_source_changes_invalidate_the_resource_capture(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_commit = source_fixture(root)
+            path = "crates/tdns-resolver/src/persistent_cache.rs"
+            owner = root / path
+            original = owner.read_text()
+            check_source_freshness(root, source_commit)
+            owner.write_text("changed persistent cache owner\n")
+            with self.assertRaisesRegex(SourceScopeError, "relevant worktree edits: .*persistent_cache.rs"):
+                check_source_freshness(root, source_commit)
+            git(root, "commit", "-qam", "Change persistent cache source")
+            owner.write_text(original)
+            with self.assertRaisesRegex(SourceScopeError, "changed after capture: .*persistent_cache.rs"):
+                check_source_freshness(root, source_commit)
+
+    def test_unreviewed_capture_recipe_cannot_enable_old_cap_equivalence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_fixture(root)
+            for path, content in reviewed_profile(POOL).items():
+                (root / path).write_bytes(content)
+            script = root / "tools/reference/capture_q046_candidate_resource.sh"
+            script.write_bytes(script.read_bytes().replace(b"--locked -p tdnsd", b"--locked --offline -p tdnsd"))
+            git(root, "commit", "-qam", "Use a different capture recipe")
+            capture = git(root, "rev-parse", "HEAD")
+            pool = root / POOL
+            changed, count = re.subn(rb"entries\.clamp\(1, [0-9]+\)", b"entries.clamp(1, 2048)", pool.read_bytes())
+            self.assertEqual(count, 2)
+            pool.write_bytes(changed)
+            with self.assertRaisesRegex(SourceScopeError, POOL):
+                check_source_freshness(root, capture)
 
     def test_dirty_revert_cannot_mask_committed_owner_change(self):
         with tempfile.TemporaryDirectory() as temporary:

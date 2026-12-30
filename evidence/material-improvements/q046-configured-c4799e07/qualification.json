@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "case": "S01-RESOURCE-001",
+  "question": "Q046",
+  "source_commit": "c4799e07071ab96c564133d5fcb8c7cd536bfc50",
+  "current_at_verification": "c4799e07071ab96c564133d5fcb8c7cd536bfc50",
+  "captures": 2,
+  "daemon_processes_observed": 12,
+  "checkpoints_per_capture": 42,
+  "field_mappings": 13,
+  "candidate_only_mappings": 25,
+  "candidate_controls_rejected": 63,
+  "original_controls_rejected": 14,
+  "original_expectations": "Unchanged; both original observation and comparison digests checked before and after capture",
+  "source_scope": "Added persistent_cache.rs; no projection, digest pin or exception widened",
+  "first_failure": "Q046 runtime or observer input changed after capture: Cargo.lock",
+  "fixture_failures": {
+    "tests": 75,
+    "failed_assertions": 2,
+    "errors": 4,
+    "actual_source_profile_errors": 3,
+    "test_command_error": "One nonexistent module name; corrected command selects actual files",
+    "correction": "Freeze historical source/recipe for reviewed equivalence tests; preserve production exception hashes"
+  },
+  "corrected_tests": {
+    "passed": 75,
+    "failed": 0
+  },
+  "previous_pair_archive": "evidence/material-improvements/q046-before-persistence-2daf1e2a",
+  "review_status": "pending independent review; Q046 and S01 remain open",
+  "files": {
+    "build.json": "bc56e82edc77af3a7c02d1b5bb3717beffe579f25a815224f18b7cef3a355e6f",
+    "candidate-resource-comparison.json": "4ebe96aa46ac582107d8b115775fcb05e9ddf189d36693d2eff83295cb097008",
+    "executions.json": "155bf14e49fae42bdc4e7807a51dbc1a15530c40b3845553e3d0c82bf49b88ca",
+    "candidate-resource-report-a.json": "1479a134818271927288d1965004dac2e3cef7fd9bed4eea69372e3a3c0f6eba",
+    "candidate-resource-report-b.json": "495bdde2df9c4727adf58f9347e469f345d05b3b0e2f5f0ceb70fea8166c1f9e"
+  },
+  "private_log_sha256": {
+    "tdns-q046-persistence-baseline-refusal.log": "c70d2c2843a5dead123621f8151a8a76b7cbfeaa05d356ba71676719e4637ded",
+    "tdns-q046-persistence-scope-tests.log": "0667f4c39a89c3b5c6e3f30922743e09b7db1a207fd805c7966db0105add14b5",
+    "tdns-q046-persistence-build.log": "68326af111e8aa29b6f164541bba6bb81ce12fa6998b2dffcdd73233c67bc822",
+    "tdns-q046-persistence-capture.log": "6400d49f66eb792ac1f4df01356e528cc0004e986c7534a0d1365bdd8dcb892d",
+    "tdns-q046-persistence-comparison.log": "e5ad8c56c9886b665d06852746d02eea91b30c10726f09a417ce06a95936a081",
+    "tdns-q046-persistence-current-verification.log": "75dd9388d3f9c64cfd09b34bd1c80046caf1493464d587b43dea4de8ce7b8da8",
+    "tdns-q046-persistence-reference-tests.log": "05a6a6a6a9a67a73dd00d2c5d6098444e5d2a98b9794185988a1581ff37d916b",
+    "tdns-q046-persistence-corrected-reference-tests.log": "02f241cb4a4c163b6a393f2da4013cc4c7cd5e4cd62cad2504f357e5c6de3c86"
+  }
+}

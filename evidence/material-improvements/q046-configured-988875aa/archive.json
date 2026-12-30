@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "source_commit": "988875aa37becc306dec7901a4b392d741da0dcf",
+  "published_commit": "1a0f6f8924357536ae3c3a4775c2fe811e3ab606",
+  "files": {
+    "candidate-resource-report-a.json": "1eaea8a2d5867ad12b1bb5593f8d2b03f930368cae11cbafbb54007ead839b79",
+    "candidate-resource-report-b.json": "4ad416ba8088cc861d83490d6dc53fc358dfae177cf32c92fcc96eb969772e1a",
+    "candidate-resource-comparison.json": "589119986f52b2e3dc17ed92fc6e200dc7aca4ac5ed658a3e133697738d03e43"
+  },
+  "scope": "Incoming normalized pair preserved unchanged; capture recipe differs from the current offline recipe; no current source credit from this archive"
+}

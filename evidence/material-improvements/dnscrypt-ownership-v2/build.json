@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_commit": "f61434e2099b0d75fad87ae408eb81f578e73dbd",
+  "source_commit": "d032896c944222c2e9fb08ea603b5e0da106cf1c",
   "runtime_source": {
     "schema": 3,
     "objects": {
@@ -67,10 +67,10 @@
       "crates/tdns-resolver/src/health.rs": "100644 28889758bef817a26f7f14a8d4e31ff9c7c9ae00",
       "crates/tdns-resolver/src/health/adaptive.rs": "100644 beb716f82f7d15cbc50e23e2a192033591af0ffc",
       "crates/tdns-resolver/src/health/encrypted.rs": "100644 bb05a44c1ccf3539b13d0360b1b5fd8b50f343bd",
-      "crates/tdns-resolver/src/lib.rs": "100644 03698925805519ce80f21f7aa7424b0888c9143c",
+      "crates/tdns-resolver/src/lib.rs": "100644 b98da24d66a42451b18da5a5c3c1f4a1dfa13dc3",
       "crates/tdns-resolver/src/native.rs": "100644 bad7a5b7f3f98348f1af03ecfba9e1cc88c5e6cf",
       "crates/tdns-resolver/src/native_sockets.rs": "100644 7354f276c1eb63df069c8e62c5e17d5ac6052f15",
-      "crates/tdns-resolver/src/persistent_cache.rs": "100644 7ca7b8ce08aebfb6e9bc036009ddd2269c16cb39",
+      "crates/tdns-resolver/src/persistent_cache.rs": "100644 d3e446e0801cfcd58f9d9953a1796e1927533d56",
       "crates/tdns-resolver/src/pool.rs": "100644 eb11f4d42f83dddfa19b8a03571150f08bcbd821",
       "crates/tdns-resolver/src/pool/tests/native_admission.rs": "100644 05fde5f5a09354c15e53406903b30eb7af060187",
       "crates/tdns-resolver/src/pool/tests/retry.rs": "100644 c62f5e51e2c6e6b74d90c42eb0e3f9ee2feae7fb",
@@ -322,10 +322,10 @@
   "profile": "test-unoptimized-debug0-incremental0",
   "locked": true,
   "offline": true,
-  "daemon_sha256": "6f8cb9d019722e5413e34c78242218c11bdd65256f7522be56b14bd1d8f9b9b3",
+  "daemon_sha256": "24fd0c2f233b06cc1620809a131e2239355c54e1567448cad3dfce2072e070f3",
   "observer_sha256": "16a9761421b44822a6e6304dd6d544904c87aaad157556afb6d2702be8c52516",
-  "compiler_log_sha256": "49304d3960bfb4ede785accfc6d79bf82cbd51622015c24cfe54903fa2476687",
-  "clean_log_sha256": "5ca1f8e98d79f23048ae41cc2b7f8df9a96f64bff79440557b57082002eee400",
+  "compiler_log_sha256": "82ca90dfedd83289277d4610183b06cdb39d9b0f1e2471cc5cda922ad1962839",
+  "clean_log_sha256": "c9bd0d38b7d96cef657835b07fdaa58ce1595be12016468b49a622d868a3a7ee",
   "physical_daemon_compilation": true,
   "physical_observer_compilation": true,
   "command": [

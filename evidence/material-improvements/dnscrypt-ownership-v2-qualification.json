@@ -1,86 +1,88 @@
 {
   "schema": 1,
-  "case": "S01-RESOURCE-DNSCRYPT-LIFECYCLE",
   "question": "Q046",
-  "review_status": "pending independent review; S01 remains open",
-  "original_counterparts": "not measured",
-  "pre_payload_reproduction": "No feature-enabled daemon run of this new schedule before 97b09ef5 is retained",
-  "observer_model_commit": "f743a539c4e8fc8a115b77e925ca8eafe36ef560",
-  "archived_source_commit": "f743a539c4e8fc8a115b77e925ca8eafe36ef560",
-  "current_capture_source_commit": "f61434e2099b0d75fad87ae408eb81f578e73dbd",
-  "runtime_requalification_trigger": "7e146ed1 persistent forwarder cache; merged with 6336c082 documentation",
-  "current_pair": "evidence/material-improvements/dnscrypt-ownership-v2",
-  "archived_pair": "evidence/material-improvements/dnscrypt-ownership-f743a539",
-  "source_waiver": false,
-  "physical_rebuild_after_merge": true,
-  "current_result": {
-    "exit_code": 0,
-    "daemons": 2,
-    "lifecycle_samples": 14,
-    "peer_requests": 4,
-    "client_replies": 4,
-    "listener_socket_observations": 24
-  },
-  "archived_current_result": {
-    "exit_code": 1,
-    "reason": "runtime source differs from current committed source"
-  },
-  "separate_default_q046_result": {
-    "exit_code": 1,
-    "reason": "Q046 runtime or observer input changed after capture: Cargo.lock",
-    "status": "fresh configured-route observations required"
-  },
-  "corrected_test_build": {
-    "first_result": "E0277: SHA digest array does not implement LowerHex",
-    "correction": "Format individual digest bytes; final physical builds and runs passed"
-  },
-  "tests": {
-    "reference_registry_and_runner": {
-      "passed": 57,
-      "failed": 0,
-      "dnscrypt_subset": 14
-    },
-    "merged_persistence_with_dnscrypt": {
-      "passed": 5,
+  "source_commit": "d032896c944222c2e9fb08ea603b5e0da106cf1c",
+  "review_status": "pending independent review; Q046 and S01 remain open",
+  "test_results": {
+    "reference_source_registry_and_replay": {
+      "passed": 132,
       "failed": 0
     },
-    "focused_clippy": "passed with -D warnings",
-    "rustfmt": "passed",
-    "plan_consistency": "49 questions, 122 deviations, 61 decision areas",
-    "api_consistency": "287 pairs; no upstream/client source comparison requested or run"
+    "persistence_and_forwarding_reload_with_dnscrypt": {
+      "passed": 13,
+      "failed": 0
+    }
   },
-  "artifacts": {
-    "dnscrypt-ownership-f743a539": "10f556edd6e70b36f841e12aae6528571ed0490c0339ee5b21565f02f0aad0f9",
-    "dnscrypt-ownership-v2": "6b527c51990c30bef79ad3607f39d5742b35d474e53807a306c6fcf806696c62"
+  "source_guard_change": "persistent_cache.rs is now a captured input under existing Rust normalization; legacy projection hashes remain unchanged",
+  "observed_guard_rejection": "The ordered-persistence implementation changed only persistent_cache.rs plus a resolver doc comment; the full guard rejects the old pair at the module path",
+  "legacy_missing_input_control": {
+    "diagnostic_only": true,
+    "qualification_credit": 0,
+    "result": "Old omitted-input list would accept the ordered-persistence implementation change"
   },
+  "corrected_fixture_context": "Historical cap and disabled-feature projection tests now read their reviewed dab34453 source and capture recipe; modern recipes cannot activate those old equivalences",
   "private_log_sha256": {
-    "tdns-q046-dnscrypt-first-build.log": "6b428588cb5b828f845e72c0c7f7456f61dffd5b448915228bc8ea1367cfe401",
-    "tdns-q046-dnscrypt-first-run.log": "8e0c7e64a03f5de36baef7630ad02b31e95ac5ba22659debc5247fa9d7e3448e",
-    "tdns-q046-dnscrypt-final-regression.log": "4b390df5a0bea9f33bcab1274a94d58f4567fc88bf4fc8e35543f56371e53be7",
-    "tdns-q046-dnscrypt-f743a539-build.log": "cbb5bbb7e5b73b97df91c926158009fb5215a9528704c8dc9515384fb4ef7a89",
-    "tdns-q046-dnscrypt-f61434e2-build.log": "49304d3960bfb4ede785accfc6d79bf82cbd51622015c24cfe54903fa2476687",
-    "tdns-q046-dnscrypt-pair-capture.log": "304ba31b66266e1aa97397cbe0adf1d97a4be4c6a8fbbb1ea2e6c189e5cbb80d",
-    "tdns-q046-dnscrypt-pair-f61434e2-capture.log": "fb018acd7bb1a21090b3d9b474a837553632defd7c7b942f3a9f3a63cc41e7f3",
-    "tdns-q046-dnscrypt-final-reference-tests.log": "9341f04fb1e9e959d2fb407a1022431f7204b067504e687f590cb87f8a831c29",
-    "tdns-q046-dnscrypt-current-verification.log": "3308f0d2785da72ad9b36182792e9db4571d1d23f8f5286bd850656579aa3c3b",
-    "tdns-q046-dnscrypt-old-pair-current-refusal.log": "fde581f2c256f14e49493ff6ee2f3f4a0dcc8eadbf9ce7d68ce369bdad20e861",
-    "tdns-q046-after-mi039.log": "c70d2c2843a5dead123621f8151a8a76b7cbfeaa05d356ba71676719e4637ded",
-    "tdns-q046-dnscrypt-merged-persistence-tests.log": "8b834de48308ac130054f082cb6727c68ab20579bba5f881a3b2ef858d37c0cb",
-    "tdns-q046-dnscrypt-merged-clippy.log": "3f441b22806ac47928991265f6d96d7c73163d771fae7db09152ebc7436777da",
-    "tdns-q046-dnscrypt-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
-    "tdns-q046-dnscrypt-api.log": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8",
-    "tdns-q046-dnscrypt-freshness.log": "4305e6fdd0259164a6e025e914848aede0f9b093877ed7f21cdd3f365c2f8ea0",
-    "tdns-q046-dnscrypt-archive-verification.log": "3308f0d2785da72ad9b36182792e9db4571d1d23f8f5286bd850656579aa3c3b",
-    "tdns-q046-dnscrypt-final-current-verification.log": "3308f0d2785da72ad9b36182792e9db4571d1d23f8f5286bd850656579aa3c3b",
-    "tdns-q046-dnscrypt-merged-reference-tests.log": "614c3169a8a6964b845d70d27ea9c70da6c2c7b5344ad30e167142453806fdf4",
-    "tdns-q046-dnscrypt-corrected-merged-reference-tests.log": "13972577279d9132db07a36497a296d7291f8d5ef235e420b59d79805165d581",
-    "tdns-q046-dnscrypt-selected-replay.json": "652b753e14dec15dcc4df710d87b705b261edb95cabdb866976cd7386e0e9926",
-    "tdns-q046-dnscrypt-selected-replay.log": "6ae1f53eaf3b72148305b062cb29ea2b99a16090ef08c92c872793d029e3e3d8",
-    "tdns-q046-dnscrypt-merged-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
-    "tdns-q046-dnscrypt-final-freshness.log": "4681efd620165cb4eadfafaa5ff6118d53c584dab27b4eddd73810e706408497"
+    "tdns-q046-persistence-baseline-refusal.log": "c70d2c2843a5dead123621f8151a8a76b7cbfeaa05d356ba71676719e4637ded",
+    "tdns-q046-persistence-reference-tests.log": "05a6a6a6a9a67a73dd00d2c5d6098444e5d2a98b9794185988a1581ff37d916b",
+    "tdns-q046-persistence-corrected-reference-tests.log": "02f241cb4a4c163b6a393f2da4013cc4c7cd5e4cd62cad2504f357e5c6de3c86",
+    "tdns-q046-after-ordered-persistence-refusal.log": "383c708226e3c4bc12a70a5878733ce188139f995361702d7c653660a36c6f9e",
+    "tdns-q046-persistence-scope-ordered-control.log": "ff6f372c6a2f3794a992616f5060cc470c10264a07eac5614b33536ce753ccc7",
+    "tdns-q046-ordered-build.log": "9265637602fcbcc183143a7ae559d9c5a524bc0220cc56ab4ae624502e78b664",
+    "tdns-q046-ordered-capture.log": "acc5de9093fb4a87906ba65f19a411de42a676de0b9cbdcc2da3ce40b7fc122f",
+    "tdns-q046-ordered-comparison.log": "e5ad8c56c9886b665d06852746d02eea91b30c10726f09a417ce06a95936a081",
+    "tdns-q046-ordered-current-verification.log": "1b5629930fc5eb304c1bb72c9718be80c40bf1efd3f1f7df52bbcd573760ad76",
+    "tdns-dnscrypt-after-ordered-persistence-refusal.log": "fde581f2c256f14e49493ff6ee2f3f4a0dcc8eadbf9ce7d68ce369bdad20e861",
+    "tdns-q046-dnscrypt-d032896c-clean.log": "c9bd0d38b7d96cef657835b07fdaa58ce1595be12016468b49a622d868a3a7ee",
+    "tdns-q046-dnscrypt-d032896c-build.log": "82ca90dfedd83289277d4610183b06cdb39d9b0f1e2471cc5cda922ad1962839",
+    "tdns-q046-dnscrypt-pair-d032896c-capture.log": "116f2717d238e5b204c7006c81500c3b9609f35e9cf379b77d77f8fbee008a0e",
+    "tdns-q046-dnscrypt-ordered-current-verification.log": "3308f0d2785da72ad9b36182792e9db4571d1d23f8f5286bd850656579aa3c3b",
+    "tdns-q046-all-retained-images-audit.log": "68b88f7e1c77666e9c37b3d6bbc32da114e608cc92baa4258320c5788dd7c765",
+    "tdns-q046-ordered-final-reference-tests.log": "7d49bc2ac5b8e325b38d2353a9deab359773fe81a2f34fe25b973d98be558701",
+    "tdns-q046-ordered-persistent-tests.log": "c950aae7eac7ef89ecdf4733ee81bdb65cb16151dde5416a5c172cef47ade774",
+    "tdns-q046-ordered-reload-tests.log": "37e17ce7b96422cdedcab3ca53aba3adcb8ce828a52e0177600d3cf43d3f7ebe",
+    "tdns-q046-ordered-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
+    "tdns-q046-ordered-api.log": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8",
+    "tdns-q046-ordered-fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-q046-ordered-clippy.log": "cdc68c7f170b220c473e607abc722bdfa60b9eb9959261dc35881123b7d25e77",
+    "tdns-q046-ordered-freshness.log": "d18aaf3947cd4e8a089cafe2d867e62c4162efb9b8d845ea50a97dcaa474bada",
+    "tdns-q046-ordered-selected-replay.json": "9d29c8e49bbaf8765e01d33e4af98a96d9bfb93fad6be9698a792ee7e050e330",
+    "tdns-q046-ordered-selected-replay.log": "6ae1f53eaf3b72148305b062cb29ea2b99a16090ef08c92c872793d029e3e3d8",
+    "tdns-q046-ordered-committed-current.log": "1b5629930fc5eb304c1bb72c9718be80c40bf1efd3f1f7df52bbcd573760ad76",
+    "tdns-q046-ordered-committed-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
+    "tdns-q046-incoming-pair-replay.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-q046-incoming-recipe-refusal.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-q046-incoming-pair-replay-retry.log": "e5ad8c56c9886b665d06852746d02eea91b30c10726f09a417ce06a95936a081",
+    "tdns-q046-incoming-recipe-refusal-retry.log": "86835b5bd59e0f118a7260f485c83106bd1e9eb80466444fd497362ee5d8e8b7",
+    "tdns-q046-post-reconciliation-tests.log": "020c7d9b9ea1965e19f0d63df0475bdca7c4179b96d545bd9ef00d77b7f011ea",
+    "tdns-q046-reconciled-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
+    "tdns-q046-reconciled-current.log": "1b5629930fc5eb304c1bb72c9718be80c40bf1efd3f1f7df52bbcd573760ad76",
+    "tdns-q046-dnscrypt-reconciled-current.log": "3308f0d2785da72ad9b36182792e9db4571d1d23f8f5286bd850656579aa3c3b",
+    "tdns-q046-final-image-source-audit.log": "b4801d22ce8172c220a650e85901a52638ce596b55b7087447de6467d404de90"
   },
+  "case": "S01-RESOURCE-DNSCRYPT-LIFECYCLE",
+  "question_revision": 30,
+  "current_pair": "evidence/material-improvements/dnscrypt-ownership-v2",
+  "original_counterparts": "not measured",
+  "pre_payload_reproduction": "No feature-enabled daemon run of this schedule before 97b09ef5 is retained",
+  "current_result": {
+    "exit_code": 0,
+    "daemon_processes": 2,
+    "lifecycle_samples": 14,
+    "listener_socket_observations": 24,
+    "client_replies": 4,
+    "peer_requests": 4
+  },
+  "previous_pairs": [
+    "dnscrypt-ownership-f743a539",
+    "dnscrypt-ownership-f61434e2"
+  ],
+  "retained_image_audit": {
+    "pairs": 5,
+    "executables": 10,
+    "all_actual_build_hashes_match": true
+  },
+  "configured_route_result": "Current pair at d032896c passes separately with 13 original mappings; no original DNSCrypt counterpart is inferred",
   "remaining": [
-    "fresh configured-route Q046 pair",
     "original DNSCrypt counter counterparts",
     "TCP request pressure and capacity eviction",
     "full heap and request/response buffer residency",
@@ -88,20 +90,31 @@
     "structural coverage",
     "independent review and S01 acceptance"
   ],
-  "verified_replay_commit": "bd55739519efabdaaf5e4fba25b3f9da5552cc23",
-  "selected_replay": "evidence/material-improvements/replay-dnscrypt-ownership-bd557395.json",
-  "evidence_only_merge": "3c511aa3afd199138c7b90bc3a6f6a310349a844; no runtime source changes relative to f61434e2",
-  "registry_regression": {
-    "failing_run": "tdns-q046-dnscrypt-merged-reference-tests.log",
-    "tests": 57,
-    "failed_assertions": 2,
-    "reason": "Both native FIN cohorts require the unregistered denial-corpus-97b09ef5/build.json dependency",
-    "correction": "Register the exact build manifest; retain both source guards and all frozen reports",
-    "corrected_run": "tdns-q046-dnscrypt-corrected-merged-reference-tests.log"
+  "publication_checks": {
+    "rustfmt": "passed on Rust 1.99.1",
+    "clippy": "tdns-resolver and tdnsd, all targets, DNSCrypt enabled, locked/offline, -D warnings passed",
+    "migration_plan": "49 questions, 122 deviations, 61 decision areas; passed against 988875aa",
+    "api_plan": "287 local pairs passed; no upstream/client source comparison claimed"
   },
-  "freshness_after_selected_replay": {
-    "q046-dnscrypt-ownership": "unchanged_inputs",
-    "other_campaigns_requiring_requalification": 32,
-    "behavioral_credit": "Only the selected Q046 DNSCrypt replay passed; freshness alone grants no behavior credit"
+  "verified_commit": "ae483ca8f3006aff35e688fd33b9ac6d7677f4c2",
+  "selected_dnscrypt_replay": "evidence/material-improvements/replay-q046-ordered-ae483ca8.json",
+  "concurrent_pair": {
+    "source": "988875aa37becc306dec7901a4b392d741da0dcf",
+    "archive": "evidence/material-improvements/q046-configured-988875aa",
+    "original_comparison": "passed unchanged",
+    "current_source_applicability": "Rejected at the changed capture recipe; no waiver applied",
+    "source_exception_policy": "Retain the historical reviewed fingerprint; do not extend it to the new cache body"
+  },
+  "disk_interruption": {
+    "exit_code": 120,
+    "scope": "Final incoming archive replay and recipe check interrupted by shared disk exhaustion",
+    "native_behavior_verdict": "not produced",
+    "recovery": "Reclaimed only 143686617 bytes of obsolete owned library cache; all captures and executable images preserved; retry succeeds as recorded"
+  },
+  "reconciled_commit": "8693ee3ec26115faf9bd183bd4fd707670c4fa08",
+  "runtime_source_equivalent_after_reconciliation": true,
+  "post_reconciliation_reference_tests": {
+    "passed": 132,
+    "failed": 0
   }
 }

@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "question": "Q046",
+  "source_commit": "d032896c944222c2e9fb08ea603b5e0da106cf1c",
+  "review_status": "pending independent review; Q046 and S01 remain open",
+  "test_results": {
+    "reference_source_registry_and_replay": {
+      "passed": 132,
+      "failed": 0
+    },
+    "persistence_and_forwarding_reload_with_dnscrypt": {
+      "passed": 13,
+      "failed": 0
+    }
+  },
+  "source_guard_change": "persistent_cache.rs is now a captured input under existing Rust normalization; legacy projection hashes remain unchanged",
+  "observed_guard_rejection": "The ordered-persistence implementation changed only persistent_cache.rs plus a resolver doc comment; the full guard rejects the old pair at the module path",
+  "legacy_missing_input_control": {
+    "diagnostic_only": true,
+    "qualification_credit": 0,
+    "result": "Old omitted-input list would accept the ordered-persistence implementation change"
+  },
+  "corrected_fixture_context": "Historical cap and disabled-feature projection tests now read their reviewed dab34453 source and capture recipe; modern recipes cannot activate those old equivalences",
+  "private_log_sha256": {
+    "tdns-q046-persistence-baseline-refusal.log": "c70d2c2843a5dead123621f8151a8a76b7cbfeaa05d356ba71676719e4637ded",
+    "tdns-q046-persistence-reference-tests.log": "05a6a6a6a9a67a73dd00d2c5d6098444e5d2a98b9794185988a1581ff37d916b",
+    "tdns-q046-persistence-corrected-reference-tests.log": "02f241cb4a4c163b6a393f2da4013cc4c7cd5e4cd62cad2504f357e5c6de3c86",
+    "tdns-q046-after-ordered-persistence-refusal.log": "383c708226e3c4bc12a70a5878733ce188139f995361702d7c653660a36c6f9e",
+    "tdns-q046-persistence-scope-ordered-control.log": "ff6f372c6a2f3794a992616f5060cc470c10264a07eac5614b33536ce753ccc7",
+    "tdns-q046-ordered-build.log": "9265637602fcbcc183143a7ae559d9c5a524bc0220cc56ab4ae624502e78b664",
+    "tdns-q046-ordered-capture.log": "acc5de9093fb4a87906ba65f19a411de42a676de0b9cbdcc2da3ce40b7fc122f",
+    "tdns-q046-ordered-comparison.log": "e5ad8c56c9886b665d06852746d02eea91b30c10726f09a417ce06a95936a081",
+    "tdns-q046-ordered-current-verification.log": "1b5629930fc5eb304c1bb72c9718be80c40bf1efd3f1f7df52bbcd573760ad76",
+    "tdns-dnscrypt-after-ordered-persistence-refusal.log": "fde581f2c256f14e49493ff6ee2f3f4a0dcc8eadbf9ce7d68ce369bdad20e861",
+    "tdns-q046-dnscrypt-d032896c-clean.log": "c9bd0d38b7d96cef657835b07fdaa58ce1595be12016468b49a622d868a3a7ee",
+    "tdns-q046-dnscrypt-d032896c-build.log": "82ca90dfedd83289277d4610183b06cdb39d9b0f1e2471cc5cda922ad1962839",
+    "tdns-q046-dnscrypt-pair-d032896c-capture.log": "116f2717d238e5b204c7006c81500c3b9609f35e9cf379b77d77f8fbee008a0e",
+    "tdns-q046-dnscrypt-ordered-current-verification.log": "3308f0d2785da72ad9b36182792e9db4571d1d23f8f5286bd850656579aa3c3b",
+    "tdns-q046-all-retained-images-audit.log": "68b88f7e1c77666e9c37b3d6bbc32da114e608cc92baa4258320c5788dd7c765",
+    "tdns-q046-ordered-final-reference-tests.log": "7d49bc2ac5b8e325b38d2353a9deab359773fe81a2f34fe25b973d98be558701",
+    "tdns-q046-ordered-persistent-tests.log": "c950aae7eac7ef89ecdf4733ee81bdb65cb16151dde5416a5c172cef47ade774",
+    "tdns-q046-ordered-reload-tests.log": "37e17ce7b96422cdedcab3ca53aba3adcb8ce828a52e0177600d3cf43d3f7ebe",
+    "tdns-q046-ordered-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
+    "tdns-q046-ordered-api.log": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8",
+    "tdns-q046-ordered-fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-q046-ordered-clippy.log": "cdc68c7f170b220c473e607abc722bdfa60b9eb9959261dc35881123b7d25e77",
+    "tdns-q046-ordered-freshness.log": "d18aaf3947cd4e8a089cafe2d867e62c4162efb9b8d845ea50a97dcaa474bada",
+    "tdns-q046-ordered-selected-replay.json": "9d29c8e49bbaf8765e01d33e4af98a96d9bfb93fad6be9698a792ee7e050e330",
+    "tdns-q046-ordered-selected-replay.log": "6ae1f53eaf3b72148305b062cb29ea2b99a16090ef08c92c872793d029e3e3d8",
+    "tdns-q046-ordered-committed-current.log": "1b5629930fc5eb304c1bb72c9718be80c40bf1efd3f1f7df52bbcd573760ad76",
+    "tdns-q046-ordered-committed-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
+    "tdns-q046-incoming-pair-replay.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-q046-incoming-recipe-refusal.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tdns-q046-incoming-pair-replay-retry.log": "e5ad8c56c9886b665d06852746d02eea91b30c10726f09a417ce06a95936a081",
+    "tdns-q046-incoming-recipe-refusal-retry.log": "86835b5bd59e0f118a7260f485c83106bd1e9eb80466444fd497362ee5d8e8b7",
+    "tdns-q046-post-reconciliation-tests.log": "020c7d9b9ea1965e19f0d63df0475bdca7c4179b96d545bd9ef00d77b7f011ea",
+    "tdns-q046-reconciled-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
+    "tdns-q046-reconciled-current.log": "1b5629930fc5eb304c1bb72c9718be80c40bf1efd3f1f7df52bbcd573760ad76",
+    "tdns-q046-dnscrypt-reconciled-current.log": "3308f0d2785da72ad9b36182792e9db4571d1d23f8f5286bd850656579aa3c3b",
+    "tdns-q046-final-image-source-audit.log": "b4801d22ce8172c220a650e85901a52638ce596b55b7087447de6467d404de90"
+  },
+  "case": "S01-RESOURCE-001",
+  "captures": 2,
+  "daemon_processes_observed": 12,
+  "lifecycle_samples": 84,
+  "field_mappings": 13,
+  "candidate_only_mappings": 25,
+  "candidate_controls_rejected": 63,
+  "original_controls_rejected": 14,
+  "original_expectations": "unchanged; hashes checked before and after each capture pair",
+  "previous_pairs": [
+    "q046-before-persistence-2daf1e2a",
+    "q046-configured-c4799e07"
+  ],
+  "cross_pair_lifecycle_projection": "equal across four captures; no source-equivalence or performance credit from projection alone",
+  "build_record": "build.json",
+  "execution_record": "executions.json",
+  "publication_checks": {
+    "rustfmt": "passed on Rust 1.99.1",
+    "clippy": "tdns-resolver and tdnsd, all targets, DNSCrypt enabled, locked/offline, -D warnings passed",
+    "migration_plan": "49 questions, 122 deviations, 61 decision areas; passed against 988875aa",
+    "api_plan": "287 local pairs passed; no upstream/client source comparison claimed"
+  },
+  "verified_commit": "ae483ca8f3006aff35e688fd33b9ac6d7677f4c2",
+  "selected_dnscrypt_replay": "evidence/material-improvements/replay-q046-ordered-ae483ca8.json",
+  "question_revision": 30,
+  "concurrent_pair": {
+    "source": "988875aa37becc306dec7901a4b392d741da0dcf",
+    "archive": "evidence/material-improvements/q046-configured-988875aa",
+    "original_comparison": "passed unchanged",
+    "current_source_applicability": "Rejected at the changed capture recipe; no waiver applied",
+    "source_exception_policy": "Retain the historical reviewed fingerprint; do not extend it to the new cache body"
+  },
+  "disk_interruption": {
+    "exit_code": 120,
+    "scope": "Final incoming archive replay and recipe check interrupted by shared disk exhaustion",
+    "native_behavior_verdict": "not produced",
+    "recovery": "Reclaimed only 143686617 bytes of obsolete owned library cache; all captures and executable images preserved; retry succeeds as recorded"
+  },
+  "reconciled_commit": "8693ee3ec26115faf9bd183bd4fd707670c4fa08",
+  "runtime_source_equivalent_after_reconciliation": true,
+  "post_reconciliation_reference_tests": {
+    "passed": 132,
+    "failed": 0
+  }
+}

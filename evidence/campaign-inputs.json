@@ -3053,7 +3053,7 @@
       "cases": [
         "S01-RESOURCE-DNSCRYPT-LIFECYCLE"
       ],
-      "baseline": "bd55739519efabdaaf5e4fba25b3f9da5552cc23",
+      "baseline": "ae483ca8f3006aff35e688fd33b9ac6d7677f4c2",
       "inputs": [
         "crates",
         "vendor",
@@ -3071,7 +3071,8 @@
         "evidence/material-improvements/dnscrypt-ownership-v2",
         "evidence/material-improvements/dnscrypt-ownership-f743a539",
         ".github/workflows/verify.yml",
-        ".github/actions/cargo-downloads/action.yml"
+        ".github/actions/cargo-downloads/action.yml",
+        "evidence/material-improvements/dnscrypt-ownership-f61434e2"
       ],
       "checker": "tools/reference/verify_dnscrypt_resources.py"
     }

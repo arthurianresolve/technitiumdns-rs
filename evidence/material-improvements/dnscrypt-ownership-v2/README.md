@@ -1,7 +1,7 @@
 # DNSCrypt payload and listener ownership
 
 `S01-RESOURCE-DNSCRYPT-LIFECYCLE` / Q046 now has two independent daemon
-observations at `f61434e2099b0d75fad87ae408eb81f578e73dbd`. Both use Rust
+observations at `d032896c944222c2e9fb08ea603b5e0da106cf1c`. Both use Rust
 1.99.1, locked offline dependencies, the `dnscrypt` feature and the unoptimized
 test profile with debug information and incremental compilation disabled.
 The daemon and observer targets were physically recompiled after cleaning the
@@ -9,8 +9,8 @@ daemon package; [build.json](build.json) preserves their actual identities.
 No instrumentation was added to the daemon.
 
 The [manifest](manifest.json) freezes the normalized reports, build record,
-private controller and raw-log hashes. Daemon PIDs are 1420888 and 1422910;
-observer PIDs are 1420855 and 1422869. Each capture used a separate namespace
+private controller and raw-log hashes. Daemon PIDs are 1594365 and 1594454;
+observer PIDs are 1594355 and 1594450. Each capture used a separate namespace
 containing only loopback, and the first namespace remained alive until the
 second capture completed. Both used synthetic certificates and a controlled
 UDP peer. Raw logs, executable images and temporary key material remain outside
@@ -54,6 +54,13 @@ observed exactly two requests per daemon and no retry in the final quiet window.
 
 ## Requalification and limits
 
+The [previous pair at f61434e2](../dnscrypt-ownership-f61434e2/README.md) was
+reopened by ordered multi-peer persistence in `04141201`. Its JSON artifacts
+remain unchanged. The new physical build and two new namespace executions
+above use the merged source `d032896c`. The DNSCrypt source, observer model and
+original-counterpart gap retain their prior meaning.
+
+
 The [earlier pair](../dnscrypt-ownership-f743a539/manifest.json) passed before
 the incoming MI-039 persistent-cache change. Its original artifacts remain
 unchanged. The default verifier refuses that pair against the changed runtime;
@@ -71,8 +78,7 @@ Scope is Linux, IPv4 loopback, UDP encrypted queries and certificate replacement
 It does not establish TCP request pressure, capacity eviction, full heap or
 buffer residency, QUIC ownership, performance, structural coverage, independent
 review or S01 acceptance. The separate default configured-route Q046 comparison
-now refuses the changed `Cargo.lock`; these observations do not replace its
-13 original field mappings. Q046 remains open.
+now passes on the [fresh configured-route pair](../q046-configured-d032896c/README.md); the two scopes retain separate assertions and original-counterpart status. Q046 remains open.
 
 ```sh
 python3 -B tools/reference/verify_dnscrypt_resources.py
