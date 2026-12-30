@@ -69,7 +69,15 @@
     "tdns-q046-dnscrypt-merged-clippy.log": "3f441b22806ac47928991265f6d96d7c73163d771fae7db09152ebc7436777da",
     "tdns-q046-dnscrypt-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
     "tdns-q046-dnscrypt-api.log": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8",
-    "tdns-q046-dnscrypt-freshness.log": "4305e6fdd0259164a6e025e914848aede0f9b093877ed7f21cdd3f365c2f8ea0"
+    "tdns-q046-dnscrypt-freshness.log": "4305e6fdd0259164a6e025e914848aede0f9b093877ed7f21cdd3f365c2f8ea0",
+    "tdns-q046-dnscrypt-archive-verification.log": "3308f0d2785da72ad9b36182792e9db4571d1d23f8f5286bd850656579aa3c3b",
+    "tdns-q046-dnscrypt-final-current-verification.log": "3308f0d2785da72ad9b36182792e9db4571d1d23f8f5286bd850656579aa3c3b",
+    "tdns-q046-dnscrypt-merged-reference-tests.log": "614c3169a8a6964b845d70d27ea9c70da6c2c7b5344ad30e167142453806fdf4",
+    "tdns-q046-dnscrypt-corrected-merged-reference-tests.log": "13972577279d9132db07a36497a296d7291f8d5ef235e420b59d79805165d581",
+    "tdns-q046-dnscrypt-selected-replay.json": "652b753e14dec15dcc4df710d87b705b261edb95cabdb866976cd7386e0e9926",
+    "tdns-q046-dnscrypt-selected-replay.log": "6ae1f53eaf3b72148305b062cb29ea2b99a16090ef08c92c872793d029e3e3d8",
+    "tdns-q046-dnscrypt-merged-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd",
+    "tdns-q046-dnscrypt-final-freshness.log": "4681efd620165cb4eadfafaa5ff6118d53c584dab27b4eddd73810e706408497"
   },
   "remaining": [
     "fresh configured-route Q046 pair",
@@ -79,5 +87,21 @@
     "QUIC and other unmapped owners",
     "structural coverage",
     "independent review and S01 acceptance"
-  ]
+  ],
+  "verified_replay_commit": "bd55739519efabdaaf5e4fba25b3f9da5552cc23",
+  "selected_replay": "evidence/material-improvements/replay-dnscrypt-ownership-bd557395.json",
+  "evidence_only_merge": "3c511aa3afd199138c7b90bc3a6f6a310349a844; no runtime source changes relative to f61434e2",
+  "registry_regression": {
+    "failing_run": "tdns-q046-dnscrypt-merged-reference-tests.log",
+    "tests": 57,
+    "failed_assertions": 2,
+    "reason": "Both native FIN cohorts require the unregistered denial-corpus-97b09ef5/build.json dependency",
+    "correction": "Register the exact build manifest; retain both source guards and all frozen reports",
+    "corrected_run": "tdns-q046-dnscrypt-corrected-merged-reference-tests.log"
+  },
+  "freshness_after_selected_replay": {
+    "q046-dnscrypt-ownership": "unchanged_inputs",
+    "other_campaigns_requiring_requalification": 32,
+    "behavioral_credit": "Only the selected Q046 DNSCrypt replay passed; freshness alone grants no behavior credit"
+  }
 }

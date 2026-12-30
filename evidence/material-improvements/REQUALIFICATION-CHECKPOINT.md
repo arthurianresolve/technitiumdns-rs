@@ -2709,3 +2709,12 @@ new `q046-dnscrypt-ownership` campaign and DNSCrypt CI job. The original DNSCryp
 counterpart and pre-payload schedule reproduction gaps remain explicit. Q046
 advances to revision 28; full residency, other transports, MC/DC, independent
 review and S01 acceptance remain open. See [qualification](dnscrypt-ownership-v2-qualification.json).
+
+
+The [clean selected replay at `bd557395`](replay-dnscrypt-ownership-bd557395.json)
+passes `q046-dnscrypt-ownership`; its freshness baseline now records that tested
+revision. The evidence-only merge first exposed two native FIN registry failures:
+both new cohorts referenced `evidence/s05/denial-corpus-97b09ef5/build.json`
+without registering it. Adding that exact dependency restores the 57-test group.
+The failed run remains retained alongside the corrected run; no source-scope
+exclusion or observation changed.

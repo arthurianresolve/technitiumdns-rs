@@ -2980,7 +2980,8 @@
         "evidence/s05/native-doh-fin-a270ccb1",
         "evidence/s05/native-doh-fin-78a77061",
         "evidence/s05/native-doh-fin-ace40ca6",
-        "evidence/s05/native-doh-fin-cfa9daa8"
+        "evidence/s05/native-doh-fin-cfa9daa8",
+        "evidence/s05/denial-corpus-97b09ef5/build.json"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     },
@@ -2990,7 +2991,7 @@
       "cases": [
         "S01-RESOURCE-DNSCRYPT-LIFECYCLE"
       ],
-      "baseline": "f61434e2099b0d75fad87ae408eb81f578e73dbd",
+      "baseline": "bd55739519efabdaaf5e4fba25b3f9da5552cc23",
       "inputs": [
         "crates",
         "vendor",
