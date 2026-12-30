@@ -11,7 +11,8 @@ from native_stock_build import validate as validate_stock
 from runtime_source import same_runtime_source
 
 PRIOR_BUILD_SHA = '3a9f52718c44c56f0a71c4aada98833dd7f184feb434c6bd4b40808f293e6d8a'
-CAPTURE = '52a73aa9062746ed93b24b0be5ca12dd95b93ed5'
+CAPTURE = 'adc2d99c52068e5661b5e960378c16a742100614'
+PRE_REPORT_TEST = ROOT / 'evidence/s05/denial-corpus-6dff0228'
 PRE_NATIVE_QUIC = ROOT / 'evidence/s05/denial-corpus-83de0832'
 PRE_PERSISTENCE = ROOT / 'evidence/s05/denial-corpus-97b09ef5'
 PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s05/denial-corpus-6e772bdb'
@@ -28,6 +29,8 @@ PRE_Q046_CORPUS = 'a7330b6f5d464a352272f6fbd762f3308f0cf8ea'
 PRIOR_CORPUS = '830ca55dab211cce26deb3f6f8f6c2d6b1599f25'
 PRIOR_BOUNDS = 'aaa6cdc3c66dbbe1ce011c0be2989c7ab3713140'
 ARCHIVED_CAPTURES = {
+    '52a73aa9062746ed93b24b0be5ca12dd95b93ed5': (
+        PRE_REPORT_TEST / 'build.json', '6c153a21e0a040cb83586c199004320a856f75508e3905a41e56336a38fc5a00'),
     '3b02f5da6cfd88cb0e25c05a4aba3a186618d4cf': (
         PRE_NATIVE_QUIC / 'build.json', '9482f7d3b78890cd83b4f623c77b87b7e076e271793aa5b7049acc3c60ed3e0e'),
     '474888c85123182db036f118b660dff6e99c93fc': (

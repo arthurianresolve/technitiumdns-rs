@@ -6,7 +6,7 @@ import re
 import struct
 
 from compare_policy_lists import require
-from denial_replay import PRE_NATIVE_QUIC, PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, PREVIOUS, check_capture, pinned
+from denial_replay import PRE_REPORT_TEST, PRE_NATIVE_QUIC, PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, PREVIOUS, check_capture, pinned
 from compare_resolver_validation import same_record
 from denial_corpus_cases import (CANDIDATE, CASE, FOLDER, PLAN, PLAN_SHA, SOURCES,
                                  cases, expected, identity, sha, steps)
@@ -20,7 +20,8 @@ PRE_DOH_BODY_SHA = 'f292074ee927644c7915af2aa7129269000de9be87550b2b00adb7c81c10
 PRE_DNSCRYPT_OWNERSHIP_SHA = '0b283505c001b8dff827ea7b9e6bc1976c3336e65d1141ab06cbfc66028b15b4'
 PRE_PERSISTENCE_SHA = 'c7e297894f50d5e2b924df9cefdd723b683f4055ea99a0d53013dd4cd0fb8d56'
 PRE_NATIVE_QUIC_SHA = '7efc0de388493c398971e8343ef12dead560bdeefb20fa015c9175c239d0c461'
-REPORT_SHA = '701c2842226240a10be80d2396a04beef3d398b2a852ddcc873bac01154bdb86'
+PRE_REPORT_TEST_SHA = '701c2842226240a10be80d2396a04beef3d398b2a852ddcc873bac01154bdb86'
+REPORT_SHA = '02d98d8bd97dd46e1a71122532ff89d77396d12430fa8c78df42f240a1855ca8'
 PRE_DESCRIPTORS_SHA = 'c0ee9db2aada12a95ecb7cb8f59daca0f35a52de9f8c906d2dd20f994ae64bd6'
 ADMISSION_DOCS_SHA = 'b66b7a7c6c98fda9e010e3ebbcb124bc101a9cd27050c04335925f90c398fc82'
 POOL_DOCS_SHA = '4b3e3a1abb320a4cc18bac0044367177a29a03dba6372c63f8d3ab84abfe054c'
@@ -263,6 +264,7 @@ def verify(*, require_current=True):
     validate(pinned(PRE_DNSCRYPT_OWNERSHIP / 'report.json.gz', PRE_DNSCRYPT_OWNERSHIP_SHA), require_current=False)
     validate(pinned(PRE_PERSISTENCE / 'report.json.gz', PRE_PERSISTENCE_SHA), require_current=False)
     validate(pinned(PRE_NATIVE_QUIC / 'report.json.gz', PRE_NATIVE_QUIC_SHA), require_current=False)
+    validate(pinned(PRE_REPORT_TEST / 'report.json.gz', PRE_REPORT_TEST_SHA), require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'report.json.gz', PRE_DESCRIPTORS_SHA), require_current=False)
     validate(pinned(ADMISSION_DOCS / 'report.json.gz', ADMISSION_DOCS_SHA), require_current=False)
     return validate(pinned(CANDIDATE / 'report.json.gz', REPORT_SHA), require_current=require_current)
