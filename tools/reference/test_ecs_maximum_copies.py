@@ -34,6 +34,12 @@ class EcsMaximumPhysicalCopies(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unregistered ECS maximum counter layout'):
             evidence.layout('0' * 64)
 
+    def test_dd8d_build_has_its_own_physical_record_layout(self):
+        self.assertEqual(
+            evidence.layout('50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5'),
+            ((5259, 5977), [1288, 12, 1288, 29]),
+        )
+
     def test_boolean_zero_cannot_replace_a_measured_counter(self):
         def mutate(report):
             row = next(item for item in report['observations'] if item['role'] == 'instrumented')

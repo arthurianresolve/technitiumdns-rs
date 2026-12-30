@@ -26,6 +26,12 @@ class PhysicalCounterTests(unittest.TestCase):
         self.assertEqual(verifier.verify(), 3)
         self.assertEqual(verifier.verify(require_current=False), 3)
 
+    def test_dd8d_build_has_its_own_physical_record_layout(self):
+        self.assertEqual(
+            verifier.record_ids('50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5'),
+            (5319, 11463),
+        )
+
     def test_unknown_executable_cannot_reuse_a_counter_layout(self):
         metadata = copy.deepcopy(self.metadata)
         metadata['binary_sha256']['instrumented'] = '0' * 64
