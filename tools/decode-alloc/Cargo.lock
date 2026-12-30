@@ -666,6 +666,7 @@ name = "tdns-wire"
 version = "0.1.0"
 dependencies = [
  "hickory-proto",
+ "ipnet",
 ]
 
 [[package]]
