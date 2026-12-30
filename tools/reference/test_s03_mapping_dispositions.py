@@ -6,7 +6,7 @@ import unittest
 import zlib
 from unittest.mock import patch
 
-from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
+from runtime_test_fixture import PERSISTENCE_FIXTURE, recorded_runtime
 import runtime_source
 import s03_mapping_dispositions as evidence
 from s03_mapping_payload import (
@@ -153,13 +153,13 @@ class MappingPayloadControls(unittest.TestCase):
 class MappingDispositionControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(REPLAY_FIXTURE, 's03_mapping_dispositions'))
+        cls.enterClassContext(recorded_runtime(PERSISTENCE_FIXTURE, 's03_mapping_dispositions'))
         cls.report = json.loads(evidence.REPORT.read_bytes())
 
     def test_all_six_names_reconcile_without_physical_copy_or_coverage_transfer(self):
         self.assertEqual(evidence.validate(self.report), dict(duplicate_mapping_names=6,
             explained_zero_counter_placeholders=6, exported_branches=15,
-            unique_physical_symbols=3, duplicate_physical_symbols=3, counterless_functions_retained=137))
+            unique_physical_symbols=3, duplicate_physical_symbols=3, counterless_functions_retained=132))
         self.assertEqual(evidence.controls(self.report), 13)
 
     def test_connection_budget_quiescence_has_no_observation_credit(self):

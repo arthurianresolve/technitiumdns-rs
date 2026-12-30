@@ -6,7 +6,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
+from runtime_test_fixture import PERSISTENCE_FIXTURE, recorded_runtime
 import observe_admission_cache as previous
 import runtime_source
 import verify_admission_cache_refresh as gate
@@ -16,7 +16,7 @@ class AdmissionCacheRefreshTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.enterClassContext(recorded_runtime(
-            REPLAY_FIXTURE, 'verify_admission_cache_refresh', 'admission_cache_refresh',
+            PERSISTENCE_FIXTURE, 'verify_admission_cache_refresh', 'admission_cache_refresh',
             'observe_admission_cache', 'native_stock_build',
             *(module.__name__ for module in previous.SUITES.values())))
         cls.report = json.loads((gate.FOLDER / 'report.json').read_bytes())
