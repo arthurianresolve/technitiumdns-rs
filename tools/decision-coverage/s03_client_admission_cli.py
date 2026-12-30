@@ -17,7 +17,7 @@ from runtime_source import capture_runtime_source
 
 from s03_cohort import INVENTORY, ORDINARY
 SOURCE = 'crates/tdnsd/src/main.rs'
-SPANS = [(414, 9, 414, 51), (415, 12, 415, 50), (416, 12, 416, 50), (417, 12, 417, 31)]
+SPANS = [(424, 9, 424, 51), (425, 12, 425, 50), (426, 12, 426, 50), (427, 12, 427, 31)]
 EXPRESSIONS = ['encrypted_connections_per_client.is_some()', 'encrypted_streams_per_client.is_some()',
                'encrypted_waiters_per_client.is_some()', '!encrypted_listener']
 POLICY_ERROR = 'encrypted client limits require an encrypted DNS listener'
@@ -46,6 +46,20 @@ def require(value, message):
 
 def sha(path):
     return sha256(path.read_bytes()).hexdigest()
+
+
+def condition_sites(inventory):
+    sites = {}
+    for site in inventory['sites']:
+        if site['path'] != SOURCE:
+            continue
+        span = tuple(site['span'])
+        if span in SPANS:
+            require(span not in sites, f'duplicate admission condition at {SOURCE} {span}')
+            sites[span] = site
+    for span in SPANS:
+        require(span in sites, f'missing admission condition at {SOURCE} {span}')
+    return [sites[span] for span in SPANS]
 
 
 def expected_counts(trace):
@@ -103,7 +117,7 @@ def collect(work, instrumented, ordinary, build_root=ROOT):
     compiled_source = build_root / SOURCE
     require(compiled_source.read_bytes() == (ROOT / SOURCE).read_bytes(), 'instrumented CLI source differs')
     source = (ROOT/SOURCE).read_bytes(); lines = source.splitlines()
-    sites = [next(s for s in inventory['sites'] if s['path'] == SOURCE and s['span'] == list(span)) for span in SPANS]
+    sites = condition_sites(inventory)
     for site, expression in zip(sites, EXPRESSIONS, strict=True):
         line, column, end, stop = site['span']
         require(line == end and lines[line-1][column-1:stop-1].decode() == expression and

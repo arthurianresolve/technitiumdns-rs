@@ -10,6 +10,18 @@ import runtime_source
 import verify_s03_client_admission_cli as verifier
 
 
+class AdmissionConditionSites(unittest.TestCase):
+    def test_require_exactly_one_site_per_condition_in_source_order(self):
+        capture = verifier.capture
+        sites = [dict(path=capture.SOURCE, span=list(span)) for span in capture.SPANS]
+        other = dict(sites[0], path='another.rs')
+        self.assertEqual(capture.condition_sites(dict(sites=[other, *reversed(sites)])), sites)
+        with self.assertRaisesRegex(ValueError, 'missing admission condition'):
+            capture.condition_sites(dict(sites=[other, *sites[1:]]))
+        with self.assertRaisesRegex(ValueError, 'duplicate admission condition'):
+            capture.condition_sites(dict(sites=[*sites, sites[0]]))
+
+
 class AdmissionOptionEvidence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

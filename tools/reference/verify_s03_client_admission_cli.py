@@ -54,7 +54,7 @@ def validate(report):
             report['binary_sha256'] == dict(instrumented=inventory['build']['binary_sha256'], ordinary=ordinary['binary_sha256']),
             'actual executable or source snapshot differs')
     validate_runtime_source(report['runtime_source'], ROOT, report['build_source_commit'])
-    sites = [next(s for s in inventory['sites'] if s['path'] == capture.SOURCE and s['span'] == list(span)) for span in capture.SPANS]
+    sites = capture.condition_sites(inventory)
     name = sites[0]['compiled_occurrences'][0][0]
     require(report['compiled_occurrence'] == name and same(report['indices'], [s['compiled_occurrences'][0][1] for s in sites]) and
             same(report['linked'], inventory['functions'][name]['linked']) and len(report['linked']['mappings']) == 1 and
