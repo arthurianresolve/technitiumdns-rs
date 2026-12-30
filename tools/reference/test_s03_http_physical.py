@@ -27,10 +27,18 @@ class PhysicalCounterTests(unittest.TestCase):
         self.assertEqual(verifier.verify(require_current=False), 3)
 
     def test_dd8d_build_has_its_own_physical_record_layout(self):
-        self.assertEqual(
-            verifier.record_ids('50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5'),
-            (5319, 11463),
-        )
+        binary_sha = '50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5'
+        self.assertEqual(verifier.record_ids(binary_sha), (5319, 11463))
+        self.assertEqual(physical.LAYOUTS[binary_sha], physical.Layout(
+            records=52731,
+            counters=105554,
+            names=1248392,
+            counter_delta=844432,
+            address_delta=20586432,
+            build_id=bytes.fromhex('ea61bfdc2f378282f9797c2074082ed3f9699dae'),
+            data_sha='c18cefecfa7d0ee4df7313f847dc8ca5111972c80de8e8157501067e812c091d',
+            names_sha='4fb6b713fa1696ea421da2396ba730a2fc53ac0c849a5fe25c5da52bed46b1e0',
+        ))
 
     def test_unknown_executable_cannot_reuse_a_counter_layout(self):
         metadata = copy.deepcopy(self.metadata)
