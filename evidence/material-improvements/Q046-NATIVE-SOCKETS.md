@@ -19,23 +19,22 @@ DNSCrypt request ownership, so feature-enabled runtime qualification remains
 open.
 
 <a name="current-schema-7-pair"></a>
-## Current schema-7 pair at `bb7b3d53`
+## Current schema-7 pair at `988875aa`
 
 The current [candidate A](candidate-resource-report-a.json),
 [candidate B](candidate-resource-report-b.json) and
 [comparison](candidate-resource-comparison.json) bind to
-`bb7b3d53292ae6d0cf2fddf07da2c3806aeb24c3`. The retained original gauges and
+`988875aa37becc306dec7901a4b392d741da0dcf`. Two fresh isolated captures each
+checked 42 checkpoints, matched 13 original fields, recorded 25 candidate-only
+fields, and rejected 63 candidate plus 14 original controls. Both use Rust
+1.99.1 on Linux x86-64 with default features. The retained original gauges and
 candidate-only fields remain separate. The locked/offline current-source
-verifier passes after the body-repair and supplier-harness changes.
+verifier passes after the multi-peer persistence and daemon changes.
 
-A [further fresh pair at `23cf44db`](q046-23cf44db/README.md) independently
-repeats the physical schedules in separate processes/namespaces: 42 samples per
-capture, 13 original mappings, 25 candidate-only fields, 63 candidate rejection
-controls and 14 original controls. All four captures agree on the documented
-lifecycle/ownership projection, accounting separately for source and executable
-identities. The earlier stale-manifest refusal is retained; no source-policy
-exception was used. The former current pair is archived below without changing
-its bytes or scope. The incoming `bb7b3d53` current registration is preserved.
+The former current pair at [`bb7b3d53`](q046-bb7b3d53/README.md) is archived
+byte-for-byte. The new pair binds to the current published `dev` runtime and
+preserves the same comparison scope. It does not extend the original's
+telemetry; candidate-only ownership fields remain unpaired observations.
 
 These unsigned/default-feature observations requalify their stated source and
 ownership schedules. Focused DNSCrypt crate regressions verify the new payload
@@ -43,6 +42,25 @@ accounting through rotation, cache eviction and active reply lifetime, but no
 feature-enabled Q046 runtime capture exercises those fields. DoH resource
 counterparts, signed load, daemon listener socket attribution, QUIC owners,
 structural coverage, independent review and S01 acceptance remain open.
+
+## Archived schema-7 pair at `bb7b3d53`
+
+The [candidate A](q046-bb7b3d53/candidate-resource-report-a.json) and
+[candidate B](q046-bb7b3d53/candidate-resource-report-b.json) reports and
+comparison preserve the previous current pair at
+`bb7b3d53292ae6d0cf2fddf07da2c3806aeb24c3` without changing their bytes. Both
+isolated captures used Rust 1.99.1 on Linux x86-64 and checked the same schema-7
+resource lifecycle. The pair is historical because `dev` advanced to
+`988875aa`, which changed captured runtime and lockfile inputs. The replacement
+pair above is freshly captured at that source revision.
+
+## Archived schema-7 pair at `23cf44db`
+
+The [further schema-7 pair](q046-23cf44db/README.md) preserves two fresh
+captures at `23cf44dbb7ccd10f9e5a229abd04176d043955c4`: 42 checkpoints per
+capture, 13 original mappings, 25 candidate-only fields, and 63 candidate plus
+14 original controls. It remains separate from the `bb7b3d53` pair and the
+current `988875aa` requalification.
 
 ## Archived schema-7 pair at `dab34453`
 
@@ -178,10 +196,20 @@ Rust owner files byte-for-byte, so doc-comment edits looked like runtime
 changes. The Q046 projection now removes Rust comments, including doc comments,
 and normalizes whitespace while preserving literal contents and token
 separation. The two shared route files additionally omit only their tagged,
-unmeasured regions. Non-Rust inputs remain byte-exact. The scope checker itself
-is freshness policy, not an observation producer, so edits to it do not
-invalidate captures; they still require replaying the current verifier. Runtime
-or observer changes that remain in scope continue to require requalification.
+unmeasured regions. Non-Rust inputs remain byte-exact.
+
+The current checker also avoids re-projecting unchanged source: it reads the
+current manifest in one Git batch, requests capture-revision blobs only for
+changed capture inputs, and skips Rust projection when capture, `HEAD`, and
+worktree bytes agree. A cached observer profile is shared when a changed owner
+needs projection. The reviewed ECS threshold exception is pinned to the
+normalized owner source with its 16-entry promotion threshold; other edits to
+that file do not inherit the exception. Regression tests verify the fast path,
+single projection of a changed owner, rejection of relevant edits, and that
+unrelated health and S05 cap changes do not stale a committed Q046 pair. Checker
+changes require replaying the verifier but do not by themselves change runtime
+observations. Runtime or observer changes that remain in scope continue to
+require requalification.
 
 ## Recapture after live DoH lifecycle regressions
 

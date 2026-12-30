@@ -5,7 +5,7 @@ retains 72 fresh HTTP/2 and HTTP/3 daemon processes and 36 raw reconstructions
 at the schema-six runtime. The newer schema-seven cohorts remain selected;
 independent review and slice acceptance remain open.
 
-The [current schema-7 Q046 pair](candidate-resource-comparison.json) at `dab34453`
+The [current schema-7 Q046 pair](candidate-resource-comparison.json) at `988875aa`
 checks 42 owner checkpoints in each capture. It maps 13 original fields and
 records 25 candidate-only owner fields. The [source-bound verifier](../../tools/reference/verify_q046_current.py)
 rejected 63 candidate and 14 original controls. The [ownership report](Q046-NATIVE-SOCKETS.md)
@@ -18,6 +18,14 @@ replay-index payload bytes. Its zero socket count is scoped to the DNSCrypt
 server component; listener sockets remain daemon-owned. The feature-enabled
 runtime schedule and listener socket attribution are still unmeasured. Signed-load cache
 residency, QUIC ownership, independent review and S01 acceptance remain open.
+
+The [Q046 source fingerprint](../../tools/reference/q046_source_scope.py) uses
+batched Git reads and skips owner projections when capture, current `HEAD`, and
+worktree bytes are identical. Its regression tests verify the unchanged fast
+path and project only changed owners. The reviewed ECS threshold projection
+remains bound to one normalized owner digest; unrelated edits cannot inherit
+it. See the [fingerprinting record](Q046-NATIVE-SOCKETS.md#stable-source-fingerprinting)
+and the [archived prior pair](q046-bb7b3d53/README.md).
 
 The worktree starts at `9a58c9bb`. The [implementation tracker](../../technitiumdns-rs/Technitium-Material-Improvements.md) describes the completed scope and all remaining recommendations. Tests use synthetic inputs, local stores and loopback sockets. No production service, DHCP segment or cluster is exercised.
 

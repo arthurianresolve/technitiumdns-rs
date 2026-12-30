@@ -336,7 +336,10 @@ _IMPORT_NAMES = re.compile(r"\s*[a-zA-Z_]\w*(?:\s*,\s*[a-zA-Z_]\w*)*\s*,?\s*\}\s
 # so changes to admission, promotion, lookup or removal disable equivalence.
 _SCOPED_CACHE = "crates/tdns-cache/src/lib.rs"
 _INDEX_THRESHOLD = re.compile(rb"const ECS_SCOPE_INDEX_THRESHOLD: usize = ([1-9][0-9]{0,8});")
-_HYBRID_CACHE_SHA256 = "59b045acd008e4bb163f6a844dbc1c3b3cd49348a720db74e4f71806de7982e4"
+# Normalized current cache source with the reviewed 16-entry promotion
+# threshold. Keep the equivalent >4 threshold projection tied to this exact
+# owner so unrelated cache edits cannot inherit the exception.
+_HYBRID_CACHE_SHA256 = "711b9bcabd34017c3dc5a4fe808df675b406160d24f7b0d0fc1f1c6b621e358a"
 
 _NATIVE_POOL = "crates/tdns-resolver/src/pool.rs"
 # Pin the projected bb7b3d53 pool with its original failure cap. Both
