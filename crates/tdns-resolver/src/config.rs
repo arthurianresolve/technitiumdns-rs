@@ -71,6 +71,7 @@ struct Child {
     trust_anchor: Option<String>,
 }
 
+#[derive(Clone)]
 pub(super) struct Binding {
     pub index: usize,
     pub ip: IpAddr,

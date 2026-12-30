@@ -101,6 +101,7 @@ impl Backend {
             validate: anchor.is_some(),
             validation_reuse: None,
             peer: None,
+            persistent_identity: None,
             ecs: false,
             ecs_target: None,
             ecs_variants: std::sync::Mutex::new(Default::default()),

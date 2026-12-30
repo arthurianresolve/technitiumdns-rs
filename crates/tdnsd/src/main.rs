@@ -372,8 +372,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             || ecs_max_v6.is_some()
             || resolver_active.is_some()
             || resolver_waiters.is_some()
-            || forwarder_cache_entries.is_some()
-            || persistent_cache.is_some())
+            || forwarder_cache_entries.is_some())
     {
         return Err(
             "native resolver/authority configuration cannot use legacy resolver flags".into(),
@@ -382,8 +381,19 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     if stale_window.is_some() && dns.upstream_udp.is_none() && forwarding.is_none() {
         return Err("--serve-stale-seconds requires a resolver peer".into());
     }
-    if persistent_cache.is_some() && dns.upstream_udp.is_none() && forwarding.is_none() {
-        return Err("--forwarder-cache-persistence requires a resolver peer".into());
+    if persistent_cache.is_some()
+        && resolver.is_none()
+        && dns.upstream_udp.is_none()
+        && forwarding.is_none()
+    {
+        return Err(
+            "--forwarder-cache-persistence requires a resolver peer or --resolver-config".into(),
+        );
+    }
+    if persistent_cache.is_some() && native_mode && resolver.is_none() {
+        return Err(
+            "--forwarder-cache-persistence requires --resolver-config in native mode".into(),
+        );
     }
     if (outbound_v4.is_some() || outbound_v6.is_some())
         && dns.upstream_udp.is_none()
@@ -890,10 +900,36 @@ async fn run(config: Args) -> io::Result<()> {
         } else {
             tdns_transport::TlsKeyExchangePolicy::ProviderDefault
         };
-        Some(tdns_resolver::Setup::read_with_tls_policy(
-            std::fs::File::open(path)?,
-            tls_policy,
-        )?)
+        let resolver_bytes = std::fs::read(path)?;
+        let mut policy = Sha256::new();
+        policy.update(b"tdnsd native resolver cache policy v1\0");
+        policy.update([u8::from(config.require_hybrid)]);
+        policy.update(&resolver_bytes);
+        let cache_policy: [u8; 32] = policy.finalize().into();
+        let mut setup =
+            tdns_resolver::Setup::read_with_tls_policy(resolver_bytes.as_slice(), tls_policy)?;
+        if let Some(path) = &config.persistent_cache {
+            use tdns_resolver::PersistentCacheRestore;
+            let status = setup
+                .service
+                .enable_persistent_cache(path.clone(), cache_policy)?;
+            match status {
+                PersistentCacheRestore::Missing => {}
+                PersistentCacheRestore::Restored(entries) if entries > 0 => {
+                    eprintln!("tdnsd: restored {entries} native resolver cache scopes");
+                }
+                PersistentCacheRestore::Restored(_) => {}
+                PersistentCacheRestore::PolicyMismatch => {
+                    eprintln!("tdnsd: native resolver cache policy changed; starting empty");
+                }
+                PersistentCacheRestore::Rejected(reason) => {
+                    eprintln!(
+                        "tdnsd: native resolver cache snapshot rejected ({reason}); starting empty"
+                    );
+                }
+            }
+        }
+        Some(setup)
     } else {
         None
     };
@@ -1334,7 +1370,7 @@ mod tests {
     }
 
     #[test]
-    fn persistent_forwarder_cache_requires_a_legacy_upstream_and_accepts_a_file_path() {
+    fn persistent_cache_requires_a_resolver_and_accepts_legacy_or_native_config() {
         let missing_peer = [
             "--dns-listen",
             "127.0.0.1:0",
@@ -1345,7 +1381,7 @@ mod tests {
             arguments(missing_peer.into_iter().map(str::to_owned))
                 .err()
                 .as_deref(),
-            Some("--forwarder-cache-persistence requires a resolver peer")
+            Some("--forwarder-cache-persistence requires a resolver peer or --resolver-config")
         );
 
         let options = [
@@ -1362,6 +1398,22 @@ mod tests {
                 .unwrap()
                 .persistent_cache,
             Some(PathBuf::from("/tmp/answers.cache"))
+        );
+        let native = [
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--resolver-config",
+            "native.json",
+            "--forwarder-cache-persistence",
+            "/tmp/native.cache",
+        ];
+        let native = arguments(native.into_iter().map(str::to_owned))
+            .unwrap()
+            .unwrap();
+        assert_eq!(native.resolver, Some(PathBuf::from("native.json")));
+        assert_eq!(
+            native.persistent_cache,
+            Some(PathBuf::from("/tmp/native.cache"))
         );
         let duplicate = [
             "--dns-listen",

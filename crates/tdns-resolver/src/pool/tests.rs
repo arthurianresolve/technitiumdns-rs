@@ -902,6 +902,7 @@ async fn s05_stale_002_bogus_plain_refresh_preserves_checked_stale_entry() {
         counters: pool.counters.clone(),
         kind: WorkKind::Refresh,
         limits,
+        persistence: None,
     }
     .finish(Err(Failure::Bogus));
 
@@ -947,6 +948,7 @@ async fn s05_stale_002_diagnostic_plain_refresh_preserves_checked_stale_entry() 
         counters: pool.counters.clone(),
         kind: WorkKind::Refresh,
         limits,
+        persistence: None,
     }
     .finish(Ok(diagnostic));
 
@@ -975,6 +977,7 @@ async fn s05_stale_002_bogus_refresh_without_stale_entry_remains_bogus() {
         counters: pool.counters.clone(),
         kind: WorkKind::Refresh,
         limits,
+        persistence: None,
     }
     .finish(Err(Failure::Bogus));
 
