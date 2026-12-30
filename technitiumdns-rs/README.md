@@ -24,37 +24,28 @@ covers building and running the daemon.
 | Optional encrypted transport and cryptographic policies | [DNSCrypt](Technitium-Rust-DNSCrypt.md), [TLS key exchange](Technitium-Rust-TLS-PQ.md) and [DNSSEC algorithms](Technitium-Rust-PQ-DNSSEC.md) |
 | S09 management API | [API checks](Technitium-Rust-API-Checks.md) defines scenarios for the [method and path contracts](Technitium-Rust-API-Contracts.tsv). |
 
-## Distinguish inputs from results
+<a name="distinguish-inputs-from-results"></a>
 
-The [source audit](Technitium-Rust-Source-Audit.md) identifies the pinned
-snapshots behind the [file ledger](Technitium-Rust-File-Audit.tsv),
-[route registrations](Technitium-Rust-API-Route-Inventory.tsv) and
-[RFC inventory](Technitium-Rust-RFC-Inventory.tsv). The [TTL inputs](Technitium-Rust-TTL-Inputs.jsonl)
-contain the pilot cases. Keep expected results independent of Rust output.
+## Check the evidence
 
-Read the [evidence index](../evidence/README.md) for tested builds and the
-[replay history](../evidence/PLAN-HISTORY.md) for earlier failures and comparisons.
-A passing replay can reproduce a known difference. Acceptance requires a
-[review record](Technitium-Rust-Architecture.md#slice-acceptance-record).
+| Question | Where to look |
+|---|---|
+| Which source was audited? | The [source audit](Technitium-Rust-Source-Audit.md) identifies the pins behind the [file ledger](Technitium-Rust-File-Audit.tsv), [route registrations](Technitium-Rust-API-Route-Inventory.tsv) and [RFC inventory](Technitium-Rust-RFC-Inventory.tsv). The [TTL pilot](Technitium-Rust-TTL-Inputs.jsonl) supplies inputs only. |
+| Which builds produced the results? | The [selected reports](../evidence/README.md#selected-reports) identify capture producers. The [published replay](../evidence/README.md#current-runtime-qualification) names the revision that checked them. See the [replay history](../evidence/PLAN-HISTORY.md) for earlier failures and comparisons. |
+| What remains open? | The [requalification checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md) records the Q042 deployment gap. The [S05 queue](../evidence/s05/COMPATIBILITY-ADJUDICATION.md) separates missing evidence from pending decisions. A passing replay can reproduce a known difference. Acceptance requires a [review record](Technitium-Rust-Architecture.md#slice-acceptance-record). |
 
 ## Check which results still apply
-
-The [requalification checkpoint](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-replay)
-identifies the last tested builds and which campaigns need another run.
-The [Q046 resource comparison](../evidence/material-improvements/q046-ownership-follow-up.md)
-has its own verifier outside the campaign registry.
 
 Run these offline checks from the repository root before publishing a plan change.
 
 ```sh
 python3 -B tools/check_migration_plan.py --base origin/dev
 python3 -B tools/check_api_plan.py
+python3 -B tools/reference/evidence_index.py
 python3 -B tools/reference/evidence_freshness.py
 python3 -B tools/reference/verify_q046_current.py
 ```
 
-Choose the commit before your edits for `--base` to check question revisions.
-Omit it to check the current files alone. The freshness report includes local
-changes by default. Add `--committed-only` to assess the committed revision.
-A changed input calls for another comparison. Only a replay can establish
-whether the observed behaviour changed.
+Use the commit before your edits for `--base` to check question revisions. The freshness report includes local changes by default. Add `--committed-only` for a committed revision. Inspect the reported campaign statuses even when the command succeeds.
+
+[Replay affected campaigns](../evidence/README.md#offline-verification) from a clean checkout before advancing their baselines. The [configured-route Q046 comparison](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair) runs separately. The [DNSCrypt lifecycle pair](../evidence/material-improvements/dnscrypt-ownership-b142287c/manifest.json) has its own registered campaign.

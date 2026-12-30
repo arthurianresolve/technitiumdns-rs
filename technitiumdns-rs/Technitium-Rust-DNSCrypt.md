@@ -63,7 +63,7 @@ Each bundle record consists of a 124-byte signed certificate followed by its 32-
 
 Replace the file atomically and send SIGUSR2 to the running daemon. SIGHUP reloads forwarding policy in legacy forwarding mode or authority data when both native authority flags are configured. The CLI currently makes these modes mutually exclusive, and SIGHUP does not reload the DNSCrypt bundle. A rejected update leaves the last loaded bundle active. Retain all unexpired records unless deliberately withdrawing a key. Removing a record withdraws it immediately for new requests. A timer prunes expired records and cached shared keys. Remove expired material from disk separately. Monitor the schedule and provision successors before the last certificate expires. The service does not issue its own certificates. With no valid certificate the DNSCrypt listener stops answering until a valid reload.
 
-**Signal behaviour on Linux.** On `SIGUSR1` the [daemon](../crates/tdnsd/src/main.rs#L1017-L1028) prints transport counters, followed by [native resolver counters](../crates/tdns-resolver/src/counters.rs) when `--resolver-config` is active. With `--resource-report` it appends a [resource snapshot](Technitium-Material-Improvements.md#resource-reports). `SIGUSR2` prints client-admission counts and, with a [DNSCrypt listener](../crates/tdnsd/src/dns.rs#L242-L286), requests a key-bundle reload. Check the bundle before sending the signal. A snapshot alone cannot confirm reload success.
+**Signal behaviour on Linux.** On `SIGUSR1` the [daemon](../crates/tdnsd/src/main.rs#L1079-L1097) prints transport counters, followed by [native resolver counters](../crates/tdns-resolver/src/counters.rs) when `--resolver-config` is active. With `--resource-report` it appends a [resource snapshot](Technitium-Material-Improvements.md#resource-reports). `SIGUSR2` prints client-admission counts and, with a [DNSCrypt listener](../crates/tdnsd/src/dns.rs#L287-L321), requests a key-bundle reload. Check the bundle before sending the signal. A snapshot alone cannot confirm reload success.
 
 DNSCrypt UDP and TCP participate in [shared encrypted-client admission](../evidence/s03/CLIENT-FAIRNESS.md) alongside DoT, DoH and DoQ. The limits distinguish connections, requests and cold resolver waiters. Source ports do not create separate client identities.
 
@@ -109,12 +109,11 @@ Before compiling the observer, run `python3 -B tools/decision-coverage/dnscrypt.
 
 ### Local branch integration
 
-The [hosted release refresh at `4c12875b`](../evidence/dnscrypt/SOURCE-REFRESH-4C12875B.md)
-replaced the stale administration record after native socket reporting changed
-the daemon. A separate rebuild reproduced both reports: all 75 source-site
-maps and both event digests were unchanged. Both decision-input digests and
-the wider workspace digest match the `fe9cc279` checkout. Compiled-occurrence
-reconciliation and independent review remain open.
+The [hosted release run at `051aa85e`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52667144981) checked ordinary and instrumented executables twice. The [decision record](../evidence/dnscrypt/decisions.json) covers 57 protocol and 18 administration sites. Compiled-occurrence reconciliation and independent review remain open.
+
+The separate [Q046 lifecycle pair at `b142287c`](../evidence/material-improvements/dnscrypt-ownership-b142287c/manifest.json) recorded 14 samples and 24 listener observations in two daemons. [Version 2 ownership](Technitium-Material-Improvements.md#resource-reports) includes logical payloads and shared keys held by active replies. A component socket count of zero excludes daemon listeners, which were attributed through Linux inodes. Full memory residency and original counterparts remain unmeasured.
+
+#### Earlier decision records
 
 The [release capture at `6d33d34d`](../evidence/dnscrypt/REVIEW.md#decision-replay-at-6d33d34d) refreshed the administration inputs after forwarding reload. An independent build reproduced all 75 site maps and both event digests. The protocol input digest stayed the same. Independent review remains open.
 

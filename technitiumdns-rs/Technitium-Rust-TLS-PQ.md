@@ -108,11 +108,7 @@ The project-owned Hickory `0.26.4` patch verifies candidate ML-DSA-44 DNSSEC
 signatures under algorithm 18. A separate [algorithm-19 candidate](../evidence/s05/PQ-DNSSEC-MTL-CANDIDATE.md)
 adds draft-07 MTL proof verification and independent wire tests; it does not
 add signing or establish production readiness.
-The [Rust replay at `0ffdc971`](../evidence/s05/DNSSEC-REPLAY-0FFDC971.md) passed the
-[42-workload algorithm suite](../evidence/s05/pq-dnssec-algorithms-0ffdc97.json)
-and [55-scenario policy suite](../evidence/s05/pq-dnssec-policy-0ffdc97.json)
-twice each. The same runtime completed the BIND, PowerDNS and MTL fork trials. Policy routes included hybrid DoT
-and capped ECS. The [named-anchor controls](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
+The [algorithm and policy suites at `b142287c`](Technitium-Rust-PQ-DNSSEC.md#current-status) ran twice each, including hybrid DoT and capped ECS policy cases. The [named-anchor controls](../evidence/s05/PQ-DNSSEC-POLICY-CANDIDATE.md#isolated-named-trust-anchors)
 cover isolated anchors and anchors with a trusted enclosing parent.
 The [S05 handoff](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff)
 lists the remaining validation and integration checks.

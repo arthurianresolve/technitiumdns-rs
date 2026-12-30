@@ -173,9 +173,10 @@ class Improvement:
 
 
 def read_improvements(text):
-    """The implementation summary is absent in older plans. Never infer it from task prose."""
+    """Read explicit row statuses or historical range summaries, never task prose."""
     statuses = None
     tasks = {}
+    inline_status = False
     in_summary = False
     legacy = False
     for line in text.splitlines():
@@ -184,6 +185,9 @@ def read_improvements(text):
             continue
         cells = [s.strip() for s in line.strip("|").split("|")]
         if cells[0] == "ID":
+            inline_status = cells[1:2] == ["Status"]
+            if inline_status and statuses is None:
+                statuses = {}
             legacy = cells[1:] == ["Owning case IDs", "Matrix task", "Disposition"]
         elif cells[:2] == ["Status", "Recommendations"]:
             if statuses is not None:
@@ -203,11 +207,18 @@ def read_improvements(text):
                         raise ValueError(f"Duplicate implementation status for {key}")
                     statuses[key] = cells[0]
         elif cells[0].startswith("`MI-"):
-            if not re.fullmatch(r"`MI-\d{3}`", cells[0]) or len(cells) != 4 or not all(cells):
+            if not re.fullmatch(r"`MI-\d{3}`", cells[0]) or len(cells) != (5 if inline_status else 4) or not all(cells):
                 raise ValueError(f"Malformed improvement row: {line}")
             key = cells[0].strip("`")
             if key in tasks:
                 raise ValueError(f"Duplicate improvement ID {key}")
+            if inline_status:
+                status = cells.pop(1)
+                if status not in {"Implemented", "Partial", "Planned"}:
+                    raise ValueError(f"Unknown implementation status for {key}: {status}")
+                if key in statuses:
+                    raise ValueError(f"Duplicate implementation status for {key}")
+                statuses[key] = status
             task, links, outstanding = cells[1:]
             if legacy:
                 task, links = links, task.replace(", ", "<br>")

@@ -1,6 +1,6 @@
 # Operational resilience checks
 
-**Revision 0.21 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
+**Revision 0.22 · Q029–Q033** · The [Q031 transport review](../evidence/s03/EGRESS-PAIRED.md) covers the S03 scope. Keep the S05 resolver and S09 settings reruns separate.
 
 The [S05 review](../evidence/s05/EXIT.md) records IPv4 and IPv6 source removal and recovery, encrypted connection reuse, rule precedence and original DoT and DoH comparisons. The [Q033 native rerun](../evidence/s06/EXIT.md#view-isolation-and-signed-forwarding) covers the earlier S06 forwarding scope. The [indexed forwarding comparison](../evidence/s05/COMPATIBILITY-ADJUDICATION.md#forwarding-index-comparison-status) covers selectors and physical UDP with validation off. Q033 remains open for broader integration and review. Repeat Q031 through settings activation in S09.
 
@@ -79,7 +79,7 @@ The [`1024c3eb` replay](../evidence/s05/forwarding-index-1024c3eb/report.json) r
 The [startup replay at `1ae0e49c`](../evidence/s05/forwarding-index-1ae0e49c/README.md)
 verified ten candidate runs. For MI-067, exercise explicit policy replacement
 with `--forwarding-config` on its own. For the S06 rerun, use native authority
-and `--resolver-config` with a named forwarder. The [CLI](../crates/tdnsd/src/main.rs#L354-L373)
+and `--resolver-config` with a named forwarder. The [CLI](../crates/tdnsd/src/main.rs#L360-L380)
 rejects combining the two modes. Record each mode's peer and cache state
 independently.
 
@@ -94,7 +94,8 @@ independently.
 - In the [controlled peer schedules](../crates/tdns-resolver/tests/adaptive_forwarding.rs), vary latency, failures, remaining caller time and competing probes independently. Check the [delay calculation](../crates/tdns-resolver/src/health.rs) at twice the fastest healthy latency, clamped to the configured limits. No alternative should wait when the remaining budget is at most twice that delay or every target would be delayed. Check recovery eligibility separately. Cancellation of a racing peer must not count as a timeout.
 - Verify one active recovery per impaired endpoint and the configured overall probe cap. During idle time require zero probe traffic. On new work check the retry deadline, cancellation spacing, recovery after success and isolation across views, routes, protocols and TLS identities. Compare actual sends and tail latency with the fixed profile before changing defaults.
 - `S03-POOL-LIFECYCLE-002`. The [native DoH socket trials](../evidence/s03/POOL-LIFECYCLE.md#native-route-configuration) returned TTLs 30, 20 and 0 from TTL 30 at HTTP ages 0, 10 and 60 over HTTP/2 and HTTP/1.1. Capture the original under matched inputs. Keep the explicit-peer `S05-DOH-AGE` comparison separate.
-- `S05-FORWARD-003`. Keep [explicit-peer DoH/2 reuse](../evidence/s05/DOH-CONNECTION-PROFILE.md) opt-in. Repeat the daemon trial with a disconnected peer and a cancelled request. Check the new connection's source, TLS identity and view. Measure pinned-original connections and paired tail latency before changing the default.
+- `S05-FORWARD-003`. Keep [explicit-peer DoH/2 reuse](../evidence/s05/DOH-CONNECTION-PROFILE.md) opt-in. The [sequential comparison](../evidence/s05/doh-reuse-original-comparison/README.md) used one TLS connection for Technitium, four for Rust by default and two with reuse. Measure matched tail latency before changing the default.
+- In the [native FIN replay](../evidence/s05/native-doh-fin-040f5988/comparison.json), four original and eight Rust processes agreed on 84 client replies. Both native modes matched four POSTs, one FIN and the non-default port under TLS 1.2 and 1.3. [Rust set DO upstream](../evidence/s05/do-signature/README.md) while Technitium cleared it. Check client signatures and AD separately. Repeat with conditional and named routes, resets and trust rotation.
 - `S05-FORWARD-004`. In the [pinned DoT and HTTP/2 trials](../evidence/s05/encrypted-padding/README.md), eight processes received padded or unpadded peer replies. All 16 cold and warm client replies were unpadded. Direct cache reads found the A record at TTL 60. No warm read contacted the peer.
   - The [explicit-forwarder regression](../evidence/s05/encrypted-padding/rust-regression.json) passed twice on the ordinary Rust daemon. Peer queries measured 56 bytes by default and 128 with padding enabled. Only the enabled case received the 31-octet padding option. Both modes returned unpadded answers with no warm peer traffic.
   - The [extended trials](../evidence/s05/encrypted-options/README.md) cover unsolicited padded replies with query padding disabled and native DoT and DoH/2 separately. Reuse the [wire checks](../evidence/s05/EDNS-PADDING.md) for the EDNS size limit, existing padding and ECS, DO and CD preservation. Keep `S05-EDNS-PADDING` pending independent review.

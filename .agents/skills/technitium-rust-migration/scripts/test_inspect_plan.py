@@ -137,6 +137,19 @@ class InspectPlanTests(unittest.TestCase):
             "S05-DIFF\tS05-ECS-001,S05-PQ-002\tIndependent compatibility review remains pending.\n"
         )
 
+    def test_ledger_with_status_per_row(self):
+        heading = "| ID | Status | Task and evidence | Questions, cases and deviations | Remaining work |\n"
+        rows = (heading + "| `MI-001` | Implemented | [First](matrix.md#first) | `Q003` | Check load. |\n"
+                "\n### Next section\n" + heading +
+                "| `MI-002` | Partial | Second | `S02-TTL-003` | Review scope. |\n")
+        self.ledger.write_text(rows)
+        output = self.lookup("--improvements")
+        self.assertIn("Recommendations: 2 | Implemented: 1 | Partial: 1", output)
+        self.assertIn("MI-001 [Implemented] [First](matrix.md#first)", self.lookup("Q003"))
+        self.assertIn("Outstanding: Review scope.", self.lookup("MI-002"))
+        self.ledger.write_text(rows.replace("Partial", "Accepted"))
+        self.assertIn("Unknown implementation status", self.lookup("--improvements", success=False))
+
     def test_ledger_totals_and_specialist_links(self):
         self.write_ledger()
         output = self.lookup("--improvements")
