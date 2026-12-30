@@ -70,6 +70,41 @@ fn start(peer: SocketAddr, path: &std::path::Path) -> (Daemon, SocketAddr) {
     (daemon, listener)
 }
 
+fn start_native(resolver: &std::path::Path, path: &std::path::Path) -> (Daemon, SocketAddr) {
+    let child = Command::new(DAEMON)
+        .args([
+            "--admin-listen",
+            "127.0.0.1:0",
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--resolver-config",
+        ])
+        .arg(resolver)
+        .args(["--forwarder-cache-persistence"])
+        .arg(path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut daemon = Daemon(child);
+    let output = daemon.0.stdout.take().unwrap();
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let line = BufReader::new(output)
+            .lines()
+            .map_while(Result::ok)
+            .find_map(|line| line.strip_prefix("DNS listening on ").map(str::to_owned));
+        let _ = sender.send(line);
+    });
+    let listener = receiver
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap()
+        .expect("daemon did not publish native DNS readiness")
+        .parse()
+        .unwrap();
+    (daemon, listener)
+}
+
 fn request(listener: SocketAddr, id: u16, name: &str) -> Message {
     let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
     socket
@@ -236,5 +271,82 @@ fn daemon_publishes_cache_atomically_and_recovers_it_after_sigkill() {
 
     let _ = peer_thread.join();
     let _ = replacement_thread.join();
+    std::fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn native_daemon_persists_unsigned_cache_across_sigkill() {
+    let directory = std::env::temp_dir().join(format!(
+        "tdnsd-native-persist-{}-{}",
+        std::process::id(),
+        NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir(&directory).unwrap();
+    std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let resolver_config = directory.join("resolver.json");
+    let snapshot = directory.join("native-answers.cache");
+    let (peer_address, upstream_count, peer_thread) = spawn_peer(Ipv4Addr::new(192, 0, 2, 91));
+    std::fs::write(
+        &resolver_config,
+        serde_json::json!({
+            "views": [{"clients": "127.0.0.0/8", "default": {
+                "mode": "udp", "address": peer_address, "validate": false
+            }}]
+        })
+        .to_string(),
+    )
+    .unwrap();
+
+    let (mut first, first_listener) = start_native(&resolver_config, &snapshot);
+    let first_answer = request(first_listener, 9001, "native-persist.example.");
+    assert_eq!(first_answer.metadata.id, 9001);
+    assert_eq!(upstream_count.load(Ordering::Relaxed), 1);
+    let deadline = Instant::now() + Duration::from_secs(4);
+    while !snapshot.exists() {
+        assert!(
+            Instant::now() < deadline,
+            "native daemon did not publish a cache snapshot"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
+    thread::sleep(Duration::from_millis(1100));
+    assert!(
+        Command::new("kill")
+            .args(["-KILL", &first.0.id().to_string()])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let _ = first.0.wait();
+
+    let (mut second, second_listener) = start_native(&resolver_config, &snapshot);
+    let restored_answer = request(second_listener, 9002, "native-persist.example.");
+    assert_eq!(restored_answer.metadata.id, 9002);
+    assert!(restored_answer.answers[0].ttl <= 59);
+    assert!(restored_answer.answers[0].ttl >= 56);
+    assert_eq!(
+        upstream_count.load(Ordering::Relaxed),
+        1,
+        "restored native answer must not contact the peer"
+    );
+    assert!(
+        Command::new("kill")
+            .args(["-TERM", &second.0.id().to_string()])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        if second.0.try_wait().unwrap().is_some() {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "native daemon did not stop after SIGTERM"
+        );
+        thread::sleep(Duration::from_millis(10));
+    }
+    let _ = peer_thread.join();
     std::fs::remove_dir_all(directory).unwrap();
 }

@@ -18,6 +18,7 @@ pub mod feed;
 mod ingress;
 mod proxy;
 mod quic;
+mod quic_resources;
 mod tls;
 mod udp_destination;
 
@@ -44,6 +45,7 @@ pub use ingress::{
 };
 pub use proxy::{ProxyRule, ProxyTrust, serve_proxy_tcp, serve_proxy_udp};
 pub use quic::{QuicListener, QuicProtocol};
+pub use quic_resources::{QuicSocketMonitor, QuicSocketSnapshot};
 pub use tdns_config::connection_pool::ConnectionPoolSettings;
 pub use tls::{TlsIdentity, serve_dot, serve_dot_with_admission};
 pub type DotStream = tokio_rustls::client::TlsStream<tokio::net::TcpStream>;

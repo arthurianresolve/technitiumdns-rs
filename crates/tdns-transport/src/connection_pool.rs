@@ -30,6 +30,7 @@ pub struct ConnectionBudget {
     waiting: Arc<AtomicUsize>,
     retiring: Arc<AtomicUsize>,
     claimed: Arc<AtomicUsize>,
+    quic_sockets: crate::QuicSocketMonitor,
     pub(crate) pressure: Arc<Notify>,
 }
 
@@ -41,12 +42,18 @@ impl Default for ConnectionBudget {
             waiting: Arc::default(),
             retiring: Arc::default(),
             claimed: Arc::default(),
+            quic_sockets: crate::QuicSocketMonitor::default(),
             pressure: Arc::default(),
         }
     }
 }
 
 impl ConnectionBudget {
+    /// Observe actual registered DoQ sockets across all pool generations.
+    pub fn quic_socket_monitor(&self) -> crate::QuicSocketMonitor {
+        self.quic_sockets.clone()
+    }
+
     pub(crate) fn pressured(&self) -> bool {
         self.waiting.load(Ordering::Relaxed) > 0
             && self.claimed.load(Ordering::Relaxed) == MAX_CONNECTIONS
@@ -105,6 +112,7 @@ impl ConnectionBudget {
             global_waiting: self.waiting.clone(),
             retiring: AtomicUsize::new(0),
             global_retiring: self.retiring.clone(),
+            quic_sockets: self.quic_sockets.clone(),
             pressure: self.pressure.clone(),
         });
         entries.push_back(entry.clone());
@@ -129,6 +137,7 @@ pub struct UpstreamBudget {
     global_waiting: Arc<AtomicUsize>,
     retiring: AtomicUsize,
     global_retiring: Arc<AtomicUsize>,
+    quic_sockets: crate::QuicSocketMonitor,
     pressure: Arc<Notify>,
 }
 
@@ -249,6 +258,10 @@ impl Drop for ClaimedPermit {
 }
 
 impl ConnectionPermit {
+    pub(crate) fn quic_socket_monitor(&self) -> crate::QuicSocketMonitor {
+        self.upstream.quic_sockets.clone()
+    }
+
     pub(crate) fn retiring(self) -> RetiringPermit {
         self.upstream.retiring.fetch_add(1, Ordering::Relaxed);
         self.upstream

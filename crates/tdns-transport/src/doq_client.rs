@@ -5,7 +5,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 use quinn::crypto::rustls::QuicClientConfig;
-use quinn::{ClientConfig, Endpoint, ReadToEndError};
+use quinn::{ClientConfig, ReadToEndError};
 use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject;
 use rustls::{RootCertStore, version};
@@ -84,12 +84,13 @@ pub struct DoqEndpoint<'a> {
 impl DoqEndpoint<'_> {
     async fn connect(self, permit: ConnectionPermit) -> io::Result<pool::Session> {
         let (peer, local) = self.sources.datagram_binding(self.peer);
-        let endpoint = Endpoint::client(local).inspect_err(|_| {
-            crate::counters::record(
-                crate::Transport::Doq,
-                crate::TransportEvent::UpstreamSourceFailure,
-            );
-        })?;
+        let endpoint = crate::quic_resources::client(local, &permit.quic_socket_monitor())
+            .inspect_err(|_| {
+                crate::counters::record(
+                    crate::Transport::Doq,
+                    crate::TransportEvent::UpstreamSourceFailure,
+                );
+            })?;
         let lifetime = pool::EndpointLifetime::new(endpoint, permit);
         let connection = lifetime
             .endpoint()
@@ -212,6 +213,7 @@ mod tests {
     use super::*;
     use crate::TlsIdentity;
     use base64::Engine as _;
+    use quinn::Endpoint;
     use quinn::crypto::rustls::QuicServerConfig;
     use std::time::Duration;
     use tokio::sync::oneshot;

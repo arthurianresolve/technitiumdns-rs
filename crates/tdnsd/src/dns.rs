@@ -224,6 +224,18 @@ pub(crate) enum Listener {
 }
 
 impl Listener {
+    pub(crate) fn quic_socket_monitor(
+        &self,
+    ) -> Option<(
+        tdns_transport::QuicProtocol,
+        tdns_transport::QuicSocketMonitor,
+    )> {
+        match self {
+            Self::Quic(listener, _) => Some((listener.protocol(), listener.socket_monitor())),
+            _ => None,
+        }
+    }
+
     #[cfg(feature = "dnscrypt")]
     pub(crate) fn dnscrypt_resource_monitor(&self) -> Option<tdns_dnscrypt::ResourceMonitor> {
         match self {
@@ -878,6 +890,28 @@ async fn persist_cache_periodically(
     }
 }
 
+async fn persist_native_cache_periodically(
+    service: tdns_resolver::Service,
+    stop: watch::Receiver<bool>,
+) -> io::Result<()> {
+    loop {
+        tokio::select! {
+            biased;
+            _ = wait_for_shutdown(stop.clone()) => {
+                if let Err(error) = service.persist_cache().await {
+                    eprintln!("tdnsd: final native resolver cache snapshot failed: {error}");
+                }
+                return Ok(());
+            }
+            _ = sleep(Duration::from_secs(1)) => {
+                if let Err(error) = service.persist_cache().await {
+                    eprintln!("tdnsd: native resolver cache snapshot failed: {error}");
+                }
+            }
+        }
+    }
+}
+
 fn build_dispatcher(
     build: &DispatchBuild,
     base: Option<PeerForwarder>,
@@ -1274,6 +1308,13 @@ pub(crate) fn start_native(
         Some(setup) => (Some(setup.clients), Some(setup.policy), Some(setup.service)),
         None => (None, None, None),
     };
+    if let Some(persisting) = service
+        .as_ref()
+        .filter(|service| service.has_persistent_cache())
+        .cloned()
+    {
+        services.spawn(persist_native_cache_periodically(persisting, stop.clone()));
+    }
     let dispatcher = Dispatcher::new(
         authority,
         service,

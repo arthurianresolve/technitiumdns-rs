@@ -1,0 +1,472 @@
+{
+  "schema": 1,
+  "case_id": "S01-RESOURCE-QUIC-001",
+  "question": "Q046",
+  "improvement": "MI-073",
+  "kind": "functional_regressions_and_source_applicability",
+  "independently_reviewed": false,
+  "pre_integration": {
+    "actual_base_revision": "bff79a64812163c931c74ccf5448e4ebe1a143b9",
+    "dirty_working_sources": true,
+    "corresponding_implementation_commit": "906e1aba8cbc66fa695c181897970239b74d1e05",
+    "note": "The pre-integration builds preceded the implementation commit; no build-producer commit is relabeled."
+  },
+  "merged": {
+    "base_revision": "f54c8fbb3c58a15bf73e850cd1e3d1b11be7dfe8",
+    "runtime_committed": true,
+    "dirty_paths": [
+      "crates/tdns-transport/tests/pool_lifecycle.rs"
+    ],
+    "dirty_change": "Cancellation regression drain allowance increased from three to six seconds; runtime and request deadlines unchanged. This test source was used by merged_quic_pools."
+  },
+  "source_sha256": {
+    "Cargo.toml": "b5a00c086f5c47aa387945c3f7d724481e67dfb9d74f0d7d7ede3510a01aaa10",
+    "Cargo.lock": "19b4c7b6ad4af1e6b47c3e390b157665ae61ccd81b9cd46a20e9b8300f46a2ec",
+    "rust-toolchain.toml": "f715f440167e20fd8ea9afa0498c3d1ab80174cfcb8cbc895f106a34d907a1e1",
+    "crates/tdns-authority/Cargo.toml": "30e77960f561374bf0732c7ce1e3657959fd4dae0754530f850d813161ea2978",
+    "crates/tdns-cache/Cargo.toml": "e60ad509ba771fa452a95ec126f78e6e596ade26f25a037a3341e4cd4ff2e50a",
+    "crates/tdns-config/Cargo.toml": "d67ea5b25d33a8bab55ff3b03c372904b065c07ddfe0d09b0d2df9fcc49bbc71",
+    "crates/tdns-engine/Cargo.toml": "a4ba719b25b9ebb92fa676785a896b4fa765f1fab0f22dd8f13b6b24c8014721",
+    "crates/tdns-policy/Cargo.toml": "c473f0294b5f8b32fe5831e2c076f1a2e250b972433878119e83db982d692639",
+    "crates/tdns-resolver/Cargo.toml": "499334f8ddcc0e2609055c50835ac5eacb9947b7b1613fd7fbbf78faf3a2075b",
+    "crates/tdns-transport/Cargo.toml": "b9ff59298391eacb4194108817bf38a6b0dee6f7c8c0170d59677e3d8f5436ab",
+    "crates/tdns-wire/Cargo.toml": "fa0e054a9f6b564ffd5183ad8b814e32d699934c2fa9b21551c0adb775a8d3da",
+    "crates/tdnsd/Cargo.toml": "4bd1771329a49a02cae827e98578bfffbf5283e13ddbe3120178375e7b1bc040",
+    "vendor/hickory-net/Cargo.toml": "343e59564c3eab5f73452cbfb2d9e319a4dbcee60593ca222635ffd7b02fabb2",
+    "vendor/hickory-proto/Cargo.toml": "79e8b65b029be3eb41bc6aff1f548f6d446d0b83cc882e0aef957f67fe19e43a",
+    "vendor/hickory-resolver/Cargo.toml": "9bfa98ce5a30c34273bba0e845b4dfc4615cc757f1f15b16e9fa87166ee6306a",
+    "crates/tdns-authority/src/lib.rs": "a57947bab0eb2844f2c621bc956108c1891445305e1cefc75cca8e4144e7997a",
+    "crates/tdns-cache/src/ecs_cache.rs": "229b9660da17f0e4752c95fbf2a9256bd3c3ef15070fa8087443b746747963eb",
+    "crates/tdns-cache/src/lib.rs": "8f56d09ac2544b6ecd2923ce5a0072c22f821eb31b6d6d73029aca558b94fed2",
+    "crates/tdns-config/src/connection_pool.rs": "6d1f85ef4396b6e5875b21627b937064f0df8ec86a188970fbf4d28032662e71",
+    "crates/tdns-config/src/forwarding.rs": "daab17e01d4b23a84fab7333d2f19e3ba5276faf4fc77f86c330c7c0925710a6",
+    "crates/tdns-config/src/lib.rs": "360caffc759b3d28129d5136cab9e64e55c95e66f096abece4e89546bbd718bb",
+    "crates/tdns-engine/src/lib.rs": "93d8647371e08f4b8ec3a57ce776a0b806fc22e4abff4a66c62371f66ed505b6",
+    "crates/tdns-engine/src/waiters.rs": "f4a30581bdf7be4db973b120131775c2137df01387c8ac1cddf3eae32e504a33",
+    "crates/tdns-policy/src/forwarding.rs": "99e9a7ba89bb9b6b8b806128f82cec8918c9caad685ce7cfea3facc0ca86c64e",
+    "crates/tdns-policy/src/forwarding/config.rs": "0a745dfe0f54500fa2325cddbac6ab7372a02ec79eb53e5e207c5e03354973ff",
+    "crates/tdns-policy/src/forwarding/index.rs": "b32a5644d086a0c2f4a0c2930e8795c7b9cfe7a03818e34177c3c50c7e962c5b",
+    "crates/tdns-resolver/src/backend.rs": "44ee6d270ba6abbd26343d01fb6a079809de91741f64d874cde00b63cf6f4c8f",
+    "crates/tdns-resolver/src/backend/child.rs": "7c30935a1a5b371b328117282a935bcd675a8e838625d7e71ff14fcca55ce922",
+    "crates/tdns-resolver/src/backend/diagnostics.rs": "c6557eb1dbabdb5ebca673d8165ebf2d2c7496a57308b9953c88841955dc84ca",
+    "crates/tdns-resolver/src/backend/encrypted.rs": "26c641ce23e8fb202104f0c4e1676bfba1373fe6c21f92ac1784d8c2da0876a4",
+    "crates/tdns-resolver/src/backend/tls.rs": "f448b1eb1f3d6165d0e968a9e741cff4d31ee725797d7514f448def29ad2bd37",
+    "crates/tdns-resolver/src/backend/udp.rs": "0ffb864352baf70f7919b36a72d25e1ed365760713ea1ddabca623e89240bc21",
+    "crates/tdns-resolver/src/config.rs": "33eddb74f0f50290ca447bf2e136d17358583f62d591c1ba28d2289ecf4f6907",
+    "crates/tdns-resolver/src/counters.rs": "ef022c7d1c14360c4ce04b4c988f392caab3ec00db29c3ca64f84dbe56eb2dcc",
+    "crates/tdns-resolver/src/forwarder_resources.rs": "c629fcc114a6c2c9c801b9876d57baf531e9b8abb831cc9ef12081b352145bc3",
+    "crates/tdns-resolver/src/lib.rs": "f7db66359507bf309d4831df282ce62306ec24fe30dcc830fbf0962ef845f389",
+    "crates/tdns-resolver/src/native.rs": "8fc06bef6ff37f71e7049bc1e10e8267aa28f4e7fd229d1deaba000d9339fbe2",
+    "crates/tdns-resolver/src/native_sockets.rs": "9eaf92b9f288579f282bbe3d6caf412ccac6609862ac3d812b05c725bfa5dfcb",
+    "crates/tdns-resolver/src/persistent_cache.rs": "e7dc6d5eedde9b15ad1e5f55ea7a09fa6276d8006abec586b694e9856dc78078",
+    "crates/tdns-resolver/src/pool.rs": "de853dc36870ca460d311850d7a0b7340fdd92eb7b629f8e8234b25949c8d3c8",
+    "crates/tdns-transport/src/admission.rs": "19217e6309f85e2f62fc0bfc7dd3db41d28e9e186b8a989fd5bc0b54921a8147",
+    "crates/tdns-transport/src/connection_pool.rs": "fc7a94759cc4027c27cea39980067f55bfc5210c8db7ddec0a5fd303aa336a49",
+    "crates/tdns-transport/src/connection_pool/exclusive.rs": "e8038ff8c066029290667fc9a9bb12a069d0b7f60728e75dd06cbd1ca97a689c",
+    "crates/tdns-transport/src/connection_pool/resources.rs": "a986f350f2944a8185b3f6858a44b4ee0fe2ac4afd4673a747d0a16c7d2084f6",
+    "crates/tdns-transport/src/dot_pool.rs": "befbea86d55489e49738d7845d634a1070f52e7ebbe3e50610c06cdc44fe5b47",
+    "crates/tdns-transport/src/doq_client.rs": "abe08f9b255de5271aa4e15d7fd27c07baf676952d7668ec59e4c0e911d1ebd2",
+    "crates/tdns-transport/src/doq_client/pool.rs": "b23af2ec645884a424f3ed622dde900ffbee08beead3c05dfc8f8052e18a2bb0",
+    "crates/tdns-transport/src/quic.rs": "0ea6139ae21d7005d1c55641a452bb84b8dc8a945b096a9966932909b53231cd",
+    "crates/tdns-transport/src/quic_resources.rs": "6fba5adb85767f5a834d5c696052632cbfc9f2f26d5b92768439529fa16eb0a0",
+    "crates/tdns-transport/src/lib.rs": "d5f2ad839bb0226d5e6acd6b524cc5527d48cc20a667475a0a57d76c58e0cc6f",
+    "crates/tdns-transport/src/tls.rs": "2d364e46d34b18fa1aed71c8a7734439a60d5848f34c96b27467e020640ef393",
+    "crates/tdnsd/src/dns.rs": "1f920c76007f372e1ccf4c2d5cf203e728668039fbe82a2d4ec4a02fd673572b",
+    "crates/tdnsd/src/forwarding.rs": "13dfe2a6094b3de94b5f92b56b8f7b6941a4a9d1e6231e30af96ac87520ce700",
+    "crates/tdnsd/src/main.rs": "99c3957961e34fcbaca0e1a6ba6670ad6cfd08453e8fee151e6ef06c6d6788ad",
+    "crates/tdnsd/tests/q046_resource_comparison.rs": "020e5922ffcf8a695829268ee176f6ebf70c4236d339cef56f11054335c87b74",
+    "crates/tdnsd/tests/support/q046_peer.rs": "fe7b327795f6a43e19f5c4c0ce67cc2bdfaf1ee0d421220ea13370f100f458f2",
+    "vendor/hickory-net/src/error.rs": "8be0a96276ef2d703b8dff116005a6f370453d1685523e677623b6caf4788a42",
+    "vendor/hickory-net/src/dnssec/mod.rs": "4c39cc1ab7f86705171fbdece1543be49f075cdc25090b76b8b6ad82514d4fb0",
+    "vendor/hickory-net/src/runtime.rs": "43c3749e882dea3842d7d92794abe91a7b535569fff3b66aff5f62f08a654959",
+    "vendor/hickory-net/src/tcp/mod.rs": "5fb49071b2e872610cd40e825c29d50a81c1086df0d6d31428915525b413d54b",
+    "vendor/hickory-net/src/tcp/tcp_client_stream.rs": "5470e7745362ff9c45353c03a361f581374b1d4460d80158cfec8e744c9ecf7d",
+    "vendor/hickory-net/src/tcp/tcp_stream.rs": "e791e070c35458d906dd86bd51e755ba8e47546edd4c44146cda6312da30a369",
+    "vendor/hickory-net/src/udp/mod.rs": "ba5e672de0e83eba0e7648432588c587ee214541256bdbc795a505ab470673b6",
+    "vendor/hickory-net/src/udp/udp_client_stream.rs": "b48153eaa78a61a5e5c7a13814e63f788c9884143650ed1b6c3d0bfe2617444e",
+    "vendor/hickory-net/src/udp/udp_stream.rs": "c30bfcebba9c118c01daf6a2fa5e60959f7b4a7d711b9eb3e65ac0c0a52709ac",
+    "vendor/hickory-net/src/xfer/dns_exchange.rs": "7a1ae24fc69e3ef70855daf5bcbf913760b35ab9e01ca7ad2a33b044d604bc0c",
+    "vendor/hickory-net/src/xfer/dns_handle.rs": "d1b6926ca68b27925386368b1b8ef6a1dbd2501c9e9b6b2c7d6c5c71d8b42ed6",
+    "vendor/hickory-net/src/xfer/dns_multiplexer.rs": "9a18674f3cc19594430f853ab856109cc951380d9db3282e770a63b154f5365b",
+    "vendor/hickory-net/src/xfer/mod.rs": "aa2073794bd90627b1917399a4b736a574ae14c795a7157434a64473a4bec42f",
+    "vendor/hickory-net/src/xfer/retry_dns_handle.rs": "d1072529ca9fb9365873e0079f78992b86075bbfc638e8f55098c2653b15a6e6",
+    "vendor/hickory-net/src/lib.rs": "42d91b89cba9c51862d5b18ed3e7e8ac31cad5a9d5006e3d12405b1a04ccc575",
+    "vendor/hickory-resolver/src/cache.rs": "331d4d70cdd55f43b39df3beddde680da61fa24cdf94511f8c26b225f4259f42",
+    "vendor/hickory-resolver/src/caching_client.rs": "970d2a7b18cb929f4571e2859ff37175e7701d7ee3ccc14b54fe5ee9867faab8",
+    "vendor/hickory-resolver/src/connection_provider.rs": "3f14c7e632b90cf8f82db0080fb8b611cc648346af1d67d31105dc7d9551a6bf",
+    "vendor/hickory-resolver/src/lib.rs": "e1c010c86987139a4961092c4d3d25dbc8b9ae90cbaedb676f4d0f37d9cf9617",
+    "vendor/hickory-resolver/src/name_server.rs": "a68dc5dfbd97666521ebd8d97e2c77b6975c6ac33c5e59cd5b0dda06e067ecdd",
+    "vendor/hickory-resolver/src/name_server_pool.rs": "24988fbc86d1bd23fdc7a62d9c84fda4b5a4ba4c1129a0765bbb98e0cc8ff718",
+    "vendor/hickory-resolver/src/recursor/error.rs": "a092389ca416543b2223cc7a714a93100b0fb910a545c4af03e17b524aa8add0",
+    "vendor/hickory-resolver/src/recursor/handle.rs": "a04fb2159949c16b394d5d3e6c3cc09571653c1a4215ef4a62dfe85d9f4764df",
+    "vendor/hickory-resolver/src/recursor/mod.rs": "a9824fcccb661ba6ea4e4a3be877e6d3f636c23282fbc8db4d6ad7236c40593b",
+    "vendor/hickory-resolver/src/resolver.rs": "68352f7b12fc6174afdd362973f1d61dd3b176a8db245f5237368da5d7192808",
+    "vendor/hickory-proto/src/dnssec/mod.rs": "c42520cf87aedebf74f6a4be6fd397a99bf426a7d3d7435409a0bbf1f17ed000",
+    "vendor/hickory-proto/src/dnssec/mtl.rs": "ab36fa1ca505c62f0ecf9c5835eceef59662aaaa6557c2423abe5592c3b74c51",
+    "tools/reference/capture_q046_candidate_resource.sh": "439d3bf52abacc1ebc267bb8b35083cdd0ee41e6d1377d8929b29d5c468d3b1e",
+    "evidence/material-improvements/original-resource-input.json": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
+    "crates/tdns-transport/src/quic_resources/tests.rs": "6b0bfd10805b48e4761630c1c7b33072806234fd8dd9c4ee3f5bbd55c54329eb",
+    "crates/tdns-transport/tests/pool_lifecycle.rs": "d1aaf20f0758a72db2463ac9d94bf254ee1bd0d66b8950c242848249614f5777",
+    "crates/tdns-transport/tests/encrypted.rs": "eb424e2f730220582e0295323444a33cdc6b27deac831a4c1d02b9db7de89190",
+    "crates/tdnsd/tests/connection_pool.rs": "2d7695ab7ee44cd5c00ee5ca325294a1bba52cc92474786201a27dc6e62df879"
+  },
+  "toolchain": {
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)\nrelease: 1.99.1\ncommit-hash: 5f94df4789f005f9a352888e8355ffc645b7ed0e\ncommit-date: 2026-08-27\nhost: x86_64-unknown-linux-gnu\nlibgit2: 1.9.6 (sys:0.21.0 vendored)\nlibcurl: 8.21.0-DEV (sys:0.4.90+curl-8.21.0 vendored ssl:OpenSSL/3.6.3)\nssl: OpenSSL 3.6.3 9 Jun 2026\nos: Debian 13.0.0 (trixie) [64-bit]",
+    "target": "x86_64-unknown-linux-gnu",
+    "locked": true,
+    "offline": true,
+    "host_default_changed": false
+  },
+  "runs": [
+    {
+      "id": "transport",
+      "command": "cargo +1.99.1 test --locked --offline -p tdns-transport --lib --test pool_lifecycle --test encrypted",
+      "scope": "pre_integration",
+      "results": [
+        {
+          "passed": 60,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0
+        },
+        {
+          "passed": 19,
+          "failed": 0,
+          "ignored": 4,
+          "measured": 0,
+          "filtered": 0
+        },
+        {
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0
+        }
+      ],
+      "passing_tests": [
+        "admission::tests::s01_resource_001_busy_client_ownership_is_unavailable_without_blocking",
+        "admission::tests::s03_client_fairness_001_global_waiter_pressure_preserves_an_independent_request_budget",
+        "admission::tests::s03_client_fairness_001_limits_reject_unbounded_or_empty_admission",
+        "admission::tests::s03_client_fairness_001_cancelled_request_returns_waiter_and_stream_tickets",
+        "admission::tests::s01_resource_001_poisoned_client_ownership_is_unavailable_to_nonblocking_samples",
+        "admission::tests::s03_client_fairness_001_snapshot_is_bounded_private_and_counters_saturate",
+        "admission::tests::s03_client_fairness_001_independent_limits_reclaim_all_client_ownership",
+        "connection_pool::tests::s01_resource_001_busy_or_poisoned_registry_is_unavailable_without_mutation",
+        "admission::tests::s03_client_fairness_001_waiters_are_separate_and_spawned_workers_have_no_client_scope",
+        "connection_pool::tests::s01_resource_001_cloned_permit_and_drain_are_counted_once_until_release",
+        "connection_pool::tests::s01_resource_001_idle_pool_ownership_releases_without_monitor_retention",
+        "connection_pool::tests::s03_pool_lifecycle_001_an_idle_other_view_is_retired_at_capacity",
+        "connection_pool::tests::s03_pool_lifecycle_001_cancellation_returns_a_partial_capacity_reservation",
+        "connection_pool::tests::s03_pool_lifecycle_001_draining_capacity_does_not_trigger_extra_idle_eviction",
+        "connection_pool::tests::s01_resource_001_endpoint_exhaustion_is_visible_with_aggregate_headroom",
+        "connection_pool::tests::s03_pool_lifecycle_001_disabling_idle_reuse_and_dropping_pool_close_sockets",
+        "connection_pool::tests::s03_pool_lifecycle_001_idle_expiry_releases_capacity_without_another_query",
+        "admission::tests::s03_client_fairness_001_mapped_peers_share_limits_and_link_scopes_remain_distinct",
+        "connection_pool::tests::s03_pool_lifecycle_001_conflicting_alias_settings_and_unbounded_registrations_are_rejected",
+        "connection_pool::tests::s03_pool_lifecycle_001_background_driver_keeps_capacity_until_teardown",
+        "connection_pool::tests::s01_resource_001_snapshot_distinguishes_peer_and_global_waiters",
+        "counters::tests::s03_transport_counters_001_saturates_without_reset_or_wrap",
+        "connection_pool::tests::s03_pool_lifecycle_001_reuse_updates_idle_time_without_extending_maximum_age",
+        "counters::tests::s03_transport_counters_001_snapshot_has_unique_bounded_fields",
+        "doh_client::tests::response_age_requires_one_decimal_value",
+        "crypto::tests::require_hybrid_restricts_provider_and_partitions_trust_identity",
+        "doh_client::writes::tests::fragmented_h2_frames_publish_only_the_flushed_end_stream",
+        "doh_client::writes::tests::partial_vectored_post_and_failed_flush_cannot_confirm_a_send",
+        "connection_pool::tests::s03_pool_lifecycle_001_global_pressure_retires_idle_in_another_transport_pool",
+        "connection_pool::tests::s03_pool_lifecycle_001_aggregate_idle_retention_remains_bounded",
+        "doh::tests::doh_frame_budget_cannot_extend_a_request_deadline",
+        "doh_client::body_error::tests::body_diagnostics_require_the_read_phase_marker",
+        "doq_client::pool::tests::s03_pool_lifecycle_001_doq_pending_slots_are_bounded_isolated_and_reclaimed",
+        "doh_pool::tests::s05_forward_003_cancelled_exchange_discards_the_reused_session",
+        "early_data::quic_disconnect_and_shutdown_release_all_held_requests",
+        "early_data::quic_rejects_live_early_requests_and_dispatches_once_after_resumption",
+        "doh::tests::h2_stalled_response_expires_and_another_stream_can_finish",
+        "ingress::tests::s03_udp_dest_002_canonical_peer_preserves_ipv4",
+        "ingress::tests::s03_udp_dest_002_canonical_peer_preserves_native_ipv6",
+        "ingress::tests::s03_udp_dest_002_canonical_peer_unmaps_ipv4_mapped_ipv6",
+        "ingress::tests::s05_admission_001_cancellation_returns_the_peer_slot",
+        "ingress::tests::s05_admission_001_resource_exhaustion_on_accept_uses_backoff",
+        "proxy::tests::network_rules_are_ordered_and_deny_unmatched_peers",
+        "proxy::tests::rules_match_ipv6_and_canonical_ipv4_mapped_peers",
+        "quic_resources::tests::s01_resource_quic_001_endpoint_clones_and_failed_bind_do_not_leak",
+        "quic_resources::tests::s01_resource_quic_001_poller_retains_one_socket_until_io_drops",
+        "quic_resources::tests::s01_resource_quic_001_setup_without_runtime_does_not_register_an_owner",
+        "feed::tests::verifies_https_certificate_trust_and_name",
+        "tls::tests::s03_early_001_resumption_does_not_authorise_early_data",
+        "ingress::tests::s03_transport_counters_001_stream_failures_keep_distinct_reasons",
+        "tls::tests::s03_pq_tls_001_ml_dsa_44_identity_completes_hybrid_handshake",
+        "tls::tests::s03_pq_tls_003_required_hybrid_rejects_classical_only_peer",
+        "tls::tests::s03_pq_tls_002_default_tls13_handshake_negotiates_hybrid_with_classical_fallback",
+        "tls::tests::s03_pq_tls_006_default_classical_handshake_flights",
+        "doh_pool::tests::s05_failure_001_h2_flow_control_does_not_confirm_a_queued_query",
+        "early_data::tls_rejects_live_early_requests_and_dispatches_once_after_resumption",
+        "tls::tests::dot_deadline_covers_a_stalled_tls_write",
+        "doq_client::tests::s05_failure_001_doq_partial_stream_cannot_confirm_a_send",
+        "doq_client::tests::concurrent_doq_streams_survive_sibling_cancellation_and_peer_restart",
+        "doh_pool::tests::s05_failure_001_h1_distinguishes_tls_setup_from_a_held_response_body",
+        "doh2_outbound_authenticates_and_bounds_one_wire_exchange",
+        "doh3_stop_sending_cancels_an_active_lookup_and_connection_stays_usable",
+        "doh_http1_rejects_redirect_wrong_media_and_oversized_body",
+        "doh2_serves_wire_get_and_post_and_rejects_bad_requests_before_dispatch",
+        "doh_outbound_uses_bounded_http1_when_h2_is_unavailable",
+        "doh3_serves_wire_get_and_post_and_rejects_bad_requests_before_dispatch",
+        "doq_stop_sending_cancels_an_active_lookup_and_connection_stays_usable",
+        "pressure::fresh_replies_do_not_mask_missing_deadline_resets_or_stream_reuse",
+        "pressure::unchanged_replies_do_not_mask_an_unreleased_lookup",
+        "authenticated_doq_egress_frames_and_verifies_the_peer",
+        "dot_checks_trust_and_reuses_authenticated_tcp",
+        "rejects_mismatched_certificate_and_key_when_loading_identity",
+        "doq_wildcard_listener_reports_each_connection_destination",
+        "doq_fin_and_message_id_gate_dispatch_on_each_stream",
+        "s03_doh_no_store_prevents_shared_cache_reuse_across_client_views",
+        "doh2_reset_cancels_an_active_lookup_and_connection_stays_usable",
+        "doh2_outbound_reports_age_header",
+        "s01_resource_quic_001_listener_monitor_survives_shutdown_without_retaining_io",
+        "dot_reclaims_the_last_permit_after_request_timeout",
+        "s03_pool_lifecycle_001_doh_retains_two_correlated_connections_in_one_view",
+        "s03_pool_lifecycle_001_http1_fallback_keeps_the_same_single_slot_budget",
+        "s03_pool_lifecycle_001_dot_retains_two_correlated_connections_in_one_view",
+        "s01_resource_quic_001_shared_pools_count_sockets_through_reuse_and_draining",
+        "s03_pool_lifecycle_001_doh_single_slot_rotates_views_and_drops_invalid_replies",
+        "s03_pool_lifecycle_001_doq_shared_budget_retires_idle_sessions_in_another_pool",
+        "s03_pool_lifecycle_001_doq_idle_limits_retire_only_the_oldest_private_session",
+        "s03_pool_lifecycle_001_idle_limit_and_age_retire_without_interrupting_a_lease",
+        "s03_pool_lifecycle_001_dot_capacity_view_isolation_idle_and_cancelled_wait",
+        "s01_resource_quic_001_cancelled_handshake_releases_socket_and_capacity"
+      ],
+      "private_log_sha256": "2751c5338721ec748c2271f51efdb3d049737d99a0f461f9eded92c612cc3418"
+    },
+    {
+      "id": "daemon_pools",
+      "command": "cargo +1.99.1 test --locked --offline -p tdnsd --test connection_pool",
+      "scope": "pre_integration",
+      "results": [
+        {
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0
+        }
+      ],
+      "passing_tests": [
+        "s01_resource_quic_001_daemon_reports_both_listener_protocols",
+        "s01_resource_quic_001_daemon_doq_report_matches_owned_kernel_sockets",
+        "s03_pool_lifecycle_001_conflicting_endpoint_aliases_fail_before_readiness",
+        "s01_resource_001_native_default_pools_report_streams_through_reuse_and_shutdown",
+        "s03_pool_lifecycle_001_native_shared_limits_keep_both_views_private",
+        "s01_resource_001_daemon_reports_idle_managed_sockets_and_shutdown_ownership",
+        "s03_pool_lifecycle_002_native_http_age_reaches_the_dns_response",
+        "s03_pool_lifecycle_001_daemon_applies_zero_idle_idle_expiry_and_maximum_age",
+        "s03_pool_lifecycle_001_daemon_applies_capacity_and_view_isolation",
+        "s03_pool_lifecycle_001_native_zero_idle_and_independent_expiry_reach_the_peer"
+      ],
+      "private_log_sha256": "bf473deb0083f05c220c502d672b7de1017cd729f06936d4f567eb96fc06a2f3"
+    },
+    {
+      "id": "merged_daemon_persistence",
+      "command": "python3 -B tools/run_workspace_tests.py -- -p tdnsd --test connection_pool --test persistent_cache",
+      "scope": "merged",
+      "results": [
+        {
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0
+        },
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0
+        }
+      ],
+      "passing_tests": [
+        "s01_resource_quic_001_daemon_reports_both_listener_protocols",
+        "s01_resource_quic_001_daemon_doq_report_matches_owned_kernel_sockets",
+        "s03_pool_lifecycle_001_conflicting_endpoint_aliases_fail_before_readiness",
+        "s01_resource_001_native_default_pools_report_streams_through_reuse_and_shutdown",
+        "s03_pool_lifecycle_001_native_shared_limits_keep_both_views_private",
+        "s01_resource_001_daemon_reports_idle_managed_sockets_and_shutdown_ownership",
+        "s03_pool_lifecycle_002_native_http_age_reaches_the_dns_response",
+        "s03_pool_lifecycle_001_daemon_applies_capacity_and_view_isolation",
+        "s03_pool_lifecycle_001_native_zero_idle_and_independent_expiry_reach_the_peer",
+        "s03_pool_lifecycle_001_daemon_applies_zero_idle_idle_expiry_and_maximum_age",
+        "native_daemon_persists_unsigned_cache_across_sigkill",
+        "daemon_publishes_cache_atomically_and_recovers_it_after_sigkill"
+      ],
+      "private_log_sha256": "102fdb24d07128cf50fdbf9d0833f09fd2719a4fc782c8fc802c9aa1e337c63c"
+    },
+    {
+      "id": "merged_forwarder",
+      "command": "python3 -B tools/run_workspace_tests.py -- -p tdns-resolver --lib forwarder_resources",
+      "scope": "merged",
+      "results": [
+        {
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 168
+        }
+      ],
+      "passing_tests": [
+        "forwarder_resources::tests::s01_resource_001_omitted_diagnostics_are_reported_without_payloads",
+        "forwarder_resources::tests::s01_resource_001_peer_clones_share_sampled_ownership_and_recover",
+        "forwarder_resources::tests::s01_resource_001_monitor_observes_shared_upstream_ownership",
+        "forwarder_resources::tests::s01_resource_001_busy_collections_are_independently_unavailable_without_blocking",
+        "forwarder_resources::tests::s01_resource_001_failure_expiry_records_and_charged_bytes_are_reported",
+        "forwarder_resources::tests::s01_resource_001_monitor_does_not_retain_encrypted_socket_pools"
+      ],
+      "private_log_sha256": "b13f8d287dcb97c0db60e7560e4579ecc00721367f7894ab6b96ee61c08622e2"
+    },
+    {
+      "id": "merged_quic_pools",
+      "command": "python3 -B tools/run_workspace_tests.py -- -p tdns-transport --test pool_lifecycle s01_resource_quic_001",
+      "scope": "merged",
+      "results": [
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 8
+        }
+      ],
+      "passing_tests": [
+        "s01_resource_quic_001_shared_pools_count_sockets_through_reuse_and_draining",
+        "s01_resource_quic_001_cancelled_handshake_releases_socket_and_capacity"
+      ],
+      "private_log_sha256": "f4ddfdde592798012e08c20091ea1d1a480aaa865f07757ca1040f28904afcad"
+    },
+    {
+      "id": "merged_dnscrypt_feature_daemon",
+      "command": "CARGO_INCREMENTAL=0 python3 -B tools/run_workspace_tests.py -- -p tdnsd --features dnscrypt --test connection_pool s01_resource_quic_001",
+      "scope": "merged",
+      "results": [
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 8
+        }
+      ],
+      "passing_tests": [
+        "s01_resource_quic_001_daemon_reports_both_listener_protocols",
+        "s01_resource_quic_001_daemon_doq_report_matches_owned_kernel_sockets"
+      ],
+      "private_log_sha256": "e7669f2916b250a1502ebbc6180d9215ce49ac0213a32b9a20572616b789aa3e"
+    }
+  ],
+  "checks": [
+    {
+      "check": "workspace_build",
+      "status": "passed",
+      "command": "CARGO_INCREMENTAL=0 cargo +1.99.1 build --workspace --locked --offline",
+      "private_log_sha256": "9995a32628f5bac519c07182c7052ec0ed0b3ff3720dd91733fafb0218434be7"
+    },
+    {
+      "check": "workspace_clippy",
+      "status": "passed",
+      "command": "cargo +1.99.1 clippy --locked --offline --workspace --all-targets --features tdnsd/dnscrypt -- -D warnings",
+      "private_log_sha256": "57d5555deeec21240fdff7bde3f4e79deef1586da5bbeb1e588d00ee046d7658"
+    },
+    {
+      "check": "source_guard_synthetic_tests",
+      "status": "passed",
+      "tests": 36,
+      "excluded_real_capture_test": "test_committed_pair_replays_against_original_with_source_freshness",
+      "reason": "The retained current-source capture is stale and its actual verifier rejection is recorded separately; no test expectation was weakened.",
+      "private_log_sha256": "84c2b63c182de51459c1c3386c43d327b5971fa3d03e32ec8bde95669573a592"
+    },
+    {
+      "check": "migration_plan",
+      "status": "passed",
+      "questions": 49,
+      "deviations": 123,
+      "decision_areas": 61
+    },
+    {
+      "check": "api_local_consistency",
+      "status": "passed",
+      "pairs": 287,
+      "upstream_and_client_comparison": "not_run"
+    }
+  ],
+  "dependency": {
+    "package": "socket2",
+    "version_before": "0.6.5",
+    "version_after": "0.6.5",
+    "change": "direct transport edge only; no version upgrades",
+    "declared_msrv": "1.70",
+    "license": "MIT OR Apache-2.0",
+    "retained_osv_query": {
+      "package": "socket2",
+      "version": "0.6.5",
+      "advisory_ids": [],
+      "source": "OSV query; no matching advisory is not a defect-freedom claim"
+    },
+    "supplier_acceptance": "Limited to the tested adapter/target; advisory absence is not defect freedom."
+  },
+  "applicability": {
+    "campaigns_requiring_requalification": 33,
+    "q046_current": "rejected: new quic_resources.rs input absent from d032896c",
+    "dnscrypt_current": "rejected: runtime source inputs changed",
+    "old_evidence_modified": false,
+    "original_quic_telemetry_counterparts": "not_measured",
+    "pre_change_execution_of_new_schedule": "not_available"
+  },
+  "preserved_failed_runs": [
+    {
+      "log": null,
+      "reason": "The initial --locked command refused the new direct dependency edge before the lockfile was updated offline. Its diagnostic remains in the tool transcript; that log path was reused by the subsequent compile attempt."
+    },
+    {
+      "log": "tdns-quic-unit.log",
+      "reason": "Missing test-only Endpoint import; the corrected import passed."
+    },
+    {
+      "log": "tdns-quic-pool.log",
+      "reason": "The pool itself has no Clone implementation; corrected regression to use its intended Arc ownership."
+    },
+    {
+      "log": "tdns-quic-source-tests.log",
+      "reason": "Synthetic edit removed the required cfg(test) declaration; corrected mutation preserves module inventory. Actual stale-capture rejection remains open."
+    },
+    {
+      "log": "tdns-quic-source-tests-fixed.log",
+      "reason": "Shared disk exhausted during synthetic Git fixture creation; retry passed."
+    },
+    {
+      "log": "tdns-quic-daemon.log",
+      "reason": "No space left on device during compilation; retry passed after clearing owned incremental cache."
+    },
+    {
+      "log": "tdns-quic-workspace-build.log",
+      "reason": "No space left on device; nonincremental retry passed."
+    },
+    {
+      "log": "tdns-quic-integrated-clippy.log",
+      "reason": "No space left on device creating fingerprint; retry passed."
+    },
+    {
+      "log": "tdns-quic-freshness.log",
+      "reason": "Unsupported --output argument; rerun through stdout succeeded."
+    }
+  ],
+  "remaining": [
+    "Full workspace test suite not run in this increment; targeted runtime suites are listed separately.",
+    "Fresh paired QUIC lifecycle captures and original counter counterparts.",
+    "Requalification of affected retained campaigns.",
+    "Opaque native QUIC, outbound DoH3, signed-cache and broader transport ownership.",
+    "Compiled MC/DC occurrence mapping, performance qualification and independent review.",
+    "Q046 closure and S01 slice acceptance."
+  ],
+  "executable_identity_scope": "Cargo functional regressions retain build logs and source digests. Per-process image digests/inodes were not captured at execution. Kernel attribution covers owned socket inodes; this record grants no lifecycle-capture producer qualification."
+}

@@ -18,7 +18,7 @@ fn configured(socket: &UdpSocket, extra: serde_json::Value) -> Arc<Pool> {
     )
 }
 fn begin(pool: &Pool, name: &str, kind: WorkKind) -> Option<Receiver> {
-    pool.start(&mut pool.state.lock().unwrap(), &key(name), kind)
+    pool.start(&mut pool.state.lock().unwrap(), &key(name), kind, None)
 }
 #[tokio::test]
 async fn s05_admission_001_002_background_caps_preserve_foreground_and_sharing() {

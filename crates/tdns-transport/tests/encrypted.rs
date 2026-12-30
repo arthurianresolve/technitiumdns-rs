@@ -85,6 +85,47 @@ fn quic_client(cert: CertificateDer<'static>, alpn: &[u8]) -> quinn::Endpoint {
     endpoint
 }
 
+#[tokio::test]
+async fn s01_resource_quic_001_listener_monitor_survives_shutdown_without_retaining_io() {
+    timeout(WINDOW, async {
+        for (protocol, alpn) in [
+            (QuicProtocol::Doq, b"doq".as_slice()),
+            (QuicProtocol::Doh3, b"h3".as_slice()),
+        ] {
+            let (identity, cert) = certificate();
+            let listener =
+                QuicListener::bind(loopback(), protocol, &identity, IngressLimits::default())
+                    .unwrap();
+            let address = listener.local_addr().unwrap();
+            let monitor = listener.socket_monitor();
+            assert_eq!(listener.protocol(), protocol);
+            assert_eq!(monitor.snapshot().udp_sockets, 1);
+            let (stop, wait) = oneshot::channel();
+            let task = tokio::spawn(listener.serve(|_| std::future::ready(None), async {
+                let _ = wait.await;
+            }));
+            let endpoint = quic_client(cert, alpn);
+            let connection = endpoint
+                .connect(address, "localhost")
+                .unwrap()
+                .await
+                .unwrap();
+            assert_eq!(monitor.snapshot().udp_sockets, 1);
+            stop.send(()).unwrap();
+            task.await.unwrap().unwrap();
+            connection.closed().await;
+            drop(connection);
+            drop(endpoint);
+            while monitor.snapshot().udp_sockets != 0 {
+                tokio::task::yield_now().await;
+            }
+            std::net::UdpSocket::bind(address).unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}
+
 fn query(id: u16) -> Vec<u8> {
     [
         id.to_be_bytes().as_slice(),

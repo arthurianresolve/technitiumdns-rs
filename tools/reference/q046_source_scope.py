@@ -66,6 +66,10 @@ CAPTURE_PATHS = (
     "crates/tdns-transport/src/connection_pool/exclusive.rs",
     "crates/tdns-transport/src/connection_pool/resources.rs",
     "crates/tdns-transport/src/dot_pool.rs",
+    "crates/tdns-transport/src/doq_client.rs",
+    "crates/tdns-transport/src/doq_client/pool.rs",
+    "crates/tdns-transport/src/quic.rs",
+    "crates/tdns-transport/src/quic_resources.rs",
     "crates/tdns-transport/src/lib.rs",
     "crates/tdns-transport/src/tls.rs",
     "crates/tdnsd/src/dns.rs",
@@ -132,6 +136,7 @@ SCOPED_PATHS = frozenset(
 # their modules away. Require the reviewed top-level declarations in order,
 # even if a separate, directly test-gated module is added alongside them.
 INLINE_TEST_MODULES = {
+    "crates/tdns-transport/src/doq_client.rs": ("tests",),
     "crates/tdns-authority/src/lib.rs": ("tests",),
     "crates/tdns-cache/src/ecs_cache.rs": ("tests",),
     "crates/tdns-cache/src/lib.rs": ("tests",),
@@ -169,6 +174,7 @@ EXTERNAL_TEST_MODULES = {
     "crates/tdns-resolver/src/pool.rs": ("tests",),
     "crates/tdns-transport/src/admission.rs": ("tests",),
     "crates/tdns-transport/src/connection_pool.rs": ("tests",),
+    "crates/tdns-transport/src/quic_resources.rs": ("tests",),
     "crates/tdns-transport/src/lib.rs": ("early_data",),
     "vendor/hickory-net/src/tcp/mod.rs": ("tests",),
     "vendor/hickory-net/src/udp/mod.rs": ("tests",),
