@@ -11,15 +11,50 @@ import verify_s03_client_admission_cli as verifier
 
 
 class AdmissionConditionSites(unittest.TestCase):
+    source = b"""    if (encrypted_connections_per_client.is_some()
+        || encrypted_streams_per_client.is_some()
+        || encrypted_waiters_per_client.is_some())
+        && !encrypted_listener
+    {
+"""
+
+    def setUp(self):
+        self.sites = [dict(path=verifier.capture.SOURCE, span=[line, start, line, end],
+                           compiled_occurrences=[['main', line]], named_folded_records=[], unresolved_file_records=[])
+                      for line, (start, end) in enumerate([(9, 51), (12, 50), (12, 50), (12, 31)], 1)]
+
     def test_require_exactly_one_site_per_condition_in_source_order(self):
-        capture = verifier.capture
-        sites = [dict(path=capture.SOURCE, span=list(span)) for span in capture.SPANS]
-        other = dict(sites[0], path='another.rs')
-        self.assertEqual(capture.condition_sites(dict(sites=[other, *reversed(sites)])), sites)
+        find = verifier.capture.condition_sites
+        other = dict(self.sites[0], path='another.rs')
+        self.assertEqual(find(dict(sites=[other, *reversed(self.sites)]), self.source), self.sites)
         with self.assertRaisesRegex(ValueError, 'missing admission condition'):
-            capture.condition_sites(dict(sites=[other, *sites[1:]]))
+            find(dict(sites=[other, *self.sites[1:]]), self.source)
         with self.assertRaisesRegex(ValueError, 'duplicate admission condition'):
-            capture.condition_sites(dict(sites=[*sites, sites[0]]))
+            find(dict(sites=[*self.sites, self.sites[0]]), self.source)
+
+    def test_shift_requires_the_matching_compiled_spans(self):
+        shifted = b'// previous options\n\n' + self.source
+        find = verifier.capture.condition_sites
+        with self.assertRaisesRegex(ValueError, 'missing admission condition'):
+            find(dict(sites=self.sites), shifted)
+        for site in self.sites:
+            site['span'][0] += 2
+            site['span'][2] += 2
+        self.assertEqual(find(dict(sites=self.sites), shifted), self.sites)
+
+    def test_duplicate_or_changed_decision_is_rejected(self):
+        for source in (self.source*2, self.source.replace(b'||', b'&&', 1),
+                       self.source.replace(b'())', b'()'), self.source.replace(b'!encrypted', b'encrypted')):
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, 'exactly one admission decision'):
+                verifier.capture.condition_spans(source)
+
+    def test_ambiguous_mappings_are_rejected(self):
+        for change in (dict(compiled_occurrences=[]), dict(compiled_occurrences=[['main', 1], ['main', 5]]),
+                       dict(compiled_occurrences=[['other', 1]]), dict(compiled_occurrences=[['main', 2]]),
+                       dict(named_folded_records=[1]), dict(unresolved_file_records=[1])):
+            sites = [dict(self.sites[0], **change), *self.sites[1:]]
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verifier.capture.condition_sites(dict(sites=sites), self.source)
 
 
 class AdmissionOptionEvidence(unittest.TestCase):

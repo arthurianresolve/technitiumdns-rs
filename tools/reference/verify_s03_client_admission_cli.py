@@ -54,11 +54,11 @@ def validate(report):
             report['binary_sha256'] == dict(instrumented=inventory['build']['binary_sha256'], ordinary=ordinary['binary_sha256']),
             'actual executable or source snapshot differs')
     validate_runtime_source(report['runtime_source'], ROOT, report['build_source_commit'])
-    sites = capture.condition_sites(inventory)
+    sites = capture.condition_sites(inventory, (ROOT/capture.SOURCE).read_bytes())
     name = sites[0]['compiled_occurrences'][0][0]
     require(report['compiled_occurrence'] == name and same(report['indices'], [s['compiled_occurrences'][0][1] for s in sites]) and
             same(report['linked'], inventory['functions'][name]['linked']) and len(report['linked']['mappings']) == 1 and
-            len(report['linked']['counter_records']) == 1 and same(report['spans'], [list(s) for s in capture.SPANS]) and
+            len(report['linked']['counter_records']) == 1 and same(report['spans'], [site['span'] for site in sites]) and
             report['expressions'] == capture.EXPRESSIONS, 'compiled condition attribution differs')
     require(same(report['definitions'], capture.CASES), 'independent input/expectation definitions differ')
     require(report['common_argv'] == capture.COMMON_ARGV, 'common CLI inputs differ')

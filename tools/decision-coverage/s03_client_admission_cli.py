@@ -17,7 +17,6 @@ from runtime_source import capture_runtime_source
 
 from s03_cohort import INVENTORY, ORDINARY
 SOURCE = 'crates/tdnsd/src/main.rs'
-SPANS = [(424, 9, 424, 51), (425, 12, 425, 50), (426, 12, 426, 50), (427, 12, 427, 31)]
 EXPRESSIONS = ['encrypted_connections_per_client.is_some()', 'encrypted_streams_per_client.is_some()',
                'encrypted_waiters_per_client.is_some()', '!encrypted_listener']
 POLICY_ERROR = 'encrypted client limits require an encrypted DNS listener'
@@ -48,18 +47,46 @@ def sha(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def condition_sites(inventory):
+def condition_spans(source):
+    # Anchor the full decision, including grouping and short-circuit operators.
+    first, second, third, last = EXPRESSIONS
+    decision = (f'    if ({first}\n'
+                f'        || {second}\n'
+                f'        || {third})\n'
+                f'        && {last}\n'
+                '    {').encode()
+    lines = source.splitlines()
+    block = decision.splitlines()
+    matches = [i for i, line in enumerate(lines) if line == block[0] and lines[i:i+len(block)] == block]
+    require(len(matches) == 1, 'expected exactly one admission decision')
+    spans = []
+    for line, expression in enumerate(EXPRESSIONS, start=matches[0]+1):
+        operand = expression.encode()
+        column = lines[line-1].index(operand)+1
+        spans.append((line, column, line, column+len(operand)))
+    return spans
+
+
+def condition_sites(inventory, source):
+    spans = condition_spans(source)
     sites = {}
     for site in inventory['sites']:
         if site['path'] != SOURCE:
             continue
         span = tuple(site['span'])
-        if span in SPANS:
+        if span in spans:
             require(span not in sites, f'duplicate admission condition at {SOURCE} {span}')
             sites[span] = site
-    for span in SPANS:
+    for span in spans:
         require(span in sites, f'missing admission condition at {SOURCE} {span}')
-    return [sites[span] for span in SPANS]
+        site = sites[span]
+        require(len(site['compiled_occurrences']) == 1 and not site['named_folded_records'] and
+                not site['unresolved_file_records'], 'primitive source/mapping differs')
+    ordered = [sites[span] for span in spans]
+    occurrences = [site['compiled_occurrences'][0] for site in ordered]
+    require(len({name for name, _ in occurrences}) == 1, 'conditions belong to different compiled functions')
+    require(len({index for _, index in occurrences}) == len(spans), 'duplicate admission branch index')
+    return ordered
 
 
 def expected_counts(trace):
@@ -116,15 +143,10 @@ def collect(work, instrumented, ordinary, build_root=ROOT):
             'instrumented checkout runtime differs')
     compiled_source = build_root / SOURCE
     require(compiled_source.read_bytes() == (ROOT / SOURCE).read_bytes(), 'instrumented CLI source differs')
-    source = (ROOT/SOURCE).read_bytes(); lines = source.splitlines()
-    sites = condition_sites(inventory)
-    for site, expression in zip(sites, EXPRESSIONS, strict=True):
-        line, column, end, stop = site['span']
-        require(line == end and lines[line-1][column-1:stop-1].decode() == expression and
-                len(site['compiled_occurrences']) == 1 and not site['named_folded_records'] and not site['unresolved_file_records'],
-                'primitive source/mapping differs')
+    source = compiled_source.read_bytes()
+    sites = condition_sites(inventory, source)
+    spans = [site['span'] for site in sites]
     name = sites[0]['compiled_occurrences'][0][0]
-    require(all(site['compiled_occurrences'][0][0] == name for site in sites), 'conditions belong to different compiled functions')
     indices = [site['compiled_occurrences'][0][1] for site in sites]
     linked = inventory['functions'][name]['linked']
     require(len(linked['mappings']) == len(linked['counter_records']) == 1, 'condition function lacks unique linked attribution')
@@ -134,7 +156,7 @@ def collect(work, instrumented, ordinary, build_root=ROOT):
                   runtime_source=runtime, inventory_sha256=sha(INVENTORY), ordinary_record_sha256=sha(ORDINARY),
                   binary_sha256=dict(instrumented=sha(instrumented), ordinary=sha(ordinary)),
                   collector_sha256=sha(Path(__file__)), helper_sha256=cases.inputs(ROOT), source_sha256=sha256(source).hexdigest(),
-                  spans=[list(s) for s in SPANS], expressions=EXPRESSIONS, indices=indices, compiled_occurrence=name, linked=linked,
+                  spans=spans, expressions=EXPRESSIONS, indices=indices, compiled_occurrence=name, linked=linked,
                   namespace=os.readlink('/proc/self/ns/net'), definitions=CASES, observations=[], pairs=[],
                   common_argv=COMMON_ARGV,
                   fixed_value_status='source-bounded pure-value proposal; independent source and mapping review pending',
@@ -153,9 +175,9 @@ def collect(work, instrumented, ordinary, build_root=ROOT):
                     data, = json.loads(export)['data']; matches = [f for f in data['functions'] if f['name'] == name]
                     require(len(matches) == 1 and matches[0]['count'] == 1, 'condition function invocation is ambiguous')
                     function, = matches
-                    for index, span in zip(indices, SPANS, strict=True):
+                    for index, span in zip(indices, spans, strict=True):
                         branch = function['branches'][index]
-                        require(len(branch) == 9 and branch[-1] == 4 and tuple(branch[:4]) == span and
+                        require(len(branch) == 9 and branch[-1] == 4 and branch[:4] == span and
                                 Path(function['filenames'][branch[6]]) == compiled_source, 'compiled condition occurrence differs')
                     row.update(function_entries=1, counts=[function['branches'][i][4:6] for i in indices],
                                raw_sha256=sha(raw), export_sha256=sha256(export).hexdigest())
