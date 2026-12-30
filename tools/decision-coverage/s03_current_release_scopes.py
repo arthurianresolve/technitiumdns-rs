@@ -42,6 +42,96 @@ PROPOSED_OWNER_TO_SCOPE = {
     'S03-UDP-DEST': 'S03-UDP-DEST',
 }
 
+# Current responsibilities added after the legacy line map. These are
+# conservative function-level candidates; shared files and decisions remain
+# pending independent scope review.
+CURRENT_FUNCTION_OWNERS = (
+    ('S03-RECURSE', 'crates/tdnsd/src/dns.rs', 'build_dispatcher',
+     'Connect the native resolver and dispatcher selection path.'),
+    ('S03-RECURSE', 'crates/tdnsd/src/dns.rs', 'resolve_selected',
+     'Select the resolver route for the admitted DNS request.'),
+    ('S03-RECURSE', 'crates/tdnsd/src/dns.rs', 'resolve',
+     'Dispatch recursive resolution after local request admission.'),
+    ('S03-RECURSE', 'crates/tdnsd/src/dns.rs', 'resolve_outcome',
+     'Map resolver completion and failure into dispatcher outcomes.'),
+    ('S03-RECURSE', 'crates/tdnsd/src/dns.rs', 'start_native',
+     'Start the native resolver and connect it to DNS dispatch.'),
+    ('S03-UDP', 'crates/tdns-engine/src/lib.rs', 'truncate_any',
+     'Select truncated handling for UDP ANY queries.'),
+    ('S03-UDP', 'crates/tdns-engine/src/lib.rs', 'encode',
+     'Encode the final DNS reply for its client transport.'),
+    ('S03-UDP', 'crates/tdns-wire/src/datagram.rs', 'truncated_reply',
+     'Construct the bounded UDP truncation response.'),
+    ('S03-UDP', 'crates/tdns-wire/src/datagram.rs', 'format_error',
+     'Construct bounded format-error responses.'),
+    ('S03-UDP', 'crates/tdns-wire/src/datagram.rs', 'reply',
+     'Construct DNS replies with transport-specific metadata.'),
+    ('S03-UDP', 'crates/tdns-wire/src/datagram.rs', 'reply_with_ede',
+     'Add bounded extended error data to DNS replies.'),
+    ('S03-UDP', 'crates/tdns-wire/src/datagram.rs', 'reconcile_edns',
+     'Reconcile response EDNS options and payload limits.'),
+    ('S03-UDP', 'crates/tdns-wire/src/datagram/encode.rs', 'encode_internal',
+     'Encode DNS sections before applying the public UDP boundary.'),
+    ('S03-UDP', 'crates/tdns-wire/src/datagram/encode.rs', 'encode_public',
+     'Enforce the public DNS record boundary before encoding.'),
+    ('S03-UDP', 'crates/tdns-wire/src/datagram/encode.rs', 'encode_public_udp',
+     'Fit public replies to the negotiated UDP payload limit.'),
+    ('S03-UDP', 'crates/tdns-wire/src/datagram/encode.rs', 'fits',
+     'Measure a reply encoding against its UDP payload limit.'),
+    ('S03-EARLY', 'crates/tdnsd/src/dns.rs', 'bind',
+     'Bind DNS listener sockets before request dispatch.'),
+    ('S03-EARLY', 'crates/tdnsd/src/dns.rs', 'client_admitted',
+     'Apply DNS client admission before serving a request.'),
+    ('S03-EARLY', 'crates/tdnsd/src/dns.rs', 'run',
+     'Run listener tasks and their shutdown path.'),
+    ('S03-EARLY', 'crates/tdnsd/src/main.rs', 'dns_address_arg',
+     'Validate a DNS listener address from command-line input.'),
+    ('S03-EGRESS', 'crates/tdnsd/src/dns.rs', 'base_forwarder',
+     'Construct the explicit-peer forwarder and its transport settings.'),
+    ('S03-EGRESS', 'crates/tdnsd/src/dns.rs', 'selected_peers',
+     'Select the configured outbound peers for a resolver route.'),
+    ('S03-EGRESS', 'crates/tdnsd/src/forwarding.rs', 'parse_https_peer',
+     'Parse and validate an authenticated HTTPS peer.'),
+    ('S03-EGRESS', 'crates/tdnsd/src/forwarding.rs', 'parse_tls_peer',
+     'Parse and validate a named TLS peer.'),
+    ('S03-EGRESS', 'crates/tdnsd/src/forwarding.rs', 'parse_peer',
+     'Parse and validate the configured forwarder endpoint.'),
+    ('S03-EGRESS', 'crates/tdnsd/src/forwarding.rs', 'parse_quic_peer',
+     'Parse and validate the configured QUIC peer.'),
+    ('S03-EGRESS', 'crates/tdnsd/src/forwarding.rs', 'read_ca',
+     'Load and validate the forwarding CA input.'),
+    ('S03-EGRESS', 'crates/tdnsd/src/forwarding.rs', 'cached_ca',
+     'Reuse the cached forwarding trust material.'),
+    ('S03-EGRESS', 'crates/tdns-resolver/src/backend.rs', 'new_connection',
+     'Create outbound resolver connections with their configured transport.'),
+    ('S03-EGRESS', 'crates/tdns-resolver/src/backend.rs', 'build',
+     'Build a resolver client for the selected route.'),
+    ('S03-EGRESS', 'crates/tdns-resolver/src/backend.rs', 'build_with_ecs',
+     'Build an outbound resolver client with route ECS settings.'),
+    ('S03-EGRESS', 'crates/tdns-resolver/src/lib.rs', 'for_tls_peer',
+     'Construct an explicit TLS peer route.'),
+    ('S03-EGRESS', 'crates/tdns-resolver/src/lib.rs', 'for_quic_peer',
+     'Construct an explicit QUIC peer route.'),
+    ('S03-EGRESS', 'crates/tdns-resolver/src/lib.rs', 'for_https_peer',
+     'Construct an explicit HTTPS peer route.'),
+    ('S03-EGRESS', 'crates/tdns-resolver/src/lib.rs', 'doq_exchange',
+     'Exchange a DNS query over the configured DoQ route.'),
+    ('S03-TLS-POLICY', 'crates/tdnsd/src/dns.rs', 'read_pem',
+     'Load the configured TLS private-key or certificate input.'),
+    ('S03-TLS-POLICY', 'crates/tdnsd/src/dns.rs', 'validate',
+     'Validate TLS and listener configuration before activation.'),
+    ('S03-TLS-POLICY', 'crates/tdnsd/src/forwarding.rs', 'parse_https_peer',
+     'Validate HTTPS authority and certificate identity.'),
+    ('S03-TLS-POLICY', 'crates/tdnsd/src/forwarding.rs', 'parse_tls_peer',
+     'Validate named TLS authority and certificate identity.'),
+)
+UNRESOLVED_FUNCTION_OWNERS = (
+    ('S03-EGRESS', 'crates/tdns-resolver/src/lib.rs', 'resolve_inner',
+     'Shared resolver implementation; S03/S05 ownership has not been resolved.'),
+    ('S03-EGRESS', 'crates/tdns-resolver/src/lib.rs', 'resolve_shared',
+     'Shared concurrent resolver path; S03/S05 ownership has not been resolved.'),
+)
+
 # These source changes are visible in the pinned source history. They remain
 # candidate relocations until an independent source reviewer confirms them.
 RELOCATIONS = {
@@ -106,6 +196,7 @@ def collect(binary, profile, inventory_path):
 
     relocations = []
     candidate_functions = defaultdict(dict)
+    legacy_candidate_functions = defaultdict(dict)
     unresolved_selectors = []
     selector_resolutions = defaultdict(list)
     for scope in SCOPES:
@@ -135,6 +226,7 @@ def collect(binary, profile, inventory_path):
                                                      candidate_function=candidate_name,
                                                      status='no current source function match'))
                     continue
+                legacy_candidate_functions[scope].setdefault(candidate_path, {})[candidate_name] = matches
                 candidate_functions[scope].setdefault(candidate_path, {})[candidate_name] = matches
                 selector_resolutions[scope].append(dict(
                     legacy_path=path, legacy_function=name,
@@ -144,6 +236,55 @@ def collect(binary, profile, inventory_path):
                                          signature_span=body['detail']['signature']['span'])
                                     for body in matches],
                     resolution=('candidate relocation' if relocation else 'name anchor matched; scope review pending')))
+
+    current_function_candidates = defaultdict(dict)
+    function_owner_proposals = []
+    for scope, path, name, reason in CURRENT_FUNCTION_OWNERS:
+        if scope not in SCOPES or not reason.strip():
+            raise ValueError(f'invalid current function ownership proposal: {scope} {path} {name}')
+        relevant_paths.add(path)
+        file = inventory['files'].get(path)
+        matches = [] if file is None else [fact for fact in facts_by_function(file)
+                                            if fact['detail']['name'] == name]
+        bodies = [dict(body_span=body['location']['span'],
+                       signature_span=body['detail']['signature']['span']) for body in matches]
+        current_hash = None if file is None else file['source_sha256']
+        match_status = ('no current source function match' if not matches else
+                        'ambiguous duplicate source function name' if len(matches) > 1 else
+                        'unique current source function match')
+        function_owner_proposals.append(dict(
+            scope=scope, path=path, function=name, reason=reason,
+            current_source_sha256=current_hash, current_bodies=bodies,
+            match_status=match_status,
+            ownership_status='candidate scope; independent source and scope review pending',
+            included_in_scope_mapping=bool(matches)))
+        if not matches:
+            continue
+        current_function_candidates[scope].setdefault(path, {})[name] = matches
+        previous = candidate_functions[scope].get(path, {}).get(name)
+        if previous is not None and [body['location']['span'] for body in previous] != [
+                body['location']['span'] for body in matches]:
+            raise ValueError(f'current owner proposal conflicts with legacy function anchor: {scope} {path} {name}')
+        candidate_functions[scope].setdefault(path, {})[name] = matches
+
+    unresolved_function_owners = []
+    for scope, path, name, reason in UNRESOLVED_FUNCTION_OWNERS:
+        if scope not in SCOPES or not reason.strip():
+            raise ValueError(f'invalid unresolved function ownership record: {scope} {path} {name}')
+        relevant_paths.add(path)
+        file = inventory['files'].get(path)
+        matches = [] if file is None else [fact for fact in facts_by_function(file)
+                                            if fact['detail']['name'] == name]
+        unresolved_function_owners.append(dict(
+            proposed_scope=scope, path=path, function=name, reason=reason,
+            current_source_sha256=None if file is None else file['source_sha256'],
+            current_bodies=[dict(body_span=body['location']['span'],
+                                 signature_span=body['detail']['signature']['span'])
+                            for body in matches],
+            match_status=('no current source function match' if not matches else
+                          'ambiguous duplicate source function name' if len(matches) > 1 else
+                          'source function matched'),
+            ownership_status='shared S03/S05; excluded from scope mapping until reviewed'))
 
     source_facts_by_scope = defaultdict(dict)
     for path, scopes in proposed_file_scopes.items():
@@ -173,7 +314,7 @@ def collect(binary, profile, inventory_path):
             scope_sites[scope][key] = site
             site_memberships[key].add(scope)
             site_scope_basis[key][scope].add('current inventory file-owner proposal')
-    for scope, paths in candidate_functions.items():
+    for scope, paths in legacy_candidate_functions.items():
         for path, functions in paths.items():
             for site in inventory['sites']:
                 if site['path'] != path:
@@ -186,6 +327,19 @@ def collect(binary, profile, inventory_path):
                 scope_sites[scope][key] = site
                 site_memberships[key].add(scope)
                 site_scope_basis[key][scope].add('legacy function anchor relocated by name')
+    for scope, paths in current_function_candidates.items():
+        for path, functions in paths.items():
+            for site in inventory['sites']:
+                if site['path'] != path:
+                    continue
+                owners = [body for bodies in functions.values() for body in bodies
+                          if contains(body['location']['span'], site['span'])]
+                if not owners:
+                    continue
+                key = (path, tuple(site['span']))
+                scope_sites[scope][key] = site
+                site_memberships[key].add(scope)
+                site_scope_basis[key][scope].add('current function ownership proposal')
 
     candidate_sites = []
     for key in sorted({key for sites in scope_sites.values() for key in sites}):
@@ -276,7 +430,7 @@ def collect(binary, profile, inventory_path):
                                                        compiled_occurrence_count=len(site['compiled_occurrences'])))
 
     report = dict(
-        schema='technitiumdns-rs.s03-current-release-scope-map.v1',
+        schema='technitiumdns-rs.s03-current-release-scope-map.v2',
         source_commit=source_commit,
         binary_sha256=build['binary_sha256'],
         profile_sha256=expected_profile,
@@ -289,9 +443,11 @@ def collect(binary, profile, inventory_path):
         mapper_sha256=sha(Path(__file__)),
         configuration=build['configuration'],
         measurement_status='startup inventory only; no per-case measurements or pair credit',
-        source_classification_status='open; file-owner proposals and function anchors need independent review',
+        source_classification_status='open; file and function ownership proposals need independent review',
         review_status='pending independent source, scope, relocation and occurrence review',
         scopes=scope_reports,
+        function_owner_proposals=function_owner_proposals,
+        unresolved_function_owners=unresolved_function_owners,
         proposed_source_files=[dict(path=path, proposed_scopes=sorted(scopes),
                                     proposed_owners=inventory['files'][path]['proposed_owners'],
                                     source_sha256=inventory['files'][path]['source_sha256'],
@@ -302,7 +458,9 @@ def collect(binary, profile, inventory_path):
                               for path, scopes in sorted(proposed_file_scopes.items())],
         shared_s03_s05_sources=[dict(path=path, source_sha256=file['source_sha256'],
                                      compiled_source_spans=sum(site['path'] == path for site in inventory['sites']),
-                                     source_decision_facts=sum(fact['kind'] in SOURCE_REVIEW_KINDS
+                                     source_review_facts=sum(fact['kind'] in SOURCE_REVIEW_KINDS
+                                                             for fact in file['source_facts']),
+                                     source_decision_facts=sum(fact['kind'] in DECISION_KINDS
                                                                for fact in file['source_facts']),
                                      status='shared S03/S05 owner proposal; scope assignment remains open')
                                 for path, file in sorted(inventory['files'].items())
@@ -314,7 +472,7 @@ def collect(binary, profile, inventory_path):
         unmapped_release_sites_in_candidate_files=unmapped_candidate_source,
         unresolved_selectors=unresolved_selectors,
         candidate_relocations=relocations,
-        transport_functions_without_legacy_function_anchor=transport_unmapped,
+        transport_functions_without_current_function_anchor=transport_unmapped,
         release_critical_denominator=None,
         release_coverage_percent=None,
         accepted_pair_credit=0,
@@ -325,7 +483,7 @@ def collect(binary, profile, inventory_path):
 
 
 def validate(report):
-    if report['schema'] != 'technitiumdns-rs.s03-current-release-scope-map.v1':
+    if report['schema'] != 'technitiumdns-rs.s03-current-release-scope-map.v2':
         raise ValueError('current S03 release map schema differs')
     if tuple(report['scopes']) != SCOPES:
         raise ValueError('current S03 release map scope set or order differs')
@@ -335,7 +493,7 @@ def validate(report):
         raise ValueError('current S03 release map cannot grant pair credit')
     if report['review_status'] != 'pending independent source, scope, relocation and occurrence review':
         raise ValueError('current S03 release map review status differs')
-    if report['source_classification_status'] != 'open; file-owner proposals and function anchors need independent review':
+    if report['source_classification_status'] != 'open; file and function ownership proposals need independent review':
         raise ValueError('current S03 release map source classification status differs')
     if report['measurement_status'] != 'startup inventory only; no per-case measurements or pair credit':
         raise ValueError('current S03 release map measurement status differs')
@@ -355,7 +513,8 @@ def validate(report):
         if set(site['scope_basis']) != set(site['scopes']):
             raise ValueError('current S03 release map scope basis differs')
         if any(not basis or not set(basis) <= {
-                'current inventory file-owner proposal', 'legacy function anchor relocated by name'}
+                'current inventory file-owner proposal', 'legacy function anchor relocated by name',
+                'current function ownership proposal'}
                for basis in site['scope_basis'].values()):
             raise ValueError('current S03 release map scope basis is unsupported')
         if site['unresolved_file_records']:
@@ -376,6 +535,54 @@ def validate(report):
                                                    'no linked counter record; not measured zero or excluded') or
                 not row['linked']['mappings']):
             raise ValueError('current S03 release map counter linkage status differs')
+    expected_owner_keys = {(scope, path, name) for scope, path, name, _ in CURRENT_FUNCTION_OWNERS}
+    actual_owner_keys = {(row['scope'], row['path'], row['function'])
+                         for row in report['function_owner_proposals']}
+    if actual_owner_keys != expected_owner_keys or len(actual_owner_keys) != len(
+            report['function_owner_proposals']):
+        raise ValueError('current S03 function owner proposal ledger differs')
+    for row in report['function_owner_proposals']:
+        body_count = len(row['current_bodies'])
+        expected_match_status = ('no current source function match' if body_count == 0 else
+                                 'ambiguous duplicate source function name' if body_count > 1 else
+                                 'unique current source function match')
+        if (row['scope'] not in SCOPES or not row['reason'] or
+                row['match_status'] != expected_match_status or
+                row['ownership_status'] !=
+                'candidate scope; independent source and scope review pending' or
+                row['included_in_scope_mapping'] != bool(body_count)):
+            raise ValueError('current S03 function owner proposal disposition differs')
+        if row['included_in_scope_mapping']:
+            for body in row['current_bodies']:
+                if any(site['path'] == row['path'] and row['scope'] in site['scopes'] and
+                       'current function ownership proposal' not in site['scope_basis'][row['scope']] and
+                       contains(body['body_span'], site['span'])
+                       for site in report['candidate_sites']):
+                    raise ValueError('current S03 owner body has a site without proposal basis')
+                if any(site['path'] == row['path'] and contains(body['body_span'], site['span'])
+                       for site in report['unmapped_release_sites_in_candidate_files']):
+                    raise ValueError('current S03 owner body has an unmapped compiled site')
+    expected_unresolved_keys = {(scope, path, name) for scope, path, name, _ in UNRESOLVED_FUNCTION_OWNERS}
+    actual_unresolved_keys = {(row['proposed_scope'], row['path'], row['function'])
+                              for row in report['unresolved_function_owners']}
+    if actual_unresolved_keys != expected_unresolved_keys or len(actual_unresolved_keys) != len(
+            report['unresolved_function_owners']):
+        raise ValueError('current S03 unresolved function owner ledger differs')
+    for row in report['unresolved_function_owners']:
+        if (row['proposed_scope'] not in SCOPES or not row['reason'] or
+                row['ownership_status'] !=
+                'shared S03/S05; excluded from scope mapping until reviewed' or
+                row['match_status'] not in ('no current source function match',
+                                            'ambiguous duplicate source function name',
+                                            'source function matched')):
+            raise ValueError('current S03 unresolved function owner disposition differs')
+        for body in row['current_bodies']:
+            if any(site['path'] == row['path'] and
+                   row['proposed_scope'] in site['scope_basis'] and
+                   'current function ownership proposal' in site['scope_basis'][row['proposed_scope']] and
+                   contains(body['body_span'], site['span'])
+                   for site in report['candidate_sites']):
+                raise ValueError('unresolved shared function received candidate ownership credit')
     for scope, row in report['scopes'].items():
         if row['legacy_function_anchors'] != len(row['function_anchors']):
             raise ValueError(f'{scope} legacy function anchor ledger differs')
@@ -431,6 +638,39 @@ def controls(report):
         count += 1
     else:
         raise ValueError('current S03 release map control accepted an unknown scope field')
+    altered = deepcopy(report)
+    first_scope = altered['candidate_sites'][0]['scopes'][0]
+    altered['candidate_sites'][0]['scope_basis'][first_scope].append('accepted critical classification')
+    try:
+        validate(altered)
+    except ValueError:
+        count += 1
+    else:
+        raise ValueError('current S03 release map control accepted an unsupported scope basis')
+    altered = deepcopy(report)
+    altered['unresolved_function_owners'][0]['ownership_status'] = 'accepted S03 ownership'
+    try:
+        validate(altered)
+    except ValueError:
+        count += 1
+    else:
+        raise ValueError('current S03 release map control accepted unresolved shared ownership')
+    altered = deepcopy(report)
+    altered['function_owner_proposals'][0]['ownership_status'] = 'accepted S03 ownership'
+    try:
+        validate(altered)
+    except ValueError:
+        count += 1
+    else:
+        raise ValueError('current S03 release map control accepted an unreviewed owner proposal')
+    altered = deepcopy(report)
+    altered['function_owner_proposals'][0]['match_status'] = 'no current source function match'
+    try:
+        validate(altered)
+    except ValueError:
+        count += 1
+    else:
+        raise ValueError('current S03 release map control accepted a false function match status')
     return count
 
 
@@ -463,8 +703,8 @@ def main():
                           shared_s03_s05_sources=len(result['shared_s03_s05_sources']),
                           unresolved_selectors=len(result['unresolved_selectors']),
                           candidate_relocations=len(result['candidate_relocations']),
-                          transport_files_with_functions_outside_legacy_anchors=len(
-                              result['transport_functions_without_legacy_function_anchor']),
+                          transport_files_with_functions_without_current_anchor=len(
+                              result['transport_functions_without_current_function_anchor']),
                           unmapped_release_sites_in_candidate_files=len(
                               result['unmapped_release_sites_in_candidate_files']),
                           compiled_symbols=len(result['compiled_function_linkage']),

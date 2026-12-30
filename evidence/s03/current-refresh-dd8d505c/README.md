@@ -52,39 +52,44 @@ python3 -B tools/transport/multi_interface_udp.py verify \
 
 ## Current six-scope release mapping
 
-[`release-scope-mapping.json`](release-scope-mapping.json) relocates the old
-six-scope function anchors onto this cohort's `dd8d505c` release inventory.
-It binds the current instrumented executable, startup profile, compressed
-inventory, old map and mapper digests. The old line map is not reused as a
-current release result.
+[`release-scope-mapping.json`](release-scope-mapping.json) relocates the
+legacy six-scope function anchors onto source in this cohort's `dd8d505c`
+inventory. It binds the current instrumented executable, startup profile,
+compressed inventory, legacy map and mapper digests. The historical line map
+remains an input for candidate relocation, not a current release result.
 
 | Scope | Candidate compiled spans | Branch occurrences | Candidate source decision facts |
 | --- | ---: | ---: | ---: |
-| S03-RECURSE | 42 | 72 | 26 |
-| S03-UDP | 148 | 293 | 119 |
+| S03-RECURSE | 56 | 86 | 35 |
+| S03-UDP | 151 | 296 | 123 |
 | S03-UDP-DEST | 22 | 32 | 12 |
-| S03-EGRESS | 306 | 519 | 206 |
-| S03-EARLY | 127 | 248 | 118 |
-| S03-TLS-POLICY | 180 | 184 | 142 |
+| S03-EGRESS | 401 | 621 | 267 |
+| S03-EARLY | 146 | 267 | 135 |
+| S03-TLS-POLICY | 206 | 210 | 158 |
 
 These are overlapping candidate memberships, not a critical denominator.
-The map includes 538 unique compiled spans across 825 scope memberships and
-241 distinct symbols; 36 candidate symbols have no linked counter record.
+The map includes 670 unique compiled spans across 982 scope memberships and
+276 distinct symbols; 38 candidate symbols have no linked counter record.
 Thirty current source files have proposed S03 ownership, while 58 files remain
 proposed as shared between S03 and S05 with their scope assignment open. The
-file-level proposals are deliberately broad and can include unrelated
-decisions within a file. The map also retains three candidate helper
-relocations, two duplicate `udp_destination` function names for cfg-specific
-implementations, 497 compiled spans in legacy candidate files outside both
-the retained function anchors and proposed file scopes, and compiled transport
-functions in 19 files beyond the legacy function anchors. The startup-only
-profile supplies no case outcomes or pairs. Full source classification, exact
+mapper records 39 current function-owner proposals in addition to legacy
+anchors and file-owner proposals; 132 candidate spans enter through those
+function proposals alone. File-level proposals are deliberately broad and can
+include unrelated decisions within a file. Two matched resolver functions,
+`resolve_inner` and `resolve_shared`, remain explicitly unassigned because
+their S03/S05 ownership is unresolved. The map also retains three candidate
+helper relocations, two duplicate `udp_destination` function names for
+cfg-specific implementations, 509 compiled sites in S03-relevant source files
+outside mapped scope candidates, and compiled transport functions in 19 files
+without a current function anchor. Shared-file records report source review
+facts and source decision facts separately. The startup-only profile supplies
+no case outcomes or pairs. Full source classification, exact
 condition-to-occurrence review, pair evidence and the release denominator
 remain open. Accepted pair credit is zero and the coverage percentage is
 unset.
 
 Replay the candidate map from the retained executable and profile and run its
-six rejection controls:
+ten rejection controls:
 
 ```sh
 python3 -B tools/decision-coverage/s03_current_release_scopes.py \
