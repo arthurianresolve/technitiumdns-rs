@@ -6,6 +6,11 @@ settings for a future paced comparison. The [mixed-TTL cache replay](../../evide
 answers a separate eviction question. Neither workload provides independent
 network observations or target-host qualification.
 
+The [comparative benchmark](Q042.md#prepare-a-comparative-benchmark)
+uses these rates as starting estimates. It requires a reserved window,
+an external generator, five pairs and 120-second target phases. Keep
+the 60-second loopback pilot and its twelve pairs separate.
+
 ## How the rates were chosen
 
 The [first paired run](../../evidence/s15/q042-22f5589d/summary.json) and

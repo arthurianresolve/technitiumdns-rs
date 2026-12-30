@@ -211,9 +211,10 @@ The [Q042 rehearsal](Q042.md) prepares a private paired schedule and
 screens phase summaries without sending traffic. It keeps target approval
 open even when all numerical thresholds pass.
 
-The [three qualification levels](Q042.md#which-result-answers-which-question)
-separate regression evidence, the proposed dedicated platform and local
-deployment limits. The [Q042 receiver replay](../../evidence/s15/q042-fd337d68/README.md)
+The [comparative benchmark](Q042.md#prepare-a-comparative-benchmark) uses
+five alternating pairs and an external generator. Keep it separate from
+loopback regressions, the dedicated reference profile and deployment
+qualification. The [Q042 receiver replay](../../evidence/s15/q042-fd337d68/README.md)
 runs experimental binaries in disposable copies. CI replays the two-cache
 Rust regression on isolated loopback. Full Technitium comparisons are
 development-only.

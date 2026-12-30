@@ -167,7 +167,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--artifact', action='append', required=True, metavar='LABEL=PATH')
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--scope', choices=('shared-host-loopback-diagnostic', 'reference-platform', 'target-host-qualification'),
+    parser.add_argument('--scope', choices=('shared-host-loopback-diagnostic', 'comparative-benchmark',
+                                             'reference-platform', 'target-host-qualification'),
                         required=True)
     parser.add_argument('--profile', required=True)
     parser.add_argument('--build-command', action='append', required=True)

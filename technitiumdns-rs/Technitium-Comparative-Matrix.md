@@ -46,7 +46,7 @@ The [admission-option replay at `1029825c`](../evidence/s03/current-refresh-1029
 
 **Keep ordinary UDP as the default.** The [daemon comparison](../evidence/s15/q042-7212323b/README.md) and [ready bursts](../evidence/s15/udp-burst-a5468c69/README.md) found no repeatable batching winner. Repeat the listener scheduling trial with matched allocator settings and with and without a pool on a [dedicated host](../tools/perf/Q042.md#prepare-a-dedicated-reference-comparison). [Q042 deployment requirements](../evidence/performance/q042-qualification-plan.json) remain undecided.
 
-The [VM108 pilot](../tools/perf/VM108-PILOT.md) derives initial UDP rates from two paired Technitium and Rust replays. It proposes 5,000 queries/s for warm hits, 2,000 for the historical mix and 1,000 for distinct misses. These shared-host rates carry no deployment credit.
+The [VM108 pilot](../tools/perf/VM108-PILOT.md) derives initial UDP rates from two paired Technitium and Rust replays. It proposes 5,000 queries/s for warm hits, 2,000 for the historical mix and 1,000 for distinct misses. The [two-host comparison](../tools/perf/Q042.md#prepare-a-comparative-benchmark) starts the equal five-way mix at 1,000 queries/s and measures five alternating pairs with 120-second target phases. Neither schedule grants deployment credit.
 
 | Trials | Measured result | Why the default stays |
 |---|---|---|

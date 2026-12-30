@@ -19,6 +19,7 @@ class ReferenceTests(unittest.TestCase):
 
     def setUp(self):
         deployment.PreflightTests.setUp(self)
+        del self.settings['deployment']
         self.settings.update({k: v for k, v in q.template('acceleration').items()
                               if k in ('reference', 'service_limits')})
         self.settings['target_hardware']['cpu_affinity'] = list(range(12))

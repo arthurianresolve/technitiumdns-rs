@@ -1,4 +1,4 @@
-"""Q042 reference platform. Deployment inputs remain independently specified."""
+"""Define Q042 schedules and reconcile exports for each measurement method."""
 
 import json
 
@@ -42,21 +42,33 @@ def check_reference(inputs, plan, machine):
     memory = cgroup.get('memory_max_bytes')
     if memory and memory != 'max':
         require(int(memory) >= profile['minimum_hardware']['memory_mib'] * 2**20, 'memory quota too low')
-    quota = cgroup.get('cpu_max')
+    check_cpu_quota(machine, cpus)
+
+
+def check_cpu_quota(machine, cpus):
+    """Keep the CPU budget consistent with the number of assigned processors."""
+    quota = machine['cgroup_limits'].get('cpu_max')
     if quota:
         budget, period = quota.split()
         require(int(period) > 0 and (budget == 'max' or int(budget) >= len(cpus) * int(period)),
                 'CPU quota below declared affinity')
 
 
-def protocol(plan, comparison):
-    """Keep 12 alternating pairs and the sign interval from the deployment protocol."""
+def protocol(plan, comparison, *, comparative=False):
+    """Share the six workloads, keeping each comparison's duration and uncertainty separate."""
     schedule = plan['target_run_protocol']
-    limits = plan['reference_profile']['limits']
-    phases = [dict(p, seconds=limits['sustained_seconds']) if p['name'] == 'target' else p
+    if comparative:
+        spec = plan['comparative_profile']
+        schedule = dict(schedule, scope=spec['scope'], first_in_pair=spec['first_in_pair'],
+                        uncertainty=spec['uncertainty'], traffic_accounting=spec['traffic_accounting'])
+        del schedule['loss_accounting']
+        seconds = spec['sustained_seconds']
+    else:
+        schedule = dict(schedule, scope='dedicated reference platform')
+        seconds = plan['reference_profile']['limits']['sustained_seconds']
+    phases = [dict(p, seconds=seconds) if p['name'] == 'target' else p
               for p in schedule['phases']]
-    return dict(schedule, scope='dedicated reference platform', comparison=comparison,
-                phases=phases, warm_target_rate='warm_qps')
+    return dict(schedule, comparison=comparison, phases=phases, warm_target_rate='warm_qps')
 
 
 def original_identity(directory):
@@ -74,8 +86,8 @@ def original_identity(directory):
                 files={p.relative_to(directory).as_posix(): recorder.digest_file(p) for p in files if p.is_file()})
 
 
-def observed_phase(row, phase, seconds, cpus, capacity, label):
-    """Reconstruct exact percentiles from an independent histogram and reconcile counts."""
+def observed_phase(row, phase, seconds, cpus, capacity, label, *, comparative=False):
+    """Reconstruct exact percentiles and check the counters available for this schedule."""
     hist = row['latency_histogram_us']
     require(isinstance(hist, list) and hist, f'{label} empty histogram')
     total, previous, percentiles = 0, -1, {}
@@ -91,23 +103,30 @@ def observed_phase(row, phase, seconds, cpus, capacity, label):
                 percentiles.setdefault(f'p{p}_us', latency)
     require(total == row['matched'] and percentiles['p99_us'] == row['p99_us'],
             f'{label} latency coverage differs')
-    require(type(row['observer_queries']) is int and row['observer_queries'] == row['sent']
-            and type(row['generator_drops']) is int and row['generator_drops'] == 0,
-            f'{label} independent traffic differs')
+    require(type(row['generator_drops']) is int and row['generator_drops'] == 0,
+            f'{label} generator drops')
+    if not comparative:
+        require(type(row['observer_queries']) is int and row['observer_queries'] == row['sent'],
+                f'{label} independent traffic differs')
     cold = row['workload'] in ('mixed', 'cold-distinct')
     require(type(row['peer_delta']) is int and (row['peer_delta'] > 0 if cold else row['peer_delta'] == 0),
             f'{label} unexpected upstream work')
     require(type(row['cache_entries']) is int and 0 <= row['cache_entries']
             and (capacity is None or row['cache_entries'] <= capacity),
             f'{label} cache occupancy differs')
-    if capacity is not None and phase == 'target' and row['workload'].startswith('warm-'):
+    if not comparative and capacity is not None and phase == 'target' and row['workload'].startswith('warm-'):
         require(row['cache_entries'] == capacity, f'{label} warm cache occupancy below budget')
     if phase == 'recovery':
         require(row['cleanup_complete'] is True, f'{label} missing zero-load cleanup')
     allocated = cpus * seconds * 1_000_000_000
     require(row['cpu_ns'] <= allocated, f'{label} CPU exceeds allocation')
-    return dict(**percentiles, cpu_percent=100 * row['cpu_ns'] / allocated,
-                goodput_qps=row['matched'] / seconds, peak_rss_bytes=row['rss_bytes'])
+    observed = dict(**percentiles, cpu_percent=100 * row['cpu_ns'] / allocated,
+                    goodput_qps=row['matched'] / seconds, peak_rss_bytes=row['rss_bytes'])
+    if comparative:
+        for field in ('cpu_steal_ns', 'other_cpu_ns'):
+            require(type(row[field]) is int and 0 <= row[field] <= allocated, f'{label} invalid {field}')
+            observed[field] = row[field]
+    return observed
 
 
 EXPORT_FIELDS = {
@@ -117,10 +136,18 @@ EXPORT_FIELDS = {
     'host': ('nic_drops', 'cpu_ns', 'rss_bytes', 'cache_entries'),
 }
 
+COMPARATIVE_FIELDS = {
+    'generator': ('sent', 'generator_drops', 'received', 'matched', 'lost', 'duplicates',
+                  'latency_histogram_us', 'p99_us', 'peer_delta'),
+    'host': ('cpu_ns', 'rss_bytes', 'cache_entries', 'cpu_steal_ns', 'other_cpu_ns'),
+}
+
 
 def assemble(folder, plan, decode):
     """Join role-specific records by frozen run and phase. Never repair missing observations."""
-    traffic = plan['inputs']['independent_traffic_observer']
+    comparative = plan['level'] == 'comparative'
+    traffic = plan['inputs']['traffic_generator' if comparative else 'independent_traffic_observer']
+    fields_by_origin = COMPARATIVE_FIELDS if comparative else EXPORT_FIELDS
     protocol = plan['protocol']
     order = [(workload, phase['name']) for workload in protocol['workloads'] for phase in protocol['phases']]
     exports = folder / 'exports'
@@ -130,7 +157,7 @@ def assemble(folder, plan, decode):
         prefix = f"{scheduled['pair']:02}-{scheduled['role']}"
         rows = [dict(workload=w, phase=p) for w, p in order]
         hashes = {}
-        for origin, fields in EXPORT_FIELDS.items():
+        for origin, fields in fields_by_origin.items():
             path = exports / f'{prefix}-{origin}.json'
             expected_paths.add(path)
             require(path.is_file() and not path.is_symlink(), f'{path.name} must be a regular export')

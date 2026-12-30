@@ -17,7 +17,7 @@ def digest(value):
     return recorder.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode())
 
 
-def template(comparison=None):
+def template(comparison=None, *, comparative=None):
     """Never infer deployment identities or service budgets from local diagnostics."""
     inputs = {
         'target_hardware': dict.fromkeys(('host_id', 'kernel', 'nic', 'driver', 'queue_layout',
@@ -30,10 +30,17 @@ def template(comparison=None):
         'workload_sha256': None,
         'configuration_sha256': None,
     }
-    if comparison:
+    if comparative:
+        inputs['comparative'] = dict(comparison=comparative, reserved=False, reservation_sha256=None)
+        del inputs['independent_traffic_observer']
+        inputs['traffic_generator'] = dict(generator_host_id=None, generator_sha256=None)
+        inputs['service_limits'] = read(DEFAULT_PLAN)['comparative_profile']['engineering_defaults']
+    elif comparison:
         proposal = read(DEFAULT_PLAN)['reference_profile']
         inputs['reference'] = profile.reference_fields(comparison, proposal)
         inputs['service_limits'] = profile.reference_limits(proposal)
+    else:
+        inputs['deployment'] = dict(reserved=False, production_equivalent=False, approval_sha256=None)
     return inputs
 
 
@@ -57,26 +64,32 @@ def decode(data):
 
 def check_inputs(inputs):
     require(isinstance(inputs, dict), 'invalid inputs')
-    required = template('technitium' if 'reference' in inputs else None)
-    require(isinstance(inputs, dict) and inputs.keys() == required.keys(), 'deployment fields differ')
+    comparative = 'comparative' in inputs
+    required = template('technitium' if 'reference' in inputs else None,
+                        comparative='technitium' if comparative else None)
+    require(inputs.keys() == required.keys(), 'qualification fields differ')
     for section, fields in required.items():
         if fields is not None:
             require(isinstance(inputs[section], dict) and inputs[section].keys() == fields.keys(),
                     f'incomplete {section}')
     host = inputs['target_hardware']
-    traffic = inputs['independent_traffic_observer']
-    for name, value in (inputs | host | traffic | inputs.get('reference', {})).items():
+    traffic = inputs['traffic_generator' if comparative else 'independent_traffic_observer']
+    details = inputs.get('comparative') or inputs.get('reference') or inputs['deployment']
+    for name, value in (inputs | host | traffic | details).items():
         if name.endswith('_sha256'):
             require(isinstance(value, str) and value != '0' * 64 and re.fullmatch('[0-9a-f]{64}', value), f'invalid {name}')
     identities = host | traffic
-    for name in ('host_id', 'kernel', 'nic', 'driver', 'queue_layout', 'power_policy',
-                 'generator_host_id', 'observer_host_id'):
+    external = ('generator_host_id',) if comparative else ('generator_host_id', 'observer_host_id')
+    for name in ('host_id', 'kernel', 'nic', 'driver', 'queue_layout', 'power_policy', *external):
         value = identities[name]
         require(isinstance(value, str) and value.strip() and value == value.strip(), f'missing {name}')
     require(host['nic'].casefold() not in ('lo', 'loopback') and host['driver'].casefold() != 'loopback', 'loopback cannot identify a target NIC')
-    require(host['host_id'].casefold() not in (traffic['generator_host_id'].casefold(),
-                                               traffic['observer_host_id'].casefold()),
+    require(all(host['host_id'].casefold() != traffic[key].casefold() for key in external),
             'traffic generation and observation must be independent of the target')
+    if not comparative:
+        require(traffic['generator_host_id'].casefold() != traffic['observer_host_id'].casefold()
+                or traffic['generator_sha256'] != traffic['observer_sha256'],
+                'generator and observer need distinct identities')
     cpus = host['cpu_affinity']
     require(isinstance(cpus, list) and cpus and all(type(cpu) is int and cpu >= 0 for cpu in cpus)
             and sorted(set(cpus)) == cpus, 'invalid CPU affinity')
@@ -84,8 +97,18 @@ def check_inputs(inputs):
     for name, value in limits.items():
         require(type(value) is int and (0 <= value < 1_000_000 if name == 'max_loss_ppm' else value > 0),
                 f'invalid {name}')
-    require(limits['low_qps'] < limits['target_qps'] < limits['overload_qps'] and
-            limits['min_goodput_qps'] <= limits['target_qps'], 'inconsistent workload rates')
+    require(limits['low_qps'] < limits['target_qps'] < limits['overload_qps'], 'inconsistent workload rates')
+    if comparative:
+        require(details['comparison'] in ('technitium', 'acceleration'), 'unknown comparative baseline')
+        require(details['reserved'] is True, 'reserved comparative host required')
+        require(limits['low_qps'] < limits['warm_qps'] < limits['overload_qps']
+                and limits['max_cpu_percent'] <= 100 and limits['max_loss_ppm'] == 0,
+                'inconsistent comparative limits')
+    else:
+        if 'deployment' in inputs:
+            require(details['reserved'] is True and details['production_equivalent'] is True,
+                    'reserved production-equivalent host required')
+        require(limits['min_goodput_qps'] <= limits['target_qps'], 'inconsistent workload rates')
 
 
 def machine_identity(env, host, role):
@@ -94,9 +117,9 @@ def machine_identity(env, host, role):
     return {k: env[k] for k in ('os', 'architecture', 'cpu_model', 'logical_cpu_count', 'cpu_policies', 'cgroup_limits')}
 
 
-def record_original(folder):
+def record_original(folder, scope='reference-platform'):
     """Hash the complete reference host separately from the Rust environment."""
-    data = dict(scope='reference-platform', environment=recorder.host_environment(),
+    data = dict(scope=scope, environment=recorder.host_environment(),
                 build=profile.original_identity(folder / 'baseline'))
     write_new(folder / 'baseline.json', dict(data, environment_id=digest(data)))
 
@@ -108,7 +131,7 @@ def build_identity(folder, role, host, scope='target-host-qualification', origin
     require(identity == digest(record), f'{role} environment digest changed')
     if original:
         build = profile.original_identity(folder / role)
-        require(record['scope'] == 'reference-platform' and build == record['build'], 'original host changed')
+        require(record['scope'] == scope and build == record['build'], 'original host changed')
         return (dict(commit=build['commit'], environment_id=identity, daemon_sha256=digest(build)),
                 None, machine_identity(record['environment'], host, role))
     require(record['schema'] == recorder.SCHEMA and record['scope'] == scope,
@@ -139,8 +162,27 @@ def prepare(folder):
     inputs = read(folder / 'inputs.json')
     check_inputs(inputs)
     reference = inputs.get('reference')
-    scope = 'reference-platform' if reference else 'target-host-qualification'
-    original = reference and reference['comparison'] == 'technitium'
+    comparative = inputs.get('comparative')
+    artifacts = {'configuration': inputs, 'workload': inputs}
+    gate = plan['acceptance_gate']
+    if comparative:
+        level = 'comparative'
+        schedule = profile.protocol(plan, comparative['comparison'], comparative=True)
+        scope = schedule['scope']
+        artifacts['reservation'] = comparative
+        gate = dict(gate, require_absolute_service_limits=False, require_engineering_limits=True,
+                    require_independent_traffic_accounting=False, require_generator_reply_correlation=True)
+    elif reference:
+        level = 'reference'
+        schedule = profile.protocol(plan, reference['comparison'])
+        scope = 'reference-platform'
+        artifacts['approval'] = reference
+    else:
+        level = 'deployment'
+        schedule = plan['target_run_protocol']
+        scope = 'target-host-qualification'
+        artifacts['approval'] = inputs['deployment']
+    original = schedule.get('comparison') == 'technitium'
     host = inputs['target_hardware']
     baseline, settings, machine = build_identity(folder, 'baseline', host, scope, original)
     candidate, other_settings, other_machine = build_identity(folder, 'candidate', host, scope)
@@ -148,16 +190,17 @@ def prepare(folder):
             'unmatched build or host settings')
     if reference:
         profile.check_reference(inputs, plan, machine)
-    artifacts = {'configuration': inputs, 'workload': inputs}
-    if reference:
-        artifacts['approval'] = reference
+    if comparative:
+        count = machine['logical_cpu_count']
+        require(type(count) is int and max(host['cpu_affinity']) < count,
+                'comparative CPU allocation differs')
+        profile.check_cpu_quota(machine, host['cpu_affinity'])
     for label, owner in artifacts.items():
         path = folder / label
         require(path.is_file() and path.stat().st_size and
                 recorder.digest_file(path) == owner[label + '_sha256'], f'{label} differs')
     require(baseline['daemon_sha256'] != candidate['daemon_sha256'], 'same executable in both roles')
     builds = dict(baseline=baseline, candidate=candidate)
-    schedule = (profile.protocol(plan, reference['comparison']) if reference else plan['target_run_protocol'])
     recovery = next(phase for phase in schedule['phases'] if phase['name'] == 'recovery')
     require(inputs['service_limits']['max_recovery_ms'] <= recovery['seconds'] * 1000,
             'recovery budget exceeds the observation window')
@@ -165,8 +208,8 @@ def prepare(folder):
     for pair, first in enumerate(schedule['first_in_pair'], 1):
         for role in (first, 'candidate' if first == 'baseline' else 'baseline'):
             runs.append(dict(pair=pair, role=role, daemon_sha256=builds[role]['daemon_sha256']))
-    frozen = dict(schema='technitiumdns-rs.q042-preflight.v2', inputs=inputs, matched_builds=builds,
-                  protocol=schedule, acceptance_gate=plan['acceptance_gate'], runs=runs,
+    frozen = dict(schema='technitiumdns-rs.q042-preflight.v3', level=level, inputs=inputs, matched_builds=builds,
+                  protocol=schedule, acceptance_gate=gate, runs=runs,
                   target_host_campaign='unqualified', target_qualification_credit=0)
     return dict(frozen, plan_id=digest(frozen))
 
@@ -181,24 +224,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('init', 'record-original', 'freeze', 'check', 'assemble', 'summarize'))
     parser.add_argument('folder', type=Path)
-    parser.add_argument('--reference', choices=('technitium', 'acceleration'),
-                        help='init only. Use proposed reference limits on a dedicated host')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--reference', choices=('technitium', 'acceleration'),
+                       help='init only. Use proposed reference limits on a dedicated host')
+    modes.add_argument('--comparative', choices=('technitium', 'acceleration'),
+                       help='init only. Compare five pairs on a reserved host with an external generator')
     parser.add_argument('--plan-id', help='independently retained preflight digest for check, assemble or summarize')
     args = parser.parse_args()
     if args.plan_id is not None and args.action not in ('check', 'assemble', 'summarize'):
         parser.error('--plan-id requires check, assemble or summarize')
-    if args.reference and args.action != 'init':
-        parser.error('--reference is only valid for init')
+    if (args.reference or args.comparative) and args.action != 'init':
+        parser.error('--reference and --comparative are only valid for init')
     folder = args.folder
     try:
         if args.action == 'init':
             folder.mkdir(mode=0o700, parents=True)
-            write_new(folder / 'inputs.json', template(args.reference))
+            write_new(folder / 'inputs.json', template(args.reference, comparative=args.comparative))
             return 0
         if args.action == 'record-original':
-            require(read(folder / 'inputs.json')['reference']['comparison'] == 'technitium',
+            inputs = read(folder / 'inputs.json')
+            require(inputs.get('comparative', inputs.get('reference', {})).get('comparison') == 'technitium',
                     'original is only valid for Technitium comparisons')
-            record_original(folder)
+            record_original(folder, 'comparative-benchmark' if 'comparative' in inputs else 'reference-platform')
             return 0
         frozen = prepare(folder)
         path = folder / 'plan.json'
@@ -217,7 +264,7 @@ def main():
                 write_new(path, results)
             print(json.dumps(report, indent=2))
             return int(bool(report['threshold_failures']))
-        print(json.dumps(dict(plan_id=frozen['plan_id'], scheduled_runs=len(frozen['runs']),
+        print(json.dumps(dict(plan_id=frozen['plan_id'], level=frozen['level'], scheduled_runs=len(frozen['runs']),
                               target_host_campaign='unqualified', target_qualification_credit=0)))
     except (OSError, KeyError, ValueError, TypeError, AttributeError, OverflowError) as error:
         parser.exit(2, f'Q042 preflight rejected: {error}\n')

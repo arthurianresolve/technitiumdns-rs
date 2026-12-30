@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PLAN = ROOT / 'evidence/performance/q042-qualification-plan.json'
 SCHEMA = 'technitiumdns-rs.q042-performance-qualification.v1'
 REFERENCE_SHA256 = 'c7da06cdb86984a21a39014c16a9a0824bf5660c621614a927f87bee8076c244'
-PROTOCOL_SHA256 = 'e3b672630b9119181f12121eaf7b681db8d1a4f200ae75f7ae41827de152e62c'
+PROTOCOL_SHA256 = '24aba7eef34a12e096981527bb8aaf1986a53f1ea9fc028396e749d6745c7d2c'
+COMPARATIVE_SHA256 = 'ff67220e5c9296364f5ac9aa4777461daf7da3ecc3a3dbba6f8278d87970aa45'
 REQUIRED_TARGET_FIELDS = (
     'target_hardware', 'service_limits', 'matched_builds', 'paired_run_plan',
     'independent_traffic_observer', 'results', 'independent_review',
@@ -244,7 +245,9 @@ def verify(plan, *, root=ROOT):
             target.get('environment_scope') == 'target-host-qualification',
             'target-host campaign cannot be qualified by shared-host data')
     profile = json.dumps(plan.get('reference_profile'), sort_keys=True, separators=(',', ':')).encode()
-    require(plan.get('levels') == ['regression', 'reference', 'deployment']
+    comparative = json.dumps(plan.get('comparative_profile'), sort_keys=True, separators=(',', ':')).encode()
+    require(hashlib.sha256(comparative).hexdigest() == COMPARATIVE_SHA256, 'comparative protocol changed')
+    require(plan.get('levels') == ['regression', 'comparative', 'reference', 'deployment']
             and hashlib.sha256(profile).hexdigest() == REFERENCE_SHA256, 'reference proposal changed')
     protocol = json.dumps(plan.get('target_run_protocol'), sort_keys=True, separators=(',', ':')).encode()
     require(hashlib.sha256(protocol).hexdigest() == PROTOCOL_SHA256, 'Q042 paired protocol changed')
@@ -261,6 +264,7 @@ def verify(plan, *, root=ROOT):
             'shared-host scope limit is missing')
     return {
         'historical_campaign': historical['status'],
+        'comparative_profile': plan['comparative_profile']['status'],
         'reference_profile': plan['reference_profile']['status'],
         'warm_cache_replies': replies,
         'q042_loopback_replies': verified,

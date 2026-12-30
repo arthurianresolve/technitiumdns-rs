@@ -64,7 +64,7 @@
     "environment_scope": "target-host-qualification",
     "missing_inputs": [
       "Agreed absolute service limits for throughput, loss, low-load p99, CPU, memory and recovery time.",
-      "Named target hardware, kernel, NIC, driver, queue layout, CPU affinity and power policy.",
+      "Reserved production-equivalent hardware, kernel, NIC, driver, queue layout, CPU affinity and power policy.",
       "A pinned baseline and candidate build with complete environment and executable identities.",
       "A predeclared workload, paired run order, sample count and uncertainty method.",
       "An independent traffic generator and observer with per-phase sent, received, lost and NIC drop counts.",
@@ -135,7 +135,7 @@
       {
         "name": "target",
         "rate": "target_qps",
-        "seconds": 60
+        "seconds": 3600
       },
       {
         "name": "overload",
@@ -200,9 +200,35 @@
   },
   "levels": [
     "regression",
+    "comparative",
     "reference",
     "deployment"
   ],
+  "comparative_profile": {
+    "status": "unmeasured",
+    "scope": "comparative-benchmark",
+    "first_in_pair": ["baseline", "candidate", "baseline", "candidate", "baseline"],
+    "sustained_seconds": 120,
+    "uncertainty": {
+      "statistic": "median of paired candidate/baseline ratios",
+      "interval": "observed range",
+      "one_based_order_statistics": [1, 5]
+    },
+    "traffic_accounting": "external generator with reply correlation",
+    "engineering_defaults": {
+      "low_qps": 500,
+      "target_qps": 1000,
+      "warm_qps": 5000,
+      "overload_qps": null,
+      "max_p99_us": 2000,
+      "max_nonwarm_p99_us": 20000,
+      "max_cpu_percent": 80,
+      "max_rss_bytes": 134217728,
+      "max_recovery_ms": 5000,
+      "max_loss_ppm": 0,
+      "cache_entries": 100000
+    }
+  },
   "reference_profile": {
     "status": "proposed",
     "minimum_hardware": {

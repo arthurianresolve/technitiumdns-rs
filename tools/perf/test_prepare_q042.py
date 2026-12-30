@@ -13,8 +13,9 @@ import record_environment as recorder
 
 
 def export_run(case, folder, plan, run, rows):
-    """Write three independently shaped inputs for one scheduled run."""
-    for origin, fields in profile.EXPORT_FIELDS.items():
+    """Write the prescribed inputs for one scheduled run."""
+    origins = profile.COMPARATIVE_FIELDS if 'comparative' in plan['inputs'] else profile.EXPORT_FIELDS
+    for origin, fields in origins.items():
         observations = []
         for row in rows:
             keys = ['workload', 'phase', *fields]
@@ -48,6 +49,10 @@ class PreflightTests(unittest.TestCase):
         for label in ('configuration', 'workload'):
             (self.folder / label).write_text(label)
             self.settings[label + '_sha256'] = recorder.digest_file(self.folder / label)
+        approval = self.folder / 'approval'
+        approval.write_text('synthetic deployment reservation and service limits')
+        self.settings['deployment'].update(reserved=True, production_equivalent=True,
+                                           approval_sha256=recorder.digest_file(approval))
         self.save('inputs.json', self.settings)
         for role, revision in [('baseline', 'a'), ('candidate', 'b')]:
             binary = self.folder / role
@@ -116,8 +121,21 @@ class PreflightTests(unittest.TestCase):
         self.save('inputs.json', self.settings)
         self.assertIn('frozen plan differs', self.cli('check', 2).stderr)
 
+    def test_same_generator_identity_cannot_observe_deployment(self):
+        traffic = self.settings['independent_traffic_observer']
+        traffic.update(observer_host_id='TEST-GENERATOR', observer_sha256=traffic['generator_sha256'])
+        with self.assertRaisesRegex(ValueError, 'distinct identities'):
+            q.check_inputs(self.settings)
+
+    def test_deployment_binds_approval(self):
+        self.cli('freeze')
+        (self.folder / 'approval').write_text('different reservation')
+        self.assertIn('approval differs', self.cli('check', 2).stderr)
+
     def test_invalid_budget_or_missing_independent_hardware(self):
         for section, field, value in (
+            ('deployment', 'reserved', 1), ('deployment', 'production_equivalent', False),
+            ('deployment', 'approval_sha256', None),
             ('service_limits', 'max_loss_ppm', False), ('service_limits', 'max_loss_ppm', -1),
             ('service_limits', 'target_qps', 10), ('service_limits', 'min_goodput_qps', 101),
             ('service_limits', 'max_p99_us', None), ('target_hardware', 'nic', 'lo'),
@@ -258,6 +276,7 @@ class PreflightTests(unittest.TestCase):
                 self.assertEqual(metric['median_change_percent'], 5.0)
                 self.assertEqual(metric['ratio_interval'], [1.05, 1.05])
         self.assertEqual(len(plan['runs']), 24)
+        self.assertEqual(plan['protocol']['phases'][2]['seconds'], 3600)
 
     def test_extra_loss_in_one_pair_cannot_hide_behind_median_gain(self):
         plan, results = self.rehearsal()
@@ -316,9 +335,12 @@ class PreflightTests(unittest.TestCase):
                 run['rows'][1].update(p99_us=1051, cpu_ns=1051 * 300, latency_histogram_us=[[1051, 300]])
                 run['rows'][3].update(received=3149, matched=3149, lost=1351, latency_histogram_us=[[1050, 3149]])
                 run['rows'][3]['loss_by_stage']['listener'] = 1351
-        results['runs'][0]['rows'][2].update(received=5600, matched=5600, lost=400,
-                                            cpu_ns=5600 * 100001, p99_us=2001, rss_bytes=10000001, latency_histogram_us=[[2001, 5600]])
-        results['runs'][0]['rows'][2]['loss_by_stage']['listener'] = 400
+        target = results['runs'][0]['rows'][2]
+        received = target['sent'] * 94 // 100
+        target.update(received=received, matched=received, lost=target['sent'] - received,
+                      cpu_ns=received * 100001, p99_us=2001, rss_bytes=10000001,
+                      latency_histogram_us=[[2001, received]])
+        target['loss_by_stage']['listener'] = target['lost']
         results['runs'][0]['rows'][4].update(recovery_ms=5001)
         failures = q.summarize(plan, results)['threshold_failures']
         self.assertEqual(set(failures), {

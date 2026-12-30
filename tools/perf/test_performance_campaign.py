@@ -17,6 +17,7 @@ class PerformanceCampaignTests(unittest.TestCase):
     def test_historical_and_target_scopes_remain_distinct(self):
         result = verify(self.plan)
         self.assertEqual(result['historical_campaign'], 'diagnostic-only')
+        self.assertEqual(result['comparative_profile'], 'unmeasured')
         self.assertEqual(result['target_host_campaign'], 'unqualified')
         self.assertEqual(result['target_qualification_credit'], 0)
         self.assertEqual(result['missing_target_inputs'], 6)
@@ -84,6 +85,15 @@ class PerformanceCampaignTests(unittest.TestCase):
             changed = copy.deepcopy(self.plan)
             change(changed['target_run_protocol'])
             with self.assertRaisesRegex(ValueError, 'paired protocol'):
+                verify(changed)
+
+    def test_comparative_screen_cannot_claim_evidence_or_change_the_schedule(self):
+        for change in (lambda p: p.update(status='qualified'), lambda p: p['first_in_pair'].pop(),
+                       lambda p: p.update(sustained_seconds=60),
+                       lambda p: p['uncertainty'].update(one_based_order_statistics=[3, 10])):
+            changed = copy.deepcopy(self.plan)
+            change(changed['comparative_profile'])
+            with self.assertRaisesRegex(ValueError, 'comparative protocol'):
                 verify(changed)
 
     def test_missing_fields_or_boolean_substitution_cannot_pass_as_zero(self):
