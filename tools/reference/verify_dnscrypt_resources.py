@@ -1,0 +1,153 @@
+"""Verify candidate-only DNSCrypt payload and Linux listener ownership observations."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+
+from committed_sources import source_digests
+from compare_policy_lists import require
+from runtime_qualification import qualify_runtime_source
+
+
+ROOT = Path(__file__).resolve().parents[2]
+FOLDER = ROOT / 'evidence/material-improvements/dnscrypt-ownership-v2'
+CASE = 'S01-RESOURCE-DNSCRYPT-LIFECYCLE'
+SOURCES = ('crates/tdnsd/tests/dnscrypt_resources.rs',)
+REPORTS = ('candidate-a.json', 'candidate-b.json')
+PHASES = (
+    ('initial', 0, 1, 0, 0),
+    ('held_before_rotation', 1, 1, 1, 1),
+    ('rotated_while_reply_held', 1, 2, 0, 1),
+    ('old_reply_completed', 0, 1, 0, 1),
+    ('held_after_rotation', 1, 1, 1, 2),
+    ('new_reply_completed', 0, 1, 1, 2),
+    ('shutdown', 0, 0, 0, 0),
+)
+FIELDS = frozenset((
+    'version', 'active_replies', 'certificate_entries', 'certificate_entry_payload_bytes',
+    'shared_key_entries', 'shared_key_capacity', 'shared_key_payload_bytes',
+    'replay_nonce_entries', 'replay_nonce_capacity', 'replay_nonce_payload_bytes',
+    'dnscrypt_socket_owners',
+))
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def hash_value(value):
+    return type(value) is str and re.fullmatch('[0-9a-f]{64}', value) is not None
+
+
+def positive_integer(value):
+    return type(value) is int and value > 0
+
+
+def verify_observation(record):
+    require(type(record) is dict and set(record) == {
+        'schema', 'case', 'daemon_pid', 'observer_pid', 'network_namespace', 'pointer_bytes',
+        'daemon_sha256', 'observer_sha256', 'peer_requests', 'client_replies',
+        'listeners_rebound_after_shutdown', 'samples'}, 'DNSCrypt observation fields differ')
+    require(type(record['schema']) is int and record['schema'] == 1 and record['case'] == CASE,
+            'DNSCrypt observation identity differs')
+    require(all(positive_integer(record[key]) for key in ('daemon_pid', 'observer_pid'))
+            and record['daemon_pid'] != record['observer_pid'], 'DNSCrypt process identity differs')
+    require(type(record['network_namespace']) is str
+            and re.fullmatch(r'net:\[[0-9]+\]', record['network_namespace']),
+            'DNSCrypt network namespace missing')
+    require(all(hash_value(record[key]) for key in ('daemon_sha256', 'observer_sha256')),
+            'DNSCrypt executable identity missing')
+    require(type(record['pointer_bytes']) is int and record['pointer_bytes'] in (4, 8),
+            'DNSCrypt pointer width differs')
+    require(all(type(record[key]) is int and record[key] == 2
+                for key in ('peer_requests', 'client_replies'))
+            and record['listeners_rebound_after_shutdown'] is True,
+            'DNSCrypt wire or listener release observation differs')
+    samples = record['samples']
+    require(type(samples) is list and len(samples) == len(PHASES), 'DNSCrypt lifecycle is incomplete')
+    for row, (phase, active, certs, keys, nonces) in zip(samples, PHASES):
+        require(type(row) is dict and set(row) == ({'phase', 'dnscrypt'} if phase == 'shutdown'
+                                                 else {'phase', 'dnscrypt', 'listener_sockets'})
+                and row['phase'] == phase, 'DNSCrypt lifecycle order or sample fields differ')
+        fields = row['dnscrypt']
+        require(type(fields) is dict and set(fields) == FIELDS
+                and all(type(value) is int and value >= 0 for value in fields.values()),
+                'DNSCrypt ownership measurement missing, unavailable or nonnumeric')
+        expected = dict(version=2, active_replies=active, certificate_entries=certs,
+                        shared_key_entries=keys, replay_nonce_entries=nonces,
+                        shared_key_capacity=512, replay_nonce_capacity=8192, dnscrypt_socket_owners=0)
+        require(all(fields[key] == value for key, value in expected.items()),
+                f'DNSCrypt owner counts differ: {phase}')
+        # Seen contains a 66-byte peer and a 12-byte nonce, in both set and FIFO.
+        require(fields['replay_nonce_payload_bytes'] == nonces * 2 * (32 + 32 + 2 + 12),
+                f'DNSCrypt replay payload differs: {phase}')
+        if phase != 'shutdown':
+            require(type(row['listener_sockets']) is dict
+                    and set(row['listener_sockets']) == {'tcp', 'udp'}
+                    and all(type(value) is int and value == 1 for value in row['listener_sockets'].values()),
+                    f'DNSCrypt listener socket attribution differs: {phase}')
+    certificate_bytes = samples[0]['dnscrypt']['certificate_entry_payload_bytes']
+    require(certificate_bytes > 0 and all(
+        row['dnscrypt']['certificate_entry_payload_bytes'] == certificate_bytes * certs
+        for row, (_, _, certs, _, _) in zip(samples, PHASES)), 'DNSCrypt certificate payload lifetime differs')
+    cached = samples[1]['dnscrypt']['shared_key_payload_bytes']
+    retained = samples[2]['dnscrypt']['shared_key_payload_bytes']
+    # Cache indexing owns two Peer values plus one Arc handle per cached key.
+    require(retained > 0 and cached - retained == 2 * (32 + 32 + 2) + record['pointer_bytes'],
+            'DNSCrypt evicted reply payload or cache-index accounting differs')
+    require([row['dnscrypt']['shared_key_payload_bytes'] for row in samples]
+            == [0, cached, retained, 0, cached, cached, 0], 'DNSCrypt shared-key payload lifetime differs')
+    return record
+
+
+def verify_pair(records):
+    require(type(records) is list and len(records) == 2, 'DNSCrypt requires two observations')
+    for record in records:
+        verify_observation(record)
+    require(len({record[key] for record in records for key in ('daemon_pid', 'observer_pid')}) == 4,
+            'DNSCrypt process identity reused')
+    require(records[0]['network_namespace'] != records[1]['network_namespace'],
+            'DNSCrypt isolated namespace reused')
+    identities = {'daemon_pid', 'observer_pid', 'network_namespace'}
+    require({key: value for key, value in records[0].items() if key not in identities}
+            == {key: value for key, value in records[1].items() if key not in identities},
+            'DNSCrypt independent observations differ')
+    return dict(daemon_processes=2, lifecycle_samples=14, peer_requests=4, client_replies=4,
+                listener_socket_observations=24, original_counterparts='not measured',
+                independent_review='pending')
+
+
+def verify(folder=FOLDER, *, require_current=True):
+    manifest = json.loads((folder / 'manifest.json').read_bytes())
+    require(type(manifest['schema']) is int and manifest['schema'] == 1 and manifest['case'] == CASE
+            and set(manifest['files']) == {*REPORTS, 'build.json'}, 'DNSCrypt manifest identity differs')
+    for name in manifest['files']:
+        require(hash_value(manifest['files'][name]) and sha((folder / name).read_bytes()) == manifest['files'][name],
+                f'DNSCrypt recorded artifact differs: {name}')
+    build = json.loads((folder / 'build.json').read_bytes())
+    commit = build['source_commit']
+    require(type(commit) is str and re.fullmatch('[0-9a-f]{40}', commit), 'DNSCrypt source identity differs')
+    qualify_runtime_source(build['runtime_source'], ROOT, commit, require_current=require_current)
+    require(build['test_sources_sha256'] == source_digests(ROOT, commit, SOURCES),
+            'DNSCrypt observer source identity differs')
+    if require_current:
+        require(build['test_sources_sha256'] == {path: sha((ROOT / path).read_bytes()) for path in SOURCES},
+                'DNSCrypt current observer source differs')
+    require(build['toolchain'] == '1.99.1' and build['features'] == ['dnscrypt']
+            and build['profile'] == 'test-unoptimized-debug0-incremental0'
+            and all(hash_value(build[key]) for key in ('daemon_sha256', 'observer_sha256', 'compiler_log_sha256')),
+            'DNSCrypt build identity differs')
+    records = [json.loads((folder / name).read_bytes()) for name in REPORTS]
+    require(all(record[key] == build[key] for record in records
+                for key in ('daemon_sha256', 'observer_sha256')), 'DNSCrypt captured image differs from build')
+    return verify_pair(records)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--folder', type=Path, default=FOLDER)
+    parser.add_argument('--archive', action='store_true', help='Validate recorded scope without current-runtime credit')
+    args = parser.parse_args()
+    print(json.dumps(verify(args.folder, require_current=not args.archive), indent=2))
