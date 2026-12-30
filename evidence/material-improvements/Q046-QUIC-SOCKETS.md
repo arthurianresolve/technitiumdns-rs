@@ -59,6 +59,38 @@ measured. There is no pre-change execution of this newly introduced telemetry
 schedule; that reproduction gap remains explicit. No latency or throughput
 conclusion follows from these tests.
 
+## Verification scope
+
+The [normalized verification record](quic-socket-verification.json) retains
+source digests, actual build-base identities, commands, test names and failed-run
+dispositions. The implementation commit is `906e1aba`; the merged runtime is
+`f54c8fbb`, which includes native persistent-cache commit `48142894`.
+
+Before integration, the transport library, encrypted and pool suites passed
+89 tests with four existing ignored encrypted cases. The daemon pool suite
+passed ten tests and the forwarder resource suite passed six. On the merged
+runtime, the daemon pool and persistence suites passed twelve tests, forwarder
+resource tests passed six, and the two new pool lifetime tests passed again.
+Both new daemon cases also passed with the DNSCrypt feature enabled.
+The source guard's 36 synthetic tests passed. The retained real-capture check
+was run separately and rejected the stale source scope, as required.
+
+The locked offline Rust 1.99.1 workspace build and workspace Clippy with all
+targets and DNSCrypt enabled passed after retry. The build retry disabled
+incremental caching to fit available disk; it kept the ordinary debug profile.
+Rustfmt, migration-plan consistency and the local API-plan checks passed. The
+API check did not compare the upstream server or optional client. The full
+workspace test suite was not run in this increment.
+
+These Cargo executions did not capture per-process executable digests or inodes
+at execution. Their source and build logs support functional results; the socket
+inode assertions do not substitute for lifecycle-capture producer qualification.
+
+The failed compile, synthetic-fixture and shared-disk attempts remain recorded;
+retries do not replace them. The pending-handshake regression allows six seconds
+for Quinn draining after cancellation, avoiding a race with its initial PTO
+drain period. This changes neither the request deadline nor runtime behavior.
+
 ## Source applicability and remaining work
 
 `quic_resources.rs`, `quic.rs`, `doq_client.rs` and its pool lifetime owner are now

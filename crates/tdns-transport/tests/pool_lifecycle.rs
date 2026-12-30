@@ -518,7 +518,7 @@ async fn s01_resource_quic_001_cancelled_handshake_releases_socket_and_capacity(
     assert_eq!(budget.snapshot().reserved, 1);
     drop(request);
     drop(pool);
-    timeout(WINDOW, async {
+    timeout(2 * WINDOW, async {
         while monitor.snapshot().udp_sockets != 0 || !budget.snapshot().quiescent() {
             tokio::task::yield_now().await;
         }
