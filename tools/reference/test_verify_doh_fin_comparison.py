@@ -8,13 +8,13 @@ import unittest
 from unittest.mock import patch
 
 import runtime_source
-from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
+from runtime_test_fixture import INDEXED_CACHE_FIXTURE, recorded_runtime
 import verify_doh_fin_comparison as publication
 
 
 class FinPublicationTests(unittest.TestCase):
     def test_recorded_cohort_matches_the_frozen_original_diagnostics(self):
-        with recorded_runtime(REPLAY_FIXTURE, 'verify_doh_fin_comparison', 'compare_doh_fin'):
+        with recorded_runtime(INDEXED_CACHE_FIXTURE, 'verify_doh_fin_comparison', 'compare_doh_fin'):
             result = publication.verify()
         self.assertEqual(result['diagnostic_differences'], [])
 
@@ -27,7 +27,7 @@ class FinPublicationTests(unittest.TestCase):
                 objects['crates/tdns-resolver/src/lib.rs'] = 'changed'
             return objects
 
-        with recorded_runtime(REPLAY_FIXTURE, 'verify_doh_fin_comparison', 'compare_doh_fin'), \
+        with recorded_runtime(INDEXED_CACHE_FIXTURE, 'verify_doh_fin_comparison', 'compare_doh_fin'), \
                 patch.object(runtime_source, 'runtime_objects', side_effect=changed):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
                 publication.verify()
