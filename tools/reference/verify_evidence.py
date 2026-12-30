@@ -4055,7 +4055,8 @@ for revision, digest, current in (
         ('0ffdc97', '024b61baecc81b1e38a6f1a354bb595bc2229766fcc27aee43605d18a358445b', False),
         ('c1ee97d', '85e6252b809399592ae06532b6f10a387ecf6b83c317cbdc611851f70f6fb989', False),
         ('bc8be5d', '6b357e2320972b37bb742c0b760351e0fda8bac88efb4b3aba27bc0d8cd23dbf', False),
-        ('6e772bd', 'a8370a8606181dcbbf5b44030aed05c889891e0f22365516988011180c749485', True)):
+        ('6e772bd', 'a8370a8606181dcbbf5b44030aed05c889891e0f22365516988011180c749485', False),
+        ('97b09ef', '9446de43c8040e592d5cf76a7fc9e5124efc07483d0a295c66e918fdea965af4', True)):
     mtl_forks_current_path = s05 / f'pq-dnssec-mtl-forks-{revision}.json'
     verify_group(ROOT, [mtl_forks_current_path],
                  digest,
@@ -4112,7 +4113,8 @@ for revision, digest, current in (
         ('0ffdc97', '637ddb3c7a4bbb2d87c6e573cafa75d6a5cd85144aa47be9b2639da95fb41075', False),
         ('c1ee97d', '95ad465e990e7e502d0709eb64654250f43dbd8c9df0a20e27fd8851723b53cf', False),
         ('bc8be5d', '1724f8674058c5e865ef92575028e766049c5b5e244f95481e901e879ba262eb', False),
-        ('6e772bd', 'a07c991daafd0c1a77f9e20ca95ef15a814f0e9f97423dea7fb1297797105e17', True)):
+        ('6e772bd', 'a07c991daafd0c1a77f9e20ca95ef15a814f0e9f97423dea7fb1297797105e17', False),
+        ('97b09ef', '4fcb65c8a198c4c3fc4cd46d994e5c3c3dcb621b3a0c8019f2e646794da05ec0', True)):
     mtl_rollover_current_path = s05 / f'pq-dnssec-mtl-rollover-{revision}.json'
     verify_group(ROOT, [mtl_rollover_current_path],
                  digest,
@@ -4177,7 +4179,8 @@ for revision, digest, current in (
         ('0ffdc97', '14389525521faf424949e074079e410889e2820f0def76ae088ab63e4a1ee004', False),
         ('c1ee97d', '6f5ffd532877b7fab0b3961215f7c892da0b0a5923e4ef3aa74c0db0b556a2fe', False),
         ('bc8be5d', 'c0e56971bf1d994cfbe691f01e59aeff3b39a457ad58180fb4f2972338500e86', False),
-        ('6e772bd', 'b36e35b77ec39af67a379b7371c860ef3e7c3e229c2c0c1a3b196701ac7fdc62', True)):
+        ('6e772bd', 'b36e35b77ec39af67a379b7371c860ef3e7c3e229c2c0c1a3b196701ac7fdc62', False),
+        ('97b09ef', '6f66f03f5ea54e26d2348f2aa866336f030323bb8fadaec9664d50dbb0bb9e45', True)):
     ksk_current_path = s05 / f'pq-dnssec-mtl-ksk-{revision}.json'
     verify_group(ROOT, [ksk_current_path],
                  digest,
@@ -4220,7 +4223,8 @@ for revision, digest, current in (
         ('0ffdc97', '7e9024f1d67e92ff5b1e7c9025bc3fd3975bc503b65675a354398e856abb41ac', False),
         ('c1ee97d', '62422af0f256e874699836e68ffa209f40e7d61b2dd8d9c37dfe0d539c1608ee', False),
         ('bc8be5d', '308604e1558b13d4904560f0eb1387f55da615c1645ab99a7b247e8339613c05', False),
-        ('6e772bd', '31ff128b37e16e1e881bb24368395832ffa8c7fb533fa33ba806d0eca85b83c6', True)):
+        ('6e772bd', '31ff128b37e16e1e881bb24368395832ffa8c7fb533fa33ba806d0eca85b83c6', False),
+        ('97b09ef', '1a90d03afdf92a974ae5691f70250bf7f869400fefdb991aa325f83f48b4e9a2', True)):
     pdns_current_path = s05 / f'pq-dnssec-powerdns-authority-{revision}.json'
     verify_group(ROOT, [pdns_current_path],
                  digest,
@@ -4247,7 +4251,8 @@ for revision, expected_digest, current in [
         ('0ffdc97', 'dd3935760201e09525fe551def492b2b7a6b0d63f8b3bd86d6ce1e605268796e', False),
         ('c1ee97d', '1b23902523076043f98a8c45e3bb8039691b0632642b9033268f7d0191dd5b60', False),
         ('bc8be5d', 'dd29eedb9ab0639817431bcaba7a94a86089e93f65a0a34c094c6809e1542582', False),
-        ('6e772bd', '24b923c2309fc789377a2a0650db85bd5bc2bd5ab1cada0f54ae2bfda79b7ad2', True)]:
+        ('6e772bd', '24b923c2309fc789377a2a0650db85bd5bc2bd5ab1cada0f54ae2bfda79b7ad2', False),
+        ('97b09ef', '9bffe939d35316c93932e4c309480e41bb4a36606a4e3ab9844f2b356327d942', True)]:
     recursor_path = s05 / f'pq-dnssec-powerdns-recursor-{revision}.json'
     verify_group(ROOT, [recursor_path], expected_digest,
                  f'S05 PowerDNS Recursor and Rust algorithm-18 comparison at {revision}')
@@ -4274,7 +4279,8 @@ for revision, expected_digest, current in [
         ('0ffdc97', 'a46a9820dc2b91f4950c845eb4102a2258658c763755a1abb07b2756929dde04', False),
         ('c1ee97d', 'd7911387af2aaec3771c1858f5d01a9100866bc7123d96551ef675201e4f7495', False),
         ('bc8be5d', 'a5578f4813fa4811eadfff12521a2244e7964da2379a4967fd20d5c035aa9e1d', False),
-        ('6e772bd', '2f50c746e358a02b1483ac781eff928a527d095c6f381c7cb2d96631cabfced5', True)]:
+        ('6e772bd', '2f50c746e358a02b1483ac781eff928a527d095c6f381c7cb2d96631cabfced5', False),
+        ('97b09ef', '92edc72d93573c0974311203ac1b2a643c6fe5550cd241fece791216c192ba51', True)]:
     bind_paths = [s05 / f'pq-dnssec-bind-{route}-{revision}.json' for route in ('ipv6', 'iterative')]
     verify_group(ROOT, bind_paths, expected_digest,
                  'S05 BIND encrypted IPv6 and iterative reruns')
@@ -4374,7 +4380,8 @@ for revision, digest, current in (
         ('0ffdc97', '6a716136547c18a668549a7f4870789f9c46c78a8f8888d74be7aa0e71c6d89a', False),
         ('c1ee97d', '3f55cd3a8a91c2318f8fe4673ba9d106e58df83c6e11fedac36f2d70c3415428', False),
         ('bc8be5d', '2c09e6d006fa5443d95e6f7bcd7ca81c429ca90b2d1481056874b25d35db3ec3', False),
-        ('6e772bd', '1c5de15105dee245198f331fb37a2e1868bcb9894c0186a7042c5d0c2e554911', True)):
+        ('6e772bd', '1c5de15105dee245198f331fb37a2e1868bcb9894c0186a7042c5d0c2e554911', False),
+        ('97b09ef', '4272e6076aeff9e0f96cc377fa89c10545d4fd5385ea0f67cea815db33b3fdef', True)):
     current_cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-{revision}-{run}.json' for run in ('a', 'b')]
     verify_group(ROOT, current_cross_zone_paths, digest,
                  'S05 source-bound PowerDNS and Rust cross-zone DNSSEC aliases')
@@ -4539,11 +4546,16 @@ pre_accounting_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-
 pre_body_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-bc8be5d.json',
     'cb91c413318e747ac5967bd2730d8fc104eeca509ca2a477af667418e92253da',
     'bc8be5d9ee6c48f39754e20d1dfcfbe21bce0408', require_current=False)
-pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+pre_ownership_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-6e772bd.json',
     'df0567e51731ec9b57e4ed417645f713c61b930e0ba2c79a3f2012977cbd12eb',
+    '6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64', require_current=False)
+pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
+    'ab5fcdb50330cafc7c1bd0e8b2aaf221daffa35bbf8b67d93e1bff486281ee42',
     LATEST_PQ_REPLAY, require_current=True)
 if pre_body_algorithms['cases'] != pq_mtl_latest['cases']:
     raise ValueError('S05 algorithm observations differ from the bc8be5d replay')
+if pre_ownership_algorithms['cases'] != pq_mtl_latest['cases']:
+    raise ValueError('S05 algorithm observations differ from the 6e772bd replay')
 if pre_accounting_algorithms['cases'] != pq_mtl_latest['cases']:
     raise ValueError('S05 algorithm observations differ from the c1ee97d replay')
 if pre_reload_algorithms['cases'] != pq_mtl_latest['cases']:
@@ -4650,10 +4662,14 @@ pre_accounting_policy = checked_policy('pq-dnssec-policy-c1ee97d.json',
     '9d7e7a011877cd6799f6e215e01e46dd3024c2e50e9727ffbf40ee6b972edcba', require_current=False)
 pre_body_policy = checked_policy('pq-dnssec-policy-bc8be5d.json',
     '5999c927a032f3a84e40ee44b0828c841bc35172de1d530adb5ca99ad9403def', require_current=False)
+pre_ownership_policy = checked_policy('pq-dnssec-policy-6e772bd.json',
+    '4e5382ed692bf30043c4a45c21c1853df2662229c664c9fa2ef0662f9cbaa342', require_current=False)
 latest_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
-    '4e5382ed692bf30043c4a45c21c1853df2662229c664c9fa2ef0662f9cbaa342', require_current=True)
+    'c3fd1ab4b6d31f307a7994e1baf27129b553dd4cb334a4617bd5de24ef1c6542', require_current=True)
 if pre_body_policy['cases'] != latest_policy['cases']:
     raise ValueError('S05 policy observations differ from the bc8be5d replay')
+if pre_ownership_policy['cases'] != latest_policy['cases']:
+    raise ValueError('S05 policy observations differ from the 6e772bd replay')
 if pre_accounting_policy['cases'] != latest_policy['cases']:
     raise ValueError('S05 policy observations differ from the c1ee97d replay')
 if pre_reload_policy['cases'] != latest_policy['cases']:
