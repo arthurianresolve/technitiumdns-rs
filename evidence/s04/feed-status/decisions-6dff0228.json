@@ -1,0 +1,1218 @@
+{
+  "binary_sha256": "c2d2da797076c854e1cb32e70df62d8b8d5a3561ebca2128d9ef01e246f4b76d",
+  "source_sha256": "e7859a9fda7e4a2b1938e1727a26507feb8ba4b95e9ee8d868cfee47f2acc4ed",
+  "collector_sha256": "6e90865ff053e6dc9df249597abcee186cce4b2c9b5d56e007ee94d12a21cd8a",
+  "inputs_sha256": "cd309a4a511c94dfb0d1d992df08850947f9fb6a1ae09c46ac599beb1c5a1091",
+  "trials": [
+    {
+      "cold": {
+        "outcome": {
+          "http": 200,
+          "validator": null,
+          "before": "none",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": true,
+          "publication_present": true
+        },
+        "profile_sha256": "033ef5585c3aacbc5aef2189472e8bfdca63f652db84725716b6937b6a462839",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      "cold-304": {
+        "outcome": {
+          "http": 304,
+          "validator": null,
+          "before": "none",
+          "after": "none",
+          "published": false,
+          "publication_present": false
+        },
+        "profile_sha256": "5b0b2d869af25a87d3f2abb44cd2fbd7098e88e0710bcadd4a014e27f95548b9",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "warm-304": {
+        "outcome": {
+          "http": 304,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": false,
+          "publication_present": true
+        },
+        "profile_sha256": "4577f976bf2bbc680daceafcfeb217624b82629e457b85dd5a8bbb2275b78b36",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "unchanged": {
+        "outcome": {
+          "http": 200,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": false,
+          "publication_present": true
+        },
+        "profile_sha256": "657644bd1098105a60d190ad6dda88c92fc1c630f4c2e145ec120ede0c809195",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "validator": {
+        "outcome": {
+          "http": 200,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": true,
+          "publication_present": true
+        },
+        "profile_sha256": "95cc7b4005d44ce22373643450c3661297a8437cf001cd7fc2daf534f8102ce9",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "changed": {
+        "outcome": {
+          "http": 200,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc",
+          "published": true,
+          "publication_present": true
+        },
+        "profile_sha256": "e994ef12c3552d2631b591481721ab21c0d5488bc9df4ac431386e98f846b9d9",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      "empty": {
+        "outcome": {
+          "http": 200,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": false,
+          "publication_present": true
+        },
+        "profile_sha256": "f6058c7d53f8c3001a15d1bbf47de6399a5577d0e7b029bff6494fac03f95c53",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "invalid": {
+        "outcome": {
+          "http": 200,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": false,
+          "publication_present": true
+        },
+        "profile_sha256": "44690114a39fc6476b5c754f5928d4635d26e22c057a15c290990ae8621cb95b",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "error": {
+        "outcome": {
+          "http": 503,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": false,
+          "publication_present": true
+        },
+        "profile_sha256": "d1dc10b0e99972b1f33faf898a14ec36f737c74eb514d9d7b6dbf13a3745e6c2",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "cold": {
+        "outcome": {
+          "http": 200,
+          "validator": null,
+          "before": "none",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": true,
+          "publication_present": true
+        },
+        "profile_sha256": "2ee77faaa80a562b0c63f5a789c8dbd3f7cc2ff0285775d3e5ab5acf12607445",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      "cold-304": {
+        "outcome": {
+          "http": 304,
+          "validator": null,
+          "before": "none",
+          "after": "none",
+          "published": false,
+          "publication_present": false
+        },
+        "profile_sha256": "5b5d1153644b2e1d04cc56d7a358b7fa7d233c746878eff6bc3727aa4428aa6d",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "warm-304": {
+        "outcome": {
+          "http": 304,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": false,
+          "publication_present": true
+        },
+        "profile_sha256": "e2c8b263725bf2d814889fc6895e414395e80bb421908cb6ec395d8a4314fc24",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "unchanged": {
+        "outcome": {
+          "http": 200,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": false,
+          "publication_present": true
+        },
+        "profile_sha256": "b890d5c8fca1e6481a9fda68c767c6ed029c4339bcf33114d511be8999e6aabc",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "validator": {
+        "outcome": {
+          "http": 200,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": true,
+          "publication_present": true
+        },
+        "profile_sha256": "217c1bafae79eb7e9da7260b1b151d339127baddae48e8477467c853368840f2",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "changed": {
+        "outcome": {
+          "http": 200,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "2e89c104da9173914029fb3c1babb75f662e3b8540ec87bdad4b3b0364f175fc",
+          "published": true,
+          "publication_present": true
+        },
+        "profile_sha256": "fe2950cdcf010e70f9ba740f3218294dd401be90343c614095accb4a6e121ab5",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      "empty": {
+        "outcome": {
+          "http": 200,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": false,
+          "publication_present": true
+        },
+        "profile_sha256": "f0cfd77632c6f1026e8148eddf31a956de7f20727f08cabff162e526bc59bc34",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "invalid": {
+        "outcome": {
+          "http": 200,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": false,
+          "publication_present": true
+        },
+        "profile_sha256": "9eb482504e7a14e670fb5294371dacd560bb6d5c097827efa9610f05c9ea7507",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "error": {
+        "outcome": {
+          "http": 503,
+          "validator": "Mon, 01 Jan 2024 00:00:00 GMT",
+          "before": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "after": "287d80ba1ef55de08bc3e14005372db961c266b878be722fa34f3ac5299c62d2",
+          "published": false,
+          "publication_present": true
+        },
+        "profile_sha256": "8367cf594b8cb67e418052ce6c75e9ef2c543ff09158c124ed9b49bed478ad1b",
+        "occurrence": "_RINvMs_NtCsd62wxMX1rE9_11tdns_policy7refreshNtB5_9FeedCache27refresh_with_directory_syncNvMs2_NtCs2OcTkEc8lAp_3std2fsNtB1u_4File8sync_allEB7_",
+        "calls": 1,
+        "spans": [
+          [
+            198,
+            30,
+            198,
+            54
+          ],
+          [
+            209,
+            12,
+            209,
+            41
+          ],
+          [
+            216,
+            29,
+            216,
+            52
+          ],
+          [
+            217,
+            20,
+            217,
+            57
+          ],
+          [
+            223,
+            29,
+            223,
+            45
+          ]
+        ],
+        "counts": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  ]
+}

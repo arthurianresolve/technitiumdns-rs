@@ -20,7 +20,7 @@ import s03_physical_profile
 cases = capture.cases
 from s03_cohort import CURRENT
 REPORT = CURRENT/'listener-socket.json'
-REPORT_SHA256 = 'e69860f389a1c989280499c66f61bab38aad9beb8e6940239ff7a52cad773e21'
+REPORT_SHA256 = '7bcc438c8e7fd2adc378b0dc638a5847b6e81ee0d2b4f18098a802178b648f26'
 
 
 def require(value, message):
