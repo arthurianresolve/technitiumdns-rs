@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "case": "S05-FORWARD-003/native-fin",
+  "source_commit": "977b4c15b0539cb5577874b6c8453255582b87ef",
+  "runner_sha256": "b0c0cb84e7e8b932ac3c98ce8c28cde385c941af7eb1247ab913fc6376afe30b",
+  "observation_sha256": {
+    "original-tls12-1.json": "ef9b66c0b154d6a8043fe1d2963c36aefd3f03555da7cdbdd21d3098fb23d54c",
+    "original-tls12-2.json": "2899eab9b6bbd91d0239f7e6c4d889d802c6a93a1dcdb742ef7637d16525eb68",
+    "original-tls13-1.json": "ebcd798ef6aea1627a8f65be6c99c3c6bc3e55d3e1260ce5a3f1b2e696e7f7f6",
+    "original-tls13-2.json": "c8dbc98233876c6a433094b0f3913eecf13eb08310a17afd07a14ce989b90ca3"
+  }
+}

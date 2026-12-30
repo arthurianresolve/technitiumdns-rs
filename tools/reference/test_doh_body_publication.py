@@ -37,7 +37,7 @@ class DohBodyPublicationTests(unittest.TestCase):
         old_pids = {json.loads(path.read_bytes())['process']
                     for folder in (publication.COHORT, publication.CORRECTED, publication.BODY_CORRECTED,
                                    publication.PRE_FEED_REFRESH, publication.PRE_FEED_REGISTRY,
-                                   publication.PRE_UDP_REFRESH, publication.PRE_DNSCRYPT_OWNERSHIP, publication.PRE_UDP_SUPPLEMENT, publication.PRE_PERSISTENCE)
+                                   publication.PRE_UDP_REFRESH, publication.PRE_DNSCRYPT_OWNERSHIP, publication.PRE_UDP_SUPPLEMENT, publication.PRE_PERSISTENCE, publication.PRE_NATIVE_QUIC)
                     for path in folder.glob('*-tls*-*.json')}
         pids = [json.loads(path.read_bytes())['process']
                 for path in publication.CURRENT.glob('*-tls*-*.json')]
