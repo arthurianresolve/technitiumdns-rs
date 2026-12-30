@@ -18,9 +18,8 @@ import runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-REPLAY_FIXTURE = '1da362c5555ceba783caa1906e88760789501943'
+REPLAY_FIXTURE = 'd6b581e9e24ffe58761fd4a8fd45a772eaea8cc4'
 
 
 @cache
@@ -46,12 +45,7 @@ def _populate(root, commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
                         'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
-    elif commit == REPLAY_FIXTURE:
-        # The large route and view matrices still use their own pinned revision.
-        subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*',
-                        '!/evidence/s05/*-views/', '!/evidence/s05/*-routes/'],
-                       cwd=root, check=True, capture_output=True)
-    elif commit != ROUTES:
+    elif commit != REPLAY_FIXTURE:
         # Historical expiry tests read committed fixtures through Git.
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference'], cwd=root, check=True, capture_output=True)
@@ -91,9 +85,7 @@ def verify_routes(verify):
     # their own modules. Pass the folder explicitly as defaults bind at import.
     modules = (verify.__module__, 'verify_short_source_ecs', 'verify_zero_coexistence',
                'verify_encrypted_zero_denial', 'native_stock_build')
-    refreshed = {'verify_pinned_pq_positive', 'verify_zero_coexistence',
-                 'verify_original_zero_coexistence', 'verify_signed_zero_denial'}
-    with recorded_runtime(REPLAY_FIXTURE if verify.__module__ in refreshed else ROUTES, *modules):
+    with recorded_runtime(REPLAY_FIXTURE, *modules):
         return verify(import_module(verify.__module__).FOLDER)
 
 

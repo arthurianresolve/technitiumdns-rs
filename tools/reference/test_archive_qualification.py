@@ -12,7 +12,7 @@ from unittest.mock import patch
 import runtime_source
 import reply_expiry_requalification
 from runtime_qualification import qualify_runtime_source
-from runtime_test_fixture import CACHE, ROUTES, checkout, recorded_runtime
+from runtime_test_fixture import CACHE, REPLAY_FIXTURE, checkout, recorded_runtime
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -57,7 +57,7 @@ class ArchiveQualificationTests(unittest.TestCase):
                 self.assertEqual(checker.FOLDER, root / folder.relative_to(ROOT))
                 checker.validate_pair(checker.rust_reports(folder, require_current=True), require_current=True)
         self.assertEqual((checker.ROOT, checker.FOLDER), (ROOT, folder))
-        self.assertNotEqual(runtime_source.objects(checkout(ROUTES), 'HEAD'),
+        self.assertNotEqual(runtime_source.objects(checkout(REPLAY_FIXTURE), 'HEAD'),
                             runtime_source.objects(checkout(CACHE), 'HEAD'))
 
     def test_default_verification_rejects_a_changed_current_runtime(self):
