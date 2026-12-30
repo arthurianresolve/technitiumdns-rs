@@ -39,7 +39,7 @@ class DohBodyPublicationTests(unittest.TestCase):
                                    publication.PRE_FEED_REFRESH, publication.PRE_FEED_REGISTRY,
                                    publication.PRE_UDP_REFRESH, publication.PRE_DNSCRYPT_OWNERSHIP,
                                    publication.PRE_UDP_SUPPLEMENT, publication.PRE_PERSISTENCE,
-                                   publication.PRE_NATIVE_QUIC)
+                                   publication.PRE_NATIVE_QUIC, publication.PRE_REPORT_TEST)
                     for path in folder.glob('*-tls*-*.json')}
         pids = [json.loads(path.read_bytes())['process']
                 for path in publication.CURRENT.glob('*-tls*-*.json')]
