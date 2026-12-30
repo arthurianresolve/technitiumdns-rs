@@ -2327,7 +2327,8 @@
         "evidence/s06/authority-handoff/97b09ef5-report.json.gz",
         "evidence/s06/authority-handoff/6336c082-report.json.gz",
         "evidence/s06/authority-handoff/83de0832-report.json.gz",
-        "evidence/s06/authority-handoff/f0aedd8d-report.json.gz"
+        "evidence/s06/authority-handoff/f0aedd8d-report.json.gz",
+        "evidence/s06/authority-handoff/6dff0228-report.json.gz"
       ],
       "checker": "tools/reference/verify_authority_handoff.py",
       "exclude_inputs": [

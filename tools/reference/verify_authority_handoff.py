@@ -53,9 +53,12 @@ PRE_MULTI_PEER_CAPTURE = '6336c082e7a51b6237dae3938778cc3ad837266e'
 PRE_NATIVE_QUIC = ROOT / 'evidence/s06/authority-handoff/83de0832-report.json.gz'
 PRE_NATIVE_QUIC_SHA = '5daefdbd7bb1cece1cdfa3667d0fdd52cf1ea8387f9f394c7b18fa1189efaca7'
 PRE_NATIVE_QUIC_CAPTURE = '83de0832491a1887a10777fe2516382bd3a1c1bc'
-REPORT = ROOT / 'evidence/s06/authority-handoff/f0aedd8d-report.json.gz'
-REPORT_SHA = '6d1680968e9e54ec416570539c596f154feb278570d23e043671995555d2c2bc'
-CAPTURE = 'f0aedd8d24b2ad3f6f91c3e87023130d2d064539'
+PRE_AAAA = ROOT / 'evidence/s06/authority-handoff/f0aedd8d-report.json.gz'
+PRE_AAAA_SHA = '6d1680968e9e54ec416570539c596f154feb278570d23e043671995555d2c2bc'
+PRE_AAAA_CAPTURE = 'f0aedd8d24b2ad3f6f91c3e87023130d2d064539'
+REPORT = ROOT / 'evidence/s06/authority-handoff/6dff0228-report.json.gz'
+REPORT_SHA = 'cbb12ea114563b2196e0a33b82def96f1f7070e8231bf0e3e05cfdda16cb3b40'
+CAPTURE = '6dff02287a1cb17bca24b2d6ef64b098608d9f74'
 SECOND = 10**9
 ZERO = ('stale_responses', 'prefetch_started', 'refresh_started', 'worker_failures', 'refresh_failures',
         'worker_queue_full', 'waiter_limit', 'background_limit', 'prefetch_limit', 'refresh_limit')
@@ -224,7 +227,7 @@ def validate(record, *, require_current=True, archive_commit=None):
           'handoff harness or input digest differs')
     equal(record['versions'], dict(dnspython='2.9.2', h2='4.3.0'), 'capture dependencies differ')
     require(len(record['passes']) == 2, 'missing independent capture pass')
-    dnscrypt_reported = archive_commit in (None, PRE_NATIVE_QUIC_CAPTURE, PRE_MULTI_PEER_CAPTURE, PRE_PERSISTENCE_CAPTURE, PRE_DNSCRYPT_OWNERSHIP_CAPTURE)
+    dnscrypt_reported = archive_commit in (None, PRE_AAAA_CAPTURE, PRE_NATIVE_QUIC_CAPTURE, PRE_MULTI_PEER_CAPTURE, PRE_PERSISTENCE_CAPTURE, PRE_DNSCRYPT_OWNERSHIP_CAPTURE)
     budget_version = 6 if dnscrypt_reported or archive_commit == PRE_DOH_BODY_CAPTURE else 4
     processes = []
     for current, (order, profiles) in zip(record['passes'], orders(ROUTES), strict=True):
@@ -269,6 +272,8 @@ def verify(*, require_current=True):
              archive_commit=PRE_MULTI_PEER_CAPTURE)
     validate(pinned(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA), require_current=False,
              archive_commit=PRE_NATIVE_QUIC_CAPTURE)
+    validate(pinned(PRE_AAAA, PRE_AAAA_SHA), require_current=False,
+             archive_commit=PRE_AAAA_CAPTURE)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
