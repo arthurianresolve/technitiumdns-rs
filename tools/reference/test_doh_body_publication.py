@@ -10,13 +10,13 @@ import unittest
 
 from compare_native_doh_fin import verify as verify_cohort
 from runtime_source import same_runtime_source
-from runtime_test_fixture import AAAA_FIXTURE, recorded_runtime
+from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
 import verify_native_doh_fin as publication
 
 
 class DohBodyPublicationTests(unittest.TestCase):
     def test_current_cohort_requalifies_all_capture_inputs(self):
-        with recorded_runtime(AAAA_FIXTURE, 'verify_native_doh_fin', 'compare_native_doh_fin'):
+        with recorded_runtime(REPLAY_FIXTURE, 'verify_native_doh_fin', 'compare_native_doh_fin'):
             result = publication.verify()
         self.assertEqual(result['reply_differences'], [])
         publication.require_no_body_replay(result)

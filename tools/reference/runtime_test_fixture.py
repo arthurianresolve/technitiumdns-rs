@@ -20,8 +20,7 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-AAAA_FIXTURE = 'd9019611819135384731418d58c6d1e7717dbc1e'
-REPLAY_FIXTURE = 'c49e44594538e4e0e28c2d77023596bf90b1d8b2'
+REPLAY_FIXTURE = '08ce33b9ea5918940394094e322066c485d86b7c'
 
 
 @cache
@@ -37,7 +36,7 @@ def checkout(commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
                         'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
-    elif commit in (AAAA_FIXTURE, REPLAY_FIXTURE):
+    elif commit == REPLAY_FIXTURE:
         # The large route and view matrices still use their own pinned revision.
         subprocess.run(['git', 'sparse-checkout', 'set', '--no-cone', '/*',
                         '!/evidence/s05/*-views/', '!/evidence/s05/*-routes/'],
