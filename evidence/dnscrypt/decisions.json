@@ -3,10 +3,10 @@
     "rule": "DC-TRACE-2",
     "profile": "release",
     "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
-    "inputs": "cbd543b39efe5a66ac2ad7fae49da349a36dd4a43d885f8872c5291e447ef509",
-    "workspace": "97e3026b0c56b96e6d1fb40a125bd5408ae4bbac6705aa6b67d16988e2ff1fe7",
-    "executable": "32840980e88ecb6eeda2d3d6291020f86aea320159abf5fe0aad83d6c06e8567",
-    "events": "2ec848f9d2f9a28eb5c1b35850c378814827c0085323b8ef42ee62b8190754f7",
+    "inputs": "a6a46d30a3cebe0fa3b4ae2244abd51cd00a3c3fa0e2a3e017203cef8d3027f5",
+    "workspace": "fdccffa7a1ae90b60d47003921d9eeb2322796c4e96e2c42dfd86325b6534be1",
+    "executable": "af3fbee9a595b844fc2116190746e3175da0bfe248b19b2f2f1a5f006531e1c9",
+    "events": "98dce4205b8c02fd7016822376fdbd35e51ef7470a51c3d9c44aaf1dff5bd83c",
     "sites": {
       "endpoint": {
         "file": "crates/tdns-dnscrypt/src/stamp.rs",
@@ -40,8 +40,8 @@
       },
       "bundle": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 200,
-        "symbol": "new",
+        "line": 317,
+        "symbol": "new_with_resources",
         "operands": [
           "cert.magic[..7] == [0; 7]",
           "cert.magic == *b\"PQResume\"",
@@ -67,7 +67,7 @@
       },
       "legacy": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 317,
+        "line": 437,
         "symbol": "legacy_discovery",
         "operands": [
           "head[4..12] != [0, 1, 0, 0, 0, 0, 0, 1]",
@@ -127,8 +127,8 @@
       },
       "collision": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 205,
-        "symbol": "new",
+        "line": 322,
+        "symbol": "new_with_resources",
         "operands": [
           "e.cert.magic == cert.magic",
           "e.cert.key == cert.key",
@@ -172,7 +172,7 @@
       },
       "provider": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 334,
+        "line": 454,
         "symbol": "discover",
         "operands": [
           "query.queries[0] != self.stamp.question()",
@@ -274,8 +274,8 @@
       },
       "size": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 192,
-        "symbol": "new",
+        "line": 309,
+        "symbol": "new_with_resources",
         "operands": [
           "!bundle.len().is_multiple_of(156)",
           "bundle.len() > 156 * 8"
@@ -360,7 +360,7 @@
       },
       "retain": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 274,
+        "line": 394,
         "symbol": "retain_keys",
         "operands": [
           "e.cert.key == peer.0",
@@ -378,7 +378,7 @@
       },
       "retirement": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 244,
+        "line": 364,
         "symbol": "retire_at",
         "operands": [
           "self.entries.iter().all(|e| e.cert.end >= t)"
@@ -392,7 +392,7 @@
       },
       "admission": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 379,
+        "line": 499,
         "symbol": "receive_at",
         "operands": [
           "packet.len() < 81",
@@ -410,7 +410,7 @@
       },
       "select": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 349,
+        "line": 469,
         "symbol": "discover",
         "operands": [
           "e.cert.suite == suite",
@@ -428,7 +428,7 @@
       },
       "nonce-cap": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 71,
+        "line": 137,
         "symbol": "admit",
         "operands": [
           "self.recent.len() > REPLAY_NONCE_CAPACITY"
@@ -442,7 +442,7 @@
       },
       "cache-insert": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 76,
+        "line": 142,
         "symbol": "admit",
         "operands": [
           "self.keys.insert(peer, shared).is_none()"
@@ -470,8 +470,8 @@
       },
       "active": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 220,
-        "symbol": "new",
+        "line": 338,
+        "symbol": "new_with_resources",
         "operands": [
           "!entries.iter().any(|e| e.cert.valid(t))"
         ],
@@ -502,7 +502,7 @@
       },
       "key-cap": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 78,
+        "line": 144,
         "symbol": "admit",
         "operands": [
           "self.order.len() > SHARED_KEY_CAPACITY"
@@ -566,7 +566,7 @@
       },
       "wire-limit": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 369,
+        "line": 489,
         "symbol": "receive_at",
         "operands": [
           "!(12..=MAX).contains(&packet.len())"
@@ -708,7 +708,7 @@
       },
       "replay": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 67,
+        "line": 133,
         "symbol": "admit",
         "operands": [
           "!self.seen.insert(id)"
@@ -750,7 +750,7 @@
       },
       "availability": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 360,
+        "line": 480,
         "symbol": "discover",
         "operands": [
           "m.answers.is_empty()"
@@ -764,7 +764,7 @@
       },
       "truncate": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 430,
+        "line": 553,
         "symbol": "encrypt",
         "operands": [
           "bytes.len() >= limit"
@@ -918,7 +918,7 @@
       },
       "budget": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 401,
+        "line": 524,
         "symbol": "receive_at",
         "operands": [
           "tcp"
@@ -960,7 +960,7 @@
       },
       "pad-byte": {
         "file": "crates/tdns-dnscrypt/src/server.rs",
-        "line": 324,
+        "line": 444,
         "symbol": "legacy_discovery",
         "operands": [
           "b != 0"
@@ -973,15 +973,15 @@
         "requires_skip_proof": []
       }
     },
-    "plain_executable": "a4ce92df09cf2267f21c07d6a5d51d93c82384b67c9fb88b764191fd7cf98628"
+    "plain_executable": "75d7ae1fd042bfd9701e9ec203c3878c073639fa8fb1700be56c9486abcd3d0b"
   },
   "admin": {
     "rule": "DC-TRACE-2",
     "profile": "release",
     "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
-    "inputs": "6fc2347d74eb3cc69e6fec5b42469e0a1dfbf003614b450ed4c116fd1c601160",
-    "workspace": "97e3026b0c56b96e6d1fb40a125bd5408ae4bbac6705aa6b67d16988e2ff1fe7",
-    "executable": "c454dafb33b82e5ba30f90bed7e992e5e8bd995692b4ec95bf1a3d4ce90a579c",
+    "inputs": "7bb7c2045f9f239eb757f39362bb9a69108abc33a1388ff5edf6bdbc6ead37ca",
+    "workspace": "fdccffa7a1ae90b60d47003921d9eeb2322796c4e96e2c42dfd86325b6534be1",
+    "executable": "8608a9a34a973b12a9cb936a0c4a7cac84b0f483c0674def438bdec050a734c6",
     "events": "1ee303c3196c42fdc885594592f2e8d502ddc247c3dac037c65e44704ba0acb1",
     "sites": {
       "request": {
@@ -1291,6 +1291,6 @@
         ]
       }
     },
-    "plain_executable": "d0383fc762d4ddab0b71b86d38ffa1c40d671ea25db53df3a3e4d055b70513df"
+    "plain_executable": "8528be1c64f3fbdd97fe3271875a26e54397ba586433a7672571623a6bb9f657"
   }
 }
