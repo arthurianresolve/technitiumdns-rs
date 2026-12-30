@@ -24,21 +24,24 @@ listener ownership. Broader residency and pressure qualification remain open.
 <!-- replay status -->
 
 - Selected [Q046 configured routes](candidate-resource-comparison.json) from `7a4cb808`.
-- Selected [Q046 DNSCrypt](dnscrypt-ownership-26a78139/manifest.json) from `26a78139`.
-- [Replay at `df06f986`](replay-df06f986.json) recorded `q046-dnscrypt-ownership` as **passed**.
+- Selected [Q046 DNSCrypt](dnscrypt-ownership-9849ac02/manifest.json) from `9849ac02`.
+- The [older replay at `df06f986`](replay-df06f986.json) recorded `q046-dnscrypt-ownership` as **passed** for its prior capture.
 
 <!-- end replay status -->
 
-The newer [registered DNSCrypt replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
-also passed this pair. Its campaign baseline now points to the tested candidate.
+The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
+also passed the prior selected pair. The schema-3 capture above has passed its
+current-source verifier; its registered campaign replay is pending.
 
 The two isolated configured-route runs bind to daemon source `7a4cb808`.
 The current-source verifier at `26a78139` matched 13 original fields,
 recorded 25 candidate-only fields and rejected 63 candidate plus 14 original
-controls. The separate [feature-enabled lifecycle pair](dnscrypt-ownership-26a78139/manifest.json)
-binds to `26a78139` and measured 14 samples and 24 listener observations in
-two daemons. Original DNSCrypt counters remain unmeasured, and independent
-review and S01 acceptance remain open.
+controls. The separate [feature-enabled lifecycle pair](dnscrypt-ownership-9849ac02/manifest.json)
+binds its daemon and compiled observer to `9849ac02` and measured 14 samples
+and 24 listener observations in two daemons. Schema 3 also binds the observer
+source and capture helpers to the compiled revision and retains clean and
+compiler logs by digest. Original DNSCrypt counters remain unmeasured, and
+independent review and S01 acceptance remain open.
 
 The published replay at `d5534219` used the earlier
 [configured-route comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/d5534219/evidence/material-improvements/candidate-resource-comparison.json)

@@ -299,6 +299,12 @@ class DNSCryptResourceTests(unittest.TestCase):
             with self.subTest(folder=folder.name):
                 self.assertEqual(verifier.verify(folder, require_current=False)['daemon_processes'], 2)
 
+    def test_latest_schema_three_pair_has_current_runtime_provenance(self):
+        summary = verifier.verify(verifier.FOLDER)
+        self.assertEqual(summary['daemon_processes'], 2)
+        self.assertEqual(summary['lifecycle_samples'], 14)
+        self.assertEqual(summary['original_counterparts'], 'not measured')
+
     def test_current_runtime_guard_is_not_downgraded(self):
         with patch.object(verifier, 'qualify_runtime_source', side_effect=ValueError('runtime changed')) as qualify:
             with self.assertRaisesRegex(ValueError, 'runtime changed'):

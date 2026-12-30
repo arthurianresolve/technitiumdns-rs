@@ -12,7 +12,7 @@ from runtime_qualification import qualify_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDER = ROOT / 'evidence/material-improvements/dnscrypt-ownership-4c00232e'
+FOLDER = ROOT / 'evidence/material-improvements/dnscrypt-ownership-9849ac02'
 CASE = 'S01-RESOURCE-DNSCRYPT-LIFECYCLE'
 SOURCES = ('crates/tdnsd/tests/dnscrypt_resources.rs',)
 REPORTS = ('candidate-a.json', 'candidate-b.json')
@@ -79,6 +79,7 @@ MANIFEST_SHAS = frozenset({
     '10f556edd6e70b36f841e12aae6528571ed0490c0339ee5b21565f02f0aad0f9',
     '6b527c51990c30bef79ad3607f39d5742b35d474e53807a306c6fcf806696c62',
     'c7a1a8d2b9a72b7b31fc84934a4d848f08e547bf4feb858a4b1dd4a8003f8f19',
+    'd639bdae197405fdb20c4e1e0d9bb36692a4d3d3af1684d390f1fe6196806fa7',
 })
 PHASES = (
     ('initial', 0, 1, 0, 0),
