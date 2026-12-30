@@ -101,7 +101,8 @@ def verify():
             ('6e772bd', '1c5de15105dee245198f331fb37a2e1868bcb9894c0186a7042c5d0c2e554911', False),
             ('97b09ef', '4272e6076aeff9e0f96cc377fa89c10545d4fd5385ea0f67cea815db33b3fdef', False),
             ('83de083', '586d9afdeaba9db786b697353f860d271fc6e6e563300ef0c26a743ca64bf96c', False),
-            ('b142287', 'f9efd4d73ec378f54819af4d21bbfa1f563de5722302f0aff89aad62ca0fa831', True)):
+            ('b142287', 'f9efd4d73ec378f54819af4d21bbfa1f563de5722302f0aff89aad62ca0fa831', False),
+            ('ee75756', '26d0f89a47e95ab8fb9e3f75dfa017a12b1cf31e939db4ef36f3537e9ee6ad65', True)):
         current_cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-{revision}-{run}.json' for run in ('a', 'b')]
         verify_group(ROOT, current_cross_zone_paths, digest,
                      'S05 source-bound PowerDNS and Rust cross-zone DNSSEC aliases')
