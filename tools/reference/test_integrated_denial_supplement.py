@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import runtime_source
-from runtime_test_fixture import INDEXED_CACHE_FIXTURE, recorded_runtime
+from runtime_test_fixture import S05_FORWARDER_FIXTURE, recorded_runtime
 import verify_integrated_denial_supplement as supplement
 import verify_forwarder_trials as trials
 
@@ -17,7 +17,7 @@ import verify_forwarder_trials as trials
 class DenialSupplementTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(INDEXED_CACHE_FIXTURE, 'verify_integrated_denial_supplement',
+        cls.enterClassContext(recorded_runtime(S05_FORWARDER_FIXTURE, 'verify_integrated_denial_supplement',
                                                'replay_native_ecs_zero_denial', 'verify_forwarder_trials'))
 
     def test_historical_pair_qualifies_without_new_build_or_acceptance_claims(self):
