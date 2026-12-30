@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 
 from compare_policy_lists import require
+from observe_bind_ecs_views import overlay as pool_overlay
 from runtime_source import same_runtime_source
 from signed_doh_ecs_record import ROOT, combine, fixtures, sha, verify
 
@@ -19,9 +20,7 @@ MARKER = 'synthetic-signed-doh-cache '
 
 def overlay(path, source, probe):
     if path == POOL:
-        anchor = '    pub async fn lookup_with_address('
-        require(source.count(anchor) == 1, 'signed DoH cache lookup hook differs')
-        return source.replace(anchor, '    async fn lookup_before_observation(') + '\n' + probe
+        return pool_overlay(source, probe)
     anchor = 'pub(super) struct Answer {\n    message: Message,'
     require(source.count(anchor) == 1, 'signed DoH cached message field differs')
     return source.replace(anchor, anchor.replace('    message:', '    pub(super) message:'))

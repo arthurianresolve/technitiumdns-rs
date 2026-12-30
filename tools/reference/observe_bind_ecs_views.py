@@ -31,8 +31,23 @@ def committed(revision, path):
 
 
 def overlay(source, probe):
-    anchor = '    pub async fn lookup_with_address('
-    require(source.count(anchor) == 1, 'BIND ECS cache lookup hook differs')
+    """Wrap the production entry point and preserve the original request on a cache hit."""
+    address = '    pub async fn lookup_with_address('
+    request = '    pub async fn lookup_with_request('
+    anchor = address
+    if request in source:
+        anchor = request
+        signature = (address + '\n        &self,\n        key: Key,\n        address: Option<std::net::IpAddr>,\n'
+                     '        ingress_deadline: Instant,\n')
+        updated = signature.replace(address, request) + '        request: &Datagram,\n        server_limit: u16,\n'
+        call = '.lookup_before_observation(key.clone(), address, ingress_deadline)'
+        require(source.count(updated) == probe.count(signature) == probe.count(call) == 1,
+                'request-aware ECS cache lookup hook differs')
+        probe = probe.replace(signature, updated).replace(call, call[:-1] + ', request, server_limit)')
+    else:
+        # Older evidence used the address-only production method.
+        require('#[cfg(test)]\n' + address not in source, 'ECS observer would wrap a test-only lookup')
+    require(source.count(anchor) == 1, 'ECS cache lookup hook differs')
     return source.replace(anchor, '    async fn lookup_before_observation(') + '\n' + probe
 
 
