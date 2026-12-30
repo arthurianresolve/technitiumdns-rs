@@ -1,6 +1,12 @@
 # S06 functional review
 
-**Current-source review remains open.** The [routing and referral replay](native-integration-1024c3eb/report.json)
+**Current-source review remains open.** The [routing and referral report at
+`dbf58b30`](native-integration-dbf58b30/report.json) records two passes of
+11 routing and eight referral daemons each. The [runtime checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+records the subsequent source mismatch. See the [report index](../README.md#selected-reports)
+for the selected input.
+
+The earlier [routing and referral replay](native-integration-1024c3eb/report.json)
 covered 38 daemons in two passes after the [signature-expiry correction](../s05/RESOLVER-REPLAY-1024c3eb.md).
 The [earlier routing report](native-integration-a0e0db54/report.json),
 [DNSSEC lifetime replay](../s05/RESOLVER-REPLAY-a0e0db54.md) and

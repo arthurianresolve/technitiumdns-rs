@@ -96,10 +96,10 @@ drain period. This changes neither the request deadline nor runtime behavior.
 `quic_resources.rs`, `quic.rs`, `doq_client.rs` and its pool lifetime owner are now
 literal Q046 capture inputs. A synthetic regression changes the socket owner
 in both the working tree and a committed revision and requires freshness
-rejection. The retained configured-route and DNSCrypt captures preserve their
-producer identities. Production, manifest and lockfile changes reopen their
-current-source applicability. They need fresh capture/requalification; no
-source-scope exception or digest substitution grants current credit.
+rejection. The [two ownership schedules](Q046-NATIVE-SOCKETS.md#current-schema-7-pair)
+were recaptured at `ea0c373b` after QUIC integration. The
+[checkpoint](REQUALIFICATION-CHECKPOINT.md) records the later source change
+that reopened both checks. A digest substitution cannot qualify a new build.
 
 Decision sites remain source-only and unsupported for accepted MC/DC: the
 IPv6 binding condition, the new forwarder zero-socket condition, listener

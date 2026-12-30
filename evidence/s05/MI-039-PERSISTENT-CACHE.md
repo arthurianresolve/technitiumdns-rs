@@ -7,8 +7,10 @@ The original explicit-peer implementation began at
 extension was recorded at `04141201d00a4975a23ac23a301945b925c5ff28`. Native
 UDP/TCP A persistence was committed at
 `48142894ecaecc6923a65ad04cf410d991e5d079` on
-`bff79a64812163c931c74ccf5448e4ebe1a143b9`. This candidate is based on
-current `dev` at `f0aedd8d24b2ad3f6f91c3e87023130d2d064539`.
+`bff79a64812163c931c74ccf5448e4ebe1a143b9`. The unsigned AAAA extension and
+daemon ownership report landed in `cc8d34211f363f1ae3190d7e6bd2f1b7bd18ee43`
+on base `f0aedd8d24b2ad3f6f91c3e87023130d2d064539`. Enable persistence
+with `--forwarder-cache-persistence FILE`.
 
 The opt-in snapshot is versioned and bounded. Version 2 preserves ordered
 multi-peer route identity and reads version-1 single-peer snapshots. Restore
@@ -40,19 +42,27 @@ ingress are shaped to the 65535-byte DNS message limit.
 
 ## Verification
 
-The A and AAAA resolver integration tests use synthetic loopback peers. They
-cover positive and SOA-negative restore, request ID rebinding, no peer work on
-a warm restore, DO bypass, policy mismatch, TCP-route eligibility, crash
-recovery, and separate persistent-cache entry and byte accounting.
+The [resolver integration tests](../../crates/tdns-resolver/tests/native_persistent_cache.rs)
+use synthetic loopback peers. The AAAA test saves the cache, drops the service
+and restores it in process. It checks a positive UDP answer and SOA-backed
+NXDOMAIN, request ID rebinding and no additional peer work. The
+[wire test](../../crates/tdns-wire/tests/datagram.rs) exercises the same two
+answer shapes. AAAA NODATA, TCP restore and daemon crash recovery were not
+exercised by these tests.
 
-Executed against the current source with Rust 1.99.1 and locked offline
-dependencies:
+The A cases cover DO bypass, policy mismatch, TCP-route eligibility and
+separate cache accounting. The earlier [SIGKILL and restart test](../../crates/tdnsd/tests/persistent_cache.rs)
+at `48142894` exercised native A recovery in a separate daemon process.
+
+The following results were recorded for the `cc8d3421` change with Rust
+1.99.1 and locked offline dependencies. The two target directory variables
+stand for the separate local build directories used for those runs.
 
 ```text
-CARGO_TARGET_DIR=/tmp/tdns-mi039-target CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 cargo +1.99.1 test --locked --offline -p tdns-resolver --test native_persistent_cache
+CARGO_TARGET_DIR="$RESOLVER_TARGET" CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 cargo +1.99.1 test --locked --offline -p tdns-resolver --test native_persistent_cache
   4 passed, 0 failed
 
-CARGO_TARGET_DIR=/home/developer/technitiumdns-rs-dev-latest/target CARGO_BUILD_JOBS=1 cargo +1.99.1 test --locked --offline -p tdns-wire --test datagram unsigned_aaaa_cache_rebinds_positive_and_soa_negative_answers
+CARGO_TARGET_DIR="$WIRE_TARGET" CARGO_BUILD_JOBS=1 cargo +1.99.1 test --locked --offline -p tdns-wire --test datagram unsigned_aaaa_cache_rebinds_positive_and_soa_negative_answers
   1 passed, 0 failed
 
 cargo +1.99.1 fmt --all -- --check
@@ -65,23 +75,25 @@ git diff --check
   passed
 ```
 
-The resolver suite also checks the persistent-owner sample: two retained
-entries have nonzero charge, and configured entry and byte limits are
-available.
+The resolver suite measured nonzero charge for two retained entries and
+read the configured entry and byte limits.
 
-The daemon output regression
+The [daemon output regression](../../crates/tdnsd/src/main.rs#L1393)
 `native_persistent_cache_report_separates_its_budget_and_live_charge` remains
 unverified. Its test build stopped while compiling `reqwest` because the host
 filesystem ran out of space (`No space left on device`). The earlier resolver
 build attempt in a second target directory stopped for the same reason while
-building `aws-lc-sys`; the successful resolver run above completed after space
-became available. The daemon failure is an environment limit, not a test
-result. Rerun the daemon output regression after space is available.
+building `aws-lc-sys`. The resolver run above completed after space became
+available. The daemon test never ran. To repeat it once space is available,
+run the following command.
+
+```sh
+cargo +1.99.1 test --locked --offline -p tdnsd --bin tdnsd native_persistent_cache_report_separates_its_budget_and_live_charge
+```
 
 No Technitium or Knot Resolver comparison, performance trial, independent
-review, or slice acceptance was produced by this change. Earlier A-only
-regressions at `48142894` include resolver and daemon crash-recovery coverage;
-they do not qualify the AAAA extension or the new daemon report line.
+review, or slice acceptance was produced by this change. The [runtime checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+records the effect on source-bound campaigns.
 
 ## Remaining qualification
 

@@ -48,6 +48,15 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 ## Current structural coverage follow-up
 
+See the [selected inventory](../README.md#selected-reports) and
+[runtime checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md).
+The [inventory at `83de0832`](current-refresh-83de0832/summary.json) records
+3,602 compiled occurrences, six functions with ambiguous mappings and 132
+functions without linked counters. It grants no pair credit. The release
+denominator and coverage percentage remain undetermined.
+
+### Structural evidence at `a7330b6f`
+
 The [inventory at `a7330b6f`](current-refresh-a7330b6f/README.md) accounts
 for all 3,536 LLVM branch records across 2,442 spans. It identifies 3,221
 compiled occurrences and 315 named folds. The five additional occurrences

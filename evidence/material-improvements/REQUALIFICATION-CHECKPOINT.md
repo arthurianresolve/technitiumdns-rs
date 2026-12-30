@@ -1,15 +1,38 @@
 # Requalification checkpoint
 
-Whole-runtime campaigns remain subject to requalification after persistent-cache
-integration, including ordered multi-peer routes in `04141201`. Both Q046
-ownership scopes now pass at merged source `d032896c`: the
-[configured-route pair](q046-configured-d032896c/README.md) matches 13 original
-fields across 84 samples in twelve observed daemons, and the
-[DNSCrypt pair](dnscrypt-ownership-v2/README.md) supplies fourteen candidate-only
-lifecycle samples with twenty-four listener socket observations. Original
-DNSCrypt counter counterparts remain unmeasured. Earlier pairs and failures
-retain their recorded scopes. Existing S04 observations, original differences,
-target-host gaps and independent-review obligations remain separate.
+## Runtime check at `cc8d3421`
+
+The [unsigned AAAA persistence change](../s05/MI-039-PERSISTENT-CACHE.md)
+changed the resolver and added a separate daemon ownership report.
+`verify_evidence.py` stopped at Q046 because
+`crates/tdns-resolver/src/lib.rs` changed after capture. The
+[configured-route comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/45233272/evidence/material-improvements/candidate-resource-comparison.json) and
+[DNSCrypt lifecycle pair](dnscrypt-ownership-ea0c373b/manifest.json) published
+in `45233272` used `ea0c373b`. Both require requalification on this runtime.
+The DNSCrypt archive check passed for two daemons, 14 lifecycle samples and
+24 listener observations. Original DNSCrypt counterparts remain unmeasured.
+
+At `cc8d3421`, the committed-input scan found all registered paths and
+flagged all 33 campaigns for requalification. The independent replay
+rejected 30 source, lockfile or input bindings. The Q042 shared-host history
+passed. Target qualification remains open pending an approved host,
+independent traffic generator and absolute throughput, loss, p99 latency,
+CPU, memory and recovery limits. The first S05 follow-up attempt was interrupted
+while waiting for a live ECS capture. A separate serial retry with
+`verify_s05_followups.py --jobs 1` completed all 43 checks. The original
+waiter lifecycle passed. The other 42 passed archive verification and
+require fresh runtime evidence (exit 3). No behavioral regression follows
+from a source mismatch alone.
+
+See the [selected reports](../README.md#selected-reports) for the replay
+inputs. The separate Q045 check passed for its pinned reports. No baseline,
+independent review, MC/DC credit or slice acceptance advanced.
+
+## Earlier multi-peer persistence checks
+
+The [configured-route pair](q046-configured-d032896c/README.md) and
+[DNSCrypt pair](dnscrypt-ownership-v2/README.md) passed for `d032896c` after
+the ordered multi-peer change in `04141201`.
 
 ## CI and resolver verification after the HTTPS changes
 

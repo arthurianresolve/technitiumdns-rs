@@ -1,13 +1,9 @@
 # S05 compatibility deviation adjudication queue
 
-The [forwarding replay at `4d5426ec`](integrated-forwarder-4d5426ec/README.md) passed
-134 release tests and verified all five build roles across 162 distinct daemon
-processes. Its transitive test modules, helper scripts and embedded fixtures
-are independently bound to Git inputs. The [follow-up
-suite](../../tools/reference/verify_s05_followups.py) remains open.
-The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
-separates stale comparisons from observed differences. All 43 checks
-previously passed together at `0ffdc971`.
+Use the [selected reports](../README.md#selected-reports) for integrated
+forwarding and the [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
+for source applicability. The [follow-up suite](../../tools/reference/verify_s05_followups.py)
+and independent compatibility decisions have separate requirements.
 
 **S05 is open. All 94 deviations await independent review. None are approved.**
 
@@ -21,16 +17,20 @@ behavior, implementation, regressions and review status.
 
 ## Current-source freshness
 
-At [merged verification `873a8b3a`](../material-improvements/verification-873a8b3a-s03-merge.json),
-Q046/Q045 pass and the aggregate gate rejects the forwarding runtime binding
-after schema-6 production changes. All 31 registered input sets require
-requalification. The earlier comparisons retain their producer identities.
-
-The [requalification checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
-identifies the runtime and tested producers. The [PQ validation replay](DNSSEC-REPLAY-C1EE97D7.md)
-records both the accepted comparison inputs and the excluded attempts.
+The [forwarding build at `83de0832`](integrated-forwarder-83de0832/build.json)
+predates the [unsigned AAAA persistence change](MI-039-PERSISTENT-CACHE.md).
+At `cc8d3421` the integrated checker rejected the runtime binding.
+Requalify the build and replay the common checks before relying on these
+observations for a new runtime. The [PQ validation replay](DNSSEC-REPLAY-C1EE97D7.md)
+records the accepted comparison inputs and the excluded attempts.
 
 ### Earlier source checks
+
+The [forwarding replay at `4d5426ec`](integrated-forwarder-4d5426ec/README.md)
+passed 134 release tests across five build roles and 162 daemons.
+The [merged verification at `873a8b3a`](../material-improvements/verification-873a8b3a-s03-merge.json)
+passed Q046 and Q045 before rejecting the schema-6 forwarding binding.
+All 43 follow-up checks previously passed together at `0ffdc971`.
 
 [Integrated forwarding](integrated-forwarder-68857437/README.md), the
 [default cache and UDP checks](cache-default-68857437/README.md) and

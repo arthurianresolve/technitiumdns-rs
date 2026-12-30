@@ -60,7 +60,7 @@ def check_link(source, ref):
     target = (source.parent / unquote(url.path)).resolve() if url.path else source
     fragment = unquote(url.fragment)
     if not target.is_relative_to(ROOT) or not target.exists():
-        raise ValueError(f"{source.name}: missing local target {ref}")
+        raise ValueError(f"{source.relative_to(ROOT)}: missing local target {ref}")
     if not fragment:
         return
     lines = re.fullmatch(r"L(\d+)(?:-L(\d+))?", fragment)
@@ -70,7 +70,7 @@ def check_link(source, ref):
                 return
     elif target.suffix == ".md" and fragment in anchors(target):
         return
-    raise ValueError(f"{source.name}: missing anchor {ref}")
+    raise ValueError(f"{source.relative_to(ROOT)}: missing anchor {ref}")
 
 
 def check_count(text, count, label):
@@ -155,7 +155,7 @@ def check(base):
             check_link(scope, ref)
     deviations = compat_deviations.check(ROOT)
     compat_deviations.check_adjudication(ROOT)
-    for doc in [ROOT / "README.md", ROOT / "evidence/README.md", ROOT / "evidence/PLAN-HISTORY.md",
+    for doc in [ROOT / "README.md", *(ROOT / "evidence").rglob("*.md"),
                 QUESTIONS, *PLAN.glob("*.md")]:
         for ref in re.findall(r"\]\(([^ )\n]+)", doc.read_text()):
             check_link(doc, ref)
