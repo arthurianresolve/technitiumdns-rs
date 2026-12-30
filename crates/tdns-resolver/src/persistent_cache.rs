@@ -48,6 +48,108 @@ pub(crate) struct PersistentCache {
     limits: CacheLimits,
 }
 
+/// Persistent backing for the native resolver's restricted unsigned answer
+/// cache. It shares the explicit-peer snapshot codec and filesystem checks.
+pub(crate) struct NativePersistentCache {
+    persistence: std::sync::Arc<PersistentCache>,
+    cache: std::sync::Mutex<AnswerCache>,
+    started: std::time::Instant,
+}
+
+impl NativePersistentCache {
+    pub(crate) fn open(
+        path: impl Into<PathBuf>,
+        policy: [u8; 32],
+        limits: CacheLimits,
+    ) -> io::Result<(Self, PersistentCacheRestore)> {
+        let started = std::time::Instant::now();
+        let (persistence, cache, status) = PersistentCache::open(path, policy, limits, false, 0)?;
+        Ok((
+            Self {
+                persistence: std::sync::Arc::new(persistence),
+                cache: std::sync::Mutex::new(cache),
+                started,
+            },
+            status,
+        ))
+    }
+
+    fn now_ms(&self) -> u64 {
+        u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX)
+    }
+
+    pub(crate) fn lookup(
+        &self,
+        key: &CacheKey<QuestionKey>,
+        request: &Datagram,
+        server_limit: u16,
+    ) -> Option<Datagram> {
+        let now_ms = self.now_ms();
+        let cache = self.cache.lock().ok()?;
+        let hit = cache.lookup(key, IpAddr::V4(Ipv4Addr::UNSPECIFIED), None, now_ms)?;
+        hit.answer.rebind(request, now_ms, server_limit)
+    }
+
+    pub(crate) fn insert(
+        &self,
+        key: CacheKey<QuestionKey>,
+        query: Datagram,
+        response: Datagram,
+        ttl: u32,
+        age_ms: u64,
+    ) {
+        let ttl_ms = u64::from(ttl).saturating_mul(1000);
+        let Some(remaining_ms) = ttl_ms
+            .checked_sub(age_ms)
+            .filter(|remaining| *remaining > 0)
+        else {
+            return;
+        };
+        let query_bytes = match query.encode_internal() {
+            Ok(bytes) => bytes,
+            Err(_) => return,
+        };
+        let response_bytes = match response.encode_internal() {
+            Ok(bytes) => bytes,
+            Err(_) => return,
+        };
+        let now_ms = self.now_ms();
+        let charge = retained_charge(&key, query_bytes.len(), response_bytes.len());
+        let answer = std::sync::Arc::new(CachedReply {
+            upstream_query: query,
+            response,
+            stored_at_ms: now_ms,
+            age_at_store_ms: age_ms,
+        });
+        if let Ok(mut cache) = self.cache.lock() {
+            cache.insert(
+                key,
+                IpAddr::V4(Ipv4Addr::UNSPECIFIED),
+                0,
+                32,
+                UpstreamEcsScope::Absent,
+                now_ms.saturating_add(remaining_ms),
+                charge,
+                answer,
+            );
+        }
+    }
+
+    pub(crate) async fn save(&self) -> io::Result<()> {
+        let saved_wall_ms = current_wall_ms()?;
+        let now_ms = self.now_ms();
+        let entries = self
+            .cache
+            .lock()
+            .map_err(|_| io::Error::other("native cache lock poisoned"))?
+            .snapshot(now_ms);
+        let persistence = std::sync::Arc::clone(&self.persistence);
+        tokio::task::spawn_blocking(move || persistence.save(&entries, now_ms, saved_wall_ms))
+            .await
+            .map_err(io::Error::other)?
+    }
+}
+
 impl PersistentCache {
     pub(crate) fn open(
         path: impl Into<PathBuf>,

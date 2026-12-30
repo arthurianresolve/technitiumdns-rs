@@ -19,7 +19,7 @@ use reply::Failure;
 use std::{collections::BTreeMap, future::Future, net::IpAddr, sync::Arc};
 use tdns_engine::{Delegation, ForwardRoute, Resolve, SilentDrop};
 use tdns_policy::forwarding::ForwardTarget;
-use tdns_transport::Ingress;
+use tdns_transport::{Ingress, Transport};
 use tdns_wire::datagram::Datagram;
 
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
@@ -81,6 +81,7 @@ fn routable_ecs_source(address: IpAddr) -> bool {
     }
 }
 
+#[derive(Clone)]
 struct ClientView {
     network: IpNet,
     group: String,
@@ -90,6 +91,7 @@ struct ClientView {
     delegations: BTreeMap<Name, config::Binding>,
 }
 
+#[derive(Clone)]
 pub struct Service {
     views: Vec<ClientView>,
     pool: pool::Pool,
@@ -97,6 +99,27 @@ pub struct Service {
 }
 
 impl Service {
+    /// Enable experimental persistence for fresh unsigned A and SOA-backed
+    /// negative answers on direct, nonvalidating UDP/TCP routes. The policy
+    /// digest must include the complete effective resolver configuration.
+    pub fn enable_persistent_cache(
+        &mut self,
+        path: impl Into<std::path::PathBuf>,
+        policy: [u8; 32],
+    ) -> std::io::Result<crate::PersistentCacheRestore> {
+        self.pool.enable_persistent_cache(path, policy)
+    }
+
+    /// Save the current native resolver persistence snapshot, if configured.
+    pub async fn persist_cache(&self) -> std::io::Result<()> {
+        self.pool.persist_cache().await
+    }
+
+    /// Whether this service has native answer-cache persistence configured.
+    pub fn has_persistent_cache(&self) -> bool {
+        self.pool.has_persistent_cache()
+    }
+
     pub fn resource_monitor(&self) -> ResourceMonitor {
         self.pool.resource_monitor(self.connection_budget.clone())
     }
@@ -280,7 +303,17 @@ impl Service {
         };
         let result = self
             .pool
-            .lookup_with_address(key, lookup_address, ingress.deadline)
+            .lookup_with_request(
+                key,
+                lookup_address,
+                ingress.deadline,
+                request,
+                if matches!(ingress.transport, Transport::Udp | Transport::DnsCryptUdp) {
+                    1232
+                } else {
+                    u16::MAX
+                },
+            )
             .await;
         if matches!(result, Err(Failure::Busy)) {
             return Err(SilentDrop);

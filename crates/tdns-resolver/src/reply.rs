@@ -4,7 +4,7 @@ use hickory_resolver::proto::{
         Proof,
         rdata::{DNSSECRData, NSEC, RRSIG},
     },
-    op::{Edns, Message, Query, ResponseCode},
+    op::{Edns, Message, MessageType, OpCode, Query, ResponseCode},
     rr::{
         Name, Record, RecordType, SerialNumber,
         rdata::CNAME,
@@ -259,6 +259,41 @@ fn alias_chain_matches(message: &Message, query: &Query, terminal: &Query) -> bo
 }
 
 impl Answer {
+    /// Convert a plain native answer to the narrower persistent wire format.
+    /// Only unsigned A answers and SOA-backed negative A answers qualify;
+    /// caller DO/CD/ECS eligibility is checked before starting the owner, and
+    /// validation, ECS, or signed response state is excluded here as well.
+    pub(super) fn persistent_datagrams(
+        &self,
+        key: &super::Key,
+    ) -> Option<(Datagram, Datagram, u32, u64)> {
+        if self.validating
+            || self.secure
+            || key.unchecked
+            || key.ecs.is_some()
+            || key.client_source.is_some()
+            || key.query.query_class() != hickory_resolver::proto::rr::DNSClass::IN
+            || key.query.query_type() != RecordType::A
+        {
+            return None;
+        }
+        let query = persistent_query(key)?;
+        let mut response_message = self.message.clone();
+        response_message.metadata.id = 0;
+        response_message.queries.clear();
+        response_message.add_query(key.query.clone());
+        let response = Datagram::decode(&response_message.to_vec().ok()?).ok()?;
+        let ttl = response
+            .cacheable_unsigned_a_ttl(&query)
+            .or_else(|| response.cacheable_unsigned_negative_ttl(&query))?;
+        Some((
+            query,
+            response,
+            ttl.min(self.ttl),
+            u64::try_from(self.received.elapsed().as_millis()).unwrap_or(u64::MAX),
+        ))
+    }
+
     pub fn storage_reservation(&self) -> usize {
         let records = self.message.answers.iter().chain(&self.message.authorities);
         let record_count = self.message.answers.len() + self.message.authorities.len();
@@ -456,6 +491,13 @@ impl Answer {
                 .iter()
                 .any(|record| record.record_type() == RecordType::SOA)
     }
+}
+
+pub(super) fn persistent_query(key: &super::Key) -> Option<Datagram> {
+    let mut message = Message::new(0, MessageType::Query, OpCode::Query);
+    message.metadata.recursion_desired = true;
+    message.add_query(key.query.clone());
+    Datagram::decode(&message.to_vec().ok()?).ok()
 }
 
 pub(super) struct Hit {

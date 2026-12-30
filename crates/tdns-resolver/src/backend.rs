@@ -560,6 +560,9 @@ pub(super) struct Backend {
     /// by `ResourceMonitor`.
     pub validation_reuse: Option<hickory_net::dnssec::AuthenticatedCacheMonitor>,
     peer: Option<SocketAddr>,
+    /// Persistent-cache identity is limited to direct nonvalidating UDP/TCP
+    /// routes without ECS. The resolver policy digest binds remaining fields.
+    pub(super) persistent_identity: Option<(SocketAddr, crate::PeerProtocol)>,
     pub ecs: bool,
     ecs_target: Option<EcsTarget>,
     ecs_variants: Mutex<EcsVariants>,
@@ -741,6 +744,15 @@ impl Backend {
         let peer = target.address;
         #[cfg(feature = "dnscrypt")]
         let peer = peer.or_else(|| stamp.as_ref().map(|value| value.address()));
+        let persistent_identity = if target.validate || target.ecs {
+            None
+        } else {
+            match (target.mode, peer) {
+                (Mode::Udp, Some(peer)) => Some((peer, crate::PeerProtocol::Udp)),
+                (Mode::Tcp, Some(peer)) => Some((peer, crate::PeerProtocol::Tcp)),
+                _ => None,
+            }
+        };
         // The pinned forwarder retries a silent EDNS peer once without EDNS.
         // Reserve at least a second for each attempt; smaller worker budgets
         // keep their single attempt instead of doubling traffic under overload.
@@ -925,6 +937,7 @@ impl Backend {
             validate: target.validate,
             validation_reuse: validation.cache.as_ref().map(|cache| cache.monitor()),
             peer,
+            persistent_identity,
             ecs: target.ecs,
             ecs_target,
             ecs_variants: Mutex::new(EcsVariants::default()),

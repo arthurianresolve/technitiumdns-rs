@@ -4,9 +4,12 @@ use super::{
     Key,
     backend::Backend,
     config::Limits,
-    reply::{Answer, Failure, Hit},
+    reply::{Answer, Failure, Hit, persistent_query},
 };
-use crate::{ResolverCounters, ResolverEvent as Event};
+use crate::persistent_cache::NativePersistentCache;
+use crate::{
+    MultiFlightKey, MultiTargetKey, QuestionKey, ResolverCounters, ResolverEvent as Event, TlsKey,
+};
 use ipnet::IpNet;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -20,6 +23,8 @@ use std::{
 use tdns_cache::ecs_cache::{
     ScopeUse, ScopedEntry, UpstreamEcsScope, classify_stored_scope, select_scope_by,
 };
+use tdns_cache::{CacheKey, Namespace};
+use tdns_wire::datagram::Datagram;
 use tokio::{
     sync::{Semaphore, watch},
     task::AbortHandle,
@@ -515,6 +520,7 @@ struct Owner {
     counters: ResolverCounters,
     kind: WorkKind,
     limits: Limits,
+    persistence: Option<(Arc<NativePersistentCache>, CacheKey<QuestionKey>)>,
 }
 
 struct QueueWaiter(Arc<AtomicUsize>);
@@ -534,6 +540,11 @@ impl Drop for QueueWaiter {
 
 impl Owner {
     fn finish(&mut self, mut result: ResultRow) {
+        if let (Some((persistence, cache_key)), Ok(answer)) = (&self.persistence, &result)
+            && let Some((query, response, ttl, age_ms)) = answer.persistent_datagrams(&self.key)
+        {
+            persistence.insert(cache_key.clone(), query, response, ttl, age_ms);
+        }
         if let Some(sender) = self.sender.take() {
             let mut state = self.state.lock().unwrap();
             // A rejected refresh cannot displace a still-authenticated stale
@@ -1049,6 +1060,7 @@ impl ResourceMonitor {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct Pool {
     backends: Vec<Arc<Backend>>,
     state: Arc<Mutex<State>>,
@@ -1060,6 +1072,7 @@ pub(super) struct Pool {
     refresh: Arc<Semaphore>,
     pub counters: ResolverCounters,
     limits: Limits,
+    persistence: Option<Arc<NativePersistentCache>>,
 }
 
 impl Drop for Pool {
@@ -1121,7 +1134,72 @@ impl Pool {
             waiters: Arc::new(Semaphore::new(limits.waiters)),
             workers: Arc::new(Semaphore::new(limits.workers)),
             limits,
+            persistence: None,
         }
+    }
+
+    pub fn enable_persistent_cache(
+        &mut self,
+        path: impl Into<std::path::PathBuf>,
+        policy: [u8; 32],
+    ) -> std::io::Result<crate::PersistentCacheRestore> {
+        let limits = tdns_cache::CacheLimits {
+            entries: std::num::NonZeroUsize::new(self.limits.entries)
+                .expect("resolver limits are validated before pool construction"),
+            bytes: std::num::NonZeroUsize::new(self.limits.cache_bytes)
+                .expect("resolver limits are validated before pool construction"),
+        };
+        let (persistence, status) = NativePersistentCache::open(path, policy, limits)?;
+        self.persistence = Some(Arc::new(persistence));
+        Ok(status)
+    }
+
+    pub async fn persist_cache(&self) -> std::io::Result<()> {
+        if let Some(persistence) = &self.persistence {
+            persistence.save().await?;
+        }
+        Ok(())
+    }
+
+    pub fn has_persistent_cache(&self) -> bool {
+        self.persistence.is_some()
+    }
+
+    fn persistent_key(&self, key: &Key) -> Option<CacheKey<QuestionKey>> {
+        if key.unchecked || key.ecs.is_some() || key.client_source.is_some() {
+            return None;
+        }
+        let (peer, protocol) = self.backends.get(key.route)?.persistent_identity?;
+        let query = persistent_query(key)?;
+        let namespace = Namespace {
+            policy_view: 0,
+            route: u64::try_from(key.route).ok()?,
+            route_generation: key.generation,
+            validation_policy: 0,
+            validation_generation: 0,
+            policy_generation: 0,
+        };
+        let route = Arc::new(MultiFlightKey {
+            targets: vec![MultiTargetKey {
+                namespace,
+                peer,
+                protocol,
+                tls: None,
+            }],
+            query: query.encode_internal().ok()?,
+        });
+        Some(CacheKey {
+            question: QuestionKey {
+                name: key.query.name().to_lowercase().to_ascii(),
+                class: u16::from(key.query.query_class()),
+                kind: u16::from(key.query.query_type()),
+                peer,
+                protocol,
+                tls: None::<TlsKey>,
+                route: Some(route),
+            },
+            namespace,
+        })
     }
     pub fn validates(&self, route: usize) -> Option<bool> {
         self.backends.get(route).map(|b| b.validate)
@@ -1146,7 +1224,13 @@ impl Pool {
         }
     }
 
-    fn start(&self, state: &mut State, key: &Key, kind: WorkKind) -> Option<Receiver> {
+    fn start(
+        &self,
+        state: &mut State,
+        key: &Key,
+        kind: WorkKind,
+        request: Option<&Datagram>,
+    ) -> Option<Receiver> {
         if let Some(existing) = state.flights.get(key) {
             if kind != WorkKind::Prefetch {
                 self.counters.record(Event::SharedLookups);
@@ -1192,6 +1276,16 @@ impl Pool {
         let queued = Arc::clone(&self.queued);
         let deadline = Instant::now() + Duration::from_millis(limits.worker_ms);
         let (sender, result) = watch::channel(None);
+        let persistence = self.persistence.as_ref().and_then(|store| {
+            let request = request?;
+            if !request.eligible_unsigned_a_cache_query()
+                || !request.request_ecs().is_ok_and(|ecs| ecs.is_none())
+            {
+                return None;
+            }
+            self.persistent_key(key)
+                .map(|cache_key| (Arc::clone(store), cache_key))
+        });
         let mut owner = Owner {
             key: key.clone(),
             state: self.state.clone(),
@@ -1199,6 +1293,7 @@ impl Pool {
             limits,
             counters: self.counters.clone(),
             kind,
+            persistence,
         };
         self.counters.record(match kind {
             WorkKind::Foreground => Event::ForegroundStarted,
@@ -1246,14 +1341,41 @@ impl Pool {
         self.lookup_with_address(key, None, ingress_deadline).await
     }
 
+    #[cfg(test)]
     pub async fn lookup_with_address(
         &self,
         key: Key,
         address: Option<std::net::IpAddr>,
         ingress_deadline: Instant,
     ) -> Result<Hit, Failure> {
+        self.lookup_inner(key, address, None, 1232, ingress_deadline)
+            .await
+    }
+
+    pub async fn lookup_with_request(
+        &self,
+        key: Key,
+        address: Option<std::net::IpAddr>,
+        ingress_deadline: Instant,
+        request: &Datagram,
+        server_limit: u16,
+    ) -> Result<Hit, Failure> {
+        self.lookup_inner(key, address, Some(request), server_limit, ingress_deadline)
+            .await
+    }
+
+    async fn lookup_inner(
+        &self,
+        key: Key,
+        address: Option<std::net::IpAddr>,
+        request: Option<&Datagram>,
+        server_limit: u16,
+        ingress_deadline: Instant,
+    ) -> Result<Hit, Failure> {
         self.counters.record(Event::Requests);
-        let result = self.lookup_inner(key, address, ingress_deadline).await;
+        let result = self
+            .lookup_native_inner(key, address, request, server_limit, ingress_deadline)
+            .await;
         match &result {
             Ok(hit) if hit.cached && hit.stale_ttl.is_none() => {
                 self.counters.record(Event::CacheHits)
@@ -1266,10 +1388,12 @@ impl Pool {
         result
     }
 
-    async fn lookup_inner(
+    async fn lookup_native_inner(
         &self,
         key: Key,
         address: Option<std::net::IpAddr>,
+        request: Option<&Datagram>,
+        server_limit: u16,
         ingress_deadline: Instant,
     ) -> Result<Hit, Failure> {
         let limits = self.limits;
@@ -1278,6 +1402,21 @@ impl Pool {
             return Err(Failure::Deadline);
         }
         let deadline = ingress_deadline.min(now + Duration::from_millis(limits.client_ms));
+        if let (Some(persistence), Some(request)) = (&self.persistence, request)
+            && request.eligible_unsigned_a_cache_query()
+            && request.request_ecs().is_ok_and(|ecs| ecs.is_none())
+            && let Some(cache_key) = self.persistent_key(&key)
+            && let Some(response) = persistence.lookup(&cache_key, request, server_limit)
+            && let Ok(payload) = response.encode_public()
+            && let Ok(message) = hickory_resolver::proto::op::Message::from_vec(&payload)
+            && let Ok(answer) = Answer::new(&key, message, false)
+        {
+            return Ok(Hit {
+                answer: Arc::new(answer),
+                stale_ttl: None,
+                cached: true,
+            });
+        }
         let (mut receiver, _permit, _client_waiter, stale) = {
             let mut state = self.state.lock().unwrap();
             // Scoped entries may be selected by a different client key than
@@ -1325,7 +1464,7 @@ impl Pool {
                     && answer.positive()
                     && entry.backoff().is_none()
                 {
-                    self.start(&mut state, &key, WorkKind::Prefetch);
+                    self.start(&mut state, &key, WorkKind::Prefetch, None);
                 }
                 return Ok(hit);
             }
@@ -1361,7 +1500,7 @@ impl Pool {
             } else {
                 WorkKind::Foreground
             };
-            let Some(rx) = self.start(&mut state, &key, kind) else {
+            let Some(rx) = self.start(&mut state, &key, kind, request) else {
                 return stale.ok_or(Failure::Busy);
             };
             (rx, permit, client_waiter, stale_key.is_some())
