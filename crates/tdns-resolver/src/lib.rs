@@ -897,7 +897,11 @@ impl PeerForwarder {
         Ok(())
     }
 
-    /// Periodic checkpoint. Returns true only when a new snapshot was published.
+    /// Publish a periodic snapshot when cache contents, expiry or policy change.
+    ///
+    /// Returns `Ok(false)` when persistence is disabled or the last successful
+    /// snapshot still applies. A failed write is retried on the next call.
+    /// Use [`Self::persist_cache`] for an unconditional save at shutdown.
     pub async fn persist_cache_if_changed(&self) -> io::Result<bool> {
         match &self.persistent_cache {
             Some(persistence) => {
@@ -942,8 +946,15 @@ impl PeerForwarder {
         }
     }
 
-    /// Prepare a reload candidate without changing the serving pool registry.
-    /// The transport registers the endpoint when it first needs a connection.
+    /// Check pool settings for a reload without reserving upstream capacity.
+    ///
+    /// The first connection registers the endpoint and checks for conflicts
+    /// again. Use [`Self::with_connection_pool_settings`] to register it now.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ResolveError::Unsupported`] for UDP or TCP and
+    /// [`ResolveError::InvalidLimits`] if a registered endpoint has other settings.
     pub fn prepare_connection_pool_settings(
         mut self,
         settings: ConnectionPoolSettings,

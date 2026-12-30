@@ -57,6 +57,8 @@ pub(crate) enum SaveMode {
     IfChanged,
 }
 
+/// Shared by all clones from snapshot selection through atomic publication.
+/// Only a successful write can suppress the next periodic save.
 struct Writer {
     clock: ClockGuard,
     published: Option<(SnapshotVersion, [u8; 32])>,
@@ -78,6 +80,8 @@ pub(crate) struct NativePersistentCache {
     started: std::time::Instant,
 }
 
+/// A reply rebound to the current request with its original TTLs. Promotion
+/// uses `age` to reconstruct the receive time and `remaining` to cap expiry.
 pub(crate) struct NativePersistentHit {
     pub(crate) response: Datagram,
     pub(crate) age: Duration,
@@ -440,6 +444,8 @@ impl PersistentCache {
         Ok((cache, PersistentCacheRestore::Restored(restored)))
     }
 
+    /// Copy the entries and their version under the same cache lock. The
+    /// caller can then release that lock before encoding or writing the file.
     fn capture(
         &self,
         writer: &mut Writer,

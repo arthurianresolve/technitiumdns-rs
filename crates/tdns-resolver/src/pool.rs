@@ -273,6 +273,8 @@ impl State {
         );
     }
 
+    /// Remove the answer, byte charge and scope. The caller owns removal
+    /// from the FIFO index so eviction can pop the oldest entry just once.
     fn remove_cached(&mut self, key: &Key) -> Option<Cached> {
         let old = self.cache.remove(key)?;
         self.bytes -= old.charge;
@@ -1430,6 +1432,8 @@ impl Pool {
             .await
     }
 
+    /// Reuse a parsed native answer or promote a fresh backing-cache reply.
+    /// A miss falls through to normal failure, prefetch and upstream handling.
     fn persistent_hit(&self, key: &Key, request: &Datagram, server_limit: u16) -> Option<Hit> {
         let persistence = self.persistence.as_ref()?;
         if key.unchecked

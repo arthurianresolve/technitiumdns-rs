@@ -60,8 +60,11 @@ impl ConnectionBudget {
             && self.retiring.load(Ordering::Relaxed) == 0
     }
 
-    /// Check a candidate configuration without registering or evicting any
-    /// serving endpoints. Checkout still validates settings under the lock.
+    /// Check a reload candidate against the registered transport and peer.
+    ///
+    /// Returns `InvalidInput` on a settings conflict. Success leaves the
+    /// registry unchanged and reserves no capacity. [`Self::upstream`] checks
+    /// again when a connection needs a budget.
     pub fn check_upstream_settings(
         &self,
         transport: Transport,

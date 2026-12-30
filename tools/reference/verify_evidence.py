@@ -6,6 +6,7 @@ import sys
 
 
 def verify():
+    """Run comparisons in dependency order, passing on only verified provenance."""
     from evidence_checks import (
         authority, cache_denials, current, dnssec, ecs_privacy, forwarding,
         foundation, policy, sharing, signed_stale, stale, validation,
@@ -33,6 +34,7 @@ def verify():
 
 
 def main(argv=None):
+    """Run the full offline suite or just the comparison phase used by CI."""
     args = sys.argv[1:] if argv is None else argv
     if not args:
         from evidence_runner import verify_in_phases

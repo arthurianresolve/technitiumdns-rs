@@ -439,6 +439,8 @@ struct ConfiguredResolver {
     routes: Option<RoutePeers>,
 }
 
+/// A single request borrows its peer from the serving generation. A race
+/// owns its peers in route order, which also determines its cache identity.
 enum SelectedPeers<'a> {
     Single(&'a PeerForwarder, Namespace),
     Multiple(Vec<(PeerForwarder, Namespace)>),
@@ -535,6 +537,8 @@ fn stable_config_generation(identity: [u8; 32]) -> u64 {
 }
 
 impl ConfiguredResolver {
+    /// Resolve the entire route before starting any peer work. A missing or
+    /// unsupported target invalidates the route, including a partial race.
     async fn selected_peers(&self, route: Option<ForwardRoute<'_>>) -> Option<SelectedPeers<'_>> {
         let Some(route) = route else {
             if !self.default_enabled {

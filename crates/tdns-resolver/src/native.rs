@@ -99,9 +99,9 @@ pub struct Service {
 }
 
 impl Service {
-    /// Enable experimental persistence for fresh unsigned A and SOA-backed
-    /// negative answers on direct, nonvalidating UDP/TCP routes. The policy
-    /// digest must include the complete effective resolver configuration.
+    /// Enable experimental persistence for fresh unsigned A and AAAA answers,
+    /// including SOA-backed NXDOMAIN and NODATA, on direct, nonvalidating UDP
+    /// or TCP routes. The policy digest must cover the effective resolver configuration.
     pub fn enable_persistent_cache(
         &mut self,
         path: impl Into<std::path::PathBuf>,
@@ -118,7 +118,10 @@ impl Service {
         Ok(())
     }
 
-    /// Periodic checkpoint. Returns true only when a new snapshot was published.
+    /// Save a periodic snapshot after an admission, removal or fresh expiry.
+    ///
+    /// Returns `Ok(false)` when persistence is disabled or the last successful
+    /// snapshot still applies. Use [`Self::persist_cache`] to force a save.
     pub async fn persist_cache_if_changed(&self) -> std::io::Result<bool> {
         self.pool
             .persist_cache(crate::persistent_cache::SaveMode::IfChanged)

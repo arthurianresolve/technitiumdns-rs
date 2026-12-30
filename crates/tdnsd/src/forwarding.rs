@@ -28,6 +28,8 @@ pub(crate) struct Peer {
     pub(crate) connection_pool: Option<tdns_transport::ConnectionPoolSettings>,
 }
 
+/// Parsed targets and trust material for one candidate configuration.
+/// [`Self::bind`] attaches the shared resolver state before publication.
 pub(crate) struct Prepared {
     pub(crate) identity: [u8; 32],
     policy: ForwardingPolicy,

@@ -204,7 +204,10 @@ pub const fn entry_overhead<V>() -> usize {
             + 2 * std::mem::size_of::<usize>())
 }
 
-/// Opaque identity of a fresh snapshot within one cache instance.
+/// Change token for the fresh entries in one [`ScopedCache`].
+///
+/// Compare tokens only within the same cache and monotonic clock. A removal
+/// can change the token even if the removed entry had already expired.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SnapshotVersion {
     sequence: u128,
@@ -270,9 +273,11 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
         self.byte_count
     }
 
-    /// Detect snapshot changes without copying answers. Every admission advances
-    /// the sequence, including replacements. Removals alone reduce the count.
-    /// The next fresh deadline changes when time alone drops a scope.
+    /// Detect changes since a previous [`Self::snapshot`] without copying answers.
+    ///
+    /// Use the same `now` for the token and the snapshot it describes. The
+    /// sequence detects replacements, the count detects removals, and the next
+    /// fresh deadline detects expiry even when the cache has been idle.
     pub fn snapshot_version(&self, now: u64) -> SnapshotVersion {
         use std::ops::Bound::{Excluded, Unbounded};
 
@@ -598,8 +603,11 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
             .map(|(hit, _)| hit)
     }
 
-    /// Also return the full remaining lifetime in caller clock units. This
-    /// avoids the `u32` TTL cap when transferring an entry to another cache.
+    /// Select the same fresh scope as [`Self::lookup`] and return its full
+    /// remaining lifetime in caller clock units alongside the hit.
+    ///
+    /// Use the second value when transferring an entry to another cache.
+    /// [`CacheHit::remaining_ttl`] saturates at [`u32::MAX`].
     pub fn lookup_with_remaining(
         &self,
         key: &CacheKey<Q>,
