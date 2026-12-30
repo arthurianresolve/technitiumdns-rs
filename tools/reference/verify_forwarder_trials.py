@@ -48,7 +48,8 @@ PRE_DOH_BODY_FOLDER = S05 / 'integrated-forwarder-2f95645a'
 PRE_DOH_VIEWS_FOLDER = S05 / 'integrated-forwarder-6e772bdb'
 PRE_DNSCRYPT_OWNERSHIP_FOLDER = S05 / 'integrated-forwarder-e306c919'
 PRE_DENIAL_CACHE_FOLDER = S05 / 'integrated-forwarder-97b09ef5'
-FOLDER = S05 / 'integrated-forwarder-4e0864be'
+PRE_PERSISTENCE_FOLDER = S05 / 'integrated-forwarder-4e0864be'
+FOLDER = S05 / 'integrated-forwarder-83de0832'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
@@ -68,7 +69,8 @@ PRE_DOH_BODY_SHA = '3dbc33150e662b14d3c9ddd1e70c7a6c96a52493a144c0fd71473bbe6c7c
 PRE_DOH_VIEWS_SHA = 'fe3b3e1d1019cd4df036f8877f2d12966a536629c8680a31f63c6147174ee3a6'
 PRE_DNSCRYPT_OWNERSHIP_SHA = '9f86dc8c79bb69af8bea93d765cc565c2bebda77d4004de4a0d692e388891f8d'
 PRE_DENIAL_CACHE_SHA = '2a9ac5d592c99aee4353fa81c5bf3c1579d39fa615f82937ab9953fd35474826'
-INTEGRATED_SHA = 'ef12a384c2ccc4af19464c6d0a1a63b38240aad73c5a01ca721c3d76b7070c1a'
+PRE_PERSISTENCE_SHA = 'ef12a384c2ccc4af19464c6d0a1a63b38240aad73c5a01ca721c3d76b7070c1a'
+INTEGRATED_SHA = 'c1e36bcdbb21d1d159031209df9bdd128b662ca1d37a00deafd07462fc0a0ab1'
 PRE_ROUTE_SHARING_SHA = '870f96a7d2627395a1ec3ea35eacbe67e4cc778a4a576fac233ca35b9f583fa5'
 POOL_DOCS_SHA = '5e868a7be9077f427bf691aba9784a77089c06715d6e0940f2dd1b14db79af5a'
 ADMISSION_DOCS_SHA = '56cfae5f6f99a31ebfb86ba383a528edf08b7c66fdb61e63f02eebd716117d6b'
@@ -218,7 +220,8 @@ def verify():
                            (PRE_DOH_BODY_FOLDER, PRE_DOH_BODY_SHA),
                            (PRE_DOH_VIEWS_FOLDER, PRE_DOH_VIEWS_SHA),
                            (PRE_DNSCRYPT_OWNERSHIP_FOLDER, PRE_DNSCRYPT_OWNERSHIP_SHA),
-                           (PRE_DENIAL_CACHE_FOLDER, PRE_DENIAL_CACHE_SHA)):
+                           (PRE_DENIAL_CACHE_FOLDER, PRE_DENIAL_CACHE_SHA),
+                           (PRE_PERSISTENCE_FOLDER, PRE_PERSISTENCE_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit', 'denial_capture_commit'):
