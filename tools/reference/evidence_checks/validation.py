@@ -113,7 +113,8 @@ def verify(expected):
             ('023c40b', 'f8d145c3a3a92485c3d58192c56cb2537415cd833eb412483a5bd81fa3f70216'),
             ('72ac421', '32103831cd05a32d6bff16e11c350e8c41e31233eaa0c73ae90c88e986589a9e'),
             (archived_s05_short, '04ff9cbfa2f99b2cb4354752e9b4041ec31f6f16a12b528d8f827b561659f2f9'),
-            ('37ae958', '91a1b01fd74176c45abc1362c37cd8e4f6cbb14ed6aa1748707571b7ceb58589')]:
+            ('37ae958', '91a1b01fd74176c45abc1362c37cd8e4f6cbb14ed6aa1748707571b7ceb58589'),
+            ('09acbbd', '4d70b0a1fab4ec1647582381e728df315332c4acb4d20964f957ac9915b1c51b')]:
         expired_path = s05 / f'resolver-expired-stale-cache-{revision}.json'
         verify_group(ROOT, [expired_path], expected_digest, 'S05 expired-stale failure daemon publications')
         verify_expired_stale_cache(json.loads(expired_path.read_bytes()), require_current=False)

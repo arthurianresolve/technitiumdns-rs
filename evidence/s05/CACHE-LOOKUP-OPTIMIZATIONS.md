@@ -109,6 +109,12 @@ observation fields were process IDs and the additional 48 bytes charged per
 resident answer. Attachment, cancellation, deadline and cleanup counts matched.
 These library tests do not establish daemon socket cancellation behavior.
 
+For `S05-FAILURE-001`, the [expiry and recovery replay](resolver-expired-stale-cache-09acbbd.json)
+at `09acbbdc` matched all five original replies in two stock and two instrumented
+daemons. Both observers saw the indexed key and its 1,268-byte charge disappear
+on expiry and return on recovery. The observer checks FIFO membership
+independently of the answer map so it can detect an orphaned key.
+
 ## Qualification still required
 
 The runtime inputs changed. Other campaign baselines still require
