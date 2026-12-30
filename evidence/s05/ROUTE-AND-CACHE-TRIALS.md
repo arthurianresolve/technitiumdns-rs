@@ -63,9 +63,10 @@ A second process read one synthetic positive A record. It restored 40 seconds
 of remaining TTL and charged 128 bytes. A 127-byte budget, expiry, clock rollback
 and separate changes to each of six namespace fields rejected restoration.
 The format has a fixed question and one positive record. It cannot represent
-negative answers or proofs. Production restore needs durable policy identities,
-validated data and a clock model across restarts. The daemon reads no snapshot.
-Proof reuse remains deferred to Q040.
+negative answers or proofs. At this trial revision, the daemon read no snapshot.
+The later opt-in daemon implementation and its separate scope are recorded in
+the [MI-039 implementation evidence](MI-039-PERSISTENT-CACHE.md). Proof reuse
+remains deferred to Q040.
 
 ### MI-039 mixed expiry and policy changes
 
@@ -103,10 +104,11 @@ To repeat with a fresh output directory, use the
 [local instructions](../../tools/perf/README.md#synthetic-restart).
 
 The fixture's full policy consists of its namespace, upstream and block
-decision. A daemon restore still needs durable identity for every effective
-policy input, data integrity, crash recovery and clock handling across real
-restarts. The daemon stays memory-only. This trial supplies no evidence for
-negative, signed, ECS-specific or stale answers.
+decision. At this trial revision, the daemon remained memory-only and the
+library fixture supplied no daemon evidence for policy identity, crash recovery
+or restart clock handling. It also supplied no evidence for negative, signed,
+ECS-specific or stale answers. The later opt-in daemon implementation and its
+separate scope are recorded in the [MI-039 implementation evidence](MI-039-PERSISTENT-CACHE.md).
 
 ## Evidence refresh
 
