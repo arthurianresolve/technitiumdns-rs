@@ -1391,8 +1391,18 @@ mod tests {
 
     #[test]
     fn native_persistent_cache_report_separates_its_budget_and_live_charge() {
-        let config = br#"{"views":[{"clients":"127.0.0.0/8","default":{"mode":"udp","address":"192.0.2.1:53","validate":false}}]}"#;
-        let mut setup = tdns_resolver::Setup::read(config).unwrap();
+        let config = br#"{
+            "limits": {"entries": 17, "cache_bytes": 65536},
+            "views": [{"clients": "127.0.0.0/8", "default": {
+                "mode": "udp", "address": "192.0.2.1:53", "validate": false
+            }}]
+        }"#;
+        let mut setup = tdns_resolver::Setup::read(config.as_slice()).unwrap();
+        let mut report = Vec::new();
+        write_native_persistent_cache_report(&mut report, &setup.service.resource_monitor())
+            .unwrap();
+        assert!(report.is_empty());
+
         let path = std::env::temp_dir().join(format!(
             "tdns-native-resource-report-{}-{}.cache",
             std::process::id(),
@@ -1405,12 +1415,11 @@ mod tests {
             .service
             .enable_persistent_cache(&path, [0x53; 32])
             .unwrap();
-        let monitor = setup.service.resource_monitor();
-        let mut report = Vec::new();
-        write_native_persistent_cache_report(&mut report, &monitor).unwrap();
+        write_native_persistent_cache_report(&mut report, &setup.service.resource_monitor())
+            .unwrap();
         assert_eq!(
             String::from_utf8(report).unwrap(),
-            "native_persistent_cache_ownership version=1 sampling=best_effort enabled=true entries=0 entry_limit=4096 reserved_bytes=0 byte_limit=67108864\n"
+            "native_persistent_cache_ownership version=1 sampling=best_effort enabled=true entries=0 entry_limit=17 reserved_bytes=0 byte_limit=65536\n"
         );
         drop(setup);
         let _ = std::fs::remove_file(path);
