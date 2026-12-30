@@ -35,7 +35,7 @@ The configured-route Q046 check runs separately.
 | [S03 transport inventory](s03/current-refresh-44e29645/summary.json) | `44e29645` |
 | [S04 policy feed](s04/feed-status/decisions-44e29645.json) | `44e29645` |
 | [S05 integrated forwarding](s05/integrated-forwarder-c76eb208/build.json) | `c76eb208` |
-| [S06 routing and referrals](s06/native-integration-266af6cb/report.json) | `266af6cb` |
+| [S06 routing and referrals](s06/native-integration-eca66a1b/report.json) | `eca66a1b` |
 | [S15 VM108 mixed TTL](s15/vm108-cache-b142287c/report.json) | `b142287c` |
 
 <!-- end selected reports -->

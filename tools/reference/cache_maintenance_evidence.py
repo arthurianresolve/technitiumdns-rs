@@ -73,7 +73,9 @@ PRE_AAAA = ROOT / 'evidence/s05/cache-maintenance-bc33404c'
 PRE_AAAA_SHA = '4c484f8b7253907b65b5c3a2177ea823a5d342d2768390b06eca60d4068eaa21'
 PRE_REPORT_TEST = ROOT / 'evidence/s05/cache-maintenance-222b621d'
 PRE_REPORT_TEST_SHA = 'ceb11ebc3d60c2081a682fd256410f3050ccee4bc4c20ee312381d87bd3cc216'
-FOLDER = ROOT / 'evidence/s05/cache-maintenance-266af6cb'
+PRE_INDEXED_CACHE = ROOT / 'evidence/s05/cache-maintenance-266af6cb'
+PRE_INDEXED_CACHE_SHA = '9adda799e772db8fa331f6c48943e0de9a462666d8b935ac1a1bc8f6494d4fc6'
+FOLDER = ROOT / 'evidence/s05/cache-maintenance-eca66a1b'
 INPUT = 'evidence/s05/resolver-cache-pressure-inputs.json'
 REFERENCE = 'evidence/s05/resolver-cache-pressure-reference.json'
 DAEMON_PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
@@ -82,7 +84,7 @@ SELF = 'tools/reference/cache_maintenance_evidence.py'
 PREVIOUS_SHA = '512eb6cce3fa7c166bd53505556a85bb78cd0aeb7c63604d00f6165a650dec21'
 ACCOUNTING_SHA = 'e2142ad6f54373195f3b110edc210e875e9b79fa3d44d618c4612cbd02ffba91'
 MATERIAL_SHA = 'e6669e16a69859609c9e459fd0f0da1669691a88b7745bcbb05d398e40df358a'
-GROUP_SHA = '9adda799e772db8fa331f6c48943e0de9a462666d8b935ac1a1bc8f6494d4fc6'
+GROUP_SHA = 'fd3dd44901761f4b5e82b834456e85a3a6a148a4cf022feb4a3e132e55bb5a21'
 LEGACY_TESTS = tuple('native::pool::tests::' + name for name in (
     'pressure_rechecks_refreshed_expiry_and_keeps_stale_eligible_entries_in_fifo_order',
     'byte_pressure_reclaims_two_expired_victims_within_one_bounded_search',
@@ -360,7 +362,8 @@ def verify():
             (PRE_MULTI_PEER, PRE_MULTI_PEER_SHA),
             (PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA),
             (PRE_AAAA, PRE_AAAA_SHA),
-            (PRE_REPORT_TEST, PRE_REPORT_TEST_SHA)):
+            (PRE_REPORT_TEST, PRE_REPORT_TEST_SHA),
+            (PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA)):
         report = folder / 'report.json'
         verify_group(ROOT, [folder / 'inputs.json', report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), require_current=False) == 8,
