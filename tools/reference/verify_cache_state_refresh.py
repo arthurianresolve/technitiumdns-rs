@@ -65,11 +65,13 @@ SIGNED_CACHE_PARENT = case.ROOT / 'evidence/s05/cache-state-6e772bdb'
 SIGNED_CACHE_PARENT_SHA = 'bd530275f337aca02e1ad5ca4282405d9b8ccb7c1ff9bd9c0f7989c4944edc9e'
 PRE_DNSCRYPT_OWNERSHIP = case.ROOT / 'evidence/s05/cache-state-5957fe79'
 PRE_DNSCRYPT_OWNERSHIP_SHA = '9028130857fd717020d402da2304141fea210416ce2d9a24c6f5fa1b5a8a4daa'
-FOLDER = case.ROOT / 'evidence/s05/cache-state-97b09ef5'
+PRE_PERSISTENCE = case.ROOT / 'evidence/s05/cache-state-97b09ef5'
+PRE_PERSISTENCE_SHA = 'c73400001f77f5375e80e2cec20fd745020ace2ce8c075aa54e4426ab47194bb'
+FOLDER = case.ROOT / 'evidence/s05/cache-state-83de0832'
 PREVIOUS_SHA = '75f49c919012a32f0219a98dd3bc712db61ad18a94f0ab9f38e8e29573df4b35'
 ACCOUNTING_SHA = '225e62af23dbabeaf498aace9198febceadec3ceed30e9dc7992ea3dea8aa5e0'
 MATERIAL_SHA = '584aacb738b4bb52566c1ef30ff9d1e794640e9fddb6c8736ad938c7f1aa5bf4'
-GROUP_SHA = 'c73400001f77f5375e80e2cec20fd745020ace2ce8c075aa54e4426ab47194bb'
+GROUP_SHA = '18d12bdd3eec9250459fd5f2eb1cadec74b35cc77aa7a71615fb89a47c8952e4'
 
 
 def validate(report, *, current=True):
@@ -102,7 +104,8 @@ def verify():
             (PRE_HTTPS_ORIGIN, PRE_HTTPS_ORIGIN_SHA),
             (PRE_DOH_BODY, PRE_DOH_BODY_SHA),
             (SIGNED_CACHE_PARENT, SIGNED_CACHE_PARENT_SHA),
-            (PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)):
+            (PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA),
+            (PRE_PERSISTENCE, PRE_PERSISTENCE_SHA)):
         report = folder / 'report.json'
         verify_group(case.ROOT, [report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), current=False) == 13,
