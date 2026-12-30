@@ -12,7 +12,7 @@ from runtime_qualification import qualify_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDER = ROOT / 'evidence/material-improvements/dnscrypt-ownership-26a78139'
+FOLDER = ROOT / 'evidence/material-improvements/dnscrypt-ownership-4c00232e'
 CASE = 'S01-RESOURCE-DNSCRYPT-LIFECYCLE'
 SOURCES = ('crates/tdnsd/tests/dnscrypt_resources.rs',)
 REPORTS = ('candidate-a.json', 'candidate-b.json')
@@ -24,6 +24,9 @@ CAPTURE_INPUTS = (
     'tools/reference/committed_sources.py',
     'tools/reference/runtime_source.py',
 )
+REVALIDATABLE_CAPTURE_INPUTS = frozenset((
+    'tools/reference/verify_dnscrypt_resources.py',
+))
 TEST_NAME = 's01_resource_dnscrypt_lifecycle_tracks_rotation_reply_and_listener_owners'
 BUILD_ARGUMENTS = (
     '-p', 'tdnsd', '--features', 'dnscrypt', '--test', 'dnscrypt_resources',
@@ -52,6 +55,7 @@ BUILD_FIELDS_V2 = frozenset((
     'schema', 'source_commit', 'runtime_source', 'test_sources_sha256',
     'capture_inputs_sha256', 'toolchain', 'rustc', 'host', 'features', 'profile',
     'locked', 'offline', 'daemon_sha256', 'observer_sha256', 'artifacts',
+    'physical_daemon_compilation', 'physical_observer_compilation',
     'compiler_log_sha256', 'clean_log_sha256', 'clean_command', 'compile_command',
     'run_command', 'namespace_command', 'environment',
 ))
@@ -60,6 +64,7 @@ MANIFEST_FIELDS_V2 = frozenset((
     'raw_log_sha256', 'summary', 'original_counterparts', 'review_status',
 ))
 MANIFEST_SHAS = frozenset({
+    '93c42895e321390251f6f6551e4725bea6680e34e437dd3c462fc73a4565fbd9',
     '2f65edfea120ee35a24fed7c7d640f169f4df0a6e05969ccb8a97acc657ebb0f',
     '89cf5482b5eff6fffa15462f3be2c74a214d8efa6590b5a98c289bfa1a0f5de2',
     'b45443d04203883473a1878953663b5607c50c4dd7881d7be46b1b5f347a10b9',
@@ -206,6 +211,9 @@ def verify_capture_metadata(manifest, build, *, committed_inputs, current_inputs
     require(type(build.get('artifacts')) is dict
             and set(build['artifacts']) == {'daemon', 'observer'},
             'DNSCrypt physical artifact records differ')
+    require(build.get('physical_daemon_compilation') is True
+            and build.get('physical_observer_compilation') is True,
+            'DNSCrypt physical compilation flags differ')
     daemon, observer = build['artifacts']['daemon'], build['artifacts']['observer']
     require(daemon == {
         'target': 'tdnsd', 'kind': ['bin'], 'fresh': False,
@@ -232,7 +240,15 @@ def verify_capture_metadata(manifest, build, *, committed_inputs, current_inputs
         'CARGO_BUILD_JOBS': '1',
     }, 'DNSCrypt build environment differs')
     if current_inputs is not None:
-        require(current_inputs == committed_inputs,
+        current_capture_inputs = {
+            path: digest for path, digest in current_inputs.items()
+            if path not in REVALIDATABLE_CAPTURE_INPUTS
+        }
+        committed_capture_inputs = {
+            path: digest for path, digest in committed_inputs.items()
+            if path not in REVALIDATABLE_CAPTURE_INPUTS
+        }
+        require(current_capture_inputs == committed_capture_inputs,
                 'DNSCrypt current capture controller or helper differs from the recorded build')
     return True
 

@@ -106,6 +106,8 @@ class DNSCryptResourceTests(unittest.TestCase):
                 'observer': dict(target='dnscrypt_resources', kind=['test'], fresh=False,
                                  sha256=observer_hash),
             },
+            physical_daemon_compilation=True,
+            physical_observer_compilation=True,
             daemon_sha256=daemon_hash,
             observer_sha256=observer_hash,
             compiler_log_sha256='e' * 64,
@@ -158,6 +160,8 @@ class DNSCryptResourceTests(unittest.TestCase):
                 'observer': dict(target='dnscrypt_resources', kind=['test'], fresh=False,
                                  sha256=observer_hash),
             },
+            physical_daemon_compilation=True,
+            physical_observer_compilation=True,
             daemon_sha256=daemon_hash,
             observer_sha256=observer_hash,
             compiler_log_sha256='e' * 64,
@@ -270,6 +274,7 @@ class DNSCryptResourceTests(unittest.TestCase):
 
     def test_recorded_pairs_remain_verifiable_in_their_source_scope(self):
         for folder in (verifier.FOLDER, verifier.FOLDER.parent / 'dnscrypt-ownership-v2',
+                       verifier.FOLDER.parent / 'dnscrypt-ownership-26a78139',
                        verifier.FOLDER.parent / 'dnscrypt-ownership-7a893706',
                        verifier.FOLDER.parent / 'dnscrypt-ownership-f743a539',
                        verifier.FOLDER.parent / 'dnscrypt-ownership-f61434e2',
