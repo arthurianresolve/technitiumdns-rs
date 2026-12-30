@@ -8,7 +8,7 @@ from replay_resolver_service import require
 
 
 ARCHIVES = ('608c18b5', 'd91aae8d')
-CURRENT = 'b142287c'
+CURRENT = 'ee75756b'
 # These schedules also retain additional captures.
 ACCOUNTING_REPLAYS = {'pinned-pq-positive', 'native-zero-coexistence', 'signed-zero-denial'}
 # These schedules were repeated with nonblocking daemon shutdown.
@@ -17,7 +17,7 @@ VIEW_REPLAYS = {'overlap-views': '946a9264', 'source-zero-views': '946a9264'}
 
 def pinned_replay(folder, stem, digests, label):
     """Check every archived digest before decoding the current capture."""
-    archives = (*ARCHIVES, VIEW_REPLAYS.get(folder.name, 'a7330b6f'), '0ffdc971')
+    archives = (*ARCHIVES, VIEW_REPLAYS.get(folder.name, 'a7330b6f'), '0ffdc971', 'b142287c')
     if folder.name in ACCOUNTING_REPLAYS:
         archives = (*archives, 'bc8be5d9', '6e772bdb', '97b09ef5', '83de0832')
     require(type(digests) is dict and set(digests) == {*archives, CURRENT},

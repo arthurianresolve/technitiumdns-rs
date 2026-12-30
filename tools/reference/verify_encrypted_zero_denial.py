@@ -213,6 +213,7 @@ def rust_reports(folder, *, require_current):
         'a7330b6f': 'f98f277e839cdc1cdea3c9186528ca5b855a621cec2827cb5229ea3c98e04188',
         '0ffdc971': 'a114f262adba919d81e01850405f19364e1806c841f1c5d927db9484a36f6f4b',
         'b142287c': '7b78586ccd750dbe761887915d2076e53fb71c7157de49b6973db4df4848c32a',
+    'ee75756b': 'c61eaf4422f76f91fdc2ef492351943b0c85152e93802c85e1efe7ffa3a1a091',
     }, require_current=require_current, positions=load_spec()['positions'])
 
 

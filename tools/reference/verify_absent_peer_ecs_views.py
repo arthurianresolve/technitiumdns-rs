@@ -18,6 +18,7 @@ RUST_SHA = {
     'a7330b6f': '6e2fce2b98d1a0a86af906cede6b48644697818df115e7e25f95939a12f9b81a',
     '0ffdc971': 'b947c90c17a3c5fa9263490a3eefe80bf7f5b077fe35f255c1eef9f14d3eb7f5',
     'b142287c': 'a938d8c20a836a8c6cad11524d0e70b1723cd59d2b6ef5b0362406701490065a',
+    'ee75756b': 'ebeb556a507635ea8a22f43f3aaddffc04b2cccf46b1ee4091b4f0d2e998d650',
 }
 COMPARISON_SHA = {
     '608c18b5': '4ff48d15c4f62e88813861082c16fef22cdc7a0e7ed687fb0f79260b177da43f',
@@ -25,6 +26,7 @@ COMPARISON_SHA = {
     'a7330b6f': '4ff48d15c4f62e88813861082c16fef22cdc7a0e7ed687fb0f79260b177da43f',
     '0ffdc971': '506e8a3aaa2d0657ea8fd46e9bbc0575dcb4def8ffb8ed95af53ba49e9f31b7f',
     'b142287c': '506e8a3aaa2d0657ea8fd46e9bbc0575dcb4def8ffb8ed95af53ba49e9f31b7f',
+    'ee75756b': '506e8a3aaa2d0657ea8fd46e9bbc0575dcb4def8ffb8ed95af53ba49e9f31b7f',
 }
 GROUP_SHA = '56e8e021651eddbd3699c90b5d3f7f0966e1dfccdef0d481c9bfe476cc937b94'
 

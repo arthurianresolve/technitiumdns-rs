@@ -25,7 +25,9 @@ class CandidateReportTests(unittest.TestCase):
         self.prior.write_bytes(gzip.compress(b'{"archive": 3}', mtime=0))
         self.pre_accounting = self.folder / 'rust-0ffdc971.json.gz'
         self.pre_accounting.write_bytes(gzip.compress(b'{"archive": 4}', mtime=0))
-        self.path = self.folder / 'rust-b142287c.json.gz'
+        self.pre_index = self.folder / 'rust-b142287c.json.gz'
+        self.pre_index.write_bytes(gzip.compress(b'{"archive": 5}', mtime=0))
+        self.path = self.folder / 'rust-ee75756b.json.gz'
         self.reports = {f'{role}-{pos}': {'build': {'role': role}} for role in ('stock', 'observer')
                         for pos in ('default', 'native')}
 
@@ -36,7 +38,8 @@ class CandidateReportTests(unittest.TestCase):
                 'd91aae8d': hashlib.sha256(self.previous.read_bytes()).hexdigest(),
                 'a7330b6f': hashlib.sha256(self.prior.read_bytes()).hexdigest(),
                 '0ffdc971': hashlib.sha256(self.pre_accounting.read_bytes()).hexdigest(),
-                'b142287c': hashlib.sha256(data).hexdigest()}
+                'b142287c': hashlib.sha256(self.pre_index.read_bytes()).hexdigest(),
+                'ee75756b': hashlib.sha256(data).hexdigest()}
 
     def load(self, digests, current=True):
         return candidates(self.folder, digests, require_current=current, positions=['default', 'native'])
@@ -49,7 +52,7 @@ class CandidateReportTests(unittest.TestCase):
                 digests = self.write()
                 with self.assertRaisesRegex(ValueError, 'revisions differ'):
                     candidates(folder, digests, require_current=True)
-                for path in (self.archive, self.previous, self.pre_accounting, self.path):
+                for path in (self.archive, self.previous, self.pre_accounting, self.pre_index, self.path):
                     (folder / path.name).write_bytes(path.read_bytes())
                 (folder / 'rust-946a9264.json.gz').write_bytes(self.prior.read_bytes())
                 digests['946a9264'] = digests.pop('a7330b6f')
@@ -60,17 +63,17 @@ class CandidateReportTests(unittest.TestCase):
         digests = self.write()
         folder = self.folder / 'pinned-pq-positive'
         folder.mkdir()
-        for path in (self.archive, self.previous, self.prior, self.pre_accounting, self.path):
+        for path in (self.archive, self.previous, self.prior, self.pre_accounting, self.pre_index, self.path):
             (folder / path.name).write_bytes(path.read_bytes())
         with self.assertRaisesRegex(ValueError, 'revisions differ'):
             candidates(folder, digests, require_current=True)
         data = gzip.compress(b'{"stock":{"build":1},"observer":{"build":2}}', mtime=0)
-        for index, revision in enumerate(('bc8be5d9', '6e772bdb', '97b09ef5', '83de0832'), start=5):
+        for index, revision in enumerate(('bc8be5d9', '6e772bdb', '97b09ef5', '83de0832'), start=6):
             archive = folder / f'rust-{revision}.json.gz'
             archive.write_bytes(gzip.compress(json.dumps({'archive': index}).encode(), mtime=0))
             digests[revision] = hashlib.sha256(archive.read_bytes()).hexdigest()
         (folder / self.path.name).write_bytes(data)
-        digests['b142287c'] = hashlib.sha256(data).hexdigest()
+        digests['ee75756b'] = hashlib.sha256(data).hexdigest()
         self.assertEqual(candidates(folder, digests, require_current=True)['stock']['build'], 1)
         for revision in digests:
             incomplete = digests.copy()
