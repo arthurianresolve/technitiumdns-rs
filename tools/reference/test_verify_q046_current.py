@@ -134,11 +134,12 @@ def reviewed_profile(*sources: str) -> dict[str, bytes]:
 
 
 class CurrentQ046VerificationTests(unittest.TestCase):
-    def pool_with_scan_bound(self, value):
+    def historical_pool_with_scan_bound(self, value):
+        """The reviewed four-entry exception applies to the old deque scan."""
         source, count = re.subn(
             rb"let mut candidates = 0\.\.[0-9]+;",
             f"let mut candidates = 0..{value};".encode(),
-            (ROOT / POOL).read_bytes(),
+            reviewed_profile(POOL)[POOL],
         )
         self.assertEqual(count, 1)
         return source
@@ -541,12 +542,12 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                     check_source_freshness(root, capture)
 
     def test_scan_bound_equivalence_requires_the_four_entry_schedule_and_clamp(self):
-        source = self.pool_with_scan_bound(16)
-        observer = project_source(OBSERVER, (ROOT / OBSERVER).read_bytes())
-        changed = self.pool_with_scan_bound(32)
+        source = self.historical_pool_with_scan_bound(16)
+        observer = project_source(OBSERVER, reviewed_profile()[OBSERVER])
+        changed = self.historical_pool_with_scan_bound(32)
         baseline = project_source(POOL, source, observer=observer)
         for value in (0, 3, 4, 32):
-            candidate = self.pool_with_scan_bound(value)
+            candidate = self.historical_pool_with_scan_bound(value)
             with self.subTest(value=value):
                 self.assertEqual(baseline == project_source(POOL, candidate, observer=observer), value >= 4)
         for profile in (b"", observer.replace(b'"entries": 4', b'"entries": 32'), observer + observer):
@@ -561,6 +562,21 @@ class CurrentQ046VerificationTests(unittest.TestCase):
                 self.assertNotEqual(
                     project_source(POOL, source.replace(before, after), observer=observer),
                     project_source(POOL, changed.replace(before, after), observer=observer),
+                )
+
+    def test_indexed_expiry_scan_changes_reopen_the_pair(self):
+        source = (ROOT / POOL).read_bytes()
+        observer = project_source(OBSERVER, (ROOT / OBSERVER).read_bytes())
+        baseline = project_source(POOL, source, observer=observer)
+        for before, after in (
+            (b"let mut candidates = 16;", b"let mut candidates = 32;"),
+            (b".take(candidates)", b".take(1)"),
+            (b"Bound::Excluded(sequence)", b"Bound::Included(sequence)"),
+        ):
+            with self.subTest(before=before):
+                self.assertEqual(source.count(before), 1)
+                self.assertNotEqual(
+                    baseline, project_source(POOL, source.replace(before, after), observer=observer)
                 )
 
     def test_native_failure_cap_requires_matching_admission_and_report_clamps(self):
@@ -912,13 +928,14 @@ fn write_dnscrypt_resource_report(
             root = Path(temporary)
             source_fixture(root)
             pool = root / POOL
-            pool.write_bytes(self.pool_with_scan_bound(16))
-            for path in (COUNTERS, FORWARDER_RESOURCES, OBSERVER):
+            pool.write_bytes(self.historical_pool_with_scan_bound(16))
+            (root / OBSERVER).write_bytes(reviewed_profile()[OBSERVER])
+            for path in (COUNTERS, FORWARDER_RESOURCES):
                 (root / path).write_bytes((ROOT / path).read_bytes())
             git(root, "commit", "-qam", "Use real Q046 native cache and counter inputs")
             capture = git(root, "rev-parse", "HEAD")
             counters = root / COUNTERS
-            pool.write_bytes(self.pool_with_scan_bound(32))
+            pool.write_bytes(self.historical_pool_with_scan_bound(32))
             counters.write_bytes(counters.read_bytes() + COUNTER_TEST)
             check_source_freshness(root, capture)
             git(root, "commit", "-qam", "Add S05 counter test and widen the expiry scan")
