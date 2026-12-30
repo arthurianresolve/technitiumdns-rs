@@ -62,21 +62,15 @@ class CandidateReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'revisions differ'):
             candidates(folder, digests, require_current=True)
         data = gzip.compress(b'{"stock":{"build":1},"observer":{"build":2}}', mtime=0)
-        archive = folder / 'rust-bc8be5d9.json.gz'
-        archive.write_bytes(gzip.compress(b'{"archive": 5}', mtime=0))
-        digests['bc8be5d9'] = hashlib.sha256(archive.read_bytes()).hexdigest()
-        with self.assertRaisesRegex(ValueError, 'revisions differ'):
-            candidates(folder, digests, require_current=True)
-        previous = folder / 'rust-6e772bdb.json.gz'
-        previous.write_bytes(gzip.compress(b'{"archive": 6}', mtime=0))
-        digests['6e772bdb'] = hashlib.sha256(previous.read_bytes()).hexdigest()
-        with self.assertRaisesRegex(ValueError, 'revisions differ'):
-            candidates(folder, digests, require_current=True)
-        prior = folder / 'rust-97b09ef5.json.gz'
-        prior.write_bytes(gzip.compress(b'{"archive": 7}', mtime=0))
-        digests['97b09ef5'] = hashlib.sha256(prior.read_bytes()).hexdigest()
-        (folder / 'rust-83de0832.json.gz').write_bytes(data)
-        digests['83de0832'] = hashlib.sha256(data).hexdigest()
+        for index, revision in enumerate(('bc8be5d9', '6e772bdb', '97b09ef5', '83de0832'), start=5):
+            archive = folder / f'rust-{revision}.json.gz'
+            archive.write_bytes(gzip.compress(json.dumps({'archive': index}).encode(), mtime=0))
+            digests[revision] = hashlib.sha256(archive.read_bytes()).hexdigest()
+        prior = folder / self.path.name
+        prior.write_bytes(gzip.compress(b'{"archive": 4}', mtime=0))
+        digests['0ffdc971'] = hashlib.sha256(prior.read_bytes()).hexdigest()
+        (folder / 'rust-b142287c.json.gz').write_bytes(data)
+        digests['b142287c'] = hashlib.sha256(data).hexdigest()
         self.assertEqual(candidates(folder, digests, require_current=True)['stock']['build'], 1)
         for revision in digests:
             incomplete = digests.copy()

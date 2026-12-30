@@ -20,8 +20,8 @@ def pinned_replay(folder, stem, digests, label):
     archives = (*ARCHIVES, VIEW_REPLAYS.get(folder.name, 'a7330b6f'))
     current = PRE_ACCOUNTING
     if folder.name in ACCOUNTING_REPLAYS:
-        archives = (*archives, PRE_ACCOUNTING, 'bc8be5d9', '6e772bdb', '97b09ef5')
-        current = '83de0832'
+        archives = (*archives, PRE_ACCOUNTING, 'bc8be5d9', '6e772bdb', '97b09ef5', '83de0832')
+        current = 'b142287c'
     require(type(digests) is dict and set(digests) == {*archives, current},
             f'{label} revisions differ')
     extension = 'json' if stem == 'comparison' else 'json.gz'

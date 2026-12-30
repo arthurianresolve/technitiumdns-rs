@@ -357,6 +357,7 @@ def rust_reports(folder, *, require_current):
         '6e772bdb': '188f320a32571537b3f3d2672058c092a192e9684e0bd1f35de09bfb6ed30782',
         '97b09ef5': '709a9eb532a0483b020445def160381131e8ace9759cf3d6c5a75f03b4da6940',
         '83de0832': 'eb27127d7a01678408ea109783e64da4b5be6a1dea9882303d3ab7a6cfae0cdc',
+        'b142287c': '72391370f4740c6ad284f20938d2d0a73412c4f107925ce1152129284721ec0a',
     }, require_current=require_current)
 
 
@@ -376,9 +377,12 @@ def repeat_reports(folder):
     verify_group(ROOT, [folder / 'rust-97b09ef5-repeat.json.gz'],
                  'faf13778849e8194783fdbf0f37a3ce8f2471fe2d5ec98a57fce974510e643dd',
                  'previous repeat at 97b09ef5')
-    path = folder / 'rust-83de0832-repeat.json.gz'
-    verify_group(ROOT, [path],
+    verify_group(ROOT, [folder / 'rust-83de0832-repeat.json.gz'],
                  'a02f5ee1ddd9a0f70a25ff5ff3f7c1685d4ea14a6ba9c1bec7c678c197a4cdba',
+                 'previous repeat at 83de0832')
+    path = folder / 'rust-b142287c-repeat.json.gz'
+    verify_group(ROOT, [path],
+                 '109d2708219bf310f0cde79bddd8810c51e7f00c86212595718848ff88d5ea96',
                  'current signed zero denial repeat')
     records = json.loads(gzip.decompress(path.read_bytes()))
     require(type(records) is dict and set(records) == {'stock', 'observer'},
