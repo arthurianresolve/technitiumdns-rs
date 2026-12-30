@@ -1,5 +1,32 @@
 # Requalification checkpoint
 
+## Recovery on `6dff0228`
+
+[Verify 52657417669](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52657417669)
+reported a stale waiter lifecycle matrix and an integrated forwarder source
+mismatch. After the unsigned AAAA persistence merge, both lifecycle matrices
+ran again with 26 observations each. The new [forwarder build](../s05/integrated-forwarder-6dff0228/build.json)
+passed 134 release tests, 94 authority controls and six signed ECS schedules
+with 512 replies and 256 snapshots. A [second denial pair](../s05/integrated-denial-090b952a/manifest.json)
+used four more processes. The earlier failed release run had two interrupted
+UDP reads. The fixture now retries those reads within its original deadline.
+
+The [S03 inventory](../s03/current-refresh-6dff0228/summary.json) contains
+3,685 compiled occurrences. Both quiescence copies remain visible. ECS
+record 6006 was zero in the measured profiles only. A preliminary UDP build
+reused an observer library from a shared target and was excluded. The new
+ordinary build used freshly compiled workspace packages. The collector
+rejects cached project artifacts and isolates its default target.
+
+The new configured-route and DNSCrypt observations, all nine Q040 schedules,
+32 deadline processes, both 96-trial handoffs, 13 cache-state suites, eight
+admission runs and the explicit and native DoH FIN schedules passed their
+individual checks. DNSCrypt still lacks an original counterpart. The broader
+ECS matrices and VM108 measurements require their own completed runs.
+Q042 still needs an approved deployment workload, a separate generator and
+absolute service limits. No independent review, MC/DC credit or slice
+acceptance follows from this checkpoint.
+
 ## Runtime check at `cc8d3421`
 
 The [unsigned AAAA persistence change](../s05/MI-039-PERSISTENT-CACHE.md)

@@ -7,7 +7,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
+from runtime_test_fixture import AAAA_FIXTURE, recorded_runtime
 import runtime_source
 import verify_cache_state_refresh as gate
 
@@ -16,7 +16,7 @@ class CacheStateRefreshTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.enterClassContext(recorded_runtime(
-            REPLAY_FIXTURE, 'verify_cache_state_refresh', 'cache_state_refresh', 'native_stock_build',
+            AAAA_FIXTURE, 'verify_cache_state_refresh', 'cache_state_refresh', 'native_stock_build',
             'replay_native_ecs_zero_boundaries',
             *(module.__name__ for module in gate.case.MODULES.values())))
         # The private ECS replay binds its default root when imported.

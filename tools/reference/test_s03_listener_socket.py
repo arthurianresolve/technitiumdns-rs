@@ -6,7 +6,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import REPLAY_FIXTURE, recorded_runtime
+from runtime_test_fixture import AAAA_FIXTURE, recorded_runtime
 import runtime_source
 import verify_s03_listener_socket as verifier
 
@@ -15,7 +15,7 @@ class ListenerSocketEvidence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.enterClassContext(recorded_runtime(
-            REPLAY_FIXTURE, 's03_mapping_dispositions', 's03_listener_socket',
+            AAAA_FIXTURE, 's03_mapping_dispositions', 's03_listener_socket',
             'verify_s03_listener_socket'))
         cls.report = verifier.read_report(verifier.REPORT)
 
