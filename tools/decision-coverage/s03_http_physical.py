@@ -29,6 +29,7 @@ PEERS = {'h2': '4.3.0', 'aioquic': '1.3.0'}
 # Their merged symbol cannot distinguish a streamed body from a header.
 PHYSICAL_RECORDS = {
     '307b98c2855cb493e269b6a67334d14b703f88d38794dbf2bc19e6de10f6716b': (5087, 10076),
+    '4f59bcf2ecdbb539e688ad0b54cf33cd4590a0020c3069372ff5b2543ebc35a5': (5213, 6596),
     '8dfff0f0972b48ca1f8f0b6e87abcdd8f0751c22f9cd05231f82328702079d1b': (5087, 10076),
     '9761f3b2bba50e1574e967ffd3d64f0ae35635e2d66b84d149201fe943a49bb9': (5087, 10076),
     'ae9c8f213582bc3ad9dcc99f4c10e3fd0430eeb5015d23d6065eef368e482147': (5087, 10076),
