@@ -260,7 +260,7 @@ fn alias_chain_matches(message: &Message, query: &Query, terminal: &Query) -> bo
 
 impl Answer {
     /// Convert a plain native answer to the narrower persistent wire format.
-    /// Only unsigned A answers and SOA-backed negative A answers qualify;
+    /// Only unsigned A/AAAA answers and SOA-backed negative address answers qualify;
     /// caller DO/CD/ECS eligibility is checked before starting the owner, and
     /// validation, ECS, or signed response state is excluded here as well.
     pub(super) fn persistent_datagrams(
@@ -273,7 +273,7 @@ impl Answer {
             || key.ecs.is_some()
             || key.client_source.is_some()
             || key.query.query_class() != hickory_resolver::proto::rr::DNSClass::IN
-            || key.query.query_type() != RecordType::A
+            || !matches!(key.query.query_type(), RecordType::A | RecordType::AAAA)
         {
             return None;
         }
@@ -284,8 +284,8 @@ impl Answer {
         response_message.add_query(key.query.clone());
         let response = Datagram::decode(&response_message.to_vec().ok()?).ok()?;
         let ttl = response
-            .cacheable_unsigned_a_ttl(&query)
-            .or_else(|| response.cacheable_unsigned_negative_ttl(&query))?;
+            .cacheable_unsigned_address_ttl(&query)
+            .or_else(|| response.cacheable_unsigned_negative_address_ttl(&query))?;
         Some((
             query,
             response,
