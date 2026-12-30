@@ -2589,7 +2589,7 @@
         "S05-SHARING-002",
         "S05-VALIDATION-002"
       ],
-      "baseline": "56b0a388024af3654b560fe1c512b774d917f389",
+      "baseline": "63464f1d4df222f053726fab1b5a24d5102dd556",
       "inputs": [
         "crates",
         "vendor",
@@ -2688,7 +2688,7 @@
         "S15-IO-001",
         "S15-IO-002"
       ],
-      "baseline": "479c868aaf0321559921a82f1346e27f6375ede0",
+      "baseline": "63464f1d4df222f053726fab1b5a24d5102dd556",
       "inputs": [
         "tools/perf",
         ".github/workflows/performance-report.yml",
