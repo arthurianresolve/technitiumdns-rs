@@ -171,6 +171,17 @@ the tested compiler map did not classify. Its
 [site map](udp-destination-site-map-25cdaf3.json) ties all ten rows to the same
 binary and separately exported test profiles.
 
+The current-source follow-up at `0af69debcbb78ac4adff14f9b963bcb38573bd2d`
+replayed four retained default-feature release-daemon profiles for Q045.
+The [source-attributed report](s03-q045-current-source.json)
+maps candidate D01 and D03 pairs to the live `tdnsd` occurrence. D01's two
+evaluations per daemon are attributed to `bind_dns` and `serve_datagrams`;
+the recorded `dns.rs` flow binds one UDP socket, retains it in `Listener::Dns`,
+and dispatches that socket to `serve_udp`. D03 is evaluated once per daemon.
+Both pairs remain pending independent review. Accepted credit is zero, and
+the release denominator and percentage remain unset. The companion report
+replays the original profile bytes; it does not claim another daemon capture.
+
 A locked, default-feature `tdnsd` release build at `a7dd593` with Rust
 1.99.1 produced a valid `--help` profile, but its LLVM export emitted zero
 branch records. A separate pinned nightly build in the same release profile

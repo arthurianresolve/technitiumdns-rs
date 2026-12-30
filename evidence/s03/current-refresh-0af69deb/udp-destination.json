@@ -1,0 +1,186 @@
+{
+  "schema": "technitiumdns-rs.s03-daemon-udp-destination-current.v1",
+  "source_commit": "0af69debcbb78ac4adff14f9b963bcb38573bd2d",
+  "crate_tree": "858cfb6bada525883806fdddeb7fb3632b64c01e",
+  "binary_sha256": "1b9ab2c21e119b56d6084177b6f64af62a1ed84b1e659dfa2938d7643b0a33eb",
+  "build_json_sha256": "dce44fbc7796a98439fcf3f30cb3c11850444a0069e935baf226e58daf596f86",
+  "source_sha256": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c",
+  "collector_sha256": "647b92483a13c9c8389d1a20b058f358be353ea2efa8e978606ddfbfc5fb263a",
+  "helper_sha256": "fe725a3257ab30d5ac83cad8ca69b416d51c7c62eefb1d76ad76c0d63eac8fd3",
+  "network_namespace": "net:[4026532658]",
+  "llvm_sha256": {
+    "llvm-cov": "a9c881eb1e41a2612159428059ecccabccfed30b0b153232a348293353df7ae2",
+    "llvm-profdata": "4e8da73598941086fa74f1fd6894e4bea6efddd243aac0e799f8f95b832670ca",
+    "llvm-readobj": "ed2e429130713a800a2524018fbd91acf66edc9ca2538927db9deb321bc893b6"
+  },
+  "source_sites": {
+    "new": [
+      46,
+      12,
+      "Destination3new"
+    ],
+    "send": [
+      81,
+      23,
+      "Destination4send"
+    ]
+  },
+  "configuration": "Linux x86_64 default-feature optimized tdnsd; two isolated loopback repetitions",
+  "repetitions": [
+    [
+      {
+        "case": "S03-UDP-DEST-DAEMON-WILDCARD",
+        "application": "REFUSED from 127.0.0.1 with matching ID and question",
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "response_source_ip": "127.0.0.1",
+        "response_source_port_matches_listener": true,
+        "exit_code": 0,
+        "binary_sha256": "1b9ab2c21e119b56d6084177b6f64af62a1ed84b1e659dfa2938d7643b0a33eb",
+        "profile_sha256": "b84e39461ad5a0063caca5207d7d8e44a7ee8296efd9ecec62078921a8ae9bb9",
+        "export_sha256": "5140ef49eec49313c66e38328184ed7bacdb79f73390223125dc9b805d0260a5",
+        "sites": {
+          "new": {
+            "compiled_occurrence": "_RNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB5_11Destination3new",
+            "line": 46,
+            "column": 12,
+            "function_count": 2,
+            "true_count": 2,
+            "false_count": 0
+          },
+          "send": {
+            "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+            "line": 81,
+            "column": 23,
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        },
+        "stdout_sha256": "19b697ebd919ea628659f6799cb9030f8b13ce3b88d00b6c87815e1409733a9f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "case": "S03-UDP-DEST-DAEMON-CONCRETE",
+        "application": "REFUSED from 127.0.0.1 with matching ID and question",
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "response_source_ip": "127.0.0.1",
+        "response_source_port_matches_listener": true,
+        "exit_code": 0,
+        "binary_sha256": "1b9ab2c21e119b56d6084177b6f64af62a1ed84b1e659dfa2938d7643b0a33eb",
+        "profile_sha256": "da805287905a11377aab7843cb530972ba8a28e5a49fad295db60b44d6c52af3",
+        "export_sha256": "57c8e5aa4a2745358245c2cb69b0929b3f57b8fb37d395132b665f69c59369fd",
+        "sites": {
+          "new": {
+            "compiled_occurrence": "_RNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB5_11Destination3new",
+            "line": 46,
+            "column": 12,
+            "function_count": 2,
+            "true_count": 0,
+            "false_count": 2
+          },
+          "send": {
+            "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+            "line": 81,
+            "column": 23,
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        },
+        "stdout_sha256": "3bf5ab95615054333e02dc69fab9eee380b1621f69f83f05dd59eb7bf1fa5647",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    [
+      {
+        "case": "S03-UDP-DEST-DAEMON-WILDCARD",
+        "application": "REFUSED from 127.0.0.1 with matching ID and question",
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "response_source_ip": "127.0.0.1",
+        "response_source_port_matches_listener": true,
+        "exit_code": 0,
+        "binary_sha256": "1b9ab2c21e119b56d6084177b6f64af62a1ed84b1e659dfa2938d7643b0a33eb",
+        "profile_sha256": "48c989cfb78147b426c5754f2308f30b556ac0e143268eb88dd20d2c5c7c3adf",
+        "export_sha256": "78a5fdb71812a5cd4137e292070064f06110f54d081d2de3544e27cfdcd4b842",
+        "sites": {
+          "new": {
+            "compiled_occurrence": "_RNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB5_11Destination3new",
+            "line": 46,
+            "column": 12,
+            "function_count": 2,
+            "true_count": 2,
+            "false_count": 0
+          },
+          "send": {
+            "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+            "line": 81,
+            "column": 23,
+            "function_count": 1,
+            "true_count": 1,
+            "false_count": 0
+          }
+        },
+        "stdout_sha256": "78fc61ba7160a4f5c3be3c8b21fd51f6363c9c30dff03d0591cef31d68a50396",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "case": "S03-UDP-DEST-DAEMON-CONCRETE",
+        "application": "REFUSED from 127.0.0.1 with matching ID and question",
+        "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+        "response_source_ip": "127.0.0.1",
+        "response_source_port_matches_listener": true,
+        "exit_code": 0,
+        "binary_sha256": "1b9ab2c21e119b56d6084177b6f64af62a1ed84b1e659dfa2938d7643b0a33eb",
+        "profile_sha256": "a150f08b2820c75911d369cf45316f403e5e1c2aa86285b2b5570a8f096f9906",
+        "export_sha256": "2123882724d07eb01f33dc0c5b4d1b62960c7495db8dbe1f9ef13bf0421b4c35",
+        "sites": {
+          "new": {
+            "compiled_occurrence": "_RNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB5_11Destination3new",
+            "line": 46,
+            "column": 12,
+            "function_count": 2,
+            "true_count": 0,
+            "false_count": 2
+          },
+          "send": {
+            "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+            "line": 81,
+            "column": 23,
+            "function_count": 1,
+            "true_count": 0,
+            "false_count": 1
+          }
+        },
+        "stdout_sha256": "24c5254bc27a1b0f1e0ce832f67435b8070ac71cbde37f692ed73fcfc8a623f7",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  ],
+  "pairs": [
+    {
+      "site": "S03-UDP-DEST-D01",
+      "cases": [
+        "S03-UDP-DEST-DAEMON-WILDCARD",
+        "S03-UDP-DEST-DAEMON-CONCRETE"
+      ],
+      "compiled_occurrence": "_RNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB5_11Destination3new",
+      "verdict": "observed twice per process; invocation attribution pending"
+    },
+    {
+      "site": "S03-UDP-DEST-D03",
+      "cases": [
+        "S03-UDP-DEST-DAEMON-WILDCARD",
+        "S03-UDP-DEST-DAEMON-CONCRETE"
+      ],
+      "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+      "verdict": "eligible daemon release singleton pair; independent review pending"
+    }
+  ],
+  "coverage_credit": {
+    "candidate_pairs": 2,
+    "independently_accepted_pairs": 0,
+    "critical_denominator": null,
+    "release_coverage_percent": null
+  },
+  "review_status": "pending independent pair and source review"
+}

@@ -85,6 +85,11 @@ class SupplementalEvidenceTests(unittest.TestCase):
             folder.mkdir(parents=True)
             for path in (ROOT / 'evidence/s03').glob('*.json'):
                 shutil.copyfile(path, folder / path.name)
+            parent = folder / 'current-refresh-0af69deb' / 'udp-destination.json'
+            parent.parent.mkdir(parents=True)
+            shutil.copyfile(ROOT / 'evidence/s03/current-refresh-0af69deb/udp-destination.json', parent)
+            shutil.copyfile(ROOT / 'evidence/s03/current-refresh-0af69deb/inventory.json.gz',
+                            parent.parent / 'inventory.json.gz')
             shutil.copytree(CURRENT, folder / CURRENT.name)
             selector = root / SELECTOR
             selector.unlink()

@@ -1,4 +1,5 @@
 """Integrity checks for the reviewed, offline evidence sets."""
+import gzip
 import hashlib
 import json
 import subprocess
@@ -91,6 +92,7 @@ S03_SUPPLEMENTS = {
     'udp-destination-daemon-current-83de0832.json': '958ce9d07df09a632e95b18ca5cb66de21ddbae25a1ed4490f1140c7860ff313',
     'udp-destination-daemon-current-b142287c.json': 'e72573c1971934a59e812e43295d52e839b8dd6a5e41fa8a376b48401c4935f8',
     'udp-destination-daemon-current.json': '72f86beaa7f3204d079ad84ec7535ceaa358a5d3af9e3fd88bd5c4e3134e4444',
+    's03-q045-current-source.json': '7ab1930a732c8e0525974774ddfbd63e208a01fd5f87ac2146e0db48b6aec434',
     'canonical-peer-condition-pairs.json': '0e24c203e29b8fe242f52ca8a18770dd111be07c2fd891afc4e10f1096920088',
     'evidence-qualification-validation.json': '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
 }
@@ -110,6 +112,50 @@ def verify_s03_supplements(root):
                     and len(record['observations']) == 4 and len(record['pairs']) == 6
                     and record['review_status'] == 'pending independent review',
                     'S03 destination release scope or review changed')
+        elif name == 's03-q045-current-source.json':
+            source_commit = record.get('source_commit')
+            flow = record.get('source_flow')
+            parent = record.get('parent_report')
+            inventory = record.get('inventory')
+            expected_flow = {
+                'transport_source_sha256': 'b7a3ac49783208121fff32e5f0690cdaac0e09c6c03c01e907f16cd8487f0a25',
+                'daemon_source_sha256': 'c704ee94860ae2254db564876c209b8bb41c57cd888c7ec77fb0e2e0ff948b6d',
+                'destination_constructor_call_sites': {'bind_dns': 31, 'serve_datagrams': 200},
+                'dns_listener_flow': {'bind_dns': 130, 'listener_retains_udp': 131, 'serve_udp': 370},
+                'constructor_evaluations_per_daemon': 2,
+                'feature_note': 'default features exclude the separate cfg(feature = dnscrypt) listener',
+            }
+            parent_path = root / 'evidence/s03/current-refresh-0af69deb/udp-destination.json'
+            require(record['schema'] == 'technitiumdns-rs.s03-daemon-udp-destination-current.v2'
+                    and source_commit == '0af69debcbb78ac4adff14f9b963bcb38573bd2d'
+                    and record['crate_tree'] == '858cfb6bada525883806fdddeb7fb3632b64c01e'
+                    and len(record['repetitions']) == 2
+                    and all(len(trial) == 2 for trial in record['repetitions'])
+                    and [pair['site'] for pair in record['pairs']] ==
+                    ['S03-UDP-DEST-D01', 'S03-UDP-DEST-D03']
+                    and [pair['verdict'] for pair in record['pairs']] == [
+                        'eligible daemon release two-call-site pair; independent review pending',
+                        'eligible daemon release singleton pair; independent review pending']
+                    and record['coverage_credit'] == {
+                        'candidate_pairs': 2, 'independently_accepted_pairs': 0,
+                        'critical_denominator': None, 'release_coverage_percent': None}
+                    and record['review_status'] == 'pending independent pair and source review'
+                    and flow == expected_flow
+                    and type(parent) is dict
+                    and parent == {'path': 'evidence/s03/current-refresh-0af69deb/udp-destination.json',
+                                   'sha256': hashlib.sha256(parent_path.read_bytes()).hexdigest()}
+                    and type(record.get('runtime_source')) is dict
+                    and record['runtime_source'].get('schema') == 3,
+                    'S03 current-source destination pairs, source flow or zero-credit status changed')
+            inventory_path = root / 'evidence/s03/current-refresh-0af69deb/inventory.json.gz'
+            require(inventory == {
+                'path': 'evidence/s03/current-refresh-0af69deb/inventory.json.gz',
+                'sha256': hashlib.sha256(inventory_path.read_bytes()).hexdigest()},
+                'S03 current-source inventory digest differs')
+            from verify_s03_refresh_inventory import validate as validate_s03_inventory
+
+            with gzip.open(inventory_path, 'rt', encoding='utf-8') as stream:
+                validate_s03_inventory(json.load(stream), require_current=False)
         elif name == 'canonical-peer-condition-pairs.json':
             require(record['scope'] == 'S03-UDP-DEST' and len(record['daemon_observations']) == 3
                     and len(record['daemon_pairs']) == 2 and record['daemon_release_credit'] is False,
