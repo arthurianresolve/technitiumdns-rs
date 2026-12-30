@@ -20,6 +20,13 @@ ZONES = {'classic.test.': ('ed25519', 15), 'pq.test.': ('mldsa44', 18),
          'unsigned.test.': (None, None)}
 LINKS = [('classic', 'pq'), ('pq', 'classic'), ('unsigned', 'pq'), ('pq', 'unsigned')]
 OUTCOMES = [('address', 'www', 0), ('nodata', 'v6', 0), ('nxdomain', 'absent', 3)]
+ROOT_REFRESH = ['udp', '127.0.0.23', '.', 'NS']
+
+
+def query_delta(queries, offset, source):
+    # PowerDNS refreshes the root NS set independently of client lookups.
+    # Count it once over the full authority trace, including between actors.
+    return sorted(q for q in queries[offset:] if q[1] == source and q != ROOT_REFRESH)
 
 
 def setup_zones(root, files):
@@ -115,20 +122,18 @@ def trial(root, daemon, recursor, files, before):
                         check_reply(reply, start, end, label, name, target, rcode, failed=failed)
                         all_queries = auth.peer_queries(peer_log)
                         peer_source = '127.0.0.23' if actor == 'recursor' else '127.0.0.22'
-                        query_delta = sorted(
-                            query for query in all_queries[len(previous_queries):]
-                            if query[1] == peer_source
-                        )
-                        rust_queries = query_delta if actor != 'recursor' else []
+                        delta = query_delta(all_queries, len(previous_queries), peer_source)
+                        rust_queries = delta if actor != 'recursor' else []
                         if actor != 'recursor':
                             require(reply['ede'] == ([6] if failed else []), f'{name} unexpected EDE')
                             if phase == 'warm' and not failed:
                                 require(not rust_queries, f'{actor} {name} warm lookup repeated peer work: {rust_queries}')
                         rows.append(dict(name=name, actor=actor, phase=phase, reply=reply,
-                                         peer_query_delta=query_delta,
+                                         peer_query_delta=delta,
                                          rust_peer_queries=rust_queries))
         pids = [peer.pid, rec.pid, resolver.pid]
-        return dict(pids=pids, rows=rows)
+    refreshes = [q for q in auth.peer_queries(peer_log) if q == ROOT_REFRESH]
+    return dict(pids=pids, rows=rows, recursor_root_refreshes=refreshes)
 
 
 def main():

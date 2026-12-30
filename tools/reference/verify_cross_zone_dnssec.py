@@ -21,7 +21,11 @@ ACTOR_PHASES = (
 PEER_SOURCE = {'recursor': '127.0.0.23', 'ordinary': '127.0.0.22', 'strict': '127.0.0.22'}
 
 
-def verify_trial(trial):
+def verify_trial(trial, *, require_refresh=False):
+    refresh = ['udp', '127.0.0.23', '.', 'NS']
+    if require_refresh or 'recursor_root_refreshes' in trial:
+        require(trial.get('recursor_root_refreshes') == [refresh],
+                'cross-zone root refresh missing or duplicated')
     rows = iter(trial['rows'])
     for start, end in LINKS:
         for label, terminal, rcode in OUTCOMES:
@@ -42,6 +46,8 @@ def verify_trial(trial):
                 else:
                     require(reply == reference, 'cross-zone typed reply differs from Recursor')
                 queries = row['peer_query_delta']
+                if 'recursor_root_refreshes' in trial:
+                    require(refresh not in queries, 'cross-zone root refresh counted twice')
                 require(all(len(q) == 4 and q[0] in ('tcp', 'udp') and q[1] == PEER_SOURCE[actor]
                             for q in queries), 'cross-zone peer attribution differs')
                 require(row['rust_peer_queries'] == ([] if actor == 'recursor' else queries),
@@ -54,7 +60,7 @@ def verify_trial(trial):
     require(next(rows, None) is None, 'cross-zone report has extra rows')
 
 
-def verify_pair(first, second):
+def verify_pair(first, second, *, require_refresh=False):
     pids = []
     namespaces = set()
     for trial in (first, second):
@@ -79,7 +85,7 @@ def verify_pair(first, second):
                 'cross-zone daemon or libraries differ')
         require(len(trial['pids']) == 3, 'cross-zone process count differs')
         pids.extend(trial['pids'])
-        verify_trial(trial)
+        verify_trial(trial, require_refresh=require_refresh)
     require(len(set(pids)) == 6 and all(type(pid) is int and pid > 0 for pid in pids),
             'cross-zone process reused')
     excluded = {'namespace', 'outer_namespace', 'pids'}
@@ -88,14 +94,14 @@ def verify_pair(first, second):
             'cross-zone repetitions differ')
 
 
-def verify(first, second):
-    verify_pair(first, second)
+def verify(first, second, *, require_refresh=False):
+    verify_pair(first, second, require_refresh=require_refresh)
 
     def reject(expected, mutate):
         changed = copy.deepcopy(second)
         mutate(changed)
         try:
-            verify_pair(first, changed)
+            verify_pair(first, changed, require_refresh=require_refresh)
         except ValueError as error:
             require(expected in str(error), f'cross-zone control rejected for wrong reason: {error}')
         else:
@@ -108,6 +114,10 @@ def verify(first, second):
            lambda bad: add_warm_query(bad['rows']))
     reject('cross-zone typed reply differs from Recursor',
            lambda bad: bad['rows'][1]['reply'].update(size=12))
+    if require_refresh:
+        reject('cross-zone root refresh missing', lambda bad: bad.pop('recursor_root_refreshes'))
+        reject('cross-zone root refresh counted twice',
+               lambda bad: bad['rows'][0]['peer_query_delta'].extend(bad['recursor_root_refreshes']))
 
 
 def add_warm_query(rows):
