@@ -479,6 +479,10 @@ impl Daemon {
     }
 
     fn start_with_ca(config: &Path, ca: Option<&Path>) -> Self {
+        Self::start_with_persistence(config, ca, None)
+    }
+
+    fn start_with_persistence(config: &Path, ca: Option<&Path>, cache: Option<&Path>) -> Self {
         let mut command = Command::new(DAEMON);
         command.args([
             "--admin-listen",
@@ -490,6 +494,9 @@ impl Daemon {
         command.arg(config);
         if let Some(ca) = ca {
             command.args(["--forwarding-ca"]).arg(ca);
+        }
+        if let Some(cache) = cache {
+            command.args(["--forwarder-cache-persistence"]).arg(cache);
         }
         command.stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = command.spawn().unwrap();
@@ -679,6 +686,65 @@ fn s05_multi_cap_002_in_flight_query_keeps_its_published_route() {
     assert_eq!(
         exchange(&client, daemon.addr, 54001).unwrap(),
         PEER_B_ANSWER
+    );
+}
+
+#[test]
+fn s05_cache_persistence_001_forwarding_reload_rebinds_the_saved_policy() {
+    let scratch = Scratch::new();
+    let config = scratch.0.join("forwarding.json");
+    let snapshot = scratch.0.join("answers.cache");
+    let peer_a = Peer::new(PEER_A_ANSWER);
+    let peer_b = Peer::new(PEER_B_ANSWER);
+    replace_config(&config, &forwarding_config(peer_a.addr, peer_b.addr, true));
+    let daemon = Daemon::start_with_persistence(&config, None, Some(&snapshot));
+    let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+    client.set_read_timeout(Some(WAIT)).unwrap();
+    assert_eq!(
+        exchange(&client, daemon.addr, 54010).unwrap(),
+        PEER_A_ANSWER
+    );
+    assert_eq!((peer_a.count(), peer_b.count()), (1, 0));
+
+    let deadline = Instant::now() + WAIT;
+    while !snapshot.exists() {
+        assert!(
+            Instant::now() < deadline,
+            "initial snapshot was not published"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
+    let old_snapshot = fs::read(&snapshot).unwrap();
+    replace_config(&config, &forwarding_config(peer_a.addr, peer_b.addr, false));
+    daemon.reload();
+    daemon.event("tdnsd: forwarding published generation=2");
+    assert_eq!(
+        exchange(&client, daemon.addr, 54011).unwrap(),
+        PEER_B_ANSWER
+    );
+    assert_eq!((peer_a.count(), peer_b.count()), (1, 1));
+
+    let deadline = Instant::now() + WAIT;
+    let mut new_snapshot = old_snapshot.clone();
+    while new_snapshot == old_snapshot {
+        assert!(
+            Instant::now() < deadline,
+            "snapshot did not publish the reloaded forwarding policy"
+        );
+        thread::sleep(Duration::from_millis(20));
+        new_snapshot = fs::read(&snapshot).unwrap();
+    }
+    drop(daemon);
+
+    let restored = Daemon::start_with_persistence(&config, None, Some(&snapshot));
+    assert_eq!(
+        exchange(&client, restored.addr, 54012).unwrap(),
+        PEER_B_ANSWER
+    );
+    assert_eq!(
+        peer_b.count(),
+        1,
+        "restored route answer unexpectedly reached the peer"
     );
 }
 

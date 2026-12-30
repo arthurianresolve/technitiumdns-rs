@@ -18,8 +18,8 @@ use tdns_transport::{DoqTrust, TlsTrust};
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct TargetKey {
-    transport: ForwardTransport,
-    endpoint: String,
+    pub(crate) transport: ForwardTransport,
+    pub(crate) endpoint: String,
 }
 
 impl TargetKey {
@@ -190,6 +190,7 @@ impl Prepared {
         })?;
         let mut identity = Sha256::new();
         identity.update(b"tdnsd forwarding inputs v1\0");
+        identity.update([u8::from(require_hybrid)]);
         identity.update((bytes.len() as u64).to_be_bytes());
         identity.update(bytes);
         if let Some(pem) = ca_pem {

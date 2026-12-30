@@ -34,6 +34,7 @@ const USAGE: &str = "Usage: tdnsd [--admin-listen LOOPBACK_IP:PORT] [--dns-liste
     [--serve-stale-seconds 10..604800] [--outbound-v4 IPV4] [--outbound-v6 IPV6]\n\
     [--ecs-max-v4 0..32] [--ecs-max-v6 0..128]\n\
     [--resolver-active 1..64] [--resolver-waiters 1..256] [--forwarder-cache-entries 1..1048576]\n\
+    [--forwarder-cache-persistence FILE]\n\
     [--encrypted-connections-per-client 1..128] [--encrypted-streams-per-client 1..128] [--encrypted-resolver-waiters-per-client 1..128]\n\
     [--dns-request-timeout-ms 100..60000]\n\
     [--dns-slots-per-peer 1..128] [--proxy-client-waiters 1..127] [--forwarder-health] [--forwarder-question-backoff] [--forwarder-cache-sieve] [--forwarder-doh-reuse] [--forwarder-doq-reuse]
@@ -71,6 +72,7 @@ struct Args {
     resolver_active: NonZeroUsize,
     resolver_waiters: NonZeroUsize,
     forwarder_cache_entries: NonZeroUsize,
+    persistent_cache: Option<PathBuf>,
     dns_request_timeout: Duration,
     dns_slots_per_peer: NonZeroUsize,
     encrypted_connections_per_client: Option<NonZeroUsize>,
@@ -109,6 +111,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut resolver_active = None;
     let mut resolver_waiters = None;
     let mut forwarder_cache_entries = None;
+    let mut persistent_cache = None;
     let mut dns_request_timeout = None;
     let mut dns_slots_per_peer = None;
     let mut encrypted_connections_per_client = None;
@@ -278,6 +281,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                     "forwarder cache entry limit",
                 )?);
             }
+            "--forwarder-cache-persistence" if persistent_cache.is_none() => {
+                persistent_cache = Some(PathBuf::from(args.next().ok_or(USAGE)?));
+            }
             "--dns-request-timeout-ms" if dns_request_timeout.is_none() => {
                 let value = args.next().ok_or(USAGE)?;
                 let milliseconds = value
@@ -366,7 +372,8 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
             || ecs_max_v6.is_some()
             || resolver_active.is_some()
             || resolver_waiters.is_some()
-            || forwarder_cache_entries.is_some())
+            || forwarder_cache_entries.is_some()
+            || persistent_cache.is_some())
     {
         return Err(
             "native resolver/authority configuration cannot use legacy resolver flags".into(),
@@ -374,6 +381,9 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     }
     if stale_window.is_some() && dns.upstream_udp.is_none() && forwarding.is_none() {
         return Err("--serve-stale-seconds requires a resolver peer".into());
+    }
+    if persistent_cache.is_some() && dns.upstream_udp.is_none() && forwarding.is_none() {
+        return Err("--forwarder-cache-persistence requires a resolver peer".into());
     }
     if (outbound_v4.is_some() || outbound_v6.is_some())
         && dns.upstream_udp.is_none()
@@ -446,6 +456,7 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
         resolver_waiters: resolver_waiters.unwrap_or(NonZeroUsize::new(256).unwrap()),
         forwarder_cache_entries: forwarder_cache_entries
             .unwrap_or(NonZeroUsize::new(4096).unwrap()),
+        persistent_cache,
         dns_request_timeout: dns_request_timeout.unwrap_or(Duration::from_secs(10)),
         dns_slots_per_peer: dns_slots_per_peer.unwrap_or(NonZeroUsize::new(16).unwrap()),
         encrypted_connections_per_client,
@@ -1018,6 +1029,7 @@ async fn run(config: Args) -> io::Result<()> {
                 active: config.resolver_active,
                 waiters: config.resolver_waiters,
                 cache_entries: config.forwarder_cache_entries,
+                persistent_cache: config.persistent_cache,
             },
         )?
     };
@@ -1319,6 +1331,49 @@ mod tests {
                 .as_deref(),
             Some("--forwarder-doq-reuse requires --forwarding-config")
         );
+    }
+
+    #[test]
+    fn persistent_forwarder_cache_requires_a_legacy_upstream_and_accepts_a_file_path() {
+        let missing_peer = [
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--forwarder-cache-persistence",
+            "/tmp/answers.cache",
+        ];
+        assert_eq!(
+            arguments(missing_peer.into_iter().map(str::to_owned))
+                .err()
+                .as_deref(),
+            Some("--forwarder-cache-persistence requires a resolver peer")
+        );
+
+        let options = [
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--upstream-udp",
+            "127.0.0.1:5353",
+            "--forwarder-cache-persistence",
+            "/tmp/answers.cache",
+        ];
+        assert_eq!(
+            arguments(options.into_iter().map(str::to_owned))
+                .unwrap()
+                .unwrap()
+                .persistent_cache,
+            Some(PathBuf::from("/tmp/answers.cache"))
+        );
+        let duplicate = [
+            "--dns-listen",
+            "127.0.0.1:0",
+            "--upstream-udp",
+            "127.0.0.1:5353",
+            "--forwarder-cache-persistence",
+            "/tmp/one.cache",
+            "--forwarder-cache-persistence",
+            "/tmp/two.cache",
+        ];
+        assert!(arguments(duplicate.into_iter().map(str::to_owned)).is_err());
     }
 
     #[test]

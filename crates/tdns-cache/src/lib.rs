@@ -140,6 +140,8 @@ pub struct CacheLimits {
 struct CacheValue<V> {
     answer: V,
     upstream_ecs: UpstreamEcsScope,
+    source: u8,
+    max_source: u8,
     bytes: usize,
     stale_until: u64,
     retry_at: u64,
@@ -167,6 +169,21 @@ pub struct CacheHit<'a, V> {
     pub public_scope: Option<u8>,
     /// Expiry minus now, in caller clock units; capped at `u32::MAX`.
     pub remaining_ttl: u32,
+}
+
+/// A live cache scope copied out for persistence or diagnostics. `expires_at`
+/// uses the same caller-owned monotonic clock as [`ScopedCache`].
+#[derive(Clone, Debug)]
+pub struct CacheSnapshotEntry<Q, V> {
+    pub key: CacheKey<Q>,
+    pub network: IpNet,
+    pub use_as: ScopeUse,
+    pub source: u8,
+    pub max_source: u8,
+    pub upstream_ecs: UpstreamEcsScope,
+    pub expires_at: u64,
+    pub bytes: usize,
+    pub answer: V,
 }
 
 pub struct StaleHit<'a, V> {
@@ -243,6 +260,35 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
 
     pub fn bytes(&self) -> usize {
         self.byte_count
+    }
+
+    /// Copy only fresh scopes. Expired and stale data is intentionally
+    /// excluded so a restart never extends a serve-stale window without
+    /// revalidating its owner policy.
+    pub fn snapshot(&self, now: u64) -> Vec<CacheSnapshotEntry<Q, V>>
+    where
+        Q: Clone,
+        V: Clone,
+    {
+        self.entries
+            .iter()
+            .flat_map(|(key, scopes)| {
+                scopes
+                    .iter()
+                    .filter(move |scope| now < scope.expires_at)
+                    .map(move |scope| CacheSnapshotEntry {
+                        key: (**key).clone(),
+                        network: scope.network,
+                        use_as: scope.use_as,
+                        source: scope.value.source,
+                        max_source: scope.value.max_source,
+                        upstream_ecs: scope.value.upstream_ecs,
+                        expires_at: scope.expires_at,
+                        bytes: scope.value.bytes,
+                        answer: scope.value.answer.clone(),
+                    })
+            })
+            .collect()
     }
 
     fn forget_entry(&mut self, entry: ScopedEntry<CacheValue<V>>) {
@@ -491,6 +537,8 @@ impl<Q: Eq + Hash, V> ScopedCache<Q, V> {
             value: CacheValue {
                 answer,
                 upstream_ecs,
+                source,
+                max_source,
                 bytes,
                 stale_until,
                 retry_at: 0,
@@ -1472,5 +1520,45 @@ mod tests {
         cache.reclaim_stale_for_admission(121, 30);
         assert!(cache.is_empty());
         assert_eq!(cache.bytes(), 0);
+    }
+
+    #[test]
+    fn snapshot_copies_only_fresh_scopes_with_their_admission_identity() {
+        let mut cache: ScopedCache<&'static str, &'static str> = ScopedCache::new(CacheLimits {
+            entries: NonZeroUsize::new(4).unwrap(),
+            bytes: NonZeroUsize::new(100).unwrap(),
+        });
+        let address = "198.51.100.8".parse().unwrap();
+        assert!(cache.insert(
+            key(1),
+            address,
+            24,
+            32,
+            UpstreamEcsScope::Reported(16),
+            50,
+            10,
+            "live",
+        ));
+        assert!(cache.insert(
+            key(2),
+            address,
+            24,
+            32,
+            UpstreamEcsScope::Absent,
+            20,
+            10,
+            "expired",
+        ));
+
+        let snapshot = cache.snapshot(20);
+        assert_eq!(snapshot.len(), 1);
+        assert_eq!(snapshot[0].key, key(1));
+        assert_eq!(snapshot[0].network, "198.51.0.0/16".parse().unwrap());
+        assert_eq!(snapshot[0].use_as, ScopeUse::Covering);
+        assert_eq!(snapshot[0].source, 24);
+        assert_eq!(snapshot[0].max_source, 32);
+        assert_eq!(snapshot[0].upstream_ecs, UpstreamEcsScope::Reported(16));
+        assert_eq!(snapshot[0].expires_at, 50);
+        assert_eq!(snapshot[0].answer, "live");
     }
 }
