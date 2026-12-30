@@ -63,6 +63,22 @@ blocking, prefetch, stale answers and DNSSEC validation. Preserve those
 settings for the four forwarding rows. Confirm matching zones and enabled
 policy rules separately before comparing authority, policy or the new mix.
 
+## Concurrency controls from dnsdist and Unbound
+
+The [three-pass DNSCrypt comparison](../../evidence/dnscrypt/benchmark.jsonl)
+used [a 300 ms deadline](../transport/dnscrypt/cmd/reference/main.go)
+and one source address. At four and eight workers, tdnsd, dnsdist and
+Unbound each completed all 2,400 requests per worker setting and transport.
+At 32 workers tdnsd lost 48 of 768 UDP and 54 of 768 TCP requests, while
+both peers completed all 768 on each transport. The burst exceeded
+[tdnsd's 16-slot per-source limit](../../evidence/dnscrypt/REVIEW.md#paired-rust-replay).
+
+For a separate concurrency check, use 800 requests each at four and eight
+workers, then 256 at 32 and 150 sequential recovery requests. Hold the
+source address fixed and record refusals and timeouts separately. Keep
+these counts out of the paced eight-client comparison. The encrypted
+trial used different server internals and cannot set ordinary UDP rates.
+
 ## What to keep fixed
 
 | Prior evidence | Implication for this pilot |
