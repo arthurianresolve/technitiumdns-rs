@@ -50,7 +50,8 @@ PRE_DNSCRYPT_OWNERSHIP_FOLDER = S05 / 'integrated-forwarder-e306c919'
 PRE_DENIAL_CACHE_FOLDER = S05 / 'integrated-forwarder-97b09ef5'
 PRE_PERSISTENCE_FOLDER = S05 / 'integrated-forwarder-4e0864be'
 PRE_NATIVE_QUIC_FOLDER = S05 / 'integrated-forwarder-83de0832'
-FOLDER = S05 / 'integrated-forwarder-6dff0228'
+PRE_REPORT_TEST_FOLDER = S05 / 'integrated-forwarder-6dff0228'
+FOLDER = S05 / 'integrated-forwarder-b142287c'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
@@ -72,7 +73,8 @@ PRE_DNSCRYPT_OWNERSHIP_SHA = '9f86dc8c79bb69af8bea93d765cc565c2bebda77d4004de4a0
 PRE_DENIAL_CACHE_SHA = '2a9ac5d592c99aee4353fa81c5bf3c1579d39fa615f82937ab9953fd35474826'
 PRE_PERSISTENCE_SHA = 'ef12a384c2ccc4af19464c6d0a1a63b38240aad73c5a01ca721c3d76b7070c1a'
 PRE_NATIVE_QUIC_SHA = 'c1e36bcdbb21d1d159031209df9bdd128b662ca1d37a00deafd07462fc0a0ab1'
-INTEGRATED_SHA = '0bc53b2f91ae4af7b5f0010a17d5ad77be9652681bed0c930367c9446429cdb2'
+PRE_REPORT_TEST_SHA = '0bc53b2f91ae4af7b5f0010a17d5ad77be9652681bed0c930367c9446429cdb2'
+INTEGRATED_SHA = '217d3115adac941b7a93cd63349b19cebf4617b784c4433d882141354c070ee4'
 PRE_ROUTE_SHARING_SHA = '870f96a7d2627395a1ec3ea35eacbe67e4cc778a4a576fac233ca35b9f583fa5'
 POOL_DOCS_SHA = '5e868a7be9077f427bf691aba9784a77089c06715d6e0940f2dd1b14db79af5a'
 ADMISSION_DOCS_SHA = '56cfae5f6f99a31ebfb86ba383a528edf08b7c66fdb61e63f02eebd716117d6b'
@@ -224,7 +226,8 @@ def verify():
                            (PRE_DNSCRYPT_OWNERSHIP_FOLDER, PRE_DNSCRYPT_OWNERSHIP_SHA),
                            (PRE_DENIAL_CACHE_FOLDER, PRE_DENIAL_CACHE_SHA),
                            (PRE_PERSISTENCE_FOLDER, PRE_PERSISTENCE_SHA),
-                           (PRE_NATIVE_QUIC_FOLDER, PRE_NATIVE_QUIC_SHA)):
+                           (PRE_NATIVE_QUIC_FOLDER, PRE_NATIVE_QUIC_SHA),
+                           (PRE_REPORT_TEST_FOLDER, PRE_REPORT_TEST_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit', 'denial_capture_commit'):
