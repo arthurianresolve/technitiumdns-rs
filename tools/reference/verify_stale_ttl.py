@@ -15,7 +15,7 @@ from runtime_source import same_runtime_source
 from stale_ttl_cases import EVENTS, REFERENCE, ROOT, ROLES, original, schedule, sha, sources
 
 
-CAPTURE = 'b142287c1796e412e798a9d43461815f23a2f7a1'
+CAPTURE = 'c76eb2080affe8adfd66aff51d0dd3a2c2fd3687'
 ARCHIVE = ROOT / 'evidence/s05/stale-ttl-d465cf5e/report.json.gz'
 ARCHIVE_SHA = '8acd8eb8c2cf0dbeb19d588a1a5b660929aae4611134326182b4d06575c26344'
 PRE_RELOAD = ROOT / 'evidence/s05/stale-ttl-502ece5a/report.json.gz'
@@ -30,13 +30,18 @@ PRE_PERSISTENCE = ROOT / 'evidence/s05/stale-ttl-97b09ef5/report.json.gz'
 PRE_PERSISTENCE_SHA = '0cbef7f939df3344fd35830736ea483cd0fa8d8fdc5466a3f6b82f180db75656'
 PRE_NATIVE_QUIC = ROOT / 'evidence/s05/stale-ttl-83de0832/report.json.gz'
 PRE_NATIVE_QUIC_SHA = '5f97780f753547c684ea793c0f4a352d7967e8d5b7f6fee923452e582b90c585'
-REPORT = ROOT / 'evidence/s05/stale-ttl-b142287c/report.json.gz'
-REPORT_SHA = '82fe318cde6c547bcce9d2027ee1eee08644637811ad4375f6c50b0c3bd4ebac'
-BUILDS = ROOT / 'evidence/s05/cache-default-b142287c/schedules.json.gz'
-BUILDS_SHA = '3b632883a579009c516ed8bd47362aa04d4d90df79b9fb10f1e155f692ea0d97'
+PRE_INDEXED_CACHE = ROOT / 'evidence/s05/stale-ttl-b142287c/report.json.gz'
+PRE_INDEXED_CACHE_SHA = '82fe318cde6c547bcce9d2027ee1eee08644637811ad4375f6c50b0c3bd4ebac'
+REPORT = ROOT / 'evidence/s05/stale-ttl-c76eb208/report.json.gz'
+REPORT_SHA = '0c291eb6a834ab2a6888c5b6aeee9fe9631723aeef008098413111bd631469f5'
+BUILDS = ROOT / 'evidence/s05/cache-default-c76eb208/schedules.json.gz'
+BUILDS_SHA = '9bb5b7e26140db37254799afbdf294ffa26d9932b4ccf554151a06475e5a90c3'
 AUTHORITY_SHA = '73a399bdd15b63951820b817d5ee80c2d4ebddd221a0b7d4082e6a70c9046224'
 INVALID_SHA = 'bb969c0722b5769e3d2558d313b43c333e8756bf5b814fc52b8e2854d0ae4826'
 SECOND = 10**9
+# The indexed FIFO adds 48 bytes per resident answer, including a stale one.
+POSITIVE_CHARGE = 1125 + 48
+NEGATIVE_CHARGE = 1155 + 48
 
 
 ORIGINAL_CAPTURE = '38b9818cdf03cb4b5fc7f94f3d41479c238b9ee9'
@@ -172,7 +177,7 @@ def check_counters(row, reporting, failed, recovery):
     if reporting:
         initial['budget'] = dict(cache_entries=0, cache_reserved_bytes=0, failure_entries=0,
                                  validation_reuse_entries=0)
-        final['budget'] = dict(initial['budget'], cache_entries=1, cache_reserved_bytes=1125)
+        final['budget'] = dict(initial['budget'], cache_entries=1, cache_reserved_bytes=POSITIVE_CHARGE)
     require(same_record(row['initial'], initial) and same_record(row['final'], final),
             'resolver counters or resource charges differ')
 
@@ -195,7 +200,7 @@ def check_cache(row, spec, failed, recovery):
         negative = row['profile']['scenario'] in ('late_nxdomain', 'late_nodata') and not replacement
         ttl = spec['refresh_ttl'] if replacement else spec['prime_ttl']
         selected = None if event == 'publish' else True
-        charge = 1155 if negative else 1125
+        charge = NEGATIVE_CHARGE if negative else POSITIVE_CHARGE
         common = dict(name=spec['name'] + '.', route=0, generation=0, ecs=None, client_source=None, unchecked=False)
         entry = dict(common, need_signatures=True, network=None, scope_use=None, answer_scope='None',
                      ttl=ttl, positive=not negative, negative_with_soa=negative, fresh=index == 0 or replacement,
@@ -238,6 +243,7 @@ def verify(*, require_current=True):
     pinned(ARCHIVE, ARCHIVE_SHA)
     pinned(PRE_RELOAD, PRE_RELOAD_SHA)
     pinned(PRE_ACCOUNTING, PRE_ACCOUNTING_SHA)
+    pinned(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA)
     pinned(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     pinned(PRE_PERSISTENCE, PRE_PERSISTENCE_SHA)
     pinned(PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA)
@@ -252,6 +258,8 @@ def verify(*, require_current=True):
            'd24ce05997da6dde39b1fa06275a0d73154eb7a78bbbc7d01231235e478df8b2')
     pinned(ROOT / 'evidence/s05/cache-default-83de0832/schedules.json.gz',
            '4056e116dc81816dedfe9f7d961d512b4a60e2b8db4e2557f5c31079a74d694d')
+    pinned(ROOT / 'evidence/s05/cache-default-b142287c/schedules.json.gz',
+           '3b632883a579009c516ed8bd47362aa04d4d90df79b9fb10f1e155f692ea0d97')
     report = pinned(REPORT, REPORT_SHA)
     result = validate(report, require_current=require_current)
     spec, _ = original()

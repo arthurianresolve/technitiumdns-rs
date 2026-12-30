@@ -105,6 +105,7 @@ class StaleTtlTests(unittest.TestCase):
         self.reject_row(12, lambda r: r['final'].update(refresh_failures=0), 'resolver counters')
         self.reject_row(14, lambda r: r['final'].update(upstream_exchange_attempts=2), 'resolver counters')
         self.reject_row(36, lambda r: r['final']['budget'].update(cache_entries=0), 'resource charges')
+        self.reject_row(36, lambda r: r['final']['budget'].update(cache_reserved_bytes=1125), 'resource charges')
 
     def test_cache_selection_and_worker_ownership(self):
         self.reject_row(18, lambda r: r['snapshots'][1].update(request_in_flight=False), 'refresh ownership')
