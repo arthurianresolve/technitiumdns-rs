@@ -4,9 +4,9 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import APEX, INPUTS, QUESTION, SALTS, schedule
 from denial_corpus_cases import CANDIDATE, FOLDER
-from denial_replay import PRE_REPORT_TEST, PRE_NATIVE_QUIC, PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, check_capture, pinned
+from denial_replay import CAPTURE, PRE_INDEXED_CACHE, PRE_REPORT_TEST, PRE_NATIVE_QUIC, PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, check_capture, pinned
 from verify_denial_corpus import digest, request_digest
-from verify_validation_lifetimes import CHAIN, budget, check_pair
+from verify_validation_lifetimes import CHAIN, answer_charge, budget, check_pair
 from verify_zero_coexistence import validate_build
 
 BASELINE = 'c50d44da0662f2d3afd613d0452a7a737bd0d8bc'
@@ -19,7 +19,8 @@ PRE_DNSCRYPT_OWNERSHIP_SHA = 'd1cbefd8eee67fa5cc8af2791da4009000cde336348a71121c
 PRE_PERSISTENCE_SHA = 'a46598873fff298472f574c65a4b1192c244fcf2e3f36c922a39832709f61380'
 PRE_NATIVE_QUIC_SHA = 'dd3773fa88c67ff2e499854bf6228508a2ecf918e01ba8a8af22217cdd6648ac'
 PRE_REPORT_TEST_SHA = '434f4d4214bfec7c9be85221a69f556b0b0516957328393932207ccec6dcb6f2'
-AFTER_SHA = 'd7327b901cb027d34628b59c2ae59c63e309f4532549d6c6c5aec403585f67d5'
+PRE_INDEXED_CACHE_SHA = 'd7327b901cb027d34628b59c2ae59c63e309f4532549d6c6c5aec403585f67d5'
+AFTER_SHA = '6006fd620a7f51c13592830d3fc1ba9eb200eb16ba5c96137bb41e715be6f0b5'
 PRE_DESCRIPTORS_SHA = '136631d2fa3135da99f0e55a09df8645b872f11f254328e8a1e030ec803a91d5'
 ADMISSION_DOCS_SHA = '19f2c8ebf31e63e4449733746cc291522408acc017e4b8ad02455d9145bf516e'
 POOL_DOCS_SHA = 'da84e72f90091bc9e98bde40e481ec5a848c626c82cd6c55971a11574454a2b2'
@@ -94,7 +95,7 @@ def check_peer(events, phase, profile, failed_boundary):
                 and digest(event['reply_sha256']), 'peer envelope differs')
 
 
-def check_trial(row, profile, index, before):
+def check_trial(row, profile, index, before, *, indexed):
     value = profile['value']
     failed_boundary = before and value == 'expiration'
     invalid = value in ('expired', 'future')
@@ -107,7 +108,7 @@ def check_trial(row, profile, index, before):
         charge = 3263 if mixed else 2417 if value == 'salted' else 2413
     if invalid or value in (0, 'expiration'):
         charge = 0
-    expected = dict(budget(0), cache_entries=int(charge > 0), cache_reserved_bytes=charge,
+    expected = dict(budget(0), cache_entries=int(charge > 0), cache_reserved_bytes=answer_charge(charge, indexed=indexed),
                     failure_entries=int(failed_boundary))
     phases = ['cold', 'repeat', 'aged', 'expired'] if value == 3 else ['cold', 'repeat']
     require(len(row['replies']) == len(phases) and same_record(row['initial'], budget(0)),
@@ -177,7 +178,7 @@ def validate(record, *, before, require_current=True):
                 require(row['anchor'] not in anchors, 'reused trust anchor')
             anchors.add(row['anchor'])
             check_fixture(row, profile)
-            check_trial(row, profile, index, before)
+            check_trial(row, profile, index, before, indexed=record['source_commit'] == CAPTURE)
             replies += len(row['replies'])
             peers += sum(len(r['peer']) for r in row['replies'])
         check_chains(group)
@@ -196,6 +197,7 @@ def verify(*, require_current=True):
     validate(pinned(PRE_PERSISTENCE / 'bounds.json.gz', PRE_PERSISTENCE_SHA), before=False, require_current=False)
     validate(pinned(PRE_NATIVE_QUIC / 'bounds.json.gz', PRE_NATIVE_QUIC_SHA), before=False, require_current=False)
     validate(pinned(PRE_REPORT_TEST / 'bounds.json.gz', PRE_REPORT_TEST_SHA), before=False, require_current=False)
+    validate(pinned(PRE_INDEXED_CACHE / 'bounds.json.gz', PRE_INDEXED_CACHE_SHA), before=False, require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'bounds.json.gz', PRE_DESCRIPTORS_SHA), before=False, require_current=False)
     validate(pinned(ADMISSION_DOCS / 'bounds.json.gz', ADMISSION_DOCS_SHA), before=False, require_current=False)
     after = validate(pinned(CANDIDATE / 'bounds.json.gz', AFTER_SHA), before=False, require_current=require_current)

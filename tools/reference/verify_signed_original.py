@@ -35,9 +35,11 @@ PRE_NATIVE_QUIC = ROOT / 'evidence/s05/signed-original-3b02f5da/report.json.gz'
 PRE_NATIVE_QUIC_SHA = '41a2ff977053e6d06bbc852981f8cda393f706dca4e36c3fa84a4e2fbaf185f3'
 PRE_REPORT_TEST = ROOT / 'evidence/s05/signed-original-52a73aa9/report.json.gz'
 PRE_REPORT_TEST_SHA = 'e13bbc895d58a1c42243cd7ba3f26218889100c4c43a1334f5a63e5d0a54a7fe'
-REPORT = ROOT / 'evidence/s05/signed-original-adc2d99c/report.json.gz'
-REPORT_SHA = '695df522ba886adc1dae29b0b8a1aae49f7e6adef9f3c02c40003d1ff77ca470'
-DRIVER_SHA = 'fe9cfdf2c9c680636a8491a7763ef403e77eb10187b7e0fbc673a479c3e0bbd1'
+PRE_INDEXED_CACHE = ROOT / 'evidence/s05/signed-original-adc2d99c/report.json.gz'
+PRE_INDEXED_CACHE_SHA = '695df522ba886adc1dae29b0b8a1aae49f7e6adef9f3c02c40003d1ff77ca470'
+REPORT = ROOT / 'evidence/s05/signed-original-bc39de29/report.json.gz'
+REPORT_SHA = 'e23cc387601c14b966a34020b4b1546c3aa329e90da11b90239d06c21c416851'
+DRIVER_SHA = '05fb9b81a7aa4648205f1098c7f896d96ad5b1d6ae67e41d8baefcdc065f91bd'
 
 # Observations on the pinned original. The independent RFC verdicts for
 # ordinary validation remain in RFC8198-REVIEW-CORPUS.json.
@@ -271,6 +273,7 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_PERSISTENCE, PRE_PERSISTENCE_SHA)
     pinned_bytes(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     pinned_bytes(PRE_REPORT_TEST, PRE_REPORT_TEST_SHA)
+    pinned_bytes(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 

@@ -59,6 +59,13 @@ class ValidationLifetimeTests(unittest.TestCase):
                 with self.subTest(role=role, profile=index):
                     self.rejected(index, change)
 
+    def test_fifo_index_charge_belongs_only_to_the_candidate_answer(self):
+        before, after = [run['replies'][0]['snapshot'] for run in self.report['rows'][0]['runs']]
+        self.assertEqual(after, dict(before, cache_reserved_bytes=before['cache_reserved_bytes'] + 48))
+        for role, other in ((0, after), (1, before)):
+            with self.subTest(role=role):
+                self.rejected(0, lambda row: row['runs'][role]['replies'][0].update(snapshot=other))
+
     def test_zero_lifetime_has_no_charge_and_requires_fresh_validation(self):
         self.rejected(5, lambda row: row['runs'][1]['replies'][2]['snapshot'].update(
             validation_reuse_reserved_bytes=2322))

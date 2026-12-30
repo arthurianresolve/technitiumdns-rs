@@ -16,8 +16,8 @@ from runtime_qualification import qualify_runtime_source
 from runtime_source import same_runtime_source
 
 
-CAPTURE = '3972c64f72928eadea5cf95b1b0f321b466769f2'
-REPORT = ROOT / 'evidence/s05/insecure-child-control/3972c64f-report.json.gz'
+CAPTURE = 'bc39de29586cf8c406f455963725f5260c8aaeb6'
+REPORT = ROOT / 'evidence/s05/insecure-child-control/bc39de29-report.json.gz'
 PRE_RELOAD_BUILD = FOLDER / '0ffdc971-build.json'
 PRE_RELOAD_BUILD_SHA = '45491fe7499e1c9b438512744985225b303637be15b8a68d18f8f501104f3d9b'
 PRE_DOH_BODY_BUILD = ROOT / 'evidence/s05/insecure-child-control/bc8be5d9-build.json'
@@ -32,9 +32,11 @@ PRE_REPORT_TEST_BUILD = ROOT / 'evidence/s05/insecure-child-control/6dff0228-bui
 PRE_REPORT_TEST_BUILD_SHA = '6c153a21e0a040cb83586c199004320a856f75508e3905a41e56336a38fc5a00'
 PRE_INDEXED_CACHE_BUILD = ROOT / 'evidence/s05/insecure-child-control/b142287c-build.json'
 PRE_INDEXED_CACHE_BUILD_SHA = '29651e6fdcc45a74b55c77b4ff990afae8f08d2069c9c9df211677578ac025cb'
-BUILD = ROOT / 'evidence/s05/insecure-child-control/3972c64f-build.json'
-BUILD_SHA = '02abf6c44eb1bc749fbed81e5d7e1752d2f5cb8517e4ac671c648d1e146f3aef'
-REPORT_SHA = '3b1dd97941071ca91dd7092162fc765fe53f57c134d8de66e5979aa7f7d2f84e'
+PRE_UDP_REFRESH_BUILD = ROOT / 'evidence/s05/insecure-child-control/3972c64f-build.json'
+PRE_UDP_REFRESH_BUILD_SHA = '02abf6c44eb1bc749fbed81e5d7e1752d2f5cb8517e4ac671c648d1e146f3aef'
+BUILD = ROOT / 'evidence/s05/insecure-child-control/ee75756b-build.json'
+BUILD_SHA = '4c8d47152635cd1d80cfe19fcf2da7fd1115f2be1f1db8337058650e7c7e9bbe'
+REPORT_SHA = 'ee0e90bc8b885d86992d7eaefaa3663568420704af6c02e5484aae3d3f70d627'
 
 
 @dataclass(frozen=True)
@@ -56,6 +58,10 @@ class Cohort:
 
 COHORTS = {
     'current': Cohort(CAPTURE, REPORT, REPORT_SHA, BUILD, BUILD_SHA, budget_version=6, dnscrypt_reported=True),
+    'before-udp-refresh': Cohort('3972c64f72928eadea5cf95b1b0f321b466769f2',
+        ROOT / 'evidence/s05/insecure-child-control/3972c64f-report.json.gz',
+        '3b1dd97941071ca91dd7092162fc765fe53f57c134d8de66e5979aa7f7d2f84e',
+        PRE_UDP_REFRESH_BUILD, PRE_UDP_REFRESH_BUILD_SHA, budget_version=6, dnscrypt_reported=True),
     'before-indexed-cache': Cohort('adc2d99c52068e5661b5e960378c16a742100614',
         ROOT / 'evidence/s05/insecure-child-control/adc2d99c-report.json.gz',
         '6d7e32210934b84512f2e87a6e899306305b868e59e912c69403e78ffea71366',

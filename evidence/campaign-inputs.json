@@ -2507,7 +2507,8 @@
         "evidence/s05/denial-handoff/3b02f5da-report.json.gz",
         "evidence/s05/denial-handoff/52a73aa9-report.json.gz",
         "evidence/s05/denial-handoff/adc2d99c-report.json.gz",
-        "evidence/s05/denial-handoff/3972c64f-report.json.gz"
+        "evidence/s05/denial-handoff/3972c64f-report.json.gz",
+        "evidence/s05/denial-handoff/bc39de29-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py",
       "exclude_inputs": [
@@ -2578,7 +2579,9 @@
         "evidence/s05/insecure-child-control/b142287c-build.json",
         "evidence/s05/insecure-child-control/adc2d99c-report.json.gz",
         "evidence/s05/insecure-child-control/3972c64f-report.json.gz",
-        "evidence/s05/insecure-child-control/3972c64f-build.json"
+        "evidence/s05/insecure-child-control/3972c64f-build.json",
+        "evidence/s05/insecure-child-control/ee75756b-build.json",
+        "evidence/s05/insecure-child-control/bc39de29-report.json.gz"
       ],
       "checker": "tools/reference/verify_insecure_child.py",
       "exclude_inputs": [
@@ -2901,7 +2904,8 @@
         "evidence/s03/udp-boundaries/requalification-bc8be5d9",
         "evidence/s03/udp-boundaries/requalification-a9f2821c",
         "evidence/s03/udp-boundaries/requalification-83de0832",
-        "evidence/s03/udp-boundaries/requalification-b142287c"
+        "evidence/s03/udp-boundaries/requalification-b142287c",
+        "evidence/s03/udp-boundaries/requalification-ee75756b"
       ],
       "checker": "tools/reference/verify_udp_fuzz_run.py"
     },
@@ -3268,7 +3272,8 @@
         "evidence/s05/denial-corpus-83de0832/build.json",
         "evidence/s05/denial-corpus-6dff0228/build.json",
         "evidence/s05/denial-corpus-b142287c/build.json",
-        "evidence/s05/native-doh-fin-3972c64f"
+        "evidence/s05/native-doh-fin-3972c64f",
+        "evidence/s05/denial-corpus-ee75756b/build.json"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     },

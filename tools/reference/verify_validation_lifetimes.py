@@ -3,7 +3,7 @@
 import json
 
 from compare_policy_lists import require
-from denial_replay import PRE_REPORT_TEST, PRE_NATIVE_QUIC, PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_Q046_CORPUS, PRE_RELOAD, PREVIOUS, PRIOR_CORPUS, check_capture, pinned
+from denial_replay import CAPTURE, PRE_INDEXED_CACHE, PRE_REPORT_TEST, PRE_NATIVE_QUIC, PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_Q046_CORPUS, PRE_RELOAD, PREVIOUS, PRIOR_CORPUS, check_capture, pinned
 from compare_resolver_validation import same_record
 from denial_corpus_cases import CANDIDATE, PLAN, PLAN_SHA, sha
 from validation_lifetime_cases import (ABSENT, APEX, BEFORE, CUT, FAMILY, FULL,
@@ -19,7 +19,8 @@ PRE_DNSCRYPT_OWNERSHIP_SHA = 'cf3fbaf8e158e596ee56e77429b5110772457ab6c093adf995
 PRE_PERSISTENCE_SHA = 'f184d5000d2c2ab738a749816abcd3866f80ea11f824a97ca726e0ce09fbeec6'
 PRE_NATIVE_QUIC_SHA = '3dfa88329feebeb0d26ac3d0fdef45a490c992a93c869e030b95f5cb595a8351'
 PRE_REPORT_TEST_SHA = '544592c3fde3098908f3434ea2984b6673c0dc61379a642447620e3dfbed07f1'
-REPORT_SHA = '1ff713558783a4581f6d5d3909549cfa7c90dcbbbda1ca151fabca9b33426a06'
+PRE_INDEXED_CACHE_SHA = '1ff713558783a4581f6d5d3909549cfa7c90dcbbbda1ca151fabca9b33426a06'
+REPORT_SHA = '3d5b7915f69b26edc1d91133d32abbfadacc6f3b9b68bbcd98a16098f04bc85c'
 PRE_DESCRIPTORS_SHA = '83335c14a5cba0391dbfb803c553149e9a08a41966bf0ee5b7d32c1ebe19d1b8'
 ADMISSION_DOCS_SHA = '356a943a94c3f3840d37934524ca51d84ff2cb357824ede142929554892bfbfa'
 POOL_DOCS_SHA = '7634060312aa1b2a78d36b08d52ed73ece5e4682414cead946def3b7ee19cfa8'
@@ -35,9 +36,15 @@ ANSWER_BYTES = {CUT: 1561, APEX: 1537, PARENT: 1488, 'NSEC': 3050, 'NSEC3': 4103
 REUSE_BYTES = {CUT: 2322, APEX: 2306, PARENT: 2264}
 
 
-def budget(cap, answer=None, reuse=None):
+def answer_charge(charge, *, indexed):
+    """Include the indexed FIFO reservation only for a resident ordinary answer."""
+    # S05-WAITER-CAP independently measured the 48-byte increment on both builds.
+    return charge + 48 if indexed and charge else charge
+
+
+def budget(cap, answer=None, reuse=None, *, indexed=False):
     return dict(cache_entry_limit=1, cache_entries=int(answer is not None),
-                cache_reserved_bytes=ANSWER_BYTES.get(answer, 0), failure_entries=0,
+                cache_reserved_bytes=answer_charge(ANSWER_BYTES.get(answer, 0), indexed=indexed), failure_entries=0,
                 validation_reuse_entry_limit=cap, validation_reuse_byte_limit=65536 * cap,
                 validation_reuse_entries=int(reuse is not None) * cap,
                 validation_reuse_reserved_bytes=REUSE_BYTES.get(reuse, 0) * cap)
@@ -98,7 +105,7 @@ def check_peer(events, query, first, expired, cap, first_zero, eviction_hit):
                 and digest(event['reply_sha256']), 'peer envelope differs')
 
 
-def check_run(row, profile, run, checks):
+def check_run(row, profile, run, checks, *, indexed):
     kind, cap = profile['kind'], profile['capacity']
     baseline = run['role'] == 'before'
     require(same_record(run['initial'], budget(cap)) and same_record(run['exit_code'], 0),
@@ -156,7 +163,8 @@ def check_run(row, profile, run, checks):
         reuse = APEX if denial else name
         if invalid or min(ttls) == 0:
             answer, reuse = APEX if i else None, APEX
-        require(same_record(result['snapshot'], budget(cap, answer, reuse)), 'cache charge or retention differs')
+        expected = budget(cap, answer, reuse, indexed=indexed)
+        require(same_record(result['snapshot'], expected), 'cache charge or retention differs')
     return work
 
 
@@ -204,7 +212,8 @@ def validate(record, *, require_current=True):
         for run in row['runs']:
             require(digest(run['process']) and run['process'] not in processes, 'duplicate process')
             processes.add(run['process'])
-            work[run['role']] += check_run(row, profile, run, checks)
+            indexed = record['source_commit'] == CAPTURE and run['role'] == 'after'
+            work[run['role']] += check_run(row, profile, run, checks, indexed=indexed)
             replies += len(run['replies'])
         pair = [[r['supplied'] for r in run['replies']] for run in row['runs']]
         require(same_record(*pair), 'paired signed inputs differ')
@@ -224,6 +233,7 @@ def verify(*, require_current=True):
     validate(pinned(PRE_PERSISTENCE / 'lifetimes.json.gz', PRE_PERSISTENCE_SHA), require_current=False)
     validate(pinned(PRE_NATIVE_QUIC / 'lifetimes.json.gz', PRE_NATIVE_QUIC_SHA), require_current=False)
     validate(pinned(PRE_REPORT_TEST / 'lifetimes.json.gz', PRE_REPORT_TEST_SHA), require_current=False)
+    validate(pinned(PRE_INDEXED_CACHE / 'lifetimes.json.gz', PRE_INDEXED_CACHE_SHA), require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'lifetimes.json.gz', PRE_DESCRIPTORS_SHA), require_current=False)
     validate(pinned(ADMISSION_DOCS / 'lifetimes.json.gz', ADMISSION_DOCS_SHA), require_current=False)
     return validate(pinned(CANDIDATE / 'lifetimes.json.gz', REPORT_SHA), require_current=require_current)

@@ -38,8 +38,10 @@ PRE_NATIVE_QUIC = ROOT / 'evidence/s05/signed-original-3b02f5da/shapes.json.gz'
 PRE_NATIVE_QUIC_SHA = 'c2d8937ea7ad233a5a65d34627089c2203a1a23574db3d9558660080ba0286e2'
 PRE_REPORT_TEST = ROOT / 'evidence/s05/signed-original-52a73aa9/shapes.json.gz'
 PRE_REPORT_TEST_SHA = '41b0dbf9d43c9cdc0691175534a351e659431e911b408772b86b55545b73a080'
-REPORT = ROOT / 'evidence/s05/signed-original-adc2d99c/shapes.json.gz'
-REPORT_SHA = '76611b197f4f131599150896b763d6597280506bf6d6de891b6b3fd71f786a8a'
+PRE_INDEXED_CACHE = ROOT / 'evidence/s05/signed-original-adc2d99c/shapes.json.gz'
+PRE_INDEXED_CACHE_SHA = '76611b197f4f131599150896b763d6597280506bf6d6de891b6b3fd71f786a8a'
+REPORT = ROOT / 'evidence/s05/signed-original-bc39de29/shapes.json.gz'
+REPORT_SHA = '5bd06c130fa7437d821a6d7327a0c9cd5ae338f688b30f2e218958d5989b7ea9'
 SOURCE = 'tools/reference/capture_signed_shapes.py'
 
 
@@ -152,6 +154,7 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_PERSISTENCE, PRE_PERSISTENCE_SHA)
     pinned_bytes(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     pinned_bytes(PRE_REPORT_TEST, PRE_REPORT_TEST_SHA)
+    pinned_bytes(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
