@@ -3060,7 +3060,9 @@
         "evidence/s05/native-doh-fin-78a77061",
         "evidence/s05/native-doh-fin-ace40ca6",
         "evidence/s05/native-doh-fin-cfa9daa8",
-        "evidence/s05/denial-corpus-97b09ef5/build.json"
+        "evidence/s05/native-doh-fin-9734126f",
+        "evidence/s05/denial-corpus-97b09ef5/build.json",
+        "evidence/s05/denial-corpus-83de0832/build.json"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
     },
