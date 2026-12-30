@@ -47,8 +47,14 @@ def estimate():
     rates = {phase: pilot_rate(min(actor[phase]['median_qps']
                                    for series in observed.values() for actor in series.values()))
              for phase in SCOPES}
+    expected = {}
+    for phase, kinds in SCOPES.items():
+        offered = 60 * rates[phase]
+        cycles, remainder = divmod(offered, len(kinds))
+        misses = cycles * kinds.count('cold') + kinds[:remainder].count('cold')
+        expected[phase] = dict(offered=offered, correct_replies=offered, upstream_queries=misses)
     return dict(case='S15-IO-001', scope='shared-host-loopback-pilot', target_credit=0,
-                suggested_qps=rates, historical=observed)
+                suggested_qps=rates, expected_60s=expected, historical=observed)
 
 
 if __name__ == '__main__':

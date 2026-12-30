@@ -38,6 +38,31 @@ NXDOMAIN and cold misses. Start the new mix, authority and policy at
 1,000 queries/s as exploratory rows. There is no matched Technitium and
 stock Rust rate in these archives for those rows.
 
+## Expected work in one 60-second target phase
+
+The estimator calculates these counts from the request order and proposed
+rates. They exclude priming, overload and the final recovery lookup.
+
+| Workload | Offered queries | Correct replies | Upstream queries |
+|---|---:|---:|---:|
+| Warm positive | 300,000 | 300,000 | 0 |
+| Warm NXDOMAIN | 300,000 | 300,000 | 0 |
+| Distinct cold names | 60,000 | 60,000 | 60,000 |
+| Historical mixed | 120,000 | 120,000 | 30,000 |
+
+Preserve the [eight loopback clients](q042/diagnostic.py) and the
+100,000-entry limit on both explicit forwarders. Give each workload a
+fresh process. Use a unique name for every miss, even across DNS ID wraps.
+Match replies by client, ID and question. Keep IDs unique among outstanding
+queries on each socket. Adapt the [two-second batch deadline](socket_trial.py)
+to a two-second deadline per send and count late replies separately. Pace
+from the planned send times so a slow reply cannot reduce the offered load.
+
+The [historical Technitium host](q042/Reference/Program.cs) disables
+blocking, prefetch, stale answers and DNSSEC validation. Preserve those
+settings for the four forwarding rows. Confirm matching zones and enabled
+policy rules separately before comparing authority, policy or the new mix.
+
 ## What to keep fixed
 
 | Prior evidence | Implication for this pilot |
@@ -59,13 +84,14 @@ Use the same thresholds for both implementations.
 | Low and target CPU | 80% of one assigned daemon CPU | Matches the proposed reference fraction. At 5,000 replies/s this allows 160,000 CPU ns per reply. Normalize against actual goodput. |
 | Peak process RSS | 128 MiB | The largest paired process sample was 75 MiB. This is a small-cache diagnostic threshold. Record actual occupancy and flag unbounded growth separately. |
 | Recovery | 5 s | Existing reference proposal, followed by a successful cold lookup and cleanup. |
-| Wrong, duplicate or lost replies | Zero outside overload | Require correct, unique replies throughout. Report overload loss per pair and reject any observer loss. |
+| Wrong or duplicate replies | Zero throughout | Check every reply, including overload and recovery. |
+| Lost replies | Zero outside overload | Report overload loss per pair and reject any observer loss. |
 
 ## Proposed measurement and stop rules
 
 1. Use isolated loopback, a synthetic authority and a pinned release build for each role. Record CPU contention and available memory. Verify IDs, questions, RCODEs, answers, TTLs and upstream work. Keep the one-client 15/16/17 and ten-client 127/128/129 admission controls separate from steady traffic.
 2. Run a separate paced pilot at 500, 1,000, 2,000, 5,000, 10,000, 20,000 and 50,000 queries/s. Stop escalation at the first missed reply deadline or generator shortfall. Record the full offered and received counts. For each workload predeclare a common overload step above its target only if the generator sustains that rate. The unpaced 8,192-query burst cannot establish such a rate.
-3. Once calibrated, freeze 12 alternating pairs. Use 10 seconds of warm-up, 30 seconds at 500 queries/s, 60 seconds at the proposed rate, 30 seconds of overload and 30 seconds of recovery per workload. Keep warm names valid throughout, with a synthetic TTL of at least 300 seconds. Check zero upstream work for warm reads, one request per distinct miss, and a successful final cold lookup. Record all runs, including slow or incomplete ones.
+3. Once calibrated, freeze 12 alternating pairs. Run warm-up for 10 seconds and low load for 30 seconds, both at 500 queries/s. Follow with 60 seconds at the proposed rate, 30 seconds of overload and 30 seconds of recovery at 500 queries/s. Use effective positive and negative TTLs of at least 300 seconds for primed names. Record evictions, unexpected refetches and the result of a final cold lookup. Keep all runs, including slow or incomplete ones.
 4. Apply the provisional budgets per workload. Record CPU ns per correct reply, peak RSS and per-stage loss. Keep warm, cold and mixed p99 separate. The 100,000-entry reference workload needs its own memory assessment.
 5. Report paired medians and the third and tenth ordered ratios, together with all losses and observed variability. For a subsequent Rust socket optimization, retain the project's 5% throughput gain and 5% low-load CPU and p99 regression limits. Comparing different implementations does not decide whether a Rust optimization clears those limits.
 

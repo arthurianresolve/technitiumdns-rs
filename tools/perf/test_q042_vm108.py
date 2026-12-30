@@ -19,6 +19,12 @@ class Vm108PilotTests(unittest.TestCase):
         result = estimate()
         self.assertEqual(result['target_credit'], 0)
         self.assertEqual(result['suggested_qps'], dict(warm=5000, negative=5000, cold=1000, mixed=2000))
+        self.assertEqual(result['expected_60s'], {
+            'warm': dict(offered=300000, correct_replies=300000, upstream_queries=0),
+            'negative': dict(offered=300000, correct_replies=300000, upstream_queries=0),
+            'cold': dict(offered=60000, correct_replies=60000, upstream_queries=60000),
+            'mixed': dict(offered=120000, correct_replies=120000, upstream_queries=30000),
+        })
         self.assertEqual(len(result['historical']), 2)
         for series in result['historical'].values():
             self.assertEqual(set(series), {'technitium', 'stock'})
