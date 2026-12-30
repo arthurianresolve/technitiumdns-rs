@@ -144,6 +144,7 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         self.assertNotIn("crates/tdns-resolver/tests/multi_target.rs", SOURCE_PATHS)
         self.assertIn("crates/tdns-resolver/src/pool.rs", SOURCE_PATHS)
         self.assertIn("crates/tdns-resolver/src/native_sockets.rs", SOURCE_PATHS)
+        self.assertIn("crates/tdns-resolver/src/persistent_cache.rs", SOURCE_PATHS)
         self.assertIn("vendor/hickory-resolver/src/caching_client.rs", SOURCE_PATHS)
         self.assertIn("vendor/hickory-resolver/src/resolver.rs", SOURCE_PATHS)
         self.assertIn("crates/tdnsd/src/main.rs", SOURCE_PATHS)
@@ -986,6 +987,22 @@ fn write_dnscrypt_resource_report(
             pool = root / "crates/tdns-resolver/src/pool.rs"
             pool.write_text(pool.read_text().replace("resource owner v1", "resource owner changed"))
             with self.assertRaisesRegex(SourceScopeError, "relevant worktree edits: .*pool.rs"):
+                check_source_freshness(root, source_commit)
+
+    def test_persistent_cache_source_changes_invalidate_the_resource_capture(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_commit = source_fixture(root)
+            path = "crates/tdns-resolver/src/persistent_cache.rs"
+            owner = root / path
+            original = owner.read_text()
+            check_source_freshness(root, source_commit)
+            owner.write_text("changed persistent cache owner\n")
+            with self.assertRaisesRegex(SourceScopeError, "relevant worktree edits: .*persistent_cache.rs"):
+                check_source_freshness(root, source_commit)
+            git(root, "commit", "-qam", "Change persistent cache source")
+            owner.write_text(original)
+            with self.assertRaisesRegex(SourceScopeError, "changed after capture: .*persistent_cache.rs"):
                 check_source_freshness(root, source_commit)
 
     def test_dirty_revert_cannot_mask_committed_owner_change(self):

@@ -59,6 +59,7 @@ CAPTURE_PATHS = (
     "crates/tdns-resolver/src/lib.rs",
     "crates/tdns-resolver/src/native.rs",
     "crates/tdns-resolver/src/native_sockets.rs",
+    "crates/tdns-resolver/src/persistent_cache.rs",
     "crates/tdns-resolver/src/pool.rs",
     "crates/tdns-transport/src/admission.rs",
     "crates/tdns-transport/src/connection_pool.rs",

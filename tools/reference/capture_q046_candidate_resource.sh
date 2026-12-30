@@ -45,7 +45,7 @@ for capture in a b; do
             sleep 300 &
             printf "%s\n" "$!" > "$TDNS_Q046_NAMESPACE_HOLDER_PATH"
             exec "$@"
-        ' q046-capture env TDNS_Q046_INCLUDE_ITERATIVE=1 cargo +1.99.1 test --locked -p tdnsd --test q046_resource_comparison \
+        ' q046-capture env TDNS_Q046_INCLUDE_ITERATIVE=1 cargo +1.99.1 test --locked --offline -p tdnsd --test q046_resource_comparison \
             q046_candidate_resource_fields_and_native_lifecycles_match_the_paired_schedule \
             -- --exact
     check_source
