@@ -30,8 +30,11 @@ listener ownership. Broader residency and pressure qualification remain open.
 <!-- end replay status -->
 
 The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
-also passed the prior selected pair. The schema-3 capture above has passed its
-current-source verifier; its registered campaign replay is pending.
+passed the prior selected pair. The schema-3 capture passed its current-source
+verifier and the [registered replay at `808d3ae0`](replay-q046-dnscrypt-808d3ae0.json)
+passed the refreshed campaign. It reported `requalification_required` inputs
+against the older baseline; the campaign baseline now points to tested commit
+`808d3ae0`.
 
 The two isolated configured-route runs bind to daemon source `7a4cb808`.
 The current-source verifier at `26a78139` matched 13 original fields,
