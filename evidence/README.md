@@ -591,7 +591,7 @@ describe earlier builds.
 | S06 | [Authority review](s06/EXIT.md), [routing and referrals](#selected-reports), [live handoff](s06/authority-handoff/README.md) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
 | S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [dispatcher replay](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](#selected-reports), [refactor replay](s15/q042-fd337d68/README.md#warm-cache-repeat-at-a6f57f7d) | Candidate `915263b8` and the `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all timed peer deltas are zero and both injected-query controls are rejected. The refactor replay at `a6f57f7d` added 4,000 samples across all five transports including UDP. Q042, independent review and S15 acceptance remain open. The [earlier VM108 run](s15/vm108-cache-a7330b6f/README.md) remains historical. |
-| Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/DECISIONS.md#tracked-shared-keys) and source checks. Review remains open. |
+| Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/DECISIONS.md#administration-source-refresh-at-ee75756b) and source checks. Review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and
 [concurrent receive trials](s03/udp-reply-evaluation/CONCURRENT.md) support
@@ -669,7 +669,7 @@ command exits 3 when only requalification remains, 1 on a failed check and
 `requalification_required` and keeps the campaign open. The integrated
 verifier continues past stale captures and rejects the incomplete suite.
 
-Check the optional DNSCrypt configuration separately. The [tracked shared-key replay](dnscrypt/DECISIONS.md#tracked-shared-keys)
+Check the optional DNSCrypt configuration separately. The [release replay](dnscrypt/DECISIONS.md#administration-source-refresh-at-ee75756b)
 requires a separate build.
 
 ```sh

@@ -1,11 +1,25 @@
 # DNSCrypt decision reconciliation
 
+## Administration source refresh at `ee75756b`
+
+The [decision check](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52766113892/job/163318799745)
+rejected a stale administration input digest. The [capture and independent replay](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52766114238/job/163318800857)
+at the same revision rebuilt the plain and instrumented tests with Rust
+1.99.1. The source trees, lockfile, observer and prior record matched
+the capture manifest. All 57 protocol and 18 administration site maps
+and both event digests matched the previous record.
+
+The [refreshed record](decisions.json) updates both workspace digests,
+the administration input digest and both administration executable
+digests. The protocol input and executable digests are unchanged.
+Compiled occurrences and skipped operands still need independent review.
+
 ## Tracked shared keys
 
 The [hosted release run](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52667144981)
 at `051aa85e` captured and independently replayed the plain and instrumented
 builds after the harness adopted tracked shared keys. Commit `aff56d66`
-recorded the [decision data](decisions.json). The operands and outcomes
+recorded the [earlier decision data](https://github.com/arthurianresolve/technitiumdns-rs/blob/aff56d66/evidence/dnscrypt/decisions.json). The operands and outcomes
 reproduced at all 57 protocol and 18 administration sites. Source locations
 and enclosing symbols changed. Compiled-occurrence reconciliation and
 independent review remain open.
