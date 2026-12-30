@@ -70,10 +70,16 @@ class QuiescenceCopiesTests(unittest.TestCase):
         self.reject(lambda r: r['rows'][1]['copies'].extend(r['rows'][1]['copies'][:]))
 
     def test_missing_active_counts(self):
-        def mutate(r):
-            row = next(x for x in r['rows'] if x['mode'] == 'native' and x['reporting'] and x['role'] == 'instrumented')
-            row['copies'][0].update(counters=[0] * 6, branches=[[0, 0]] * 5)
-        self.reject(mutate)
+        for mode in ('native', 'explicit'):
+            with self.subTest(mode=mode):
+                report = copy.deepcopy(self.report)
+                row = next(r for r in report['rows'] if r['mode'] == mode and
+                           r['reporting'] and r['role'] == 'instrumented')
+                active, = (block for block in row['copies'] if any(block['counters']))
+                self.assertEqual(active['physical_record'], report['physical_records'][mode])
+                active.update(counters=[0] * 6, branches=[[0, 0]] * 5)
+                with self.assertRaisesRegex(ValueError, 'physical quiescence counters'):
+                    validate(report, require_current=False)
 
     def test_unmeasured_zero(self):
         self.reject(lambda r: r['rows'][0].update(peer_queries=None))
