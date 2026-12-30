@@ -35,6 +35,8 @@ verifier and the [registered replay at `808d3ae0`](replay-q046-dnscrypt-808d3ae0
 passed the refreshed campaign. It reported `requalification_required` inputs
 against the older baseline; the campaign baseline now points to tested commit
 `808d3ae0`.
+After the baseline update, the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f15f9.json)
+passed again with `unchanged_inputs`.
 
 The two isolated configured-route runs bind to daemon source `7a4cb808`.
 The current-source verifier at `26a78139` matched 13 original fields,

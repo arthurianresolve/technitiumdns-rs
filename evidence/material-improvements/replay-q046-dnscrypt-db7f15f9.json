@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "candidate": "db7f15f99216923a1311377d33c76b5999288b01",
+  "campaigns": [
+    {
+      "id": "q046-dnscrypt-ownership",
+      "inputs": "unchanged_inputs",
+      "result": "passed"
+    }
+  ]
+}
