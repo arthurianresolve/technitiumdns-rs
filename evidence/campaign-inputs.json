@@ -363,7 +363,9 @@
         "tools/reference/compare_resolver_waiter_cap.py",
         "tools/reference/compare_policy_lists.py",
         "tools/reference/policy_report_wire.py",
-        "tools/reference/capture_process.py"
+        "tools/reference/capture_process.py",
+        "evidence/s05/waiter-deadlines-6336c082/inputs.json",
+        "evidence/s05/waiter-deadlines-6336c082/report.json"
       ],
       "checker": "tools/reference/verify_waiter_deadlines.py",
       "exclude_inputs": [
