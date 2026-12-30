@@ -1,5 +1,23 @@
 # Q046 ownership follow-up
 
+## Configured routes and DNSCrypt after ordered persistence at `d032896c`
+
+The [new configured-route pair](q046-configured-d032896c/README.md) matches
+13 original fields and checks 25 candidate-only mappings across 84 samples in
+twelve observed daemon processes. It rejects 63 candidate controls and retains
+14 original controls. The original expectations remain unchanged. The new
+persistence source file is now bound by the guard; a diagnostic proves the old
+missing input would have missed the ordered-route implementation change.
+
+The first refresh at `c4799e07` and the former `bb7b3d53` registration remain
+frozen separately. Historical equivalence tests use their reviewed `dab34453`
+source and recipe, while a new test confirms the modern recipe cannot activate
+those old exceptions. The strict current verifier passes with exact fresh inputs.
+The [DNSCrypt pair](dnscrypt-ownership-v2/README.md) was also rebuilt and repeated
+on `d032896c`; its prior `f61434e2` artifacts retain archive scope. Q046 advances
+to revision 29 and remains open for other ownership/residency scopes, structural
+coverage, original counterparts where unavailable and independent review.
+
 ## DNSCrypt payload and listener observations at `f61434e2`
 
 The [new DNSCrypt lifecycle pair](dnscrypt-ownership-v2/README.md) records

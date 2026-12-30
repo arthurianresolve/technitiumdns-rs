@@ -114,8 +114,9 @@ class DNSCryptResourceTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'wire or listener release'):
                 verify_observation(record)
 
-    def test_both_recorded_pairs_remain_verifiable_in_their_source_scope(self):
-        for folder in (verifier.FOLDER, verifier.FOLDER.parent / 'dnscrypt-ownership-f743a539'):
+    def test_recorded_pairs_remain_verifiable_in_their_source_scope(self):
+        for folder in (verifier.FOLDER, verifier.FOLDER.parent / 'dnscrypt-ownership-f743a539',
+                       verifier.FOLDER.parent / 'dnscrypt-ownership-f61434e2'):
             with self.subTest(folder=folder.name):
                 self.assertEqual(verifier.verify(folder, require_current=False)['daemon_processes'], 2)
 

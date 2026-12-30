@@ -62,7 +62,7 @@ failure. Today's pair qualifies through its fresh exact inputs. The first test
 command also named a nonexistent module; that command error is retained
 separately from source-profile failures.
 
-The strict current verifier passes. Q046 and S01 remain open for remaining
+The strict verifier passed at the recorded `c4799e07` candidate. Q046 and S01 remain open for remaining
 transport and residency measurements, original counterparts where unavailable,
 structural coverage and independent review. This unsigned/default-feature pair
 does not replace the [DNSCrypt lifecycle pair](../dnscrypt-ownership-v2/README.md)
@@ -77,3 +77,13 @@ python3 -B tools/reference/compare_q046_resource_reporting.py \
   --original-comparison evidence/material-improvements/original-resource-reporting/comparison.json \
   --output-dir /var/tmp/tdns-q046-configured-replay --controls
 ```
+
+
+## Applicability after ordered multi-peer persistence
+
+The later implementation `04141201` changed `persistent_cache.rs` while the
+resolver entry-point edit changed only documentation. The strengthened source
+guard rejected this pair at merge `d032896c`; a diagnostic with the old missing
+input would have accepted it, and grants no qualification credit. These reports
+remain frozen. The [fresh pair](../q046-configured-d032896c/README.md) supplies
+new physical executions and restores current qualification on that runtime.

@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "cases": [
+    "S01-RESOURCE-001"
+  ],
+  "captures": 4,
+  "equal": true,
+  "projection": "Existing stable_projection, additionally excluding source_commit and daemon_sha256; no runtime qualification or performance credit from projection alone"
+}

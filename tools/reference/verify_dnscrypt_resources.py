@@ -19,6 +19,7 @@ REPORTS = ('candidate-a.json', 'candidate-b.json')
 MANIFEST_SHAS = frozenset({
     '10f556edd6e70b36f841e12aae6528571ed0490c0339ee5b21565f02f0aad0f9',
     '6b527c51990c30bef79ad3607f39d5742b35d474e53807a306c6fcf806696c62',
+    'c7a1a8d2b9a72b7b31fc84934a4d848f08e547bf4feb858a4b1dd4a8003f8f19',
 })
 PHASES = (
     ('initial', 0, 1, 0, 0),

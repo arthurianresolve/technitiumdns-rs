@@ -1,15 +1,15 @@
 # Requalification checkpoint
 
-Whole-runtime qualification needs fresh observations after DNSCrypt payload
-reporting in `97b09ef5` and opt-in persistent caching in `7e146ed1`. The
-[DNSCrypt ownership pair](dnscrypt-ownership-v2/README.md) passes current-source
-checks at `f61434e2`, with fourteen lifecycle samples and twenty-four listener
-socket observations. Its original counter counterparts are not measured. The
-separate default Q046 comparison rejects the changed lockfile. The
-[supplemental denial observations](../s05/integrated-denial-962e356f/README.md)
-retain their pre-change scope, with four fresh daemons and sixteen publications.
-Existing S04 observations, original differences, target-host gaps and independent
-review obligations retain their own scopes.
+Whole-runtime campaigns remain subject to requalification after persistent-cache
+integration, including ordered multi-peer routes in `04141201`. Both Q046
+ownership scopes now pass at merged source `d032896c`: the
+[configured-route pair](q046-configured-d032896c/README.md) matches 13 original
+fields across 84 samples in twelve observed daemons, and the
+[DNSCrypt pair](dnscrypt-ownership-v2/README.md) supplies fourteen candidate-only
+lifecycle samples with twenty-four listener socket observations. Original
+DNSCrypt counter counterparts remain unmeasured. Earlier pairs and failures
+retain their recorded scopes. Existing S04 observations, original differences,
+target-host gaps and independent-review obligations remain separate.
 
 ## CI and resolver verification after the HTTPS changes
 
@@ -2718,3 +2718,37 @@ both new cohorts referenced `evidence/s05/denial-corpus-97b09ef5/build.json`
 without registering it. Adding that exact dependency restores the 57-test group.
 The failed run remains retained alongside the corrected run; no source-scope
 exclusion or observation changed.
+
+
+### Q046 after ordered multi-peer persistence
+
+The first configured-route refresh at `c4799e07` matched all thirteen original
+fields, checked twenty-five candidate-only mappings and passed all 63 candidate
+controls plus the retained fourteen original controls. Both loopback-only
+captures observed six actual daemon executable inodes and 42 samples each.
+The old `bb7b3d53` registration remains archived unchanged.
+
+The capture source guard now includes `persistent_cache.rs`, and the project
+recipe requires offline Cargo execution. A broader test run exposed historical
+profile fixtures following changed source/recipe files, plus one nonexistent
+module in the command. Corrected fixtures use the actual reviewed `dab34453`
+context; no legacy projection, digest pin or exception was widened. A regression
+ensures the modern recipe cannot activate the old cap equivalences.
+
+Incoming ordered persistence in `04141201` then changed the implementation
+module while its resolver entry-point edit changed only documentation. The new
+guard correctly rejected the `c4799e07` pair at that module; a diagnostic with
+the old omitted-input list would have missed it. That diagnostic grants no
+qualification credit. A new physical default build and two new namespace runs
+at merge `d032896c` restore the current pair. The existing stable lifecycle
+projection agrees across all four captures, excluding source and image identity
+and retaining the comparator's existing treatment of process totals/timing.
+
+The DNSCrypt whole-runtime binding was also reopened. Its `f61434e2` JSON
+artifacts remain archived unchanged. A clean daemon-package rebuild and two
+fresh namespace runs restore the DNSCrypt pair on `d032896c`. The final group
+passes 132 reference/source/registry/runner tests and thirteen persistence and
+forwarding-reload tests with DNSCrypt enabled. An audit reread all ten retained
+executables from the five capture pairs and matched every actual build hash.
+Both strict current verifiers pass; Q046 advances to revision 29 and stays open
+for the remaining ownership scopes, structural coverage and independent review.

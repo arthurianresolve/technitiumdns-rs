@@ -334,6 +334,7 @@ class CampaignManifestInputs(unittest.TestCase):
             *SOURCE_PATHS, *SOURCES,
             FOLDER.relative_to(ROOT).as_posix(),
             (FOLDER.parent / 'dnscrypt-ownership-f743a539').relative_to(ROOT).as_posix(),
+            (FOLDER.parent / 'dnscrypt-ownership-f61434e2').relative_to(ROOT).as_posix(),
             'tools/reference/runtime_qualification.py', 'tools/reference/committed_sources.py',
             'tools/reference/compare_policy_lists.py', '.github/workflows/verify.yml',
             '.github/actions/cargo-downloads/action.yml',
