@@ -1,81 +1,78 @@
 # MI-039 persistent cache implementation evidence
 
-Candidate implementation: `7e146ed1aea8bc9f7289bcc2531b1925d0efcbb3`
-(parent `e1f4568b7e3a3dac89782c0f882faf6a76e1c2b4`).
-Rust 1.99.1, locked offline dependencies, Linux loopback peers and synthetic DNS data.
-The opt-in daemon flag is `--forwarder-cache-persistence FILE`.
+Base implementation: `7e146ed1aea8bc9f7289bcc2531b1925d0efcbb3` (parent
+`e1f4568b7e3a3dac89782c0f882faf6a76e1c2b4`). The multi-peer extension was
+implemented on the reconciled `origin/dev` tip `3c511aa3` and is recorded in
+candidate source commit `04141201d00a4975a23ac23a301945b925c5ff28`.
+
+The candidate uses Rust 1.99.1, locked offline dependencies, Linux loopback
+peers, and synthetic DNS data. Persistence is opt-in through
+`--forwarder-cache-persistence FILE`.
 
 ## Implemented scope
 
-The explicit-peer `PeerForwarder` cache can write and restore fresh unsigned
-positive A answers and SOA-backed negative answers. Restored answers retain
-their peer, transport, TLS identity, forwarding namespace, and ECS scope. The
-daemon writes a snapshot every second and on graceful shutdown. A restart
-rebinds the answer ID and ages TTLs by the saved wall-clock interval. SIEVE
-admission remains enabled after restore when configured.
+The project-owned explicit-peer `PeerForwarder` cache persists fresh unsigned
+positive answers and SOA-backed negative answers. Snapshot version 2 records
+ordered multi-peer route identity: each target's namespace, peer address,
+transport and TLS identity, plus the normalized query key. A restored route
+entry can match only the same ordered route. Single-peer version-1 snapshots
+remain readable.
 
-The snapshot is versioned, bounded by the configured cache limits and file-size
-limit, and bound to the effective default peer and forwarding policy identity.
-Forwarding route namespaces are deterministic across restart. A policy mismatch,
-clock rollback, malformed record, unsupported file type, or public file
-permissions starts with an empty cache. Publication uses a private temporary
-file, file sync, atomic rename, and parent-directory sync.
+Snapshots bind to the effective forwarding policy identity and are bounded by
+configured cache limits and file size. Restore rejects invalid records,
+unsupported file types, public file permissions, policy mismatches, and
+wall-clock rollback. Writes use a private temporary file, file sync, atomic
+rename, and parent-directory sync. The SHA-256 checksum detects accidental
+corruption; it does not authenticate a file against a writer who can replace
+it. Operators must keep the configured path under trusted filesystem access.
+Restored answers rebind the client request ID and age TTLs by the saved
+wall-clock interval. SIEVE admission remains enabled when configured.
 
-SHA-256 is an unkeyed checksum. It detects truncation and accidental corruption;
-it does not authenticate a snapshot against a writer who can replace the file.
-Operators must keep the configured path under trusted filesystem access. Restore
-remains experimental.
-
-The capability excludes native Hickory caches, multi-peer route cache entries,
-DNSSEC proof and validation caches, signed answers, and stale-only entries. The
-tests below establish candidate behaviour only; they do not establish parity
-with Technitium or Knot Resolver.
+The feature remains experimental. It does not persist native Hickory caches,
+DNSSEC proof or validation caches, signed answers, or stale-only entries.
 
 ## Executed regressions
 
-The [resolver persistence tests](../../crates/tdns-resolver/tests/persistent_cache.rs)
-cover restore and TTL aging, policy digest mismatch, checksum and truncation,
-invalid version, trailing bytes, short records, backward wall time, private
-permissions, symlink rejection, ECS-scope selection, and preservation of SIEVE
-eviction after restore. Four tests passed.
+The resolver persistence suite covers fresh-answer restore and TTL aging,
+policy mismatch, checksum and truncation rejection, invalid versions, trailing
+bytes, malformed records, backward wall time, private file permissions,
+symlink rejection, ECS-scope selection, and SIEVE eviction after restore. The
+current run also verifies version-1 single-peer snapshot restore, malformed
+multi-peer route rejection, exact ordered-route restore, no upstream work on
+a restored route hit, a miss after route reordering, and a warm hit for the
+reordered route. The daemon crash-recovery and forwarding-policy reload tests
+also pass at this candidate source.
 
-The [daemon crash test](../../crates/tdnsd/tests/persistent_cache.rs) populated
-positive and SOA-negative entries, waited for atomic publication, terminated the
-writer with `SIGKILL`, and restarted. Both replies were served without another
-upstream request and retained reduced TTLs. Restarting with a different default
-upstream rejected the previous policy identity and used the new upstream.
+The broader resolver and daemon suites were not rerun for the multi-peer
+extension.
 
-The [forwarding reload test](../../crates/tdnsd/tests/forwarding_reload.rs)
-changed a live route from peer A to peer B, waited for the new snapshot, then
-restarted with the changed configuration. The restored peer-B answer stayed
-warm and did not generate another peer request.
-
-Commands and results:
+Commands and results for the current candidate:
 
 ```text
 cargo +1.99.1 fmt --all
-CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdns-cache --locked --offline
-  31 passed, 0 failed
-CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdns-resolver -p tdnsd --locked --offline
-  576 passed, 0 failed, 5 ignored across 39 test binaries
-CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 clippy -p tdns-cache -p tdns-resolver -p tdnsd --all-targets --locked --offline -- -D warnings
   passed
+CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 check -p tdns-resolver -p tdnsd --all-targets --locked --offline
+  passed
+CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdns-resolver --test persistent_cache --locked --offline
+  5 passed, 0 failed
+CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdnsd --test persistent_cache --test forwarding_reload --locked --offline
+  8 passed, 0 failed
+CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 clippy -p tdns-resolver -p tdnsd --all-targets --locked --offline -- -D warnings
+  passed
+python3 tools/check_migration_plan.py
+  passed: 49 questions, 122 deviations, 61 decision areas
 git diff --check
   passed
 ```
 
-The ignored tests require separately provisioned isolated network namespaces or
-fixture roots. No reference-server capture or performance trial was run for this
-candidate.
-
-The repository-wide `evidence_freshness.py` report marks existing campaigns
-that include the changed resolver and daemon sources as requiring
-requalification. The focused MI-039 tests do not refresh those separate S05,
-transport, or slice acceptance claims.
+No reference-server capture or performance trial was run for this extension.
+Repository-wide campaigns that depend on changed resolver or daemon sources
+still need requalification; the focused persistence suite does not refresh
+those S05, transport, or slice-acceptance claims.
 
 ## Remaining qualification
 
-MI-039 remains **Partial**. The saved scope is deliberately limited to the
-project-owned explicit-peer cache, and the original-server comparison, broader
-cache ownership review, and independent review remain open. No production
-default is enabled by this change.
+MI-039 remains **Partial**. Native Hickory cache persistence is not implemented.
+The supported scope still needs comparison with pinned Knot Resolver and the
+original server where applicable, a broader cache-ownership review, and
+independent review. No production default is enabled.

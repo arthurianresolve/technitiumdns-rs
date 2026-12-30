@@ -1,8 +1,9 @@
 //! Opt-in persistence for the project-owned explicit-peer answer cache.
 //!
 //! The snapshot is a bounded, versioned binary file. It contains only fresh,
-//! unsigned answers; its digest binds it to the daemon's effective forwarding
-//! policy and its checksum detects truncation and accidental corruption.
+//! unsigned answers; multi-peer entries also retain the exact ordered route
+//! identity. Its digest binds it to the daemon's effective forwarding policy
+//! and its checksum detects truncation and accidental corruption.
 
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
@@ -18,11 +19,15 @@ use tdns_cache::ecs_cache::{ScopeUse, UpstreamEcsScope, classify_stored_scope};
 use tdns_cache::{CacheKey, CacheLimits, CacheSnapshotEntry, Namespace, ScopedCache};
 use tdns_wire::datagram::Datagram;
 
-use crate::{CachedReply, PeerProtocol, QuestionKey, TlsKey};
+use crate::{
+    CachedReply, MAX_MULTI_TARGETS, MultiFlightKey, MultiTargetKey, PeerProtocol, QuestionKey,
+    TlsKey,
+};
 
 type AnswerCache = ScopedCache<QuestionKey, std::sync::Arc<CachedReply>>;
 
-const MAGIC: &[u8; 8] = b"TDNSPC01";
+const MAGIC_V1: &[u8; 8] = b"TDNSPC01";
+const MAGIC: &[u8; 8] = b"TDNSPC02";
 const MAX_SNAPSHOT_BYTES: usize = 64 * 1024 * 1024;
 const MAX_RECORDS: usize = 1_048_576;
 const CLOCK_DRIFT_TOLERANCE_MS: u64 = 100;
@@ -119,12 +124,22 @@ impl PersistentCache {
                 PersistentCacheRestore::Rejected("snapshot exceeds size limit"),
             ));
         }
-        if data.len() < MAGIC.len() + 32 + 8 + 4 + 32 || &data[..MAGIC.len()] != MAGIC {
+        if data.len() < MAGIC.len() + 32 + 8 + 4 + 32 {
             return Ok((
                 cache,
                 PersistentCacheRestore::Rejected("invalid snapshot header"),
             ));
         }
+        let version = if &data[..MAGIC.len()] == MAGIC_V1 {
+            1
+        } else if &data[..MAGIC.len()] == MAGIC {
+            2
+        } else {
+            return Ok((
+                cache,
+                PersistentCacheRestore::Rejected("invalid snapshot header"),
+            ));
+        };
         let payload_len = data.len() - 32;
         let checksum: [u8; 32] = Sha256::digest(&data[..payload_len]).into();
         if checksum != data[payload_len..] {
@@ -167,7 +182,7 @@ impl PersistentCache {
         let mut restored = 0;
         let mut identities = HashSet::with_capacity(record_count);
         for _ in 0..record_count {
-            let record = match decode_record(&mut reader) {
+            let record = match decode_record(&mut reader, version) {
                 Ok(record) => record,
                 Err(reason) => {
                     return Ok((empty_cache(), PersistentCacheRestore::Rejected(reason)));
@@ -257,9 +272,6 @@ impl PersistentCache {
         }
         let mut records = Vec::with_capacity(entries.len());
         for entry in entries {
-            if entry.key.question.route.is_some() {
-                continue;
-            }
             records.push(encode_record(entry, now_ms)?);
         }
         records.sort_unstable();
@@ -333,9 +345,6 @@ fn encode_record(
     entry: &CacheSnapshotEntry<QuestionKey, std::sync::Arc<CachedReply>>,
     now_ms: u64,
 ) -> io::Result<Vec<u8>> {
-    if entry.key.question.route.is_some() {
-        return Err(invalid_data("multi-peer route cache entry"));
-    }
     let remaining_ms = entry.expires_at.saturating_sub(now_ms);
     if remaining_ms == 0 {
         return Err(invalid_data("expired cache entry"));
@@ -357,18 +366,11 @@ fn encode_record(
     bytes.extend_from_slice(&entry.key.question.kind.to_be_bytes());
     put_socket(&mut bytes, entry.key.question.peer);
     bytes.push(protocol_byte(entry.key.question.protocol));
-    match &entry.key.question.tls {
-        Some(tls) => {
+    put_tls_key(&mut bytes, entry.key.question.tls.as_ref())?;
+    match &entry.key.question.route {
+        Some(route) => {
             bytes.push(1);
-            put_string(&mut bytes, &tls.name)?;
-            bytes.extend_from_slice(&tls.trust_digest);
-            match &tls.uri {
-                Some(uri) => {
-                    bytes.push(1);
-                    put_string(&mut bytes, uri)?;
-                }
-                None => bytes.push(0),
-            }
+            encode_multi_flight_key(&mut bytes, route)?;
         }
         None => bytes.push(0),
     }
@@ -409,7 +411,7 @@ impl CachedReply {
     }
 }
 
-fn decode_record(reader: &mut Reader<'_>) -> Result<Record, &'static str> {
+fn decode_record(reader: &mut Reader<'_>, version: u8) -> Result<Record, &'static str> {
     let namespace = Namespace {
         policy_view: reader.u64()?,
         route: reader.u64()?,
@@ -422,6 +424,9 @@ fn decode_record(reader: &mut Reader<'_>) -> Result<Record, &'static str> {
     let class = reader.u16()?;
     let kind = reader.u16()?;
     let peer = reader.socket_addr()?;
+    if crate::validate_peer(peer).is_err() {
+        return Err("invalid cache peer address");
+    }
     let protocol = match reader.u8()? {
         0 => PeerProtocol::Udp,
         1 => PeerProtocol::Tcp,
@@ -430,23 +435,15 @@ fn decode_record(reader: &mut Reader<'_>) -> Result<Record, &'static str> {
         4 => PeerProtocol::Quic,
         _ => return Err("invalid peer protocol"),
     };
-    let tls = match reader.u8()? {
-        0 => None,
-        1 => {
-            let name = reader.string()?;
-            let trust_digest = reader.array32()?;
-            let uri = match reader.u8()? {
-                0 => None,
-                1 => Some(reader.string()?),
-                _ => return Err("invalid TLS URI marker"),
-            };
-            Some(TlsKey {
-                name,
-                trust_digest,
-                uri,
-            })
+    let tls = decode_tls_key(reader)?;
+    let route = if version >= 2 {
+        match reader.u8()? {
+            0 => None,
+            1 => Some(std::sync::Arc::new(decode_multi_flight_key(reader)?)),
+            _ => return Err("invalid route marker"),
         }
-        _ => return Err("invalid TLS marker"),
+    } else {
+        None
     };
     let address = reader.ip_addr()?;
     let prefix = reader.u8()?;
@@ -484,7 +481,7 @@ fn decode_record(reader: &mut Reader<'_>) -> Result<Record, &'static str> {
                 peer,
                 protocol,
                 tls,
-                route: None,
+                route,
             },
             namespace,
         },
@@ -525,6 +522,11 @@ fn validate_record(record: &Record) -> bool {
                 .tls
                 .as_ref()
                 .is_some_and(|tls| tls.uri.is_some())
+    {
+        return false;
+    }
+    if let Some(route) = &record.key.question.route
+        && !validate_multi_flight_key(route, &record.key)
     {
         return false;
     }
@@ -599,6 +601,161 @@ fn retained_charge(key: &CacheKey<QuestionKey>, query: usize, response: usize) -
         .saturating_add(std::mem::size_of::<CacheKey<QuestionKey>>())
         .saturating_add(key.question.name.len())
         .saturating_add(key.question.tls.as_ref().map_or(0, TlsKey::dynamic_bytes))
+        .saturating_add(
+            key.question
+                .route
+                .as_ref()
+                .map_or(0, |route| route.retained_bytes()),
+        )
+}
+
+fn put_tls_key(out: &mut Vec<u8>, tls: Option<&TlsKey>) -> io::Result<()> {
+    match tls {
+        Some(tls) => {
+            out.push(1);
+            put_string(out, &tls.name)?;
+            out.extend_from_slice(&tls.trust_digest);
+            match &tls.uri {
+                Some(uri) => {
+                    out.push(1);
+                    put_string(out, uri)?;
+                }
+                None => out.push(0),
+            }
+        }
+        None => out.push(0),
+    }
+    Ok(())
+}
+
+fn decode_tls_key(reader: &mut Reader<'_>) -> Result<Option<TlsKey>, &'static str> {
+    match reader.u8()? {
+        0 => Ok(None),
+        1 => {
+            let name = reader.string()?;
+            let trust_digest = reader.array32()?;
+            let uri = match reader.u8()? {
+                0 => None,
+                1 => Some(reader.string()?),
+                _ => return Err("invalid TLS URI marker"),
+            };
+            Ok(Some(TlsKey {
+                name,
+                trust_digest,
+                uri,
+            }))
+        }
+        _ => Err("invalid TLS marker"),
+    }
+}
+
+fn encode_multi_flight_key(out: &mut Vec<u8>, route: &MultiFlightKey) -> io::Result<()> {
+    let count = u8::try_from(route.targets.len())
+        .map_err(|_| invalid_data("multi-peer route exceeds target limit"))?;
+    if route.targets.is_empty() || usize::from(count) > MAX_MULTI_TARGETS {
+        return Err(invalid_data("multi-peer route exceeds target limit"));
+    }
+    if route.query.len() > u16::MAX as usize {
+        return Err(invalid_data("multi-peer query exceeds DNS wire limit"));
+    }
+    out.push(count);
+    for target in &route.targets {
+        for field in [
+            target.namespace.policy_view,
+            target.namespace.route,
+            target.namespace.route_generation,
+            target.namespace.validation_policy,
+            target.namespace.validation_generation,
+            target.namespace.policy_generation,
+        ] {
+            out.extend_from_slice(&field.to_be_bytes());
+        }
+        put_socket(out, target.peer);
+        out.push(protocol_byte(target.protocol));
+        put_tls_key(out, target.tls.as_ref())?;
+    }
+    put_blob(out, &route.query)
+}
+
+fn decode_multi_flight_key(reader: &mut Reader<'_>) -> Result<MultiFlightKey, &'static str> {
+    let count = usize::from(reader.u8()?);
+    if count == 0 || count > MAX_MULTI_TARGETS {
+        return Err("invalid multi-peer target count");
+    }
+    let mut targets = Vec::with_capacity(count);
+    for _ in 0..count {
+        let namespace = Namespace {
+            policy_view: reader.u64()?,
+            route: reader.u64()?,
+            route_generation: reader.u64()?,
+            validation_policy: reader.u64()?,
+            validation_generation: reader.u64()?,
+            policy_generation: reader.u64()?,
+        };
+        let peer = reader.socket_addr()?;
+        if crate::validate_peer(peer).is_err() {
+            return Err("invalid multi-peer address");
+        }
+        let protocol = match reader.u8()? {
+            0 => PeerProtocol::Udp,
+            1 => PeerProtocol::Tcp,
+            2 => PeerProtocol::Tls,
+            3 => PeerProtocol::Https,
+            4 => PeerProtocol::Quic,
+            _ => return Err("invalid multi-peer protocol"),
+        };
+        let tls = decode_tls_key(reader)?;
+        let encrypted = matches!(
+            protocol,
+            PeerProtocol::Tls | PeerProtocol::Https | PeerProtocol::Quic
+        );
+        if encrypted != tls.is_some()
+            || matches!(protocol, PeerProtocol::Https)
+                != tls.as_ref().is_some_and(|tls| tls.uri.is_some())
+        {
+            return Err("invalid multi-peer TLS identity");
+        }
+        targets.push(MultiTargetKey {
+            namespace,
+            peer,
+            protocol,
+            tls,
+        });
+    }
+    let query = reader.blob()?;
+    if query.len() > u16::MAX as usize {
+        return Err("multi-peer query exceeds DNS wire limit");
+    }
+    let query = query.to_vec();
+    Ok(MultiFlightKey { targets, query })
+}
+
+fn validate_multi_flight_key(route: &MultiFlightKey, key: &CacheKey<QuestionKey>) -> bool {
+    let Some(first) = route.targets.first() else {
+        return false;
+    };
+    if route.targets.len() > MAX_MULTI_TARGETS
+        || first.namespace != key.namespace
+        || first.peer != key.question.peer
+        || first.protocol != key.question.protocol
+        || first.tls != key.question.tls
+    {
+        return false;
+    }
+    let Ok(query) = Datagram::decode(&route.query) else {
+        return false;
+    };
+    let Some((name, class, kind)) = query.single_question() else {
+        return false;
+    };
+    query.is_request()
+        && query.is_standard_query()
+        && query.recursion_desired()
+        && query.eligible_unsigned_a_cache_query()
+        && query.id() == 0
+        && name.to_lowercase().to_ascii() == key.question.name
+        && u16::from(class) == key.question.class
+        && u16::from(kind) == key.question.kind
 }
 
 fn protocol_byte(protocol: PeerProtocol) -> u8 {

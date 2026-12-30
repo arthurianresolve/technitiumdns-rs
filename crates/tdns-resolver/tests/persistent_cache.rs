@@ -14,7 +14,10 @@ use hickory_resolver::proto::{
 };
 use sha2::{Digest, Sha256};
 use tdns_cache::{CacheLimits, Namespace};
-use tdns_resolver::{ForwarderLimits, PeerForwarder, PeerProtocol, PersistentCacheRestore};
+use tdns_resolver::{
+    ForwarderLimits, PeerForwarder, PeerProtocol, PersistentCacheRestore, StalePolicy,
+    resolve_first_success,
+};
 use tdns_transport::OutboundSources;
 use tdns_wire::datagram::Datagram;
 use tokio::net::UdpSocket;
@@ -195,6 +198,38 @@ async fn s05_cache_persistence_001_restores_fresh_answers_and_rejects_bad_state(
     drop(first);
 
     let published = std::fs::read(&path).unwrap();
+    assert_eq!(&published[..8], b"TDNSPC02");
+
+    // Version 1 snapshots did not carry a route marker. Keep them readable so
+    // upgrading the experimental writer does not discard a valid single-peer
+    // snapshot at the next restart.
+    let mut legacy_payload = published[..published.len() - 32].to_vec();
+    legacy_payload[..8].copy_from_slice(b"TDNSPC01");
+    let route_marker = 52 + 48 + 2 + "persist.example.".len() + 2 + 2 + 7 + 1 + 1;
+    assert_eq!(legacy_payload.remove(route_marker), 0);
+    let legacy_path = temp.0.join("legacy-v1.cache");
+    write_private(&legacy_path, &checked_snapshot(legacy_payload));
+    let legacy = PeerForwarder::new(peer, OutboundSources::default(), limits())
+        .unwrap()
+        .with_persistent_cache(&legacy_path, policy)
+        .unwrap();
+    assert_eq!(legacy.1, PersistentCacheRestore::Restored(1));
+    assert_eq!(
+        legacy
+            .0
+            .resolve(
+                &query(703),
+                client,
+                namespace(),
+                Instant::now() + Duration::from_secs(2),
+            )
+            .await
+            .unwrap()
+            .id(),
+        703
+    );
+    assert_eq!(requests.load(Ordering::Relaxed), 1);
+
     let abandoned = temp.0.join(".answers.cache.crashed.tmp");
     write_private(&abandoned, b"unfinished snapshot");
     #[cfg(unix)]
@@ -533,4 +568,143 @@ async fn s05_cache_persistence_001_restores_ecs_scope_identity_and_expiry_select
         .unwrap();
     assert_eq!(requests.load(Ordering::Relaxed), 2);
     peer_task.abort();
+}
+
+#[tokio::test]
+async fn s05_cache_persistence_001_restores_only_the_exact_ordered_multi_peer_route() {
+    let temp = TempDirectory::new();
+    let path = temp.0.join("multi-peer.cache");
+    let (first_peer, first_requests, first_task) = peer().await;
+    let (second_peer, second_requests, second_task) = peer().await;
+    let stale = StalePolicy {
+        window: Duration::from_secs(30),
+        wait: Duration::from_millis(100),
+        reply_ttl: 30,
+        retry_delay: Duration::from_secs(5),
+    };
+    let first = PeerForwarder::new(first_peer, OutboundSources::default(), limits())
+        .unwrap()
+        .with_stale_policy(stale)
+        .unwrap()
+        .with_persistent_cache(&path, [0x81; 32])
+        .unwrap();
+    assert_eq!(first.1, PersistentCacheRestore::Missing);
+    let first = first.0;
+    let client: IpAddr = "127.0.0.41".parse().unwrap();
+
+    let answer = resolve_first_success(
+        vec![
+            (first.clone(), namespace()),
+            (
+                first.for_peer(second_peer, PeerProtocol::Udp).unwrap(),
+                namespace(),
+            ),
+        ],
+        &query(7301),
+        client,
+        Instant::now() + Duration::from_secs(2),
+    )
+    .await
+    .unwrap();
+    assert_eq!(answer.id(), 7301);
+    let requests_after_initial =
+        first_requests.load(Ordering::Relaxed) + second_requests.load(Ordering::Relaxed);
+    assert!((1..=2).contains(&requests_after_initial));
+    first.persist_cache().await.unwrap();
+    let published = std::fs::read(&path).unwrap();
+    assert_eq!(&published[..8], b"TDNSPC02");
+    let route_marker = 52 + 48 + 2 + "persist.example.".len() + 2 + 2 + 7 + 1 + 1;
+    assert_eq!(published[route_marker], 1);
+    assert_eq!(published[route_marker + 1], 2);
+
+    let mut invalid_route = published[..published.len() - 32].to_vec();
+    invalid_route[route_marker + 1] = 0;
+    let invalid_route_path = temp.0.join("invalid-route.cache");
+    write_private(&invalid_route_path, &checked_snapshot(invalid_route));
+    let invalid_route = PeerForwarder::new(first_peer, OutboundSources::default(), limits())
+        .unwrap()
+        .with_stale_policy(stale)
+        .unwrap()
+        .with_persistent_cache(&invalid_route_path, [0x81; 32])
+        .unwrap();
+    assert_eq!(
+        invalid_route.1,
+        PersistentCacheRestore::Rejected("invalid multi-peer target count")
+    );
+    assert_eq!(invalid_route.0.cache_entries().await, 0);
+    drop(first);
+
+    let restored = PeerForwarder::new(first_peer, OutboundSources::default(), limits())
+        .unwrap()
+        .with_stale_policy(stale)
+        .unwrap()
+        .with_persistent_cache(&path, [0x81; 32])
+        .unwrap();
+    assert_eq!(restored.1, PersistentCacheRestore::Restored(1));
+    let restored = restored.0;
+    let same_route = resolve_first_success(
+        vec![
+            (restored.clone(), namespace()),
+            (
+                restored.for_peer(second_peer, PeerProtocol::Udp).unwrap(),
+                namespace(),
+            ),
+        ],
+        &query(7302),
+        client,
+        Instant::now() + Duration::from_secs(2),
+    )
+    .await
+    .unwrap();
+    assert_eq!(same_route.id(), 7302);
+    assert_eq!(
+        first_requests.load(Ordering::Relaxed) + second_requests.load(Ordering::Relaxed),
+        requests_after_initial,
+        "the exact ordered route should hit its restored answer"
+    );
+
+    let reversed_route = resolve_first_success(
+        vec![
+            (
+                restored.for_peer(second_peer, PeerProtocol::Udp).unwrap(),
+                namespace(),
+            ),
+            (restored.clone(), namespace()),
+        ],
+        &query(7303),
+        client,
+        Instant::now() + Duration::from_secs(2),
+    )
+    .await
+    .unwrap();
+    assert_eq!(reversed_route.id(), 7303);
+    let requests_after_reversed =
+        first_requests.load(Ordering::Relaxed) + second_requests.load(Ordering::Relaxed);
+    assert!(
+        requests_after_reversed > requests_after_initial,
+        "reordering peers must not reuse a route-specific answer"
+    );
+
+    let reversed_warm = resolve_first_success(
+        vec![
+            (
+                restored.for_peer(second_peer, PeerProtocol::Udp).unwrap(),
+                namespace(),
+            ),
+            (restored.clone(), namespace()),
+        ],
+        &query(7304),
+        client,
+        Instant::now() + Duration::from_secs(2),
+    )
+    .await
+    .unwrap();
+    assert_eq!(reversed_warm.id(), 7304);
+    assert_eq!(
+        first_requests.load(Ordering::Relaxed) + second_requests.load(Ordering::Relaxed),
+        requests_after_reversed,
+        "the newly observed reversed route should be warm on its next request"
+    );
+    first_task.abort();
+    second_task.abort();
 }
