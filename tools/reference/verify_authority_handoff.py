@@ -59,9 +59,12 @@ PRE_AAAA_CAPTURE = 'f0aedd8d24b2ad3f6f91c3e87023130d2d064539'
 PRE_REPORT_TEST = ROOT / 'evidence/s06/authority-handoff/6dff0228-report.json.gz'
 PRE_REPORT_TEST_SHA = 'cbb12ea114563b2196e0a33b82def96f1f7070e8231bf0e3e05cfdda16cb3b40'
 PRE_REPORT_TEST_CAPTURE = '6dff02287a1cb17bca24b2d6ef64b098608d9f74'
-REPORT = ROOT / 'evidence/s06/authority-handoff/b142287c-report.json.gz'
-REPORT_SHA = '12c58588a2ba1304d2894634b090d583f00c51adf42333f740cf99a1e8b67168'
-CAPTURE = 'b142287c1796e412e798a9d43461815f23a2f7a1'
+PRE_INDEXED_CACHE = ROOT / 'evidence/s06/authority-handoff/b142287c-report.json.gz'
+PRE_INDEXED_CACHE_SHA = '12c58588a2ba1304d2894634b090d583f00c51adf42333f740cf99a1e8b67168'
+PRE_INDEXED_CACHE_CAPTURE = 'b142287c1796e412e798a9d43461815f23a2f7a1'
+REPORT = ROOT / 'evidence/s06/authority-handoff/3972c64f-report.json.gz'
+REPORT_SHA = '045494025f2b95051d5edf59cb3464abf39b01fde0ee1a82e416c6bfedd24b1b'
+CAPTURE = '3972c64f72928eadea5cf95b1b0f321b466769f2'
 SECOND = 10**9
 ZERO = ('stale_responses', 'prefetch_started', 'refresh_started', 'worker_failures', 'refresh_failures',
         'worker_queue_full', 'waiter_limit', 'background_limit', 'prefetch_limit', 'refresh_limit')
@@ -230,7 +233,11 @@ def validate(record, *, require_current=True, archive_commit=None):
           'handoff harness or input digest differs')
     equal(record['versions'], dict(dnspython='2.9.2', h2='4.3.0'), 'capture dependencies differ')
     require(len(record['passes']) == 2, 'missing independent capture pass')
-    dnscrypt_reported = archive_commit in (None, PRE_REPORT_TEST_CAPTURE, PRE_AAAA_CAPTURE, PRE_NATIVE_QUIC_CAPTURE, PRE_MULTI_PEER_CAPTURE, PRE_PERSISTENCE_CAPTURE, PRE_DNSCRYPT_OWNERSHIP_CAPTURE)
+    dnscrypt_reported = archive_commit in (
+        None, PRE_INDEXED_CACHE_CAPTURE, PRE_REPORT_TEST_CAPTURE, PRE_AAAA_CAPTURE,
+        PRE_NATIVE_QUIC_CAPTURE, PRE_MULTI_PEER_CAPTURE, PRE_PERSISTENCE_CAPTURE,
+        PRE_DNSCRYPT_OWNERSHIP_CAPTURE,
+    )
     budget_version = 6 if dnscrypt_reported or archive_commit == PRE_DOH_BODY_CAPTURE else 4
     processes = []
     for current, (order, profiles) in zip(record['passes'], orders(ROUTES), strict=True):
@@ -279,6 +286,8 @@ def verify(*, require_current=True):
              archive_commit=PRE_AAAA_CAPTURE)
     validate(pinned(PRE_REPORT_TEST, PRE_REPORT_TEST_SHA), require_current=False,
              archive_commit=PRE_REPORT_TEST_CAPTURE)
+    validate(pinned(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA), require_current=False,
+             archive_commit=PRE_INDEXED_CACHE_CAPTURE)
     return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
 
 
