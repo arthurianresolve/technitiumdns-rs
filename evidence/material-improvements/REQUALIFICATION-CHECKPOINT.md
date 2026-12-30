@@ -2822,3 +2822,36 @@ Shared disk exhaustion interrupted the first incoming archive replay and recipe
 check before a verdict could be produced. Only obsolete library cache files in
 this task's target directory were reclaimed; executable images and captures
 remain intact. Both interrupted logs and retry outcomes are retained separately.
+
+## Recovery on `b142287c`
+
+The unsigned AAAA persistence test originally passed an array reference to a
+reader and asserted the wrong default byte limit. The repair exercises an
+explicit 17-entry, 65,536-byte configuration. The default and DNSCrypt
+daemon suites passed 32 and 35 tests. The change to `main.rs` reopened
+runtime evidence, including both native waiter matrices.
+
+[Verify 52667144832](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52667144832)
+found a stale additional waiter matrix and a counter mutation that zeroed
+an already idle block. The two 26-process matrices now have distinct
+producers and process IDs. The regression selects the active block for each
+resolver mode, checks its physical record and requires the verifier to reject
+the missing counts. The [S03 inventory](../s03/current-refresh-b142287c/summary.json)
+has 3,685 compiled occurrences. Both quiescence records remain distinct.
+The [hosted DNSCrypt capture and replay](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52667144981)
+reproduced the operands and outcomes at all 75 recorded sites.
+
+The rebuilt [integrated forwarder](../s05/integrated-forwarder-b142287c/build.json)
+passed 134 release tests. The [supplemental denial runs](../s05/integrated-denial-dde3bd9d/manifest.json)
+used four more processes. The individual checks passed for all nine Q040
+schedules, both 96-trial handoff orders, 32 deadline processes, 13 cache-state
+suites, eight admission runs and both DoH FIN schedules. An initial signed
+reference build included a different outer Git revision. A fresh capture
+from the pinned checkout matched the independently built shape driver.
+
+The route matrices and VM108 timing have separate gates. Q042 still needs
+the deployment workload, generator and service limits. Independent review,
+MC/DC acceptance and the original DNSCrypt counterpart remain open.
+
+The 166 focused offline tests passed with the refreshed fixture at
+`d9019611`. The current-source checks remain enabled for submitted evidence.

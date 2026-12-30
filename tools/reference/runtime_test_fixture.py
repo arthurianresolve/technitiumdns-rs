@@ -20,7 +20,7 @@ import runtime_source
 ROOT = Path(__file__).resolve().parents[2]
 ROUTES = '6bf8a8a16d814c8c8b534766896b02b980fb26b2'
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
-AAAA_FIXTURE = 'ee7b260c3fbd44c33e60f0d78b7202faff76f9bd'
+AAAA_FIXTURE = 'd9019611819135384731418d58c6d1e7717dbc1e'
 REPLAY_FIXTURE = 'c49e44594538e4e0e28c2d77023596bf90b1d8b2'
 
 

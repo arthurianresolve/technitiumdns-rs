@@ -24,10 +24,10 @@ The configured-route Q046 check runs separately.
 | --- | --- |
 | [Q046 configured routes](material-improvements/candidate-resource-comparison.json) | `b142287c` |
 | [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-b142287c/manifest.json) | `b142287c` |
-| [S03 transport inventory](s03/current-refresh-6dff0228/summary.json) | `6dff0228` |
-| [S04 policy feed](s04/feed-status/decisions-6dff0228.json) | `6dff0228` |
-| [S05 integrated forwarding](s05/integrated-forwarder-6dff0228/build.json) | `6dff0228` |
-| [S06 routing and referrals](s06/native-integration-222b621d/report.json) | `222b621d` |
+| [S03 transport inventory](s03/current-refresh-b142287c/summary.json) | `b142287c` |
+| [S04 policy feed](s04/feed-status/decisions-b142287c.json) | `b142287c` |
+| [S05 integrated forwarding](s05/integrated-forwarder-b142287c/build.json) | `b142287c` |
+| [S06 routing and referrals](s06/native-integration-266af6cb/report.json) | `266af6cb` |
 | [S15 VM108 mixed TTL](s15/vm108-cache-83de0832/report.json) | `83de0832` |
 
 <!-- end selected reports -->
