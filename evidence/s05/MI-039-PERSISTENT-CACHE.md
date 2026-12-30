@@ -37,12 +37,14 @@ The resolver persistence suite covers fresh-answer restore and TTL aging,
 policy mismatch, checksum and truncation rejection, invalid versions, trailing
 bytes, malformed records, backward wall time, private file permissions,
 symlink rejection, ECS-scope selection, and SIEVE eviction after restore. The
-current run also verifies version-1 single-peer snapshot restore and exact
-ordered multi-peer route restore and isolation.
+current run also verifies version-1 single-peer snapshot restore, malformed
+multi-peer route rejection, exact ordered-route restore, no upstream work on
+a restored route hit, a miss after route reordering, and a warm hit for the
+reordered route. The daemon crash-recovery and forwarding-policy reload tests
+also pass at this candidate source.
 
-Prior evidence at the base implementation recorded daemon crash recovery and
-forwarding-policy reload regressions. The broader resolver and daemon suites
-were not rerun for the multi-peer extension.
+The broader resolver and daemon suites were not rerun for the multi-peer
+extension.
 
 Commands and results for the current candidate:
 
@@ -51,8 +53,10 @@ cargo +1.99.1 fmt --all
   passed
 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 check -p tdns-resolver -p tdnsd --all-targets --locked --offline
   passed
-CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdns-resolver --test persistent_cache --locked --offline -- --nocapture
+CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdns-resolver --test persistent_cache --locked --offline
   5 passed, 0 failed
+CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 test -p tdnsd --test persistent_cache --test forwarding_reload --locked --offline
+  8 passed, 0 failed
 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.99.1 clippy -p tdns-resolver -p tdnsd --all-targets --locked --offline -- -D warnings
   passed
 python3 tools/check_migration_plan.py
