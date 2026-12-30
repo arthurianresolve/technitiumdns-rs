@@ -1109,9 +1109,14 @@ fn write_dnscrypt_resource_report(
                 with self.assertRaisesRegex(ValueError, r"explicit-peer socket ownership \(schema v7\)"):
                     verify(root=root)
 
-    def test_retained_pair_is_rejected_after_report_monitor_source_change(self):
-        with self.assertRaises(SourceScopeError):
-            verify()
+    def test_committed_pair_replays_against_original_with_source_freshness(self):
+        result = verify()
+        self.assertEqual(result["field_mappings"], 13)
+        self.assertEqual(result["candidate_only_field_mappings"], 25)
+        self.assertEqual(result["candidate_captures"], 2)
+        self.assertEqual(result["candidate_controls_rejected"], 63)
+        self.assertEqual(result["original_controls_rejected"], 14)
+        self.assertEqual(result["independent_review"], "pending")
 
     def test_equal_but_false_lockfile_digests_are_rejected(self):
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
