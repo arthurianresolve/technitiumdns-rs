@@ -2855,3 +2855,38 @@ MC/DC acceptance and the original DNSCrypt counterpart remain open.
 
 The 166 focused offline tests passed with the refreshed fixture at
 `d9019611`. The current-source checks remain enabled for submitted evidence.
+
+### Policy, connection recovery and cache pressure
+
+[Verify 52672002845](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52672002845)
+passed the runtime, DNSCrypt, packaging and offline reference jobs. Replay
+stopped at the S03 release harness. New release, UDP receive and listener TLS
+runs supplied 8, 12 and 20 observations respectively. Replay then rejected
+the earlier S04 lockfile. The [four new policy suites](../s04/policy-b142287c)
+matched all 32 cases, reproduced 13 candidate pairs and rejected 22 controls.
+The previous measurements remain pinned. Review and coverage credit are open.
+
+After the policy verifier changed, four original processes completed before
+eight Rust processes in the [native DoH FIN replay](../s05/native-doh-fin-040f5988/comparison.json).
+All 84 client replies matched. The upstream DNSSEC OK difference remains
+visible. The shared checkout passed 275 offline tests at `08ce33b9`. A further
+75 tests passed after adding the latest FIN observations at `1da362c5`.
+
+The first two cross-zone capture pairs disagreed about the timing of the
+PowerDNS root NS refresh. Request-specific work and replies agreed in all
+six 60-request runs. The collector now records the recursor's background
+refresh separately and waits up to five seconds for it after the last query.
+Both [first](../s05/pq-dnssec-cross-zone-b142287-a.json) and
+[second](../s05/pq-dnssec-cross-zone-b142287-b.json) observations recorded
+exactly one refresh. The checks still compare the work for every query.
+
+The [VM108 cache trial](../s15/vm108-cache-b142287c/report.json) followed
+the frozen baseline, candidate, candidate, baseline order. All 557,056
+replies matched. The candidate avoided all 512 hot-name refetches across
+its two runs. Combined daemon CPU time rose from 21.96 to 24.03 seconds
+and the highest measured peak rose from 12,032 to 13,556 KiB. These
+shared-host measurements describe a tradeoff. No service limits or comparison
+margin were set. They do not qualify Q042.
+
+The first four ECS schedules passed raw audit across 3,648 Rust trials.
+The full set still requires fresh observations and current-source replay.
