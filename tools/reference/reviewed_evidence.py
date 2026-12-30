@@ -228,6 +228,8 @@ def verify_s04_policy(root, paths):
          '4b8101b3d24d266f5cd5f295a025e89b73f74dc0b6ec1e88ac5d0bb474d88326'),
         ('b142287c1796e412e798a9d43461815f23a2f7a1',
          'a0ba71c5e7bc9af4215f58ff1418386a4274a66562ebaba5fbb3c6be2b606dfd'),
+        ('d8bcf33829fd3b5b3b27526a07a62fa59c6da715',
+         '844216752d5b1d90ceff023f8a72cb8b70dc8b84de15892799bd0d39acfefabf'),
     )
     for commit, digest in cohorts:
         folder = root / 'evidence/s04' / f'policy-{commit[:8]}'

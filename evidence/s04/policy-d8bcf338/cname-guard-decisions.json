@@ -1,0 +1,285 @@
+{
+  "commit": "d8bcf33829fd3b5b3b27526a07a62fa59c6da715",
+  "build": {
+    "compiler": [
+      "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)",
+      "binary: rustc",
+      "commit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494",
+      "commit-date: 2026-11-08",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.102.0-nightly",
+      "LLVM version: 23.1.5"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "llvm_cov": [
+      "LLVM (http://llvm.org/):",
+      "  LLVM version 23.1.5-rust-1.102.0-nightly",
+      "  Optimized build."
+    ],
+    "flags": "-C instrument-coverage -Z coverage-options=condition"
+  },
+  "inputs": {
+    "crates/tdns-engine/src/lib.rs": "93d8647371e08f4b8ec3a57ce776a0b806fc22e4abff4a66c62371f66ed505b6",
+    "crates/tdns-engine/tests/cname_policy.rs": "96a00449751623d62a298f96600bc18981c7bbfe78f3982c0c0ad0d87949564e",
+    "crates/tdns-wire/src/datagram.rs": "31fb23914cd8522e46adefa621bc15352ccd45472801d1906e3957cecdfd7eaf",
+    "evidence/s04/cname-inputs.json": "fd3cafe3b28137fdbe3efc496885b69ef53ab00cada61b308575dca0ca515cd4",
+    "evidence/s04/cname-reference.json": "37c8c10081b17ca7f8347d072b07aedf935bf9236f1ca086e891ee9f2af71370",
+    "Cargo.lock": "19b4c7b6ad4af1e6b47c3e390b157665ae61ccd81b9cd46a20e9b8300f46a2ec",
+    "tools/decision-coverage/s04_cname.py": "1e867deb67d0e8974d6347eb605214cad5d60553f9e386538e0d9d6644256026",
+    "tools/decision-coverage/s03_recursion.py": "2cf4b0c6bc0f543c8c73f0dbf57319e29eae48f2a37a9b8655f3370e2d877428"
+  },
+  "decision": "S04-ALLOW.cname_rewrite",
+  "binary_sha256": "da8ebfa76fce4faa914c54061ced8f1aa3b869c7bd6004c5efbb8b40bfa13df3",
+  "source": "crates/tdns-engine/src/lib.rs",
+  "conditions": {
+    "check_cnames": [
+      460,
+      12
+    ],
+    "resolved.is_answer_to(query)": [
+      460,
+      28
+    ],
+    "!resolved.is_signed()": [
+      460,
+      60
+    ]
+  },
+  "observations": [
+    {
+      "case": "S04-ALLOW-001",
+      "application": {
+        "allowed": null,
+        "case": "S04-ALLOW-001",
+        "client_response": true,
+        "query_id": 1717,
+        "resolver_calls": 1,
+        "routed": {
+          "code": 3,
+          "correlated": true,
+          "id": 1717,
+          "signed": false,
+          "targets": [
+            "middle.lab.example.com.",
+            "end.lab.example.com."
+          ]
+        },
+        "supplied": {
+          "code": 0,
+          "correlated": true,
+          "id": 1717,
+          "signed": false,
+          "targets": [
+            "middle.lab.example.com.",
+            "end.lab.example.com."
+          ]
+        }
+      },
+      "occurrence": "_RNCNvMs_Cs8FnmbRcadiY_11tdns_engineINtB6_10DispatcherNtCsemRxeOtErPK_12cname_policy9AuthorityNtBR_10FixedReplyNCNCNvBR_17check_cname_guard0s1_0E5route0BR_",
+      "evaluation": "f88aef7f1f9389f5bc58f976b085aba26a7c87e50a0189db0ef1460f498e53bc",
+      "resolver_wire_sha256": "a9731708dce58d2a6496957e784942f15e219e08828a66731a50c467573fc564",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "path": "TTT",
+      "outcome": true
+    },
+    {
+      "case": "S04-ALLOW-002",
+      "application": {
+        "allowed": "alias.lab.example.com",
+        "case": "S04-ALLOW-002",
+        "client_response": true,
+        "query_id": 1717,
+        "resolver_calls": 1,
+        "routed": {
+          "code": 0,
+          "correlated": true,
+          "id": 1717,
+          "signed": false,
+          "targets": [
+            "middle.lab.example.com.",
+            "end.lab.example.com."
+          ]
+        },
+        "supplied": {
+          "code": 0,
+          "correlated": true,
+          "id": 1717,
+          "signed": false,
+          "targets": [
+            "middle.lab.example.com.",
+            "end.lab.example.com."
+          ]
+        }
+      },
+      "occurrence": "_RNCNvMs_Cs8FnmbRcadiY_11tdns_engineINtB6_10DispatcherNtCsemRxeOtErPK_12cname_policy9AuthorityNtBR_10FixedReplyNCNCNvBR_17check_cname_guard0s1_0E5route0BR_",
+      "evaluation": "c41519feb754aa72b5a665bd50cecfd6def7c60889821c631600db83db5d0101",
+      "resolver_wire_sha256": "a9731708dce58d2a6496957e784942f15e219e08828a66731a50c467573fc564",
+      "branch_counts_true_false": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": "F--",
+      "outcome": false
+    },
+    {
+      "case": "S04-ALLOW-003",
+      "application": {
+        "allowed": null,
+        "case": "S04-ALLOW-003",
+        "client_response": false,
+        "query_id": 1717,
+        "resolver_calls": 1,
+        "routed": {
+          "code": 0,
+          "correlated": false,
+          "id": 1718,
+          "signed": false,
+          "targets": [
+            "middle.lab.example.com.",
+            "end.lab.example.com."
+          ]
+        },
+        "supplied": {
+          "code": 0,
+          "correlated": false,
+          "id": 1718,
+          "signed": false,
+          "targets": [
+            "middle.lab.example.com.",
+            "end.lab.example.com."
+          ]
+        }
+      },
+      "occurrence": "_RNCNvMs_Cs8FnmbRcadiY_11tdns_engineINtB6_10DispatcherNtCsemRxeOtErPK_12cname_policy9AuthorityNtBR_10FixedReplyNCNCNvBR_17check_cname_guard0s1_0E5route0BR_",
+      "evaluation": "bc38feb2210aaa58a2b3004564af6e8da829de2d78b723d3ce192cdf07a5d3a7",
+      "resolver_wire_sha256": "3c8bc5f0b9ec409199cd9347d0de5b7d09922efbc7701db0bce61b0a37dfeac8",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "path": "TF-",
+      "outcome": false
+    },
+    {
+      "case": "S04-ALLOW-004",
+      "application": {
+        "allowed": null,
+        "case": "S04-ALLOW-004",
+        "client_response": false,
+        "query_id": 1717,
+        "resolver_calls": 1,
+        "routed": {
+          "code": 0,
+          "correlated": true,
+          "id": 1717,
+          "signed": true,
+          "targets": [
+            "middle.lab.example.com.",
+            "end.lab.example.com."
+          ]
+        },
+        "supplied": {
+          "code": 0,
+          "correlated": true,
+          "id": 1717,
+          "signed": true,
+          "targets": [
+            "middle.lab.example.com.",
+            "end.lab.example.com."
+          ]
+        }
+      },
+      "occurrence": "_RNCNvMs_Cs8FnmbRcadiY_11tdns_engineINtB6_10DispatcherNtCsemRxeOtErPK_12cname_policy9AuthorityNtBR_10FixedReplyNCNCNvBR_17check_cname_guard0s1_0E5route0BR_",
+      "evaluation": "fe21f0ab29561fe51e374252c560d5fecdda69b8765ada00add252a6b025912b",
+      "resolver_wire_sha256": "d123386fc3ff44e9628903d3cc97ce17e97953019ae077e611145935cd664c5b",
+      "branch_counts_true_false": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "path": "TTF",
+      "outcome": false
+    }
+  ],
+  "pairs": [
+    {
+      "condition": "check_cnames",
+      "cases": [
+        "S04-ALLOW-001",
+        "S04-ALLOW-002"
+      ],
+      "non_target_proof": "Both cases received the same correlated unsigned reply bytes. Only the original-name allowance changed.",
+      "rule": "unique-cause-compatible/cname-rewrite-v1",
+      "verdict": "eligible"
+    },
+    {
+      "condition": "resolved.is_answer_to(query)",
+      "cases": [
+        "S04-ALLOW-001",
+        "S04-ALLOW-003"
+      ],
+      "non_target_proof": "Only the DNS ID changed. The resolver reply remained unsigned.",
+      "rule": "unique-cause-compatible/cname-rewrite-v1",
+      "verdict": "eligible"
+    },
+    {
+      "condition": "!resolved.is_signed()",
+      "cases": [
+        "S04-ALLOW-001",
+        "S04-ALLOW-004"
+      ],
+      "non_target_proof": "Only an extra TSIG record changed the reply. Both prior conditions evaluated true.",
+      "rule": "unique-cause-compatible/cname-rewrite-v1",
+      "verdict": "eligible"
+    }
+  ],
+  "controls_rejected": [
+    "wrong binary",
+    "merged invocations",
+    "wrong application case",
+    "signature and ID both changed"
+  ],
+  "scope": "Only the dispatcher rewrite guard in this build. The TSIG stimulus is not authenticated."
+}

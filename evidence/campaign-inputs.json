@@ -2949,7 +2949,8 @@
         "evidence/s05/adaptive-health-regressions-c21f28de.json",
         "evidence/s05/adaptive-health-regressions-97b09ef5.json",
         "evidence/s05/adaptive-health-regressions-83de0832.json",
-        "evidence/s05/adaptive-health-regressions-b142287c.json"
+        "evidence/s05/adaptive-health-regressions-b142287c.json",
+        "evidence/s05/adaptive-health-regressions-d8bcf338.json"
       ],
       "checker": "tools/reference/verify_adaptive_health_regressions.py"
     },
@@ -3031,7 +3032,8 @@
         "evidence/s05/native-route-pairs-5957fe79",
         "evidence/s05/native-route-pairs-83de0832",
         "evidence/s05/native-route-pairs-6dff0228",
-        "evidence/s05/native-route-pairs-b142287c"
+        "evidence/s05/native-route-pairs-b142287c",
+        "evidence/s05/native-route-pairs-d8bcf338"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     },
