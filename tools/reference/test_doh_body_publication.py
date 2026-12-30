@@ -20,6 +20,9 @@ class DohBodyPublicationTests(unittest.TestCase):
             result = publication.verify()
         self.assertEqual(result['reply_differences'], [])
         publication.require_no_body_replay(result)
+        # Both routes disable validation. Technitium clears upstream DO, while
+        # Rust requests signatures for later DO=1 cache reads. This DO=0 client
+        # receives no unsolicited signatures and no AD claim from either server.
         for row in result['upstream_comparisons']:
             with self.subTest(protocol=row['protocol'], mode=row['mode']):
                 self.assertEqual(row['original_dnssec_ok'], [False] * 4)

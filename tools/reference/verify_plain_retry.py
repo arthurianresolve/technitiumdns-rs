@@ -71,6 +71,12 @@ def validate_original(record):
 
 
 def validate_native(record, variant, *, require_current=True):
+    """Check which clients can reuse an answer from a retry without EDNS.
+
+    The first request sets DO upstream for either client. A plain retry
+    cannot request signatures, so only a DO=0 client can reuse its answer.
+    A fresh cache entry can therefore still require a fetch for DO=1.
+    """
     ids = identity(record)
     validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
     if require_current:

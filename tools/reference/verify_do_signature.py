@@ -89,6 +89,12 @@ def validate_original(record):
 
 
 def validate_native(record, *, require_current=True):
+    """Check signed replies and peer work for clients requesting DNSSEC data.
+
+    With validation off, Technitium omits the signature. Rust returns the
+    supplied RRSIG to a DO=1 client, even when the signature was altered.
+    AD stays clear because the resolver has not authenticated the answer.
+    """
     require(record['schema'] == 1 and record['case_ids'] ==
             ['S05-ITERATIVE-ORIGINAL-001', 'S05-FORWARD-002'], 'native DO case differs')
     sources(record, NATIVE_SOURCES)

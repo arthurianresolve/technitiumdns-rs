@@ -2890,3 +2890,24 @@ margin were set. They do not qualify Q042.
 
 The first four ECS schedules passed raw audit across 3,648 Rust trials.
 The full set still requires fresh observations and current-source replay.
+
+### DNSSEC flags and stale-referral recovery
+
+The [DNSSEC comparison](../s05/do-signature/README.md#does-the-upstream-do-difference-indicate-a-failure)
+separates upstream DO, client-requested signatures and the AD claim.
+All 25 focused resolver tests passed on the retained MSRV test executable
+from `b142287c`. With either client order, one DO-set upstream request
+served both clients. Only the DO-set client received the supplied signature.
+AD stayed clear with validation off. The signed route and plain retry checks
+verified 84 and 12 processes respectively. Signed DoQ, DNSCrypt and
+independent review remain open.
+
+A [clean selected replay](replay-before-ecs-33035ab3.json) passed 31 checks
+on `33035ab3`. Q042 remained unqualified and the ECS follow-ups were outside
+that selection. The broader CI replay found stale resolver source in the
+referral-cache reports. The [first recovery run](../s05/resolver-stale-referral-recovery-b573029.json)
+and [second recovery run](../s05/resolver-stale-referral-recovery-9aa0d62.json)
+used separately built stock and observer pairs. Across both captures,
+16 processes covered the stale reads and recovery after either deadline
+expired first. The prior client results and reference differences reproduced.
+All 51 focused DNSSEC, FIN, plain retry and referral tests passed.
