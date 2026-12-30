@@ -2752,3 +2752,9 @@ forwarding-reload tests with DNSCrypt enabled. An audit reread all ten retained
 executables from the five capture pairs and matched every actual build hash.
 Both strict current verifiers pass; Q046 advances to revision 29 and stays open
 for the remaining ownership scopes, structural coverage and independent review.
+
+
+The [clean selected DNSCrypt replay at `ae483ca8`](replay-q046-ordered-ae483ca8.json) passes. Its
+freshness baseline records that tested revision. The configured-route verifier
+also passes on the same clean commit. These scoped results do not advance other
+campaigns, original counterpart claims, coverage decisions or slice acceptance.

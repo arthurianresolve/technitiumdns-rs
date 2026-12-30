@@ -44,7 +44,11 @@
     "tdns-q046-ordered-api.log": "e6e2e891c517027c3c0df9c430dc44e1c3b9d2080b99223370094f76efebd6b8",
     "tdns-q046-ordered-fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "tdns-q046-ordered-clippy.log": "cdc68c7f170b220c473e607abc722bdfa60b9eb9959261dc35881123b7d25e77",
-    "tdns-q046-ordered-freshness.log": "d18aaf3947cd4e8a089cafe2d867e62c4162efb9b8d845ea50a97dcaa474bada"
+    "tdns-q046-ordered-freshness.log": "d18aaf3947cd4e8a089cafe2d867e62c4162efb9b8d845ea50a97dcaa474bada",
+    "tdns-q046-ordered-selected-replay.json": "9d29c8e49bbaf8765e01d33e4af98a96d9bfb93fad6be9698a792ee7e050e330",
+    "tdns-q046-ordered-selected-replay.log": "6ae1f53eaf3b72148305b062cb29ea2b99a16090ef08c92c872793d029e3e3d8",
+    "tdns-q046-ordered-committed-current.log": "1b5629930fc5eb304c1bb72c9718be80c40bf1efd3f1f7df52bbcd573760ad76",
+    "tdns-q046-ordered-committed-plan.log": "08271166c877e84f6a8b3c7e5689468a01b1b157e55d24aee726ed8db175e7cd"
   },
   "case": "S01-RESOURCE-001",
   "captures": 2,
@@ -67,5 +71,7 @@
     "clippy": "tdns-resolver and tdnsd, all targets, DNSCrypt enabled, locked/offline, -D warnings passed",
     "migration_plan": "49 questions, 122 deviations, 61 decision areas; passed against 988875aa",
     "api_plan": "287 local pairs passed; no upstream/client source comparison claimed"
-  }
+  },
+  "verified_commit": "ae483ca8f3006aff35e688fd33b9ac6d7677f4c2",
+  "selected_dnscrypt_replay": "evidence/material-improvements/replay-q046-ordered-ae483ca8.json"
 }
