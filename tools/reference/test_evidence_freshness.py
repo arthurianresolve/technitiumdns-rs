@@ -326,6 +326,19 @@ class CampaignManifestInputs(unittest.TestCase):
                                                 'tools/reference/policy_report_wire.py'])
         self.check_inputs('s05-adaptive-health-regressions', ['tools/reference/compare_policy_lists.py'])
 
+    def test_dnscrypt_ownership_registers_runtime_observer_archives_and_workflow(self):
+        from runtime_source import SOURCE_PATHS
+        from verify_dnscrypt_resources import FOLDER, ROOT, SOURCES
+
+        self.check_inputs('q046-dnscrypt-ownership', [
+            *SOURCE_PATHS, *SOURCES,
+            FOLDER.relative_to(ROOT).as_posix(),
+            (FOLDER.parent / 'dnscrypt-ownership-f743a539').relative_to(ROOT).as_posix(),
+            'tools/reference/runtime_qualification.py', 'tools/reference/committed_sources.py',
+            'tools/reference/compare_policy_lists.py', '.github/workflows/verify.yml',
+            '.github/actions/cargo-downloads/action.yml',
+        ])
+
     def test_shared_workflow_actions_are_registered_with_their_callers(self):
         for campaign, workflow in (
                 ('native-admission', 'native-cache-capture'), ('cache-state', 'native-cache-capture'),

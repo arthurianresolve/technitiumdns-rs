@@ -16,6 +16,10 @@ FOLDER = ROOT / 'evidence/material-improvements/dnscrypt-ownership-v2'
 CASE = 'S01-RESOURCE-DNSCRYPT-LIFECYCLE'
 SOURCES = ('crates/tdnsd/tests/dnscrypt_resources.rs',)
 REPORTS = ('candidate-a.json', 'candidate-b.json')
+MANIFEST_SHAS = frozenset({
+    '10f556edd6e70b36f841e12aae6528571ed0490c0339ee5b21565f02f0aad0f9',
+    '6b527c51990c30bef79ad3607f39d5742b35d474e53807a306c6fcf806696c62',
+})
 PHASES = (
     ('initial', 0, 1, 0, 0),
     ('held_before_rotation', 1, 1, 1, 1),
@@ -120,7 +124,9 @@ def verify_pair(records):
 
 
 def verify(folder=FOLDER, *, require_current=True):
-    manifest = json.loads((folder / 'manifest.json').read_bytes())
+    raw = (folder / 'manifest.json').read_bytes()
+    require(sha(raw) in MANIFEST_SHAS, 'DNSCrypt frozen manifest differs')
+    manifest = json.loads(raw)
     require(type(manifest['schema']) is int and manifest['schema'] == 1 and manifest['case'] == CASE
             and set(manifest['files']) == {*REPORTS, 'build.json'}, 'DNSCrypt manifest identity differs')
     for name in manifest['files']:
@@ -135,14 +141,21 @@ def verify(folder=FOLDER, *, require_current=True):
     if require_current:
         require(build['test_sources_sha256'] == {path: sha((ROOT / path).read_bytes()) for path in SOURCES},
                 'DNSCrypt current observer source differs')
-    require(build['toolchain'] == '1.99.1' and build['features'] == ['dnscrypt']
+    require(type(build['schema']) is int and build['schema'] == 1
+            and build['locked'] is True and build['offline'] is True
+            and build['physical_daemon_compilation'] is True and build['physical_observer_compilation'] is True
+            and build['toolchain'] == '1.99.1' and build['features'] == ['dnscrypt']
             and build['profile'] == 'test-unoptimized-debug0-incremental0'
             and all(hash_value(build[key]) for key in ('daemon_sha256', 'observer_sha256', 'compiler_log_sha256')),
             'DNSCrypt build identity differs')
     records = [json.loads((folder / name).read_bytes()) for name in REPORTS]
     require(all(record[key] == build[key] for record in records
                 for key in ('daemon_sha256', 'observer_sha256')), 'DNSCrypt captured image differs from build')
-    return verify_pair(records)
+    summary = verify_pair(records)
+    require(manifest['summary'] == summary and manifest['original_counterparts'] == 'not measured'
+            and manifest['review_status'].startswith('pending independent review;'),
+            'DNSCrypt recorded scope or summary differs')
+    return summary
 
 
 if __name__ == '__main__':

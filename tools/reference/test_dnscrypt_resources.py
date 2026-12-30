@@ -1,8 +1,14 @@
 """Reject missing ownership and synthetic changes to the DNSCrypt lifecycle."""
 
 import copy
+import json
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
+import verify_dnscrypt_resources as verifier
 from verify_dnscrypt_resources import CASE, PHASES, verify_observation, verify_pair
 
 
@@ -107,6 +113,32 @@ class DNSCryptResourceTests(unittest.TestCase):
             record[field] = value
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'wire or listener release'):
                 verify_observation(record)
+
+    def test_both_recorded_pairs_remain_verifiable_in_their_source_scope(self):
+        for folder in (verifier.FOLDER, verifier.FOLDER.parent / 'dnscrypt-ownership-f743a539'):
+            with self.subTest(folder=folder.name):
+                self.assertEqual(verifier.verify(folder, require_current=False)['daemon_processes'], 2)
+
+    def test_current_runtime_guard_is_not_downgraded(self):
+        with patch.object(verifier, 'qualify_runtime_source', side_effect=ValueError('runtime changed')) as qualify:
+            with self.assertRaisesRegex(ValueError, 'runtime changed'):
+                verifier.verify()
+        self.assertIs(qualify.call_args.kwargs['require_current'], True)
+
+    def test_damaged_artifact_cannot_match_the_frozen_manifest(self):
+        with TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            for name in ('manifest.json', 'build.json', *verifier.REPORTS):
+                shutil.copyfile(verifier.FOLDER / name, folder / name)
+            path = folder / verifier.REPORTS[0]
+            path.write_bytes(path.read_bytes() + b' ')
+            with self.assertRaisesRegex(ValueError, 'recorded artifact differs'):
+                verifier.verify(folder)
+            manifest = json.loads((folder / 'manifest.json').read_bytes())
+            manifest['files'][path.name] = verifier.sha(path.read_bytes())
+            (folder / 'manifest.json').write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, 'frozen manifest differs'):
+                verifier.verify(folder)
 
 
 if __name__ == '__main__':

@@ -1,12 +1,15 @@
 # Requalification checkpoint
 
-Current runtime qualification is reopened by DNSCrypt payload reporting in
-`97b09ef5`. The [supplemental denial observations](../s05/integrated-denial-962e356f/README.md)
-pass in their recorded pre-change scope, with four fresh daemons and sixteen
-cache publications. Pinned tests reproduce that scope; the current-source gate
-correctly refuses the changed runtime. The DNSCrypt library passes all fifteen
-locked/offline MSRV tests. Existing S04 observations, original differences,
-target-host gaps and independent-review obligations retain their own scopes.
+Whole-runtime qualification needs fresh observations after DNSCrypt payload
+reporting in `97b09ef5` and opt-in persistent caching in `7e146ed1`. The
+[DNSCrypt ownership pair](dnscrypt-ownership-v2/README.md) passes current-source
+checks at `f61434e2`, with fourteen lifecycle samples and twenty-four listener
+socket observations. Its original counter counterparts are not measured. The
+separate default Q046 comparison rejects the changed lockfile. The
+[supplemental denial observations](../s05/integrated-denial-962e356f/README.md)
+retain their pre-change scope, with four fresh daemons and sixteen publications.
+Existing S04 observations, original differences, target-host gaps and independent
+review obligations retain their own scopes.
 
 ## CI and resolver verification after the HTTPS changes
 
@@ -2657,3 +2660,30 @@ controls and both cache observers also pass archival validation. The separate
 191-test shared-fixture run preceded this cache change and carries no final-cache
 execution credit. Recorded source hashes remain unchanged; current runtime and
 capture-source qualification still require fresh evidence.
+
+
+### DNSCrypt lifecycle and persistent-cache integration
+
+The new [Q046 DNSCrypt pair](dnscrypt-ownership-v2/README.md) captures version-2
+certificate, shared-key and nonce payloads from two physical daemons. Fourteen
+samples follow a held reply through certificate replacement, retained evicted-key
+payload, completion, new-certificate use and shutdown. Process-owned socket
+inodes attribute one TCP and one UDP listener at every running checkpoint;
+both endpoints rebind after shutdown. The regression and its independent
+lifecycle model were committed at `f743a539` before the current pair ran.
+
+The first pair passed at `f743a539`. Incoming MI-039 commits `7e146ed1` and
+`6336c082` then changed daemon/resolver inputs and the lockfile. Those first
+artifacts remain frozen in their own folder and the current verifier refuses
+them. A clean physical rebuild at merge `f61434e2` and two new namespace
+executions produce the fresh pair. No runtime source check was relaxed.
+The configured-route Q046 verifier independently rejects the new `Cargo.lock`;
+this DNSCrypt extension does not replace that original-counter comparison.
+
+All 57 focused reference, freshness-registry and campaign-runner tests pass,
+including fourteen DNSCrypt rejection/regression tests. Five merged persistence
+tests also pass with DNSCrypt enabled. The strict current verifier runs in the
+new `q046-dnscrypt-ownership` campaign and DNSCrypt CI job. The original DNSCrypt
+counterpart and pre-payload schedule reproduction gaps remain explicit. Q046
+advances to revision 28; full residency, other transports, MC/DC, independent
+review and S01 acceptance remain open. See [qualification](dnscrypt-ownership-v2-qualification.json).

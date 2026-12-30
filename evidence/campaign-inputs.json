@@ -2890,6 +2890,33 @@
         "evidence/s05/native-doh-fin-78a77061"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
+    },
+    {
+      "id": "q046-dnscrypt-ownership",
+      "slice": "S01",
+      "cases": [
+        "S01-RESOURCE-DNSCRYPT-LIFECYCLE"
+      ],
+      "baseline": "f61434e2099b0d75fad87ae408eb81f578e73dbd",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference/runtime_qualification.py",
+        "tools/reference/verify_dnscrypt_resources.py",
+        "tools/reference/test_dnscrypt_resources.py",
+        "tools/reference/committed_sources.py",
+        "tools/reference/compare_policy_lists.py",
+        "evidence/material-improvements/dnscrypt-ownership-v2",
+        "evidence/material-improvements/dnscrypt-ownership-f743a539",
+        ".github/workflows/verify.yml",
+        ".github/actions/cargo-downloads/action.yml"
+      ],
+      "checker": "tools/reference/verify_dnscrypt_resources.py"
     }
   ]
 }

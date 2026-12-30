@@ -250,6 +250,7 @@ jobs:
       - name: Check optional DNSCrypt transport on the MSRV
         run: |
           cargo +1.99.1 clippy --locked --offline --workspace --all-targets --features tdnsd/dnscrypt -- -D warnings
+          python3 -B tools/reference/verify_dnscrypt_resources.py
           python3 -B tools/run_workspace_tests.py -- --workspace --features tdnsd/dnscrypt dnscrypt
           python3 -B tools/run_workspace_tests.py -- -p tdns-dnscrypt
           cargo +1.99.1 build --locked --offline -p tdnsd -p tdns-dnscrypt --features tdnsd/dnscrypt

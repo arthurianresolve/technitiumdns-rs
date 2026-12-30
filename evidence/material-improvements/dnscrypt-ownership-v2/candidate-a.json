@@ -1,0 +1,151 @@
+{
+  "case": "S01-RESOURCE-DNSCRYPT-LIFECYCLE",
+  "client_replies": 2,
+  "daemon_pid": 1420888,
+  "daemon_sha256": "6f8cb9d019722e5413e34c78242218c11bdd65256f7522be56b14bd1d8f9b9b3",
+  "listeners_rebound_after_shutdown": true,
+  "network_namespace": "net:[4026532768]",
+  "observer_pid": 1420855,
+  "observer_sha256": "16a9761421b44822a6e6304dd6d544904c87aaad157556afb6d2702be8c52516",
+  "peer_requests": 2,
+  "pointer_bytes": 8,
+  "samples": [
+    {
+      "dnscrypt": {
+        "active_replies": 0,
+        "certificate_entries": 1,
+        "certificate_entry_payload_bytes": 224,
+        "dnscrypt_socket_owners": 0,
+        "replay_nonce_capacity": 8192,
+        "replay_nonce_entries": 0,
+        "replay_nonce_payload_bytes": 0,
+        "shared_key_capacity": 512,
+        "shared_key_entries": 0,
+        "shared_key_payload_bytes": 0,
+        "version": 2
+      },
+      "listener_sockets": {
+        "tcp": 1,
+        "udp": 1
+      },
+      "phase": "initial"
+    },
+    {
+      "dnscrypt": {
+        "active_replies": 1,
+        "certificate_entries": 1,
+        "certificate_entry_payload_bytes": 224,
+        "dnscrypt_socket_owners": 0,
+        "replay_nonce_capacity": 8192,
+        "replay_nonce_entries": 1,
+        "replay_nonce_payload_bytes": 156,
+        "shared_key_capacity": 512,
+        "shared_key_entries": 1,
+        "shared_key_payload_bytes": 188,
+        "version": 2
+      },
+      "listener_sockets": {
+        "tcp": 1,
+        "udp": 1
+      },
+      "phase": "held_before_rotation"
+    },
+    {
+      "dnscrypt": {
+        "active_replies": 1,
+        "certificate_entries": 2,
+        "certificate_entry_payload_bytes": 448,
+        "dnscrypt_socket_owners": 0,
+        "replay_nonce_capacity": 8192,
+        "replay_nonce_entries": 1,
+        "replay_nonce_payload_bytes": 156,
+        "shared_key_capacity": 512,
+        "shared_key_entries": 0,
+        "shared_key_payload_bytes": 48,
+        "version": 2
+      },
+      "listener_sockets": {
+        "tcp": 1,
+        "udp": 1
+      },
+      "phase": "rotated_while_reply_held"
+    },
+    {
+      "dnscrypt": {
+        "active_replies": 0,
+        "certificate_entries": 1,
+        "certificate_entry_payload_bytes": 224,
+        "dnscrypt_socket_owners": 0,
+        "replay_nonce_capacity": 8192,
+        "replay_nonce_entries": 1,
+        "replay_nonce_payload_bytes": 156,
+        "shared_key_capacity": 512,
+        "shared_key_entries": 0,
+        "shared_key_payload_bytes": 0,
+        "version": 2
+      },
+      "listener_sockets": {
+        "tcp": 1,
+        "udp": 1
+      },
+      "phase": "old_reply_completed"
+    },
+    {
+      "dnscrypt": {
+        "active_replies": 1,
+        "certificate_entries": 1,
+        "certificate_entry_payload_bytes": 224,
+        "dnscrypt_socket_owners": 0,
+        "replay_nonce_capacity": 8192,
+        "replay_nonce_entries": 2,
+        "replay_nonce_payload_bytes": 312,
+        "shared_key_capacity": 512,
+        "shared_key_entries": 1,
+        "shared_key_payload_bytes": 188,
+        "version": 2
+      },
+      "listener_sockets": {
+        "tcp": 1,
+        "udp": 1
+      },
+      "phase": "held_after_rotation"
+    },
+    {
+      "dnscrypt": {
+        "active_replies": 0,
+        "certificate_entries": 1,
+        "certificate_entry_payload_bytes": 224,
+        "dnscrypt_socket_owners": 0,
+        "replay_nonce_capacity": 8192,
+        "replay_nonce_entries": 2,
+        "replay_nonce_payload_bytes": 312,
+        "shared_key_capacity": 512,
+        "shared_key_entries": 1,
+        "shared_key_payload_bytes": 188,
+        "version": 2
+      },
+      "listener_sockets": {
+        "tcp": 1,
+        "udp": 1
+      },
+      "phase": "new_reply_completed"
+    },
+    {
+      "dnscrypt": {
+        "active_replies": 0,
+        "certificate_entries": 0,
+        "certificate_entry_payload_bytes": 0,
+        "dnscrypt_socket_owners": 0,
+        "replay_nonce_capacity": 8192,
+        "replay_nonce_entries": 0,
+        "replay_nonce_payload_bytes": 0,
+        "shared_key_capacity": 512,
+        "shared_key_entries": 0,
+        "shared_key_payload_bytes": 0,
+        "version": 2
+      },
+      "phase": "shutdown"
+    }
+  ],
+  "schema": 1
+}
