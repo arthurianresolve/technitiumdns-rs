@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "case": "S01-RESOURCE-DNSCRYPT-LIFECYCLE",
+  "files": {
+    "candidate-a.json": "dc2d4cc7070c1fc5508e34620e4c76d069377c2811a795165bb27d77e7ce77bf",
+    "candidate-b.json": "b247be0f4a4987f35b51cc4be428e762531f8930b0a8d948d864868b7077bb30",
+    "build.json": "c759e6de43d59a4b7caed8e5dbab4b8c5c10273051dde3ce3c84c1103a2d6595"
+  },
+  "controller_sha256": "2dfe5d8ddaf8579bf29b0195003e5354d41469644d2336f1917a07baebe3dcc9",
+  "namespace_wrapper_sha256": "cbb23e9e6d83d49afa63b9f3d5c00c719b5de803f786d484117121fc754eba25",
+  "raw_log_sha256": {
+    "a": "f515067311398a45d424d55f8a8f7c28e6443e85100290b4de79acdb10ee7843",
+    "b": "a204abbb21f6ac59258c3a1de1e2b5ea85e4433d36c32c0527b91793b9058cba"
+  },
+  "summary": {
+    "daemon_processes": 2,
+    "lifecycle_samples": 14,
+    "peer_requests": 4,
+    "client_replies": 4,
+    "listener_socket_observations": 24,
+    "original_counterparts": "not measured",
+    "independent_review": "pending"
+  },
+  "original_counterparts": "not measured",
+  "review_status": "pending independent review; no S01 acceptance or performance/structural-coverage credit"
+}
