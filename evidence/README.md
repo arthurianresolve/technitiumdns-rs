@@ -34,7 +34,7 @@ The configured-route Q046 check runs separately.
 | [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-7a893706/manifest.json) | `7a893706` |
 | [S03 transport inventory](s03/current-refresh-b142287c/summary.json) | `b142287c` |
 | [S04 policy feed](s04/feed-status/decisions-b142287c.json) | `b142287c` |
-| [S05 integrated forwarding](s05/integrated-forwarder-b142287c/build.json) | `b142287c` |
+| [S05 integrated forwarding](s05/integrated-forwarder-c76eb208/build.json) | `c76eb208` |
 | [S06 routing and referrals](s06/native-integration-266af6cb/report.json) | `266af6cb` |
 | [S15 VM108 mixed TTL](s15/vm108-cache-b142287c/report.json) | `b142287c` |
 
