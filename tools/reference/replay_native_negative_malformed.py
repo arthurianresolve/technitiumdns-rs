@@ -420,7 +420,7 @@ def main():
     require(binary.is_file(), 'native negative-admission daemon missing')
     spec, original = fixture()
     root = ROOT / '.reference/native-negative-malformed-runs'
-    root.mkdir(exist_ok=True)
+    root.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix='run.', dir=root))
     try:
         rows, pid = capture(binary, folder, spec, original)
