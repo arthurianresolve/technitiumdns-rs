@@ -48,4 +48,4 @@ python3 -B tools/reference/verify_q046_current.py
 
 Use the commit before your edits for `--base` to check question revisions. The freshness report includes local changes by default. Add `--committed-only` for a committed revision. Inspect the reported campaign statuses even when the command succeeds.
 
-[Replay affected campaigns](../evidence/README.md#offline-verification) from a clean checkout before advancing their baselines. The [configured-route Q046 comparison](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair) runs separately. The [DNSCrypt lifecycle pair](../evidence/material-improvements/dnscrypt-ownership-b142287c/manifest.json) has its own registered campaign.
+[Replay affected campaigns](../evidence/README.md#offline-verification) from a clean checkout before advancing their baselines. The [configured-route Q046 comparison](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair) runs separately. The current [DNSCrypt lifecycle pair](../evidence/material-improvements/dnscrypt-ownership-26a78139/manifest.json) has its own registered campaign.

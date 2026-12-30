@@ -111,7 +111,7 @@ Before compiling the observer, run `python3 -B tools/decision-coverage/dnscrypt.
 
 The [hosted release run at `051aa85e`](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/52667144981) checked ordinary and instrumented executables twice. The [decision record](../evidence/dnscrypt/decisions.json) covers 57 protocol and 18 administration sites. Compiled-occurrence reconciliation and independent review remain open.
 
-The separate [Q046 lifecycle pair at `b142287c`](../evidence/material-improvements/dnscrypt-ownership-b142287c/manifest.json) recorded 14 samples and 24 listener observations in two daemons. [Version 2 ownership](Technitium-Material-Improvements.md#resource-reports) includes logical payloads and shared keys held by active replies. A component socket count of zero excludes daemon listeners, which were attributed through Linux inodes. Full memory residency and original counterparts remain unmeasured.
+The current-source [Q046 lifecycle pair at `26a78139`](../evidence/material-improvements/dnscrypt-ownership-26a78139/manifest.json) records 14 samples and 24 listener observations in two daemons. [Version 2 ownership](Technitium-Material-Improvements.md#resource-reports) includes logical payloads and shared keys held by active replies. A component socket count of zero excludes daemon listeners, which Linux inodes attribute separately. Full memory residency and original counterparts remain unmeasured; independent review and S01 acceptance remain open.
 
 #### Earlier decision records
 

@@ -23,19 +23,21 @@ listener ownership. Broader residency and pressure qualification remain open.
 
 <!-- replay status -->
 
-- Selected [Q046 configured routes](candidate-resource-comparison.json) from `6ce1c73e`.
-- Selected [Q046 DNSCrypt](dnscrypt-ownership-7a893706/manifest.json) from `7a893706`.
+- Selected [Q046 configured routes](candidate-resource-comparison.json) from `7a4cb808`.
+- Selected [Q046 DNSCrypt](dnscrypt-ownership-26a78139/manifest.json) from `26a78139`.
 - [Replay at `df06f986`](replay-df06f986.json) recorded `q046-dnscrypt-ownership` as **passed**.
 
 <!-- end replay status -->
 
-After the native cache and forwarding changes, two isolated runs at
-`6ce1c73e` repeated the [configured-route comparison](candidate-resource-comparison.json).
-The verifier
-matched 13 original fields, recorded 25 candidate-only fields and rejected
-63 candidate and 14 original controls. The [feature-enabled lifecycle](dnscrypt-ownership-7a893706/manifest.json)
-measured 14 samples and 24 listener observations in two daemons. Original
-DNSCrypt counters remain unmeasured.
+The two isolated configured-route runs bind to daemon source `7a4cb808`.
+The current-source verifier at `26a78139` matched 13 original fields,
+recorded 25 candidate-only fields and rejected 63 candidate plus 14 original
+controls. The separate [feature-enabled lifecycle pair](dnscrypt-ownership-26a78139/manifest.json)
+binds to `26a78139` and measured 14 samples and 24 listener observations in
+two daemons. The last published campaign replay above predates this pair; the
+current pair has not yet been replayed through the registered campaign.
+Original DNSCrypt counters remain unmeasured, and independent review and S01
+acceptance remain open.
 
 The published replay at `d5534219` used the earlier
 [configured-route comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/d5534219/evidence/material-improvements/candidate-resource-comparison.json)

@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Capture two isolated DNSCrypt ownership lifecycles on the locked MSRV."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from committed_sources import source_digests
+from runtime_source import capture_runtime_source
+from verify_dnscrypt_resources import CASE, verify_pair
+
+
+ROOT = Path(__file__).resolve().parents[2]
+TEST_SOURCE = "crates/tdnsd/tests/dnscrypt_resources.rs"
+TEST_NAME = "s01_resource_dnscrypt_lifecycle_tracks_rotation_reply_and_listener_owners"
+BUILD_ARGUMENTS = (
+    "-p", "tdnsd", "--features", "dnscrypt", "--test", "dnscrypt_resources",
+    "--no-run", "--message-format=json",
+)
+RUN_ARGUMENTS = (
+    "-p", "tdnsd", "--features", "dnscrypt", "--test", "dnscrypt_resources",
+    TEST_NAME, "--", "--exact", "--nocapture",
+)
+NAMESPACE_WRAPPER = "ip link set lo up\nexec python3 -B tools/run_workspace_tests.py -- " + " ".join(RUN_ARGUMENTS)
+
+
+def sha(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def run(command, *, environment, stdout=subprocess.PIPE):
+    result = subprocess.run(
+        command, cwd=ROOT, env=environment, stdout=stdout,
+        stderr=subprocess.STDOUT, check=False,
+    )
+    if result.returncode:
+        output = result.stdout if isinstance(result.stdout, bytes) else b""
+        raise RuntimeError(
+            f"command failed ({result.returncode}): {' '.join(map(str, command))}\n"
+            f"{output.decode(errors='replace')[-12000:]}"
+        )
+    return result.stdout if isinstance(result.stdout, bytes) else b""
+
+
+def cargo_artifacts(log: bytes) -> set[tuple[str, tuple[str, ...]]]:
+    artifacts = set()
+    for line in log.splitlines():
+        try:
+            message = json.loads(line)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        if message.get("reason") != "compiler-artifact":
+            continue
+        target = message.get("target", {})
+        artifacts.add((target.get("name", ""), tuple(target.get("kind", ()))))
+    return artifacts
+
+
+def record_from_log(log: bytes) -> dict:
+    prefix = b"Q046_DNSCRYPT_OWNERSHIP "
+    records = [
+        json.loads(line.split(prefix, 1)[1])
+        for line in log.splitlines()
+        if prefix in line
+    ]
+    if len(records) != 1:
+        raise ValueError(f"expected one DNSCrypt capture record, got {len(records)}")
+    return records[0]
+
+
+def capture(args) -> dict:
+    source_commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+    ).strip()
+    target_dir = args.target_dir.resolve()
+    raw_dir = ROOT / ".reference" / "dnscrypt-captures" / source_commit[:8]
+    if args.output_dir.exists():
+        raise ValueError(f"output directory already exists: {args.output_dir}")
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    args.output_dir.mkdir(parents=True)
+
+    environment = os.environ.copy()
+    environment.update({
+        "CARGO_TARGET_DIR": str(target_dir),
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_PROFILE_DEV_DEBUG": "0",
+        "CARGO_PROFILE_TEST_DEBUG": "0",
+    })
+
+    clean_log = run([
+        "cargo", "+1.99.1", "clean", "--package", "tdnsd", "--profile", "test",
+        "--target-dir", str(target_dir),
+    ], environment=environment)
+    compile_command = [
+        sys.executable, "-B", "tools/run_workspace_tests.py", "--", *BUILD_ARGUMENTS,
+    ]
+    compiler_log = run(compile_command, environment=environment)
+    artifacts = cargo_artifacts(compiler_log)
+    if ("tdnsd", ("bin",)) not in artifacts or (
+        "dnscrypt_resources", ("test",)
+    ) not in artifacts:
+        raise ValueError("clean build did not physically compile the DNSCrypt daemon and observer")
+
+    records = []
+    raw_log_hashes = {}
+    for label in ("a", "b"):
+        command = [
+            "unshare", "--user", "--map-root-user", "--net", "--",
+            "sh", "-ec", NAMESPACE_WRAPPER,
+        ]
+        output = run(command, environment=environment)
+        (raw_dir / f"{label}.log").write_bytes(output)
+        record = record_from_log(output)
+        records.append(record)
+        raw_log_hashes[label] = sha(output)
+    summary = verify_pair(records)
+
+    rustc = subprocess.check_output(
+        ["rustc", "+1.99.1", "-vV"], cwd=ROOT, env=environment, text=True
+    )
+    build = {
+        "schema": 1,
+        "source_commit": source_commit,
+        "runtime_source": capture_runtime_source(ROOT, source_commit),
+        "test_sources_sha256": source_digests(ROOT, source_commit, (TEST_SOURCE,)),
+        "toolchain": "1.99.1",
+        "rustc": rustc,
+        "features": ["dnscrypt"],
+        "profile": "test-unoptimized-debug0-incremental0",
+        "locked": True,
+        "offline": True,
+        "daemon_sha256": records[0]["daemon_sha256"],
+        "observer_sha256": records[0]["observer_sha256"],
+        "compiler_log_sha256": sha(compiler_log),
+        "clean_log_sha256": sha(clean_log),
+        "physical_daemon_compilation": True,
+        "physical_observer_compilation": True,
+        "command": compile_command,
+        "environment": {
+            "TMPDIR": "/var/tmp",
+            "CARGO_PROFILE_DEV_DEBUG": environment["CARGO_PROFILE_DEV_DEBUG"],
+            "CARGO_PROFILE_TEST_DEBUG": environment["CARGO_PROFILE_TEST_DEBUG"],
+            "CARGO_INCREMENTAL": environment["CARGO_INCREMENTAL"],
+            "CARGO_BUILD_JOBS": environment["CARGO_BUILD_JOBS"],
+        },
+    }
+    if any(record[key] != build[key] for record in records for key in (
+        "daemon_sha256", "observer_sha256"
+    )):
+        raise ValueError("daemon or observer binary changed between isolated runs")
+
+    for label, record in zip(("candidate-a.json", "candidate-b.json"), records, strict=True):
+        (args.output_dir / label).write_text(json.dumps(record, indent=2) + "\n")
+    (args.output_dir / "build.json").write_text(json.dumps(build, indent=2) + "\n")
+    manifest = {
+        "schema": 1,
+        "case": CASE,
+        "files": {
+            name: sha((args.output_dir / name).read_bytes())
+            for name in ("candidate-a.json", "candidate-b.json", "build.json")
+        },
+        "controller_sha256": sha(Path(__file__).read_bytes()),
+        "namespace_wrapper_sha256": sha(NAMESPACE_WRAPPER.encode()),
+        "raw_log_sha256": raw_log_hashes,
+        "summary": summary,
+        "original_counterparts": "not measured",
+        "review_status": "pending independent review; no S01 acceptance or performance/structural-coverage credit",
+    }
+    (args.output_dir / "manifest.json").write_text(json.dumps(manifest, separators=(",", ":")) + "\n")
+    return {
+        "source_commit": source_commit,
+        "manifest_sha256": sha((args.output_dir / "manifest.json").read_bytes()),
+        **summary,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        print(json.dumps(capture(args), indent=2))
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f"DNSCrypt resource capture: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
