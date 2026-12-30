@@ -27,6 +27,24 @@ python3 -B tools/reference/verify_evidence.py --comparisons-only
 .reference/verify-venv/bin/python -B -m unittest discover -s tools/reference
 ```
 
+The [driver](verify_evidence.py) calls the sections in
+[`evidence_checks/`](evidence_checks/) in their original comparison order and
+stops on the first rejection. Each section exposes `verify()`; sections that
+compare provenance across slices receive the previously checked identities
+explicitly. Importing the driver does not replay evidence or start tests.
+The final S05 freshness check still follows the independent authority and
+transfer comparisons.
+
+For example, replay the foundation section from the repository root with the
+same verification interpreter:
+
+```sh
+PYTHONPATH=tools/reference .reference/verify-venv/bin/python -B -c 'from evidence_checks.foundation import verify; verify()'
+```
+
+An individual section passing does not qualify the other comparisons or the
+full candidate. Run the aggregate command for the complete comparison phase.
+
 Some [checker tests](runtime_test_fixture.py) use temporary detached worktrees
 under `.reference/` so they can check a capture against its recorded sources.
 Those tests can pass while the candidate still needs fresh measurements.
