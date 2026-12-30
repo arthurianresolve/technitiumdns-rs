@@ -2946,7 +2946,8 @@
         "evidence/s05/native-route-pairs-2f95645a",
         "evidence/s05/native-route-pairs-5957fe79",
         "evidence/s05/native-route-pairs-83de0832",
-        "evidence/s05/native-route-pairs-6dff0228"
+        "evidence/s05/native-route-pairs-6dff0228",
+        "evidence/s05/native-route-pairs-b142287c"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     },
