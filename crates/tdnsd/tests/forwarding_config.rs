@@ -4970,9 +4970,8 @@ fn run_multi_target_daemon_sharing(second_address: &str, mixed_case: bool) {
         UdpSocket::bind("127.0.0.1:0").unwrap(),
         UdpSocket::bind("127.0.0.1:0").unwrap(),
     ];
-    for peer in &peers {
-        peer.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-    }
+    let wait = Duration::from_secs(5);
+    let quiet = Duration::from_millis(50);
     let document = serde_json::json!({
         "networkGroupMap": {"127.0.0.1/32":"one", "127.0.0.2/32":"one"},
         "forwarders": [{"name":"both","forwarderProtocol":"Udp","forwarderAddresses":peers.iter().map(|peer| peer.local_addr().unwrap().to_string()).collect::<Vec<_>>(),"dnssecValidation":false}],
@@ -4982,11 +4981,6 @@ fn run_multi_target_daemon_sharing(second_address: &str, mixed_case: bool) {
     let (mut daemon, listener) = start_with_request_timeout(&config);
     let first = UdpSocket::bind("127.0.0.1:0").unwrap();
     let second = UdpSocket::bind(format!("{second_address}:0")).unwrap();
-    for client in [&first, &second] {
-        client
-            .set_read_timeout(Some(Duration::from_secs(5)))
-            .unwrap();
-    }
     let mut query = Message::new(47000, MessageType::Query, OpCode::Query);
     query.metadata.recursion_desired = true;
     query.add_query(Query::query(name(0), RecordType::A));
@@ -4995,7 +4989,7 @@ fn run_multi_target_daemon_sharing(second_address: &str, mixed_case: bool) {
     let mut buffer = [0; 4096];
     let mut observed = Vec::new();
     for peer in &peers {
-        let (size, source) = peer.recv_from(&mut buffer).unwrap();
+        let (size, source) = udp_observation::recv_for(peer, &mut buffer, wait).unwrap();
         let upstream = Message::from_vec(&buffer[..size]).unwrap();
         assert_eq!(upstream.queries, query.queries);
         assert!(upstream.queries[0].name.eq_case(&query.queries[0].name));
@@ -5007,7 +5001,7 @@ fn run_multi_target_daemon_sharing(second_address: &str, mixed_case: bool) {
     second.send_to(&query.to_vec().unwrap(), listener).unwrap();
     if second_address != "127.0.0.1" {
         for (index, peer) in peers.iter().enumerate() {
-            let (size, source) = peer.recv_from(&mut buffer).unwrap();
+            let (size, source) = udp_observation::recv_for(peer, &mut buffer, wait).unwrap();
             let upstream = Message::from_vec(&buffer[..size]).unwrap();
             assert_eq!(upstream.queries, query.queries);
             assert!(upstream.queries[0].name.eq_case(&query.queries[0].name));
@@ -5021,7 +5015,7 @@ fn run_multi_target_daemon_sharing(second_address: &str, mixed_case: bool) {
             .unwrap()
     );
     assert_eq!(observed[1].len(), observed[0].len());
-    let (size, _) = first.recv_from(&mut buffer).unwrap();
+    let (size, _) = udp_observation::recv_for(&first, &mut buffer, wait).unwrap();
     let timed_out = Message::from_vec(&buffer[..size]).unwrap();
     assert!(timed_out.queries[0].name.eq_case(&name(0)));
     assert_eq!(timed_out.metadata.id, 47000);
@@ -5043,10 +5037,8 @@ fn run_multi_target_daemon_sharing(second_address: &str, mixed_case: bool) {
         expected_ede["text"]
     );
     for peer in &peers {
-        peer.set_read_timeout(Some(Duration::from_millis(50)))
-            .unwrap();
         assert!(matches!(
-            peer.recv_from(&mut buffer),
+            udp_observation::recv_for(peer, &mut buffer, quiet),
             Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
         ));
     }
@@ -5064,7 +5056,7 @@ fn run_multi_target_daemon_sharing(second_address: &str, mixed_case: bool) {
         ));
         peers[1].send_to(&answer.to_vec().unwrap(), source).unwrap();
     }
-    let (size, _) = second.recv_from(&mut buffer).unwrap();
+    let (size, _) = udp_observation::recv_for(&second, &mut buffer, wait).unwrap();
     let survived = Message::from_vec(&buffer[..size]).unwrap();
     assert!(survived.queries[0].name.eq_case(&name(1)));
     assert_eq!(survived.metadata.id, 47001);
@@ -5077,25 +5069,21 @@ fn run_multi_target_daemon_sharing(second_address: &str, mixed_case: bool) {
             .unwrap()))
     );
     query.queries[0].set_name(name(2));
-    if second_address == "127.0.0.1" {
-        query.metadata.id = 47002;
-        first.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let client = if second_address == "127.0.0.1" {
+        &first
     } else {
-        query.metadata.id = 47002;
-        second.send_to(&query.to_vec().unwrap(), listener).unwrap();
-    }
-    let (size, _) = if second_address == "127.0.0.1" {
-        first.recv_from(&mut buffer).unwrap()
-    } else {
-        second.recv_from(&mut buffer).unwrap()
+        &second
     };
+    query.metadata.id = 47002;
+    client.send_to(&query.to_vec().unwrap(), listener).unwrap();
+    let (size, _) = udp_observation::recv_for(client, &mut buffer, wait).unwrap();
     let warm = Message::from_vec(&buffer[..size]).unwrap();
     assert!(warm.queries[0].name.eq_case(&name(2)));
     assert_eq!(warm.metadata.id, 47002);
     assert_eq!(warm.answers[0].data, survived.answers[0].data);
     for peer in &peers {
         assert!(matches!(
-            peer.recv_from(&mut buffer),
+            udp_observation::recv_for(peer, &mut buffer, quiet),
             Err(error) if matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut)
         ));
     }
