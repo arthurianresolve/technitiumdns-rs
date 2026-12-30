@@ -78,13 +78,15 @@ PRE_MULTI_PEER = ROOT / 'evidence/s06/native-integration-22cc80b7'
 PRE_MULTI_PEER_SHA = '89b6b25e76741462ec458559472cb00b9520956d4af50c11c64ad42b6a06dd57'
 PRE_NATIVE_QUIC = ROOT / 'evidence/s06/native-integration-dbf58b30'
 PRE_NATIVE_QUIC_SHA = '9de028e2b0c0d346e1e3a23d3776d3e2f26b7184d791dd04d82e2aedc55d6eb8'
-FOLDER = ROOT / 'evidence/s06/native-integration-bc33404c'
+PRE_AAAA = ROOT / 'evidence/s06/native-integration-bc33404c'
+PRE_AAAA_SHA = '8de975291bfb5dd2e8506e7c0ecefb256de27d3347cbc1a4a67281d8d6ac3d35'
+FOLDER = ROOT / 'evidence/s06/native-integration-222b621d'
 PARENT = 'evidence/s05/waiter-deadlines-encrypted-refresh/report.json'
 SELF = 'tools/reference/native_integration_evidence.py'
 PREVIOUS_SHA = 'f2190040359f419a8b8467c0758fb0e87458a97177c12364e737a18a7a4deafc'
 ACCOUNTING_SHA = '1eaefe9e1faeea251d97ac8529df1e1fb0b07fbc24fa4553aa3140381521a0ab'
 MATERIAL_SHA = 'cdc7bcf04dd4ebbf95c42e57c4322c8c8980de7530dc18536109781ddd5318f3'
-GROUP_SHA = '8de975291bfb5dd2e8506e7c0ecefb256de27d3347cbc1a4a67281d8d6ac3d35'
+GROUP_SHA = '4b2468ba8f0cffe0a800acce52ffcdfe0894ba3eea9e1e958ed70dfeb81a4017'
 CONTROL_COMMIT = '4402e2e5f6762d2e64f6503d07888fa23d2c663b'
 PROFILES = ('routes', 'referrals', 'routes', 'referrals')
 SOURCES = (SELF, PARENT,
@@ -370,7 +372,8 @@ def verify():
             (PRE_DNSCRYPT_OWNERSHIP, PRE_DNSCRYPT_OWNERSHIP_SHA),
             (PRE_PERSISTENCE, PRE_PERSISTENCE_SHA),
             (PRE_MULTI_PEER, PRE_MULTI_PEER_SHA),
-            (PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)):
+            (PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA),
+            (PRE_AAAA, PRE_AAAA_SHA)):
         report = folder / 'report.json'
         verify_group(ROOT, [report], digest, folder.name)
         require(validate(json.loads(report.read_bytes()), require_current=False) == 38,
