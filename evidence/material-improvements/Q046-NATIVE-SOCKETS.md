@@ -1,6 +1,6 @@
 # Q046 native socket ownership
 
-MI-073 / S01-RESOURCE-001. The [current schema-7 comparison](candidate-resource-comparison.json)
+MI-073 / S01-RESOURCE-001. The [selected schema-7 comparison](candidate-resource-comparison.json)
 covers native UDP/TCP owners, managed reservations, two Hickory cache owner
 classes and direct explicit-peer sockets. The [source policy](../../tools/reference/q046_source_scope.py)
 binds the paired observations to the runtime and observer inputs. The
@@ -15,47 +15,43 @@ spare collection capacity, allocator metadata, Arc headers and request/reply
 buffers. `dnscrypt_socket_owners=0` is scoped to the protocol server object,
 which owns no listener socket; daemon transport sockets are not attributed by
 this monitor. The default-feature schema-7 pair below has a separate scope
-from the [feature-enabled lifecycle pair](dnscrypt-ownership-v2/README.md), which
-measures basic payload and listener ownership. Broader residency and pressure
-qualification remain open.
+from the feature-enabled lifecycle pair, which measures basic payload and
+listener ownership. Broader residency and pressure qualification remain open.
 
 <a name="current-schema-7-pair"></a>
-## Current schema-7 pair at `d032896c`
+## Selected schema-7 pair
 
-The current [candidate A](candidate-resource-report-a.json),
-[candidate B](candidate-resource-report-b.json) and
-[comparison](candidate-resource-comparison.json) bind to
-`d032896c944222c2e9fb08ea603b5e0da106cf1c`. Two fresh isolated captures each
-checked 42 checkpoints, matched 13 original fields, recorded 25 candidate-only
-fields, and rejected 63 candidate plus 14 original controls. Both use Rust
-1.99.1 on Linux x86-64 with default features. The retained original gauges and
-candidate-only fields remain separate. The locked/offline current-source
-verifier passes after the multi-peer persistence and daemon changes.
+The [report index](../README.md#selected-reports) identifies the producers of
+[candidate A](candidate-resource-report-a.json), [candidate B](candidate-resource-report-b.json),
+their [comparison](candidate-resource-comparison.json) and the separate DNSCrypt
+schedule. Check the [runtime checkpoint](REQUALIFICATION-CHECKPOINT.md) before
+applying either schedule to a newer build.
 
-The former current pair at [`bb7b3d53`](q046-bb7b3d53/README.md) is archived
-byte-for-byte. A [concurrent pair at `988875aa`](q046-configured-988875aa/README.md)
-is also retained unchanged. Its older capture recipe differs from the current
-offline recipe; the current registration uses fresh exact inputs and binds the
-new persistence module. Candidate-only fields remain unpaired observations.
+At `ea0c373b`, each configured-route capture checked 42 checkpoints with
+default features. The comparison mapped 13 original fields, recorded 25
+candidate-only fields and rejected 63 candidate and 14 original controls.
+The [DNSCrypt captures](dnscrypt-ownership-ea0c373b/manifest.json) separately
+measured logical payloads and Linux TCP/UDP listener ownership. These schedules
+predate the [native persistent-cache report](../s05/MI-039-PERSISTENT-CACHE.md).
+The [QUIC tests](Q046-QUIC-SOCKETS.md) cover specific socket lifetimes.
+Original DNSCrypt and DoH resource counterparts, signed load, full heap and
+buffer residency, broader QUIC ownership, structural coverage, independent
+review and S01 acceptance remain open.
 
-These unsigned/default-feature observations requalify their stated source and
-ownership schedules. Focused DNSCrypt crate regressions verify the new payload
-accounting through rotation, cache eviction and active reply lifetime. The
-[feature-enabled Q046 lifecycle pair](dnscrypt-ownership-v2/README.md) at
-`d032896c` measures logical payloads and attributes the Linux listener sockets.
-DoH resource counterparts, signed load, full heap/buffer residency, QUIC owners,
-structural coverage, independent review and S01 acceptance remain open.
+The earlier [configured-route](q046-configured-d032896c/README.md) and
+[DNSCrypt](dnscrypt-ownership-v2/README.md) pairs retain their `d032896c`
+producer. The [concurrent pair at `988875aa`](q046-configured-988875aa/README.md)
+uses an older capture recipe.
 
 ## Archived schema-7 pair at `bb7b3d53`
 
 The [candidate A](q046-bb7b3d53/candidate-resource-report-a.json) and
 [candidate B](q046-bb7b3d53/candidate-resource-report-b.json) reports and
-comparison preserve the previous current pair at
+[comparison](q046-bb7b3d53/candidate-resource-comparison.json) preserve the pair at
 `bb7b3d53292ae6d0cf2fddf07da2c3806aeb24c3` without changing their bytes. Both
 isolated captures used Rust 1.99.1 on Linux x86-64 and checked the same schema-7
 resource lifecycle. The pair is historical because `dev` advanced to
-`988875aa`, which changed captured runtime and lockfile inputs. The replacement
-pair above is freshly captured at that source revision.
+`988875aa`, which changed captured runtime and lockfile inputs. The [replacement pair](q046-configured-988875aa/README.md) records that transition.
 
 ## Archived schema-7 pair at `23cf44db`
 
@@ -63,7 +59,7 @@ The [further schema-7 pair](q046-23cf44db/README.md) preserves two fresh
 captures at `23cf44dbb7ccd10f9e5a229abd04176d043955c4`: 42 checkpoints per
 capture, 13 original mappings, 25 candidate-only fields, and 63 candidate plus
 14 original controls. It remains separate from the `bb7b3d53` pair and the
-current `988875aa` requalification.
+later `988875aa` requalification.
 
 ## Archived schema-7 pair at `dab34453`
 

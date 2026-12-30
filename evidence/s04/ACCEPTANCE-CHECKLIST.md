@@ -1,6 +1,6 @@
 # S04 acceptance checklist — pending review
 
-S04 remains **open** under the current [slice plan](../../technitiumdns-rs/Technitium-Rust-Architecture.md#5-migration-slices).
+S04 remains **open** under the current [slice plan](../../technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates).
 This checklist does not supersede the [historical functional acceptance](EXIT.md)
 or enlarge the [manual URL deviation approval](Q047-DEVIATION-DISPOSITION-REVIEW.md).
 The implementation owner is responsible for current replays; the independent

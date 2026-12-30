@@ -8,31 +8,38 @@ which reports still apply to the checked-out runtime.
 
 ## Current runtime qualification
 
-The [fresh forwarding cohort at `4d5426ec`](s05/integrated-forwarder-4d5426ec/README.md)
-passes 134 release tests and the complete 162-daemon comparison. The
-[execution record](material-improvements/integrated-forwarder-4d5426ec-execution.json)
-binds five freshly rebuilt roles and unchanged independent expectations.
-Campaign replay and S03 process captures remain pending; no baseline or
-acceptance advances in this publication.
+See the [requalification checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
+for the tested revision, first failure and outstanding measurements. A selected
+report identifies the inputs to replay. Its producer may differ from the
+checked-out runtime.
 
-The [merged verification at `873a8b3a`](material-improvements/verification-873a8b3a-s03-merge.json)
-passes **1,296 workspace tests**, zero failures and 16 ignores across 100 test
-groups, plus formatting, locked offline Rust 1.99.1 build and all-target Clippy.
-All 113 focused checker tests and the DNSCrypt feature checks pass. Current
-Q046 verification passes 13 original fields, 24 candidate-only gauges,
-59 candidate controls and 14 original controls.
+### Selected reports
 
-All **31 campaign input sets require requalification** on the schema-6 runtime.
-The aggregate gate passes Q046/Q045, then rejects stale integrated forwarding.
-No campaign baseline advances in this merge. The [partial S03 captures at
-`d063d3e0`](s03/source-inventory-d063d3e0/README.md) remain historical; the incoming
-complete `0679be00` cohort retains its source scope. Independent review,
-remaining lifecycle cases, MC/DC and slice acceptance remain open.
+<!-- selected reports -->
 
-The [Q046 schema-6 pair](material-improvements/Q046-NATIVE-SOCKETS.md#schema-6-ownership-at-6b5c4855)
-at `6b5c4855` requalifies resource ownership on the merged runtime. It covers
-13 original fields and 24 candidate-only cache gauges. The earlier campaign
-replays below retain their recorded source scope.
+The [registry](campaign-inputs.json) lists **33 campaigns**.
+The configured-route Q046 check runs separately.
+
+| Selected report | Producer |
+| --- | --- |
+| [Q046 configured routes](material-improvements/candidate-resource-comparison.json) | `ea0c373b` |
+| [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-ea0c373b/manifest.json) | `ea0c373b` |
+| [S03 transport inventory](s03/current-refresh-83de0832/summary.json) | `83de0832` |
+| [S04 policy feed](s04/feed-status/decisions-83de0832.json) | `83de0832` |
+| [S05 integrated forwarding](s05/integrated-forwarder-83de0832/build.json) | `83de0832` |
+| [S06 routing and referrals](s06/native-integration-dbf58b30/report.json) | `dbf58b30` |
+| [S15 VM108 mixed TTL](s15/vm108-cache-83de0832/report.json) | `83de0832` |
+
+<!-- end selected reports -->
+
+## Earlier runtime checks
+
+The [forwarding comparison at `4d5426ec`](s05/integrated-forwarder-4d5426ec/README.md)
+covered 134 release tests and 162 daemons. Its [execution record](material-improvements/integrated-forwarder-4d5426ec-execution.json)
+binds five rebuilt roles and the independent expectations. The [merged verification at `873a8b3a`](material-improvements/verification-873a8b3a-s03-merge.json)
+records workspace and feature checks on the schema-6 runtime. The [partial S03 captures](s03/source-inventory-d063d3e0/README.md)
+and [schema-6 ownership pair](material-improvements/Q046-NATIVE-SOCKETS.md#schema-6-ownership-at-6b5c4855)
+retain their original scope.
 
 ### Route sharing before schema 6
 
@@ -67,8 +74,8 @@ workspace tests**, with zero failures and 16 ignores, plus formatting, locked
 offline Rust 1.99.1 build and all-target Clippy with warnings denied. The
 [verification record](material-improvements/verification-61ac5547-ownership-merge.json)
 records the 210 provenance/archive regressions, eight ECS controls, 57 current
-Q046 scope tests and repaired historical adapters. The current Q046 pair
-passes 13 mappings, 46 candidate controls and 14 original controls.
+Q046 scope tests and repaired historical adapters. The Q046 pair at that revision
+passed 13 mappings, 46 candidate controls and 14 original controls.
 
 All **31 campaign input sets require requalification** after the production
 ownership and source changes. The aggregate gate passes Q046/Q045 and next
@@ -568,14 +575,14 @@ describe earlier builds.
 | Scope | Entry point | Review status |
 | --- | --- | --- |
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S01 | [Workspace review](s01/REVIEW.md), [resource reporting v2](material-improvements/README.md#consolidated-resource-reporting-at-909a835d) | Reopened for Q046. The [paired observations](material-improvements/q046-ownership-follow-up.md) await independent review. Coverage and acceptance remain open. |
+| S01 | [Workspace review](s01/REVIEW.md), [Q046 ownership](material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair) | Reopened for Q046. Source qualification, independent review, coverage and acceptance remain open. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](s03/current-refresh-c1ee97d7/README.md) | Open. Eleven proposed pairs, Q045 and the release MC/DC denominator await review. |
+| S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](#selected-reports) | Open. Q045, independent pair review and the release MC/DC denominator remain unresolved. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |
-| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [integrated forwarding](s05/integrated-forwarder-c1ee97d7/README.md), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
-| S06 | [Authority review](s06/EXIT.md), [routing and referrals](s06/native-integration-636825e2/report.json), [live handoff](s06/authority-handoff/README.md) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
+| S05 | [Historical reviews](s05/EXIT.md#additional-historical-records), [integrated forwarding](#selected-reports), [stale refresh](material-improvements/README.md#ecs-stale-refresh-at-79e55d3b), [DNSSEC](s05/PQ-DNSSEC-READINESS.md) | Open. The [adjudication queue](s05/COMPATIBILITY-ADJUDICATION.md#current-source-freshness) separates missing evidence from independent decisions. |
+| S06 | [Authority review](s06/EXIT.md), [routing and referrals](#selected-reports), [live handoff](s06/authority-handoff/README.md) | Open for integration, authority views (Q048) and online publication (Q049). Earlier acceptance covers the original subset. |
 | S07 | [UPDATE permissions](s07/UPDATE-PERMISSION.md), [zone transfers](s07/ZONE-TRANSFER.md) | Partial original-server observations. Q038 remains open. |
-| S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [dispatcher replay](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](s15/vm108-cache-c1ee97d7/README.md), [refactor replay](s15/q042-fd337d68/README.md#warm-cache-repeat-at-a6f57f7d) | Candidate `915263b8` and the `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all timed peer deltas are zero and both injected-query controls are rejected. The refactor replay at `a6f57f7d` added 4,000 samples across all five transports including UDP. Q042, independent review and S15 acceptance remain open. The [earlier VM108 run](s15/vm108-cache-a7330b6f/README.md) remains historical. |
+| S15 | [Cross-transport warm-cache campaign](s15/warm-cache-multitransport-915263b8/README.md), [dispatcher replay](s15/warm-cache-reload-requalification-6c835171/README.md), [two-view UDP gate](s15/warm-cache-bb474db3/README.md), [VM108 mixed-TTL replay](#selected-reports), [refactor replay](s15/q042-fd337d68/README.md#warm-cache-repeat-at-a6f57f7d) | Candidate `915263b8` and the `6c835171` dispatcher each verify two runs of 1,600 timed samples across TCP, DoT, DoH/2 and DoQ, both views and positive/NXDOMAIN answers; all timed peer deltas are zero and both injected-query controls are rejected. The refactor replay at `a6f57f7d` added 4,000 samples across all five transports including UDP. Q042, independent review and S15 acceptance remain open. The [earlier VM108 run](s15/vm108-cache-a7330b6f/README.md) remains historical. |
 | Optional DNSCrypt | [Review](dnscrypt/REVIEW.md), [decision records](dnscrypt/DECISIONS.md) | Both release profiles passed [independent replay](dnscrypt/REVIEW.md#decision-replay-at-6d33d34d) and source checks. Review remains open. |
 
 The [UDP reply trials](s03/udp-reply-evaluation/README.md) and
@@ -593,8 +600,13 @@ The [S03 selector](s03/current-cohort.json) selects a complete cohort without
 changing source-bound collector code. All ten owning files must exist before
 selection; their verifiers still check content, provenance and current-source
 bindings. Changing selection requires replay of the seven registered input
-sets that include it. The selected `0679be00` cohort retains its historical
-source scope; separating selection grants no new qualification.
+sets that include it. See [selected reports](#selected-reports) for the inventory.
+After changing a selection or the campaign registry, run
+`python3 -B tools/reference/evidence_index.py --write` with the reference
+dependencies installed. Review the generated links and update the
+[checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md) with the
+actual replay outcomes. The offline reference tests check the table, and
+`python3 -B tools/check_migration_plan.py` checks local evidence links.
 
 Run each command from a clean checkout with full Git history. Omit
 `--committed-only` to include local changes. The first command checks the
