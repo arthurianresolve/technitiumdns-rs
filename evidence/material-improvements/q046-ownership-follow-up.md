@@ -1,5 +1,22 @@
 # Q046 ownership follow-up
 
+## DNSCrypt payload and listener observations at `f61434e2`
+
+The [new DNSCrypt lifecycle pair](dnscrypt-ownership-v2/README.md) records
+fourteen samples from two fresh daemons in independent loopback-only namespaces.
+It follows certificate replacement while an encrypted reply remains held,
+distinguishes evicted shared-key payload from cache indexes, then verifies reply
+completion and shutdown. Process-owned kernel inodes attribute both listener
+sockets at every running checkpoint. The pre-persistence pair at `f743a539`
+retains its own recorded scope. The strict current verifier and its rejection
+tests preserve both pairs without a source waiver.
+
+These are candidate-only observations. Original DNSCrypt counter counterparts,
+broader transport and heap residency, MC/DC and independent review remain open.
+The separate configured-route comparison rejects the MI-039 `Cargo.lock` change
+and requires new observations; the DNSCrypt pair does not replace that scope.
+Q046 advances to revision 28 and remains open.
+
 ## Body-repair source requalification and further pair at `23cf44db`
 
 The [new pair](q046-23cf44db/README.md) repeats all 42 samples per capture with

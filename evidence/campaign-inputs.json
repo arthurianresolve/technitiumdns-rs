@@ -2979,11 +2979,38 @@
         "evidence/s05/native-doh-fin-8bc1440b",
         "evidence/s05/native-doh-fin-a270ccb1",
         "evidence/s05/native-doh-fin-78a77061",
-        "evidence/s05/denial-corpus-97b09ef5/build.json",
         "evidence/s05/native-doh-fin-ace40ca6",
-        "evidence/s05/native-doh-fin-cfa9daa8"
+        "evidence/s05/native-doh-fin-cfa9daa8",
+        "evidence/s05/denial-corpus-97b09ef5/build.json"
       ],
       "checker": "tools/reference/verify_native_doh_fin.py"
+    },
+    {
+      "id": "q046-dnscrypt-ownership",
+      "slice": "S01",
+      "cases": [
+        "S01-RESOURCE-DNSCRYPT-LIFECYCLE"
+      ],
+      "baseline": "bd55739519efabdaaf5e4fba25b3f9da5552cc23",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference/runtime_qualification.py",
+        "tools/reference/verify_dnscrypt_resources.py",
+        "tools/reference/test_dnscrypt_resources.py",
+        "tools/reference/committed_sources.py",
+        "tools/reference/compare_policy_lists.py",
+        "evidence/material-improvements/dnscrypt-ownership-v2",
+        "evidence/material-improvements/dnscrypt-ownership-f743a539",
+        ".github/workflows/verify.yml",
+        ".github/actions/cargo-downloads/action.yml"
+      ],
+      "checker": "tools/reference/verify_dnscrypt_resources.py"
     }
   ]
 }
