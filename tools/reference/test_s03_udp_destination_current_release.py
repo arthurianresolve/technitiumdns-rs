@@ -32,27 +32,32 @@ class S03UdpDestinationReleaseTests(unittest.TestCase):
         self.assertFalse(release.source_path_matches(
             Path('/tmp/detached/checkout/crates/other/src/udp_destination.rs')))
 
-    def test_detached_replay_exports_only_the_compiled_filename(self):
+    def test_detached_replay_filters_embedded_paths_in_one_export(self):
         captured = str(Path('/build/checkout') / release.SOURCE)
-        files = [{'filename': captured}, {'filename': '/other/src/udp_destination.rs'}]
-        summary = json.dumps({'data': [{'files': files}]})
-        export = '{"data": []}'
+        export = json.dumps({'data': [{'files': [{'filename': captured}]}]})
         with patch.object(subprocess, 'run'), patch.object(
-                subprocess, 'check_output', side_effect=[summary, export]) as output, patch.object(
+                subprocess, 'check_output', return_value=export) as output, patch.object(
                 release, 'mapped_branch', return_value={}) as mapped:
             _, digest = release.coverage(Path('sample.profraw'), Path('tdnsd'), Path('llvm'),
                                          dict.fromkeys(release.SITES, 1))
-        self.assertEqual(output.call_args_list[0].args[0][-1], '-summary-only')
-        self.assertEqual(output.call_args_list[1].args[0][-1], captured)
+        output.assert_called_once()
+        command = output.call_args.args[0]
+        self.assertNotIn(captured, command)
+        selector, = [arg.split('=', 1)[1] for arg in command if arg.startswith('--include-filename-regex=')]
+        self.assertRegex(captured, selector)
+        self.assertRegex(release.SOURCE.as_posix(), selector)
+        for other in ('/other/src/udp_destination.rs', captured + '.old',
+                      captured.replace('/crates/', '/mycrates/'), captured.replace('.rs', 'Xrs')):
+            self.assertNotRegex(other, selector)
         self.assertEqual(mapped.call_count, len(release.SITES))
         self.assertEqual(digest, hashlib.sha256(export.encode()).hexdigest())
 
     def test_coverage_refuses_missing_or_ambiguous_source(self):
         files = [{'filename': str(Path(root) / release.SOURCE)} for root in ('/one', '/two')]
-        for matches in ([], files):
-            summary = json.dumps({'data': [{'files': matches}]})
+        for matches in ([], files, [{'filename': '/other/src/udp_destination.rs'}]):
+            export = json.dumps({'data': [{'files': matches}]})
             with self.subTest(matches=matches), patch.object(subprocess, 'run'), patch.object(
-                    subprocess, 'check_output', return_value=summary), self.assertRaisesRegex(
+                    subprocess, 'check_output', return_value=export), self.assertRaisesRegex(
                     ValueError, 'missing or ambiguous'):
                 release.coverage(Path('sample.profraw'), Path('tdnsd'), Path('llvm'), {})
 
