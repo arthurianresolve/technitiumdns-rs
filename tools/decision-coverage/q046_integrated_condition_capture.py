@@ -10,8 +10,10 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +27,8 @@ from runtime_source import objects, same_runtime_source  # noqa: E402
 TOOLCHAIN = "nightly-2026-11-09"
 RUSTC_VERSION = "1.102.0-nightly"
 CARGO_VERSION = "1.102.0-nightly"
+MINIMUM_TARGET_FREE_BYTES = 1536 * 1024 * 1024
+MINIMUM_TEMP_FREE_BYTES = 256 * 1024 * 1024
 FLAGS = "-C instrument-coverage -Z coverage-options=condition"
 BUILD_COMMAND = (
     "cargo", f"+{TOOLCHAIN}", "build", "--release", "--locked", "--offline",
@@ -138,6 +142,14 @@ def capture(binary: Path, profile_dir: Path, output: Path, target_dir: Path) -> 
     target_dir = target_dir.resolve()
     require(binary == (target_dir / "release/tdnsd").resolve(),
             "integrated daemon path does not match CARGO_TARGET_DIR")
+    target_free = shutil.disk_usage(ROOT).free
+    temp_free = shutil.disk_usage(tempfile.gettempdir()).free
+    require(target_free >= MINIMUM_TARGET_FREE_BYTES,
+            f"integrated Q046 build needs at least {MINIMUM_TARGET_FREE_BYTES} bytes "
+            f"free on the workspace filesystem; found {target_free}")
+    require(temp_free >= MINIMUM_TEMP_FREE_BYTES,
+            f"integrated Q046 build needs at least {MINIMUM_TEMP_FREE_BYTES} bytes "
+            f"free in the temporary filesystem; found {temp_free}")
 
     environment = dict(os.environ)
     environment["CARGO_TARGET_DIR"] = str(target_dir)
@@ -212,7 +224,7 @@ def capture(binary: Path, profile_dir: Path, output: Path, target_dir: Path) -> 
         "flags": FLAGS,
         "build_command": list(BUILD_COMMAND),
         "compiler_environment": {
-            "CARGO_TARGET_DIR": str(target_dir),
+            "CARGO_TARGET_DIR": target_dir.relative_to(ROOT).as_posix(),
             "RUSTFLAGS": FLAGS,
             "cargo_config_sha256": cargo_config_digest(),
         },
@@ -263,13 +275,25 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
             and record["toolchain"].startswith(f"rustc {RUSTC_VERSION} (")
             and "LLVM version:" in record["toolchain"],
             "integrated Q046 Rust toolchain identity differs")
+    current_toolchain = subprocess.check_output(
+        ["rustc", f"+{TOOLCHAIN}", "-Vv"], cwd=ROOT, text=True,
+    )
+    require(record["toolchain"] == current_toolchain,
+            "integrated Q046 Rust toolchain changed since capture")
     require(type(record.get("cargo_version")) is str
             and record["cargo_version"].startswith(f"cargo {CARGO_VERSION} "),
             "integrated Q046 Cargo toolchain identity differs")
+    current_cargo = subprocess.check_output(
+        ["cargo", f"+{TOOLCHAIN}", "-V"], cwd=ROOT, text=True,
+    ).strip()
+    require(record["cargo_version"] == current_cargo,
+            "integrated Q046 Cargo toolchain changed since capture")
     environment = record.get("compiler_environment")
+    recorded_target = environment.get("CARGO_TARGET_DIR") if type(environment) is dict else None
+    target_dir = (ROOT / recorded_target).resolve() if type(recorded_target) is str else Path("/")
     require(type(environment) is dict and environment.get("RUSTFLAGS") == FLAGS
-            and Path(environment.get("CARGO_TARGET_DIR", "/")).resolve()
-            == binary.resolve().parents[1]
+            and target_dir == binary.resolve().parents[1]
+            and target_dir.is_relative_to((ROOT / ".reference").resolve())
             and environment.get("cargo_config_sha256") == cargo_config_digest(),
             "integrated Q046 compiler environment differs")
     require(record.get("profile_directory") == profile_dir.resolve().relative_to(ROOT).as_posix(),
@@ -298,6 +322,9 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
             "integrated Q046 case inventory differs")
     for name, row in record["cases"].items():
         expected = q046.CASE_FIELDS[name]
+        require(type(row) is dict and type(row.get("owner_state")) is dict
+                and type(row.get("sample")) is str and type(row.get("profile")) is str,
+                f"{name}: integrated Q046 case record is malformed")
         expected_case_id = f"S01-RESOURCE-001-Q046-QUIESCENCE-{name.upper()}"
         require(row.get("case_id") == expected_case_id,
                 f"{name}: integrated Q046 case identity differs")
@@ -306,6 +333,9 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
         require(q046.parse_resource(row.get("sample", "")) == expected,
                 f"{name}: integrated Q046 owner sample differs")
         expected_map = record["profiles"][name]
+        require(type(expected_map) is dict and type(expected_map.get("conditions")) is list
+                and all(type(item) is dict for item in expected_map["conditions"]),
+                f"{name}: integrated Q046 condition map is malformed")
         if name in CASE_CONDITIONS:
             counts = tuple(
                 (item.get("true_count"), item.get("false_count"))
