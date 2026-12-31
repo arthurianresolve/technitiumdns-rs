@@ -3389,7 +3389,7 @@
         "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_STREAM",
         "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING"
       ],
-      "baseline": "4c9c517088fed3982656c06103f1278202277fb4",
+      "baseline": "ade95c5f1f0b21b7195d148cc21feefef6e7b3d9",
       "inputs": [
         "Cargo.lock",
         "crates/tdns-resolver/src/native_sockets.rs",
