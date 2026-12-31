@@ -111,7 +111,10 @@
         "evidence/s05/native-waiter-lifecycle-7a893706/inputs.json",
         "evidence/s05/native-waiter-lifecycle-7a893706/report.json",
         "evidence/s05/native-waiter-lifecycle-06311073/inputs.json",
-        "evidence/s05/native-waiter-lifecycle-06311073/report.json"
+        "evidence/s05/native-waiter-lifecycle-06311073/report.json",
+        "evidence/s05/native-waiter-lifecycle-dff63aee/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-dff63aee/report.json",
+        "evidence/s05/native-waiter-lifecycle-dff63aee/README.md"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py",
       "exclude_inputs": [
@@ -1280,7 +1283,14 @@
         "evidence/s05/integrated-forwarder-0ef9624d/integrated-a.json",
         "evidence/s05/integrated-forwarder-0ef9624d/integrated-b.json",
         "evidence/s05/integrated-forwarder-0ef9624d/run-a.json",
-        "evidence/s05/integrated-forwarder-0ef9624d/run-b.json"
+        "evidence/s05/integrated-forwarder-0ef9624d/run-b.json",
+        "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/candidate-a.json",
+        "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/candidate-b.json",
+        "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/comparison.json",
+        "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/raw-a.json",
+        "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/raw-b.json",
+        "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/README.md",
+        "evidence/s05/integrated-forwarder-0ef9624d/README.md"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py",
       "exclude_inputs": [

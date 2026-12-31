@@ -43,7 +43,7 @@ class NativeWaiterLifecycleControls(unittest.TestCase):
         self.assertEqual(evidence.validate(self.record, require_current=False), 26)
         self.assertEqual(sum(len(row['observations']) for row in self.record['results']), 2128)
 
-    def test_additional_current_matrix_has_a_distinct_producer_and_processes(self):
+    def test_current_matrix_has_distinct_processes_and_no_archive_credit(self):
         processes = {row['process']['pid'] for row in self.record['results']}
         for folder, digest in evidence.ADDITIONAL_CURRENT.items():
             repeated = json.loads((folder / 'report.json').read_bytes())
@@ -53,19 +53,17 @@ class NativeWaiterLifecycleControls(unittest.TestCase):
             self.assertEqual(len(repeated_processes), 26)
             self.assertFalse(processes.intersection(repeated_processes))
             processes.update(repeated_processes)
-        self.assertEqual(len(processes), 52)
+        self.assertEqual(len(processes), 26 + 26 * len(evidence.ADDITIONAL_CURRENT))
 
-    def test_default_verifier_checks_the_additional_current_matrix_digest(self):
-        folder = next(iter(evidence.ADDITIONAL_CURRENT))
-        with patch.object(evidence, 'ADDITIONAL_CURRENT', {folder: '0' * 64}):
+    def test_default_verifier_checks_the_primary_current_matrix_digest(self):
+        with patch.object(evidence, 'GROUP_SHA', '0' * 64):
             with self.assertRaisesRegex(ValueError, 'native waiter lifecycle changed'):
                 evidence.verify()
 
-    def test_additional_matrix_cannot_use_archive_scope_to_hide_runtime_changes(self):
-        folder, digest = next(iter(evidence.ADDITIONAL_CURRENT.items()))
+    def test_current_matrix_cannot_use_archive_scope_to_hide_runtime_changes(self):
         with patch.object(runtime_source, 'same_runtime_source', return_value=False):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
-                evidence.verify_current(folder, digest)
+                evidence.verify()
 
     def test_historical_evidence_does_not_grant_current_runtime_credit(self):
         for folder in evidence.ARCHIVES:

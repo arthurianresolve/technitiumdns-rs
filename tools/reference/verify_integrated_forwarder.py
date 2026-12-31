@@ -12,6 +12,7 @@ from verify_s05_gap_evidence import validate_integrated_build
 from verify_integrated_denial_supplement import verify as verify_denial_supplement
 
 FOLDER = trials.FOLDER
+CURRENT_DENIAL = FOLDER / 'current-denial-refresh'
 
 
 def read(name):
@@ -60,7 +61,10 @@ def check_matrix(build, seen):
 def check_denials(build, seen):
     spec, original = denial.inputs_and_reference()
     denial.check_fixture(spec, original)
-    denial.verify_export(FOLDER, spec, original)
+    # Keep the original cache-publication ledger bound to its capture build.
+    # A separate current-source replay below refreshes wire and peer-work
+    # observations without relabeling historical internal cache snapshots.
+    denial.verify_export(FOLDER, spec, original, require_current=False)
     stocks = [FOLDER/f'candidate-{part}.json' for part in 'ab']
     verify_pair(FOLDER/'cache.json', spec, stocks)
     pair = read('comparison.json')
@@ -71,6 +75,12 @@ def check_denials(build, seen):
     for observer in read('cache.json'):
         require(observer['binary'] == build['observer']['binary_sha256'], 'scoped denial observer differs')
         check_processes(seen, [observer['pid']])
+    denial.verify_export(CURRENT_DENIAL, spec, original)
+    current_pair = json.loads((CURRENT_DENIAL/'comparison.json').read_bytes())
+    require(current_pair['source_commit'] != build['denial_capture_commit'],
+            'current denial pair reused the historical capture revision')
+    check_processes(seen, current_pair['process_ids'])
+    return len(current_pair['process_ids'])
 
 
 def verify():
@@ -82,14 +92,15 @@ def verify():
         check_authority(record, build, expected)
         check_processes(seen, record['process_ids'])
     replies, snapshots = check_matrix(build, seen)
-    check_denials(build, seen)
-    require(len(seen) == 162, 'integrated daemon schedule incomplete')
+    current_source_denial_daemons = check_denials(build, seen)
+    require(len(seen) == 164, 'integrated daemon schedule incomplete')
     # The current denial pair is part of FOLDER and was checked above. This
     # supplemental pair is an independently retained historical repetition,
     # so it must remain bound to its own archived images.
     supplement = verify_denial_supplement(excluded_pids=seen)
     return dict(authority_controls=94, signed_ecs_replies=replies, signed_ecs_snapshots=snapshots,
                 denial_publications=16, forwarding_tests=len(build['forwarding_tests']['passed']),
+                current_source_denial_daemons=current_source_denial_daemons,
                 supplemental_denial_daemons=supplement['processes'],
                 supplemental_denial_publications=supplement['cache_publications'])
 

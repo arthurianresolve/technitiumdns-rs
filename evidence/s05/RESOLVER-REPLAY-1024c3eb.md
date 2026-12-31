@@ -54,3 +54,7 @@ python3 -B tools/reference/verify_forwarding_index.py
 python3 -B tools/reference/verify_admission_cache_refresh.py
 python3 -B tools/reference/verify_cache_state_refresh.py
 ```
+
+The later [current-source native waiter refresh](native-waiter-lifecycle-dff63aee/README.md)
+repeats the 26-process lifecycle matrix at `dff63aee` after daemon source
+changes. Earlier waiter matrices remain pinned to their own source revisions.

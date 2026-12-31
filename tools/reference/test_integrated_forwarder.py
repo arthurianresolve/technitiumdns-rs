@@ -25,6 +25,7 @@ class IntegratedForwarderTests(unittest.TestCase):
         self.assertEqual(integrated.verify(), dict(authority_controls=94, signed_ecs_replies=512,
                                                   signed_ecs_snapshots=256, denial_publications=16,
                                                   forwarding_tests=134, supplemental_denial_daemons=4,
+                                                  current_source_denial_daemons=2,
                                                   supplemental_denial_publications=16))
 
     def test_runtime_changes_reopen_the_whole_campaign(self):
