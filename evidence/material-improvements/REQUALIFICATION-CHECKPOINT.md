@@ -36,13 +36,13 @@ bindings are checked by a separate verifier. The previously selected
 integrated bundle and current-source shutdown-only record remain intact; this
 pair does not qualify the stale default-cache or denial schedules.
 
-## Current 45-check follow-up replay
+## Current 46-check follow-up replay
 
-The serial [S05 follow-up report](../s05/followup-refresh-96427338.json)
-was run at `96427338` and records 16 current passes, 29 checks requiring
+The [S05 follow-up report](../s05/followup-refresh-17377ef5.json)
+was run at `17377ef5` and records 18 current passes, 28 checks requiring
 requalification, and no hard failures. It includes a digest inventory of all
-tracked Python verifier sources. The 29 stale checks passed
-their archive validation only and remain open for current-source evidence.
+822 tracked Python verifier sources. The 28 stale checks passed archive
+validation only and remain open for current-source evidence.
 
 <!-- published replay: replay-c0a58dcd.json -->
 <!-- replay status -->

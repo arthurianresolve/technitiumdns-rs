@@ -280,7 +280,7 @@ within the acceptable recovery delay. The upstream retry timer is separate.
 
 ### S05 verification and S06 handoff
 
-The [selected reports](../evidence/README.md#selected-reports) identify each producer. At `3119cafe`, all 43 S05 follow-ups passed; the [current-source refreshes](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-45-check-follow-up-replay) independently verify the signed ECS matrix and 94 signed authority controls. The latest 45-check registry result records 16 current passes, 29 checks requiring requalification and no failures. The complete integrated process matrix remains open. All [94 S05 deviations](../evidence/s05/COMPATIBILITY-ADJUDICATION.md) await independent review, including 47 that require further case-specific evidence.
+The [selected reports](../evidence/README.md#selected-reports) identify each producer. At `3119cafe`, all 43 S05 follow-ups passed; the [current-source refreshes](../evidence/material-improvements/REQUALIFICATION-CHECKPOINT.md#current-46-check-follow-up-replay) independently verify the signed ECS matrix and 94 signed authority controls. The latest 46-check report at `17377ef5` records 18 current passes, 28 checks requiring requalification and no failures; archive passes do not grant current-source credit. The current-scope aggregate verifies 240 distinct daemon identities. The complete integrated process matrix remains open. All [94 S05 deviations](../evidence/s05/COMPATIBILITY-ADJUDICATION.md) await independent review, including 47 that require further case-specific evidence.
 
 | Area | Verified scope | Remaining decision |
 |---|---|---|

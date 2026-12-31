@@ -76,7 +76,7 @@ cover the archived schedules, paired manifests, shared references and
 checker sources. The repair left all campaign baselines unchanged.
 
 The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
-tracks the S05 follow-ups. The [latest source-bound follow-up report](followup-refresh-b56e5926.json)
+tracks the S05 follow-ups. The [latest source-bound follow-up report](followup-refresh-17377ef5.json)
 records 18 current passes, 28 archive-validated stale checks and no hard
 failures across 46 registered checks. The [current-scope aggregate](../../tools/reference/verify_s05_current_scope_aggregate.py)
 checks 240 distinct daemon identities across cache/UDP, signed ECS, signed
