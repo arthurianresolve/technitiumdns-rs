@@ -3348,7 +3348,7 @@
       "cases": [
         "S01-RESOURCE-001"
       ],
-      "baseline": "b98191ba72bf2453b83151f00a2beba480e647f9",
+      "baseline": "300f7e1f1ac2ccc79233e6d447fbd42ff68daef1",
       "inputs": [
         "crates/tdns-resolver/src/native_sockets.rs",
         "crates/tdnsd/src/main.rs",
@@ -3373,7 +3373,7 @@
         "Q042",
         "S15-IO-001"
       ],
-      "baseline": "b98191ba72bf2453b83151f00a2beba480e647f9",
+      "baseline": "300f7e1f1ac2ccc79233e6d447fbd42ff68daef1",
       "inputs": [
         "tools/perf/Q042.md",
         "tools/perf/README.md",
