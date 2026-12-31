@@ -1,0 +1,65 @@
+"""Mutation controls for the current-source signed authority pair."""
+
+import copy
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import verify_s05_integrated_authority_current as verifier
+
+
+class CurrentIntegratedAuthorityTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.folder = Path(temporary.name)
+        for path in verifier.FOLDER.glob('*.json'):
+            (self.folder / path.name).write_bytes(path.read_bytes())
+
+    def run_verifier(self):
+        with patch.object(verifier, 'FOLDER', self.folder), patch.object(verifier, 'verify_group'):
+            return verifier.verify()
+
+    def read(self, name):
+        return json.loads((self.folder / name).read_bytes())
+
+    def write(self, name, record):
+        (self.folder / name).write_text(json.dumps(record))
+
+    def test_pinned_authority_pair_passes(self):
+        result = self.run_verifier()
+        self.assertEqual((result['runs'], result['authority_controls']), (2, 94))
+
+    def test_peer_binary_substitution_is_rejected(self):
+        record = self.read('build.json')
+        record['peer']['binary_sha256'] = '0' * 64
+        self.write('build.json', record)
+        with self.assertRaisesRegex(ValueError, 'binary lacks'):
+            self.run_verifier()
+
+    def test_shared_process_identity_across_repetitions_is_rejected(self):
+        first = self.read('integrated-a.json')
+        second = self.read('integrated-b.json')
+        second['process_ids'][0] = first['process_ids'][0]
+        self.write('integrated-b.json', second)
+        build = self.read('build.json')
+        build['reports']['integrated-b.json'] = verifier.sha256(self.folder / 'integrated-b.json')
+        self.write('build.json', build)
+        with self.assertRaisesRegex(ValueError, 'independent current integrated authority runs differ'):
+            self.run_verifier()
+
+    def test_missing_signed_control_is_rejected(self):
+        record = self.read('integrated-a.json')
+        record['results'].pop()
+        self.write('integrated-a.json', record)
+        build = self.read('build.json')
+        build['reports']['integrated-a.json'] = verifier.sha256(self.folder / 'integrated-a.json')
+        self.write('build.json', build)
+        with self.assertRaisesRegex(ValueError, 'integrated route coverage differs|integrated proof controls missing'):
+            self.run_verifier()
+
+
+if __name__ == '__main__':
+    unittest.main()

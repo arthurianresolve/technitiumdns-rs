@@ -4,7 +4,10 @@ import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 import errno
+import hashlib
+import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 
@@ -47,6 +50,7 @@ import verify_source_zero_routes
 import verify_source_zero_views
 import verify_special_source_cap
 import verify_s05_signed_ecs_current
+import verify_s05_integrated_authority_current
 import verify_udp_checked_ecs_cache
 import verify_validation_lifetimes
 import verify_vm108_cache
@@ -71,6 +75,7 @@ CHECKS = (
     (verify_authority_handoff, 'live authority, shared ownership and native stale referral route pairs verified.'),
     (verify_s05_gap_evidence, 'paired S05 cache schedules and both signed authority-integrated runs verified.'),
     (verify_s05_signed_ecs_current, 'current-source signed DoT and DoH ECS schedules verified.'),
+    (verify_s05_integrated_authority_current, 'current-source signed authority pair and 94 controls verified.'),
     (verify_private_ecs_routes, 'private ECS route/source cases matched twice per executable.'),
     (verify_private_ecs_routes, 'private ECS TCP route/source cases matched twice per executable.',
      ROOT / 'evidence/s05/private-tcp-routes'),
@@ -188,20 +193,72 @@ def _results(indices, jobs):
     yield from map(_diagnose_one, indices)
 
 
-def diagnose(*, signed_reference=False, jobs=1):
+def verifier_sources():
+    """Return a complete digest inventory for the committed Python verifier tree."""
+    dirty = subprocess.check_output(
+        ['git', 'status', '--porcelain', '--untracked-files=all', '--', 'tools/reference'],
+        cwd=ROOT, text=True)
+    if dirty:
+        raise ValueError('cannot publish follow-up evidence with dirty verifier sources')
+    paths = subprocess.check_output(
+        ['git', 'ls-files', '-z', '--', 'tools/reference'], cwd=ROOT).split(b'\0')
+    files = []
+    for raw_path in paths:
+        if not raw_path:
+            continue
+        path = raw_path.decode()
+        if path.endswith('.py'):
+            files.append(dict(path=path, sha256=hashlib.sha256((ROOT / path).read_bytes()).hexdigest()))
+    files.sort(key=lambda row: row['path'])
+    return files
+
+
+def diagnose(*, signed_reference=False, jobs=1, report_path=None):
     """Return a distinct nonzero status when only runtime requalification is pending."""
     indices = range(len(CHECKS))
     if signed_reference:
         indices = [CHECKS.index(check) for check in DENIAL_CHECKS + SIGNED_EXPIRY_CHECKS]
         print(f'Signed reference subset ({len(indices)} of {len(CHECKS)} checks)')
     counts = Counter()
-    for status, lines in _results(indices, jobs):
+    rows = []
+    for index, (status, lines) in zip(indices, _results(indices, jobs), strict=True):
         counts[status] += 1
         print(*lines, sep='\n', flush=True)
+        rows.append(dict(
+            name=_name(CHECKS[index]),
+            status={'passed': 'current_pass', 'stale': 'requalification_required',
+                    'failed': 'failed'}[status],
+            archive_status='passed' if status == 'stale' else None,
+        ))
     summary = f"{counts['passed']} passed, {counts['failed']} failed"
     if counts['stale']:
         summary += f", {counts['stale']} stale (archive checks passed)"
     print(summary)
+    exit_status = 1 if counts['failed'] else STALE_EXIT if counts['stale'] else 0
+    if report_path is not None:
+        report_path = Path(report_path)
+        if not report_path.is_absolute():
+            report_path = ROOT / report_path
+        report_path = report_path.resolve()
+        if not report_path.is_relative_to(ROOT):
+            raise ValueError('follow-up report must be written inside the repository')
+        candidate = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        source_files = verifier_sources()
+        report = dict(
+            schema=1, candidate=candidate,
+            command=['python3', '-B', 'tools/reference/verify_s05_followups.py',
+                     *(('--signed-reference',) if signed_reference else ()),
+                     '--jobs', str(jobs), '--report', report_path.relative_to(ROOT).as_posix()],
+            python=sys.version.split()[0],
+            verifier=dict(source_scope='tracked tools/reference/**/*.py',
+                          source_files=len(source_files), files=source_files),
+            exit_status=exit_status,
+            counts=dict(registered_checks=len(rows), current_passed=counts['passed'],
+                        requalification_required=counts['stale'], failed=counts['failed']),
+            checks=rows,
+            interpretation='Stale checks passed archive validation. Archived results do not qualify the current candidate.',
+        )
+        report_path.write_text(json.dumps(report, indent=2) + '\n')
     if counts['failed']:
         return 1
     return STALE_EXIT if counts['stale'] else 0
@@ -214,8 +271,10 @@ def main(argv=None):
     cpu_count = getattr(os, 'process_cpu_count', os.cpu_count)() or 1
     parser.add_argument('--jobs', type=int, choices=range(1, 4), default=min(3, cpu_count),
                         help='parallel replay workers (default: %(default)s, use 1 for serial replay)')
+    parser.add_argument('--report', type=Path,
+                        help='write the exact check results and committed verifier source digests as JSON')
     args = parser.parse_args(argv)
-    return diagnose(signed_reference=args.signed_reference, jobs=args.jobs)
+    return diagnose(signed_reference=args.signed_reference, jobs=args.jobs, report_path=args.report)
 
 
 if __name__ == '__main__':

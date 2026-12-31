@@ -69,6 +69,7 @@ The configured-route Q046 check runs separately.
 | [S05 integrated forwarding](s05/integrated-forwarder-0ef9624d/build.json) | `0ef9624d` |
 | [S05 current-source requalification](s05/integrated-forwarder-current-source-requalification.json) | `252b8925` |
 | [S05 current signed ECS matrix](s05/signed-ecs-current-d38f800a/builds.json) | `d38f800a` |
+| [S05 current signed authority pair](s05/integrated-current-e9f2c737/build.json) | `e9f2c737` |
 | [S06 routing and referrals](s06/native-integration-5751d66b/report.json) | `5751d66b` |
 | [S15 VM108 mixed TTL](s15/vm108-cache-c76eb208/report.json) | `c76eb208` |
 

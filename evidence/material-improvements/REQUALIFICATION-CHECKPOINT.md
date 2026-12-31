@@ -27,6 +27,21 @@ and zero-cap schedules. It verifies only this matrix. The authority pair and
 other stale follow-ups remain separate, and the full integrated process matrix
 is still unqualified.
 
+## Signed integrated authority refresh at `e9f2c737`
+
+The [current-source authority pair](../s05/integrated-current-e9f2c737/README.md)
+passed independently: 94 local-authority controls across two distinct 47-case
+process runs, with 109 ordered result lines in each. Its build and source
+bindings are checked by a separate verifier. The previously selected
+integrated bundle and current-source shutdown-only record remain intact; this
+pair does not qualify the stale default-cache or denial schedules.
+
+## Current 45-check follow-up replay
+
+The serial follow-up check at `e9f2c737` recorded 16 current passes, 29 checks
+requiring requalification, and no hard failures. The 29 stale checks passed
+their archive validation only and remain open for current-source evidence.
+
 <!-- published replay: replay-c0a58dcd.json -->
 <!-- replay status -->
 
