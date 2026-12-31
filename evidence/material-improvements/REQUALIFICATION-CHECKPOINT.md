@@ -1,5 +1,23 @@
 # Requalification checkpoint
 
+## Verifier audit at `04e57bd7`
+
+The serial [S05 follow-up verifier](../../tools/reference/verify_s05_followups.py)
+returned exit 3 with 14 current passes, 29 checks requiring requalification,
+and no failures. Every stale check passed archive validation; those archived
+results do not qualify the current candidate. The [integrated-forwarder
+verifier](../../tools/reference/verify_integrated_forwarder.py) also returned
+exit 3 after its historical and scoped checks passed. Its current-source
+record explicitly leaves `full_process_matrix_replayed` false, so it correctly
+withholds full-matrix qualification. The signed authority pair and the other
+stale follow-ups need current-source observations; no verifier gate should be
+relaxed to clear them.
+
+The repository registry contains 37 campaigns. The older `5 of 35` replay
+below is tied to `c0a58dcd`, and the earlier statement that all 43 follow-ups
+passed is historical. S05 still has open current-source evidence,
+independent-review and acceptance work.
+
 <!-- published replay: replay-c0a58dcd.json -->
 <!-- replay status -->
 
