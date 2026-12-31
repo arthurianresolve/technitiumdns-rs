@@ -49,9 +49,9 @@ The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
 records the baseline changes and the remaining [Q042 deployment requirements](performance/q042-qualification-plan.json).
 The results apply to the named revision. Check input freshness separately
 before reusing them. This `5 of 35` replay is historical and does not describe
-the current 37-campaign registry. The [latest S05 follow-up report](s05/followup-refresh-96427338.json)
-records 16 current passes, 29 stale checks that passed archive validation, and
-no failures at `a5631fa6`. The table below follows the verifiers' selections.
+the current 37-campaign registry. The [latest S05 follow-up report](s05/followup-refresh-449d9742.json)
+records 17 current passes, 28 stale checks that passed archive validation, and
+no failures at `449d9742`. The table below follows the verifiers' selections.
 
 ### Selected reports
 
@@ -562,9 +562,9 @@ passes twice against the new release stock build and verifies 16 replies. The
 adds eight isolated stock/observer processes and direct cache snapshots for
 both client DO settings. The [current signed ECS matrix](s05/signed-ecs-current-d38f800a/README.md)
 adds 512 replies and 256 observer snapshots, and the [current integrated authority pair](s05/integrated-current-e9f2c737/README.md)
-adds two runs with 94 local-authority controls. The combined default-cache
-gate, current denial pair, remaining stale follow-ups, independent review and
-acceptance remain open.
+adds two runs with 94 local-authority controls. The combined cache and denial
+gate passes; 28 other follow-ups still require requalification. Independent
+review and S05 acceptance remain open.
 The [current-source signed comparison cohort](s05/signed-original-f2f1054b/README.md)
 requalifies the original-reference, shape and reporting-off integrated Q027/Q040
 schedules with 334 total processes, 890 replies and 192 local-authority controls.

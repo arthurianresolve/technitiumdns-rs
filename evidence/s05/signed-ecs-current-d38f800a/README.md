@@ -33,6 +33,6 @@ exact sparse-checkout tuple reduction.
 
 This evidence qualifies only the signed ECS matrix. The separate
 [current-source signed authority pair](../integrated-current-e9f2c737/README.md)
-also passes its 94 local-authority controls. The current denial pair, remaining
-stale S05 follow-ups, independent review and S05 acceptance remain open. No
-MC/DC credit follows.
+also passes its 94 local-authority controls. The combined cache and denial
+gate passes; 28 other S05 follow-ups, independent review and S05 acceptance
+remain open. No MC/DC credit follows.

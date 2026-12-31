@@ -17,5 +17,6 @@ validates the capture without assigning current-source credit.
 
 The recorded 32 signature differences per run remain open for compatibility
 review. This pair closes only the signed integrated-authority scope. The
-current default-cache schedules, denial pair, remaining stale S05 follow-ups,
-independent review, MC/DC and S05 acceptance remain separate.
+combined cache and denial gate also passes, while 28 other follow-ups require
+current-source requalification. Independent review, MC/DC and S05 acceptance
+remain separate.
