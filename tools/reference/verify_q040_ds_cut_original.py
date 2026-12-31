@@ -1,4 +1,4 @@
-"""Reconcile the pinned-original Q040 DS-cut capture with current-source Rust evidence."""
+"""Verify the archived pinned-original Q040 DS-cut comparison captured at a270ccb1."""
 
 import argparse
 import gzip
@@ -153,6 +153,6 @@ if __name__ == '__main__':
                         help='private gzip report from the pinned original capture')
     args = parser.parse_args()
     rows = verify(args.original.resolve())
-    print('Q040 pinned-original comparisons verified; both return SERVFAIL with AD clear.')
+    print('Archived Q040 pinned-original comparisons at a270ccb1 verified; current-source qualification remains in verify_denial_handoff.py.')
     for suffix, original_count, rust_count in rows:
         print(f'{suffix}: EDE original=9 Rust=6; cold exchanges original={original_count} Rust={rust_count}; repeats=0')

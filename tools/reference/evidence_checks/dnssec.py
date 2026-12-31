@@ -479,6 +479,9 @@ def verify():
     pre_indexed_cache_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-b142287.json',
         '8fb15640cf34e8ca8288a335cbcbb9c8fc36bd79d918c4839f79e9844b4eb467',
         'b142287c1796e412e798a9d43461815f23a2f7a1', require_current=False)
+    pre_signed_route_algorithms = verify_algorithm_record(s05 / 'pq-dnssec-algorithms-ee75756.json',
+        '20cd96b33b0091c8a6c7ecf6c6a35ac386ef13ff9e248205a46f12484a966d48',
+        'ee75756b0037979550be25808de0cdd56a0be802', require_current=False)
     pq_mtl_latest = verify_algorithm_record(s05 / f'pq-dnssec-algorithms-{pq_short}.json',
         'f41548e9167299762fe9faf84341fc019f4cbaa64c0c2cae205e80bc0d4aa1c1',
         LATEST_PQ_REPLAY, require_current=True)
@@ -492,6 +495,8 @@ def verify():
         raise ValueError('S05 algorithm observations differ from the 83de083 replay')
     if pre_indexed_cache_algorithms['cases'] != pq_mtl_latest['cases']:
         raise ValueError('S05 algorithm observations differ from the b142287 replay')
+    if pre_signed_route_algorithms['cases'] != pq_mtl_latest['cases']:
+        raise ValueError('S05 signed-route refresh changed algorithm replay outcomes')
     if pre_accounting_algorithms['cases'] != pq_mtl_latest['cases']:
         raise ValueError('S05 algorithm observations differ from the c1ee97d replay')
     if pre_reload_algorithms['cases'] != pq_mtl_latest['cases']:
@@ -606,6 +611,8 @@ def verify():
         '1b28fd9ef0dbec08eb8f9197868477d1c21f6bd6ded6aa59d6e07b141c5061ed', require_current=False)
     pre_indexed_cache_policy = checked_policy('pq-dnssec-policy-b142287.json',
         '77032bca0de3e4c525c6141f50820ee7c384afe0ab36188d231c9b33b1f22bdb', require_current=False)
+    pre_signed_route_policy = checked_policy('pq-dnssec-policy-ee75756.json',
+        '71e42cfef8b77cf15ddd4791d24d20b369d03616970f30a51bf9c8434041dbf5', require_current=False)
     latest_policy = checked_policy(f'pq-dnssec-policy-{pq_short}.json',
         'f718c4ed9e7adb9bd156fc74a3056e15422ea7f54d993e9840c56359eba99aa4', require_current=True)
     if pre_body_policy['cases'] != latest_policy['cases']:
@@ -618,6 +625,8 @@ def verify():
         raise ValueError('S05 policy observations differ from the 83de083 replay')
     if pre_indexed_cache_policy['cases'] != latest_policy['cases']:
         raise ValueError('S05 policy observations differ from the b142287 replay')
+    if pre_signed_route_policy['cases'] != latest_policy['cases']:
+        raise ValueError('S05 signed-route refresh changed advertised-PQ policy outcomes')
     if pre_accounting_policy['cases'] != latest_policy['cases']:
         raise ValueError('S05 policy observations differ from the c1ee97d replay')
     if pre_reload_policy['cases'] != latest_policy['cases']:

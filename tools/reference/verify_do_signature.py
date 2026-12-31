@@ -17,6 +17,11 @@ from runtime_qualification import qualify_runtime_source as validate_runtime_sou
 
 
 FOLDER = ROOT / 'evidence/s05/do-signature'
+POLICY_DIGESTS = {
+    '68700e9': '063bc452a63627ecfed9e838249ca293cf2a7305101061fce17a0a46ea84e8c6',
+    'ee75756': '71e42cfef8b77cf15ddd4791d24d20b369d03616970f30a51bf9c8434041dbf5',
+    '846eb95': 'f718c4ed9e7adb9bd156fc74a3056e15422ea7f54d993e9840c56359eba99aa4',
+}
 
 
 def historical(commit, path):
@@ -145,12 +150,13 @@ def validate_native(record, *, require_current=True):
 
 def validate_build(record, *, require_current=True):
     validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
-    revision = '846eb95' if require_current else '68700e9'
+    revision = record['source_commit'][:7]
+    require(revision in POLICY_DIGESTS, 'signed replay build source has no pinned policy reference')
     path = ROOT / f'evidence/s05/pq-dnssec-policy-{revision}.json'
+    require(hashlib.sha256(path.read_bytes()).hexdigest() == POLICY_DIGESTS[revision],
+            'signed replay build reference changed')
     if require_current:
-        require(hashlib.sha256(path.read_bytes()).hexdigest() ==
-                'f718c4ed9e7adb9bd156fc74a3056e15422ea7f54d993e9840c56359eba99aa4',
-                'signed replay build reference changed')
+        require(revision == '846eb95', 'signed replay build source is not the current signed replay')
         require(all(hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
                     for path, digest in record['source_sha256'].items()), 'signed replay inputs changed')
     baseline = json.loads(path.read_bytes())['runs'][0]
@@ -238,6 +244,25 @@ def verify(folder=FOLDER, *, require_current=True):
     require(hashlib.sha256((ROOT / 'evidence/s05/pq-dnssec-policy-b142287.json').read_bytes()).hexdigest() ==
             '77032bca0de3e4c525c6141f50820ee7c384afe0ab36188d231c9b33b1f22bdb',
             'signed replay build reference at b142287c changed')
+    verify_group(ROOT, paths('-ee75756b'), '31a6d819d8d35ac91c1bdc54ae1c6dc9931d4ab64dc54ae8a9ac0d285ac89fe8',
+                 'archived signed-route comparison at ee75756b')
+    archived_summaries = {}
+    archived_ids = set()
+    for family, validator in [('native', validate_native), ('negative', validate_negative)]:
+        previous = None
+        for repeat in ('a', 'b'):
+            record = json.loads((folder / f'{family}-ee75756b-{repeat}.json').read_bytes())
+            observed = validator(record, require_current=False)
+            require(archived_ids.isdisjoint(observed), 'archived signed replay process reused across captures')
+            archived_ids.update(observed)
+            summary = copy.deepcopy(record.get('trials', record.get('results')))
+            if family == 'native':
+                for row in summary:
+                    row.pop('process')
+            require(previous is None or same_record(previous, summary),
+                    'archived signed paired outcomes differ')
+            previous = summary
+        archived_summaries[family] = previous
     suffix = '-846eb95d' if require_current else ''
     if require_current:
         verify_group(ROOT, paths(suffix), 'c5bd6ffaf646435b03d8faa2882fcc6be50437aad915ff8c809f78bffe36d674',
@@ -257,6 +282,8 @@ def verify(folder=FOLDER, *, require_current=True):
                     row.pop('process')
             require(previous is None or same_record(previous, summary), 'signed paired outcomes differ')
             previous = summary
+        require(same_record(archived_summaries[family], previous),
+                f'archived ee75756b signed {family} outcomes differ from the current replay')
     return len(ids)
 
 
