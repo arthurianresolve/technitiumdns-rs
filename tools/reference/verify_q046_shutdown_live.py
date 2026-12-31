@@ -30,7 +30,7 @@ BUILD_COMMAND = [
 EXPECTED_SITES = (
     ("!sample.quiescent()", "closure"),
     ("!sample.upstream_sockets.quiescent()", "closure"),
-    ("resources.as_ref().is_some_and(|monitor| {", "settle"),
+    ("sample.as_ref().is_some_and(|sample| !sample.quiescent())", "closure"),
     ("current_forwarder_monitor(forwarder_resources)", "settle"),
     ("tokio::time::Instant::now() < until", "settle"),
 )
@@ -101,7 +101,7 @@ def _source_sites(lines: list[str]) -> dict[tuple[int, int], tuple[str, str]]:
               if line.strip() == "while {"]
     require(len(starts) == 1, "Q046 shutdown source boundary is missing or ambiguous")
     ends = [index for index in range(starts[0] + 1, len(lines))
-            if lines[index].strip() == "&& tokio::time::Instant::now() < until"]
+            if "tokio::time::Instant::now() < until" in lines[index]]
     require(len(ends) == 1, "Q046 shutdown condition end is missing or ambiguous")
     sites = {}
     for expression, group in EXPECTED_SITES:

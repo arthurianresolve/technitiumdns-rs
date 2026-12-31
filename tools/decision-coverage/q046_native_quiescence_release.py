@@ -383,7 +383,7 @@ def shutdown_spans() -> list[tuple[int, int]]:
     spans = []
     for loop_start in starts:
         ends = [index for index in range(loop_start + 1, len(lines))
-                if lines[index].strip() == "&& tokio::time::Instant::now() < until"]
+                if "tokio::time::Instant::now() < until" in lines[index]]
         require(ends, "shutdown settling loop condition boundary is missing")
         spans.append((loop_start + 1, ends[0] + 1))
     return spans

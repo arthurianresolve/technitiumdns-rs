@@ -74,7 +74,7 @@ EXPECTED_CONDITIONS = {
 EXPECTED_SHUTDOWN_BRANCHES = [
     ("closure", "!sample.quiescent()", 0, 1),
     ("closure", "!sample.upstream_sockets.quiescent()", 0, 1),
-    ("run", "resources.as_ref().is_some_and(|monitor| {", 0, 1),
+    ("closure", "sample.as_ref().is_some_and(|sample| !sample.quiescent())", 0, 1),
     ("run", "current_forwarder_monitor(&forwarder_resources)", 0, 1),
     ("run", "tokio::time::Instant::now() < until", 0, 0),
 ]
@@ -142,7 +142,7 @@ def shutdown_span(lines: list[str]) -> tuple[int, int]:
               if text.strip() == "while {"]
     require(len(starts) == 1, "Q046 shutdown source location is missing or ambiguous")
     ends = [index for index in range(starts[0] + 1, len(lines))
-            if lines[index].strip() == "&& tokio::time::Instant::now() < until"]
+            if "tokio::time::Instant::now() < until" in lines[index]]
     require(len(ends) == 1 and ends[0] > starts[0],
             "Q046 shutdown condition boundary is missing or ambiguous")
     return starts[0] + 1, ends[0] + 1
