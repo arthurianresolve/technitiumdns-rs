@@ -193,8 +193,8 @@ three operands to that implementation and retaining suppression in
 and decisions. Suppression operands 1 and 2 have no isolated pair in these
 cases. The full release denominator remains open.
 
-The [release feed profiles](s04/feed-status/decisions.json) measure nine
-additional schedules twice in isolated processes, with a separate cache
+The [current release feed profiles](s04/feed-status/decisions-5963cd6d.json)
+measure nine additional schedules twice in isolated processes, with a separate cache
 seed process for each warm case. The five branch records inside
 `refresh_with_directory_sync` map to one compiled function. Four singleton
 decisions have complementary outcomes in both trials. The 304 control
@@ -202,6 +202,9 @@ varies cache presence. Identical and changed content isolate digest
 equality. Equal content with a changed Last-Modified header isolates
 validator equality. Comment-only and usable changed bodies isolate
 nonempty rules. Invalid UTF-8 and HTTP 503 retain the active generation.
+The capture was requalified against the current runtime inventory and its
+focused S04 policy replay passed. Four candidate pairs remain pending
+independent review; the previous `44e29645` report is archived.
 The cache byte-limit guard has no observed true outcome. The downloader
 applies a size limit before handing off to the cache. Other source-only
 decisions, concurrent edits and durability faults remain outside this
