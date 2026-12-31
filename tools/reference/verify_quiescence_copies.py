@@ -6,18 +6,22 @@ to a resolver mode in a process running that mode alone. Idle all-zero
 ownership exercises only the true path and grants no accepted MC/DC pairs.
 """
 
-import json
-from pathlib import Path
 import argparse
+import gzip
+import json
+from hashlib import sha256
+from pathlib import Path
 import re
+import subprocess
+import tempfile
 
 from compare_policy_lists import require
-from quiescence_copies import CURRENT, ROOT, bindings, sha, sources
+from quiescence_copies import CURRENT, ROOT, bindings, observations, profile, sha, sources
 from runtime_source import same_runtime_source, validate_runtime_source
 
 
 REPORT = CURRENT / 'quiescence-copies.json'
-REPORT_SHA = '296b6880c10fce3e1f01df82644de8029b398e48affe1d05faa2831815a4e48f'
+REPORT_SHA = 'ccbfdd7f72d143dd07121ee4efaa600349bc7c2084cd531cf25ed6d7db386b39'
 IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
 RECORDS = dict(explicit=14269, native=19241)
 SHARED_IMAGE = '4e1300a7763cd3c56c54f9e07573f3652d7d2f3e6cd7fe11d3f1848a755cd18b'
@@ -53,6 +57,28 @@ NATIVE_RESOURCE_VERSIONS = {
     'dbcfacb4ba7878a056ba0ef8448e9a0b34dfa30fc1000e30d0d838a3c87af47c': 6,
 }
 
+# Source-bound count of idle settle passes before the final shutdown report.
+# Retained cohorts before 43505a77 sampled once; the current main.rs samples
+# once before and once after joining listener services. Keep the executable
+# counter expectation tied to these exact source snapshots.
+QUIESCENCE_SETTLE_SAMPLES = {
+    '156139a9f17c47d8613358b1538a1cdd7147656aa24f71ee1b0a6684b360279e': 1,
+    '1c32d4a2e61971f4de20e81c662e76dfd34f3f2fb4c322d8c5a260473416bf73': 1,
+    '24e0dfe72b1f985f99f12e08651db2ba36918292307813a55fd1b832125be36e': 1,
+    '2ef21dd64a98aa17d7cdefe59f6ca7c0f121d6e66d8e17b5c273645df9b690cc': 1,
+    '3810b428f764daddf65bee28db952ca1c09974b9278f4e9e25d08ee20518c8e2': 1,
+    '44adf7a258649a506f845287401b104ea58e462a304b50474cde042360330b42': 1,
+    '5506e93bbd73aaad3e3291b5852fc81ee6125c5ba723532a23baed7eb41d0c33': 1,
+    '70d632abab43064626c38472574b6f00e7ee6d72c522270fd16e4ebefdb944b8': 1,
+    '7d8cb337a0a3506bd2d8092d507e75df42ac46dbfe73a6e1680e1a4108ed6f77': 1,
+    'd04af15b1afe1e596c1e95881dfb493b49cf62c3deedf7c6e169a7d2c4089522': 1,
+    'd81d131e2909d350930a1cad8dd8172fce3fe8fd45c1122aee515e9ae5e90b6a': 1,
+    'e6554d90b9d1e15e60e1803439d1d65e648100b5e213e9ae64d7affdf66e0026': 1,
+    'e7db37bf3127961ca2399d0d59419404b733464bed246d3452b441e1e9ba6a7b': 1,
+    'f0dd4b0bd5bad5350078cbb55907d911ccabec088bae08d6723fb51fc3c3b9e3': 1,
+    'eb17060e23873335466df3b85df968e48e320afed27322c082cdfcc2cb1683c3': 2,
+}
+
 
 def expected_schedule():
     """Define required controls independently of the capture driver's schedule."""
@@ -82,9 +108,14 @@ def validate(report, *, cohort=CURRENT, require_current=True):
                             require_current=require_current)
     require(report['sources'] == sources(report['capture_commit'], current=require_current),
             'quiescence producer bindings differ')
+    main_source_sha = report['sources'].get('crates/tdnsd/src/main.rs')
+    require(main_source_sha in QUIESCENCE_SETTLE_SAMPLES,
+            'quiescence shutdown-call source accounting is not registered')
+    settle_samples = QUIESCENCE_SETTLE_SAMPLES[main_source_sha]
     mapping, build, ordinary, symbol = bindings(cohort)
     require(report['build_source_commit'] == build['source_commit'] and report['symbol'] == symbol and
             report['binary_sha256'] == dict(instrumented=build['binary_sha256'], ordinary=ordinary['binary_sha256']) and
+            report['llvm_sha256'] == build['llvm_sha256']['llvm-profdata'] and
             same_runtime_source(ROOT, report['capture_commit'], build['source_commit']) and
             report['inventory_sha256'] == sha(cohort / 'inventory.json.gz') and
             report['mapping_sha256'] == sha(cohort / 'mapping-dispositions.json') and
@@ -146,7 +177,13 @@ def validate(report, *, cohort=CURRENT, require_current=True):
                 else:
                     version = NATIVE_RESOURCE_VERSIONS.get(build['binary_sha256'], 4) if mode == 'native' else 3
                     require(isinstance(value, dict) and value['version'] == version and
-                            value['quiescent'] == 'true' and len(value['owners']) == 8 and
+                            value['quiescent'] == 'true' and isinstance(value.get('owners'), dict) and
+                            set(value['owners']) == {
+                                'managed_connections_reserved', 'managed_connections_claimed',
+                                'managed_connection_waiters', 'managed_quic_retiring_reservations',
+                                'managed_upstream_connections_reserved', 'managed_upstream_connections_claimed',
+                                'managed_upstream_waiters', 'managed_upstream_quic_retiring_reservations',
+                            } and
                             all(type(n) is int and n == 0 for n in value['owners'].values()),
                             'idle quiescence ownership or decision differs')
         key = row['order'], row['mode'], row['reporting'], row['signals']
@@ -155,23 +192,43 @@ def validate(report, *, cohort=CURRENT, require_current=True):
         else:
             paired[key] = observations
         if row['role'] == 'ordinary':
+            expected_files = {'stdout', 'stderr'} | ({'resolver.json'} if row['mode'] == 'native' else set())
+            require(isinstance(row.get('raw_sha256'), dict) and set(row['raw_sha256']) == expected_files and
+                    all(re.fullmatch(r'[a-f0-9]{64}', value) for value in row['raw_sha256'].values()),
+                    'ordinary quiescence file digests differ')
             require(row['copies'] is None, 'ordinary quiescence run claimed physical counters')
             continue
+        require(isinstance(row.get('raw_sha256'), dict), 'instrumented quiescence file digests are missing')
         profile_names = {name for name in row['raw_sha256'] if name in ('run.profraw', 'run.profraw.gz')}
         require(len(profile_names) == 1, 'instrumented quiescence raw profile identity is missing')
+        expected_files = {'stdout', 'stderr', 'llvm.txt', *profile_names}
+        if row['mode'] == 'native':
+            expected_files.add('resolver.json')
+        require(set(row['raw_sha256']) == expected_files and
+                all(re.fullmatch(r'[a-f0-9]{64}', value) for value in row['raw_sha256'].values()),
+                'instrumented quiescence file digests differ')
         if 'run.profraw.gz' in profile_names:
             require(re.fullmatch(r'[a-f0-9]{64}', row.get('raw_profile_sha256', '')) and
                     row['raw_sha256']['run.profraw.gz'] == row.get('raw_profile_archive_sha256'),
                     'compressed quiescence profile identity differs')
-        require([block['physical_record'] for block in row['copies']] == physical_order,
+        require(type(row['copies']) is list and
+                all(type(block) is dict and set(block) == {'physical_record', 'counters', 'branches'}
+                    for block in row['copies']) and
+                [block['physical_record'] for block in row['copies']] == physical_order,
                 'physical quiescence counter copy was omitted or swapped')
-        # Idle shutdown checks quiescence once, then formats its final report.
-        # Each SIGUSR1 adds one formatting call on the configured resolver path.
-        entries = row['signals'] + 2 if row['reporting'] and row['mode'] != 'none' else 0
+        # SIGUSR1 reports, source-bound idle settle passes and the final report
+        # each evaluate the configured resolver path once.
+        entries = row['signals'] + settle_samples + 1 \
+            if row['reporting'] and row['mode'] != 'none' else 0
         for block in row['copies']:
             active = row['mode'] in pinned_records and block['physical_record'] == pinned_records[row['mode']]
             count = entries if active else 0
-            require(block['counters'] == [count] * 6 and block['branches'] == [[count, 0]] * 5,
+            require(type(block['counters']) is list and len(block['counters']) == 6 and
+                    all(type(value) is int for value in block['counters']) and
+                    type(block['branches']) is list and len(block['branches']) == 5 and
+                    all(type(branch) is list and len(branch) == 2 and
+                        all(type(value) is int for value in branch) for branch in block['branches']) and
+                    block['counters'] == [count] * 6 and block['branches'] == [[count, 0]] * 5,
                     'physical quiescence counters were merged, transferred or evaluated on the wrong path')
     require(report.get('physical_records') in (None, pinned_records),
             'reported physical-record attribution differs from observed path vectors')
@@ -185,18 +242,64 @@ def verify(*, require_current=True):
     return validate(json.loads(REPORT.read_bytes()), require_current=require_current)
 
 
-def verify_report(report_path, cohort, *, require_current=True):
+def audit(report, cohort, work):
+    """Reconstruct retained process logs and each compressed profile from the capture directory."""
+    mapping, build, _, symbol = bindings(cohort)
+    sysroot = Path(subprocess.check_output(
+        ['rustc', '+nightly-2026-11-09', '--print', 'sysroot'], text=True).strip())
+    llvm = sysroot / 'lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-profdata'
+    require(sha(llvm) == report['llvm_sha256'] == build['llvm_sha256']['llvm-profdata'],
+            'quiescence raw audit LLVM identity differs')
+    work = Path(work)
+    require((work / 'report.json').is_file(), 'quiescence raw audit report is missing')
+    for index, row in enumerate(report['rows']):
+        folder = work / str(index)
+        require(folder.is_dir(), 'quiescence raw audit process folder is missing')
+        for name, digest in row['raw_sha256'].items():
+            path = folder / name
+            require(path.is_file() and sha(path) == digest,
+                    'quiescence retained process file digest differs')
+        require(observations((folder / 'stderr').read_text()) == row['observations'],
+                'quiescence retained stderr observations differ')
+        if row['role'] != 'instrumented':
+            require(not (folder / 'run.profraw').exists() and not (folder / 'run.profraw.gz').exists(),
+                    'ordinary quiescence process emitted a profile')
+            continue
+        archive = folder / 'run.profraw.gz'
+        require(archive.is_file(), 'instrumented quiescence archive is missing')
+        raw = gzip.decompress(archive.read_bytes())
+        require(sha256(raw).hexdigest() == row['raw_profile_sha256'],
+                'quiescence reconstructed raw profile digest differs')
+        with tempfile.TemporaryDirectory() as temporary:
+            temporary = Path(temporary)
+            raw_path = temporary / 'run.profraw'
+            llvm_output = temporary / 'llvm.txt'
+            raw_path.write_bytes(raw)
+            copies = profile(raw_path, mapping, symbol, llvm, llvm_output)
+            require(copies == row['copies'] and llvm_output.read_bytes() == (folder / 'llvm.txt').read_bytes(),
+                    'quiescence raw LLVM physical counters differ')
+    return dict(processes=len(report['rows']), instrumented_profiles=sum(
+        row['role'] == 'instrumented' for row in report['rows']), raw_profiles_reconstructed=True)
+
+
+def verify_report(report_path, cohort, *, work=None, require_current=True):
     """Verify a separately refreshed cohort without weakening the pinned archive check."""
-    return validate(json.loads(Path(report_path).read_bytes()), cohort=cohort,
-                    require_current=require_current)
+    report = json.loads(Path(report_path).read_bytes())
+    result = validate(report, cohort=cohort, require_current=require_current)
+    return (result, audit(report, cohort, work)) if work is not None else result
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=Path)
     parser.add_argument('--cohort', type=Path, default=CURRENT)
+    parser.add_argument('--work', type=Path, help='retained raw capture directory for independent reconstruction')
     args = parser.parse_args()
     if args.report:
-        print(verify_report(args.report, args.cohort))
+        print(verify_report(args.report, args.cohort, work=args.work))
     else:
-        print(verify())
+        result = verify()
+        if args.work:
+            print(result, audit(json.loads(REPORT.read_bytes()), args.cohort, args.work))
+        else:
+            print(result)

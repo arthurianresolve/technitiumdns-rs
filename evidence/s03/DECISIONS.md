@@ -2,9 +2,9 @@
 
 ## Current release scope mapping
 
-The current-source [`dd8d505c` cohort](current-refresh-dd8d505c/README.md)
+The current-source [`b882dd79` cohort](current-refresh-b882dd79/README.md)
 now has a release-bound six-scope function-anchor map at
-[`release-scope-mapping.json`](current-refresh-dd8d505c/release-scope-mapping.json).
+[`release-scope-mapping.json`](current-refresh-b882dd79/release-scope-mapping.json).
 The older [`critical-coverage-status.json`](critical-coverage-status.json)
 is tied to source `25cdaf3c` and must be treated as historical. The current map
 relocates candidate functions and carries forward current file-owner proposals,

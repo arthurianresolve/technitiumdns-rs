@@ -1351,6 +1351,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-b882dd79",
         "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_s03_refresh_inventory.py",
@@ -1400,6 +1401,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-b882dd79",
         "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/s03_mapping_dispositions.py",
@@ -1449,6 +1451,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-b882dd79",
         "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/ecs_maximum_copies.py",
@@ -1499,6 +1502,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-b882dd79",
         "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_s03_client_admission_cli.py",
@@ -1549,6 +1553,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-b882dd79",
         "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_s03_listener_socket.py",
@@ -1600,6 +1605,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-b882dd79",
         "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_s03_http_physical.py",
@@ -2711,6 +2717,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-b882dd79",
         "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_quiescence_copies.py",
@@ -2804,6 +2811,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-b882dd79",
         "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_current_policy.py",

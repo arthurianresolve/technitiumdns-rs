@@ -180,7 +180,7 @@ class MappingDispositionControls(unittest.TestCase):
         row, = [row for name, row in self.report['functions'].items()
                 if name.endswith('ConnectionBudgetSnapshot9quiescent')]
         self.assertEqual([block['physical_record'] for block in row['physical_counter_records']],
-                         [15107, 18284])
+                         [15096, 18273])
         self.assertIn('per-copy evaluation attribution remains open', row['physical_attribution'])
         self.assertEqual(self.report['accepted_pair_credit'], 0)
 
