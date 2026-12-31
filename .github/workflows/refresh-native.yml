@@ -1,6 +1,12 @@
 name: Native candidate source refresh
 on:
   workflow_dispatch:
+    inputs:
+      source_bound_only:
+        description: Run only the current-source denial and waiter captures
+        type: boolean
+        required: false
+        default: false
 concurrency:
   group: native-source-refresh-${{ github.ref }}
   cancel-in-progress: true
@@ -42,18 +48,20 @@ jobs:
           unshare -Urn sh -ec 'ip link set lo up; test "$(readlink /proc/self/ns/net)" != "$1"' sh "$outer"
       - run: cargo +1.99.1 fetch --locked
       - run: cargo +1.99.1 fetch --locked --manifest-path tools/resolver-spike/Cargo.toml
-      - run: cargo +1.99.1 build --locked --offline -p tdnsd
+      - if: inputs.source_bound_only != true
+        run: cargo +1.99.1 build --locked --offline -p tdnsd
       - name: Repeat native schedules and retain normalized publications
+        if: inputs.source_bound_only != true
         shell: bash
         run: bash tools/reference/refresh_native_pairs.sh native 2>&1 | tee .reference/native-source-refresh/native.log
-      - if: success() || failure()
+      - if: inputs.source_bound_only != true && (success() || failure())
         shell: bash
         run: |
           cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
           cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
           bash tools/reference/refresh_native_pairs.sh signed 2>&1 | tee .reference/native-source-refresh/signed.log
       - name: Refresh source-bound zero-denial and waiter captures
-        if: success() || failure()
+        if: inputs.source_bound_only == true || success() || failure()
         shell: bash
         run: |
           set -euo pipefail
@@ -75,13 +83,26 @@ jobs:
         if: success() || failure()
         run: git diff --exit-code -- crates vendor Cargo.toml Cargo.lock rust-toolchain.toml tools
       - name: Retain publications and diagnostics, including failures
-        if: always()
+        if: always() && inputs.source_bound_only != true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: native-source-refresh-${{ github.sha }}
           path: |
             .reference/native-source-refresh/
             .reference/native-ecs-zero-boundary-runs/*/comparison.json
+            .reference/native-waiter-requalification-${{ github.sha }}/qualified/report.json
+            .reference/native-waiter-requalification-${{ github.sha }}/qualified/*.log
+            .reference/native-waiter-requalification-${{ github.sha }}/qualified/*.jsonl
+          include-hidden-files: true
+          if-no-files-found: warn
+      - name: Retain current-source denial and waiter evidence
+        if: always() && inputs.source_bound_only == true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-source-refresh-${{ github.sha }}-source-bound
+          path: |
+            .reference/native-source-refresh/source.txt
+            .reference/native-source-refresh/zero-denial/
             .reference/native-ecs-zero-denial-runs/capture.*/build-provenance.txt
             .reference/native-ecs-zero-denial-runs/capture.*/build.log
             .reference/native-ecs-zero-denial-runs/capture.*/source-check.txt
@@ -92,6 +113,8 @@ jobs:
             .reference/native-ecs-zero-denial-runs/capture.*/comparison.json
             .reference/native-ecs-zero-denial-runs/capture.*/run.*/comparison.json
             .reference/native-ecs-zero-denial-runs/capture.*/run.*/raw.json
-            .reference/native-waiter-requalification-${{ github.sha }}/qualified/
+            .reference/native-waiter-requalification-${{ github.sha }}/qualified/report.json
+            .reference/native-waiter-requalification-${{ github.sha }}/qualified/*.log
+            .reference/native-waiter-requalification-${{ github.sha }}/qualified/*.jsonl
           include-hidden-files: true
           if-no-files-found: warn
