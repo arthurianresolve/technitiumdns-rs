@@ -1337,7 +1337,8 @@
         "evidence/s03/current-refresh-b142287c",
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
-        "evidence/s03/current-refresh-4d5426ec"
+        "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_s03_refresh_inventory.py",
       "exclude_inputs": [

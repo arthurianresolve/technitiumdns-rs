@@ -50,7 +50,7 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 <!-- replay status -->
 
-- Selected [S03 transport inventory](current-refresh-44e29645/summary.json) from `44e29645`.
+- Selected [S03 transport inventory](current-refresh-dd8d505c/summary.json) from `dd8d505c`.
 - [Replay at `df06f986`](../material-improvements/replay-df06f986.json) recorded `transport-inventory` as **passed**.
 
 <!-- end replay status -->

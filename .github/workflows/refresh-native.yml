@@ -10,7 +10,7 @@ jobs:
   replay:
     if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
@@ -52,6 +52,25 @@ jobs:
           cargo +1.99.1 build --locked --offline -p tdnsd --features tdns-resolver/fixture-roots
           cargo +1.99.1 build --locked --offline --manifest-path tools/resolver-spike/Cargo.toml --features validation
           bash tools/reference/refresh_native_pairs.sh signed 2>&1 | tee .reference/native-source-refresh/signed.log
+      - name: Refresh source-bound zero-denial and waiter captures
+        if: success() || failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          zero_dir=.reference/native-source-refresh/zero-denial
+          mkdir -p "$zero_dir"
+          bash tools/reference/capture_native_ecs_zero_denial.sh > "$zero_dir/capture.log" 2>&1
+          capture_dir=$(sed -n 's/^ignored run directory: //p' "$zero_dir/capture.log" | tail -n 1)
+          test -n "$capture_dir"
+          python3 -B tools/reference/replay_native_ecs_zero_denial.py \
+            --export "$capture_dir" "$zero_dir/public"
+
+          waiter_root=".reference/native-waiter-requalification-${GITHUB_SHA}"
+          waiter_work="$waiter_root/qualified"
+          waiter_target="$waiter_root/target"
+          python3 -B tools/reference/native_waiter_lifecycle.py \
+            --prepare "$waiter_work" --target "$waiter_target"
+          python3 -B tools/reference/native_waiter_lifecycle.py --collect "$waiter_work"
       - name: Check that capture preserved runtime and tooling inputs
         if: success() || failure()
         run: git diff --exit-code -- crates vendor Cargo.toml Cargo.lock rust-toolchain.toml tools
@@ -63,5 +82,16 @@ jobs:
           path: |
             .reference/native-source-refresh/
             .reference/native-ecs-zero-boundary-runs/*/comparison.json
+            .reference/native-ecs-zero-denial-runs/capture.*/build-provenance.txt
+            .reference/native-ecs-zero-denial-runs/capture.*/build.log
+            .reference/native-ecs-zero-denial-runs/capture.*/source-check.txt
+            .reference/native-ecs-zero-denial-runs/capture.*/first.path
+            .reference/native-ecs-zero-denial-runs/capture.*/second.path
+            .reference/native-ecs-zero-denial-runs/capture.*/first.stderr
+            .reference/native-ecs-zero-denial-runs/capture.*/second.stderr
+            .reference/native-ecs-zero-denial-runs/capture.*/comparison.json
+            .reference/native-ecs-zero-denial-runs/capture.*/run.*/comparison.json
+            .reference/native-ecs-zero-denial-runs/capture.*/run.*/raw.json
+            .reference/native-waiter-requalification-${{ github.sha }}/qualified/
           include-hidden-files: true
           if-no-files-found: warn

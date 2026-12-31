@@ -20,7 +20,6 @@ behavior, implementation, regressions and review status.
 <!-- replay status -->
 
 - Selected [S05 integrated forwarding](integrated-forwarder-0ef9624d/build.json) from `0ef9624d`.
-- The [current-source replay](integrated-forwarder-0ef9624d/README.md) passed after the Q046 resource-monitor source change. The historical c76eb208 bundle remains archived.
 - [Replay at `df06f986`](../material-improvements/replay-df06f986.json) recorded `integrated-forwarder` as **passed**.
 - [Replay at `df06f986`](../material-improvements/replay-df06f986.json) recorded `s05-followups` as **passed**.
 
