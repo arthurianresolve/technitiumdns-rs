@@ -1102,9 +1102,8 @@ async fn run(config: Args) -> io::Result<()> {
     };
     stop.send_replace(true);
     let mut result = first;
-    while let Some(exit) = services.join_next().await {
-        result = result.and(exit.map_err(io::Error::other).and_then(|exit| exit));
-    }
+    // Observe the bounded drain while listener tasks are still releasing work.
+    // Joining them first made this a post-hoc check that could miss live owners.
     if resources.is_some() || forwarder_resources.is_some() {
         let until = tokio::time::Instant::now() + Duration::from_millis(100);
         while (resources.as_ref().is_some_and(|monitor| {
@@ -1116,6 +1115,9 @@ async fn run(config: Args) -> io::Result<()> {
         {
             tokio::task::yield_now().await;
         }
+    }
+    while let Some(exit) = services.join_next().await {
+        result = result.and(exit.map_err(io::Error::other).and_then(|exit| exit));
     }
     if config.resource_report {
         let forwarder = current_forwarder_monitor(&forwarder_resources);

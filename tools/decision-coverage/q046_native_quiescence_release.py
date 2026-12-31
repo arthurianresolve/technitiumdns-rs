@@ -28,6 +28,12 @@ from runtime_source import objects, same_runtime_source  # noqa: E402
 
 TOOLCHAIN = "nightly-2026-11-09"
 FLAGS = "-C instrument-coverage -Z coverage-options=condition"
+SHUTDOWN_TOOLCHAIN = "1.99.1"
+SHUTDOWN_FLAGS = "-C instrument-coverage -Z coverage-options=condition"
+SHUTDOWN_BUILD_COMMAND = (
+    "cargo", f"+{SHUTDOWN_TOOLCHAIN}", "rustc", "--release", "--locked", "--offline",
+    "-p", "tdnsd", "--bin", "tdnsd", "--", *SHUTDOWN_FLAGS.split(),
+)
 BUILD_COMMAND = (
     "cargo", f"+{TOOLCHAIN}", "build", "--release", "--locked", "--offline",
     "-p", "tdnsd", "--bin", "tdnsd",
@@ -36,12 +42,14 @@ CONFIGURATION = "Linux x86_64; default features; optimized release; isolated nig
 NATIVE_SOURCE = Path("crates/tdns-resolver/src/native_sockets.rs")
 DAEMON_SOURCE = Path("crates/tdnsd/src/main.rs")
 SCHEMA = "technitiumdns-rs.q046-native-quiescence-release.v1"
+SHUTDOWN_SCHEMA = "technitiumdns-rs.q046-native-quiescence-shutdown.v1"
 REPORT_FIELDS = ("udp_sockets", "tcp_streams", "tcp_connecting")
 CASE_FIELDS = {
     "zero": (0, 0, 0),
     "udp_owner": (1, 0, 0),
     "tcp_stream": (0, 1, 0),
     "tcp_connecting": (0, 0, 1),
+    "shutdown_tcp_connecting": (0, 0, 1),
 }
 
 
@@ -81,6 +89,16 @@ def llvm_tools() -> Path:
     tools = Path(sysroot) / "lib/rustlib/x86_64-unknown-linux-gnu/bin"
     require((tools / "llvm-profdata").is_file() and (tools / "llvm-cov").is_file(),
             "nightly LLVM coverage tools are missing")
+    return tools
+
+
+def shutdown_llvm_tools() -> Path:
+    sysroot = subprocess.check_output(
+        ["rustc", f"+{SHUTDOWN_TOOLCHAIN}", "--print", "sysroot"], cwd=ROOT, text=True,
+    ).strip()
+    tools = Path(sysroot) / "lib/rustlib/x86_64-unknown-linux-gnu/bin"
+    require((tools / "llvm-profdata").is_file() and (tools / "llvm-cov").is_file(),
+            "Rust 1.99.1 LLVM coverage tools are missing")
     return tools
 
 
@@ -199,7 +217,7 @@ def capture_case(case: str, binary: Path, profile_dir: Path, scratch: Path) -> d
     client.bind(("127.0.0.1", 0))
     client.settimeout(2)
 
-    if case in ("tcp_stream", "tcp_connecting"):
+    if case in ("tcp_stream", "tcp_connecting", "shutdown_tcp_connecting"):
         peer_tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         peer_tcp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         peer_tcp.bind(peer_udp.getsockname())
@@ -218,7 +236,7 @@ def capture_case(case: str, binary: Path, profile_dir: Path, scratch: Path) -> d
         if case == "zero":
             sample_line, sample_state = daemon.sample(CASE_FIELDS[case])
         else:
-            if case == "tcp_connecting":
+            if case in ("tcp_connecting", "shutdown_tcp_connecting"):
                 # A non-daemon connection fills listen(0)'s accept queue. The
                 # daemon's following TCP retry remains in SYN-SENT, allowing
                 # tcp_connecting to be sampled while the other owner counts
@@ -230,7 +248,7 @@ def capture_case(case: str, binary: Path, profile_dir: Path, scratch: Path) -> d
             require(same_question(upstream_query, query),
                     f"{case}: daemon question differs from frozen input: "
                     f"expected={query.hex()} observed={upstream_query.hex()}")
-            if case in ("tcp_stream", "tcp_connecting"):
+            if case in ("tcp_stream", "tcp_connecting", "shutdown_tcp_connecting"):
                 peer_udp.sendto(truncated_reply(upstream_query), peer_address)
             elif case != "udp_owner":
                 peer_udp.sendto(refusal_reply(upstream_query), peer_address)
@@ -244,7 +262,7 @@ def capture_case(case: str, binary: Path, profile_dir: Path, scratch: Path) -> d
                     require(part, "TCP stream closed before query was observed")
                     framed += part
                 require(same_question(framed, query), "TCP fallback question differs from frozen input")
-            if case == "tcp_connecting":
+            if case in ("tcp_connecting", "shutdown_tcp_connecting"):
                 deadline = time.monotonic() + 2
                 while True:
                     daemon.process.send_signal(signal.SIGUSR1)
@@ -267,15 +285,16 @@ def capture_case(case: str, binary: Path, profile_dir: Path, scratch: Path) -> d
             assert upstream_query is not None and peer_address is not None
             peer_udp.sendto(refusal_reply(upstream_query), peer_address)
             client.recvfrom(4096)
-        if held_stream is not None:
-            held_stream.close()
-            held_stream = None
-        if dummy_stream is not None:
-            dummy_stream.close()
-            dummy_stream = None
-        if peer_tcp is not None:
-            peer_tcp.close()
-            peer_tcp = None
+        if case != "shutdown_tcp_connecting":
+            if held_stream is not None:
+                held_stream.close()
+                held_stream = None
+            if dummy_stream is not None:
+                dummy_stream.close()
+                dummy_stream = None
+            if peer_tcp is not None:
+                peer_tcp.close()
+                peer_tcp = None
         daemon.stop()
         profile_path = profile_for(profile_dir, case)
         record = {
@@ -371,6 +390,153 @@ def mapped_shutdown(export: dict) -> list[dict]:
     return sorted(rows, key=lambda row: (row["compiled_occurrence"], row["line"], row["column"]))
 
 
+def export_shutdown_profile(binary: Path, profile: Path, work: Path) -> dict:
+    llvm = shutdown_llvm_tools()
+    merged = work / f"{profile.stem}.profdata"
+    subprocess.run([str(llvm / "llvm-profdata"), "merge", "-sparse", str(profile), "-o", str(merged)],
+                   cwd=ROOT, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    exported = subprocess.check_output(
+        [str(llvm / "llvm-cov"), "export", str(binary), f"-instr-profile={merged}",
+         str(ROOT / DAEMON_SOURCE)], cwd=ROOT, text=True,
+    )
+    data = json.loads(exported)
+    return {"data": data["data"], "export_sha256": hashlib.sha256(exported.encode()).hexdigest()}
+
+
+def shutdown_probe_locations(shutdown: list[dict]) -> tuple[dict, dict]:
+    lines = (ROOT / DAEMON_SOURCE).read_text().splitlines()
+    locations = {(row["line"], row["column"]): row for row in shutdown}
+    pending = next(
+        (number, text.find("!sample.quiescent()") + 1)
+        for number, text in enumerate(lines, 1) if "!sample.quiescent()" in text
+    )
+    deadline = next(
+        (number, text.find("tokio::time::Instant::now() < until") + 1)
+        for number, text in enumerate(lines, 1)
+        if "tokio::time::Instant::now() < until" in text
+    )
+    require(pending in locations, "shutdown resource-pending condition is unmapped")
+    require(deadline in locations, "shutdown settling deadline is unmapped")
+    return locations[pending], locations[deadline]
+
+
+def capture_shutdown(binary: Path, output: Path, profile_dir: Path) -> dict:
+    clean_runtime_source()
+    commit = git("rev-parse", "HEAD")
+    require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None, "capture source commit is malformed")
+    require(same_runtime_source(ROOT, commit, "HEAD"), "runtime source changed before capture")
+    require(binary.is_file(), f"instrumented daemon does not exist: {binary}")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    profile_dir.mkdir(parents=True, exist_ok=True)
+    scratch = profile_dir / "scratch"
+    scratch.mkdir(exist_ok=True)
+    case = capture_case("shutdown_tcp_connecting", binary, profile_dir, scratch)
+    profile = profile_dir / case["profile"]
+    exported = export_shutdown_profile(binary, profile, scratch)
+    shutdown = mapped_shutdown(exported)
+    pending, deadline = shutdown_probe_locations(shutdown)
+    require(pending["true_count"] > 0,
+            "shutdown probe did not observe a live resource-pending condition")
+    require(deadline["true_count"] > 0,
+            "shutdown probe did not observe the live settling deadline")
+    report = {
+        "schema": SHUTDOWN_SCHEMA,
+        "case": "S01-RESOURCE-001-Q046-SHUTDOWN-QUIESCENCE",
+        "source_commit": commit,
+        "source_snapshot": {"schema": 1, "objects": objects(ROOT, commit)},
+        "runtime_tree": objects(ROOT, commit)["crates"],
+        "configuration": (
+            "Linux x86_64; default features; optimized tdnsd target; daemon-only condition instrumentation"
+        ),
+        "toolchain": subprocess.check_output(
+            ["rustc", f"+{SHUTDOWN_TOOLCHAIN}", "-Vv"], cwd=ROOT, text=True,
+        ),
+        "compiler_environment": {"RUSTC_BOOTSTRAP": "1"},
+        "flags": SHUTDOWN_FLAGS,
+        "build_command": list(SHUTDOWN_BUILD_COMMAND),
+        "binary_sha256": sha(binary),
+        "collector_sha256": sha(Path(__file__).resolve()),
+        "source_sha256": {
+            DAEMON_SOURCE.as_posix(): sha(ROOT / DAEMON_SOURCE),
+            "Cargo.lock": sha(ROOT / "Cargo.lock"),
+        },
+        "case_observation": case,
+        "llvm_export_sha256": exported["export_sha256"],
+        "shutdown": shutdown,
+        "shutdown_probe": {
+            "owner_active_at_signal": case["owner_state"] == dict(
+                zip(REPORT_FIELDS, CASE_FIELDS["shutdown_tcp_connecting"], strict=True),
+            ),
+            "resource_pending_true_count": pending["true_count"],
+            "settling_deadline_true_count": deadline["true_count"],
+        },
+        "limitations": [
+            "This run instruments the tdnsd crate only; NativeSocketSnapshot condition coverage remains in its separate record.",
+            "The map covers one Linux x86_64 default-feature optimized tdnsd occurrence only.",
+            "The shutdown deadline was observed live but did not expire while a resource remained active.",
+            "Other platforms, feature configurations and daemon decisions remain outside this observation.",
+            "LLVM emitted no accepted MC/DC evidence; independent review remains pending.",
+        ],
+        "review_status": "pending independent review",
+        "coverage_status": "live shutdown branches observed; no accepted MC/DC pairs",
+    }
+    require(same_runtime_source(ROOT, commit, "HEAD"), "runtime source changed during capture")
+    output.write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+
+def verify_shutdown(report_path: Path, binary: Path, profile_dir: Path) -> dict:
+    report = json.loads(report_path.read_bytes())
+    require(report.get("schema") == SHUTDOWN_SCHEMA, "Q046 shutdown schema differs")
+    commit = report.get("source_commit")
+    require(type(commit) is str and re.fullmatch(r"[0-9a-f]{40}", commit) is not None,
+            "Q046 shutdown source commit is malformed")
+    require(captured_collector_sha(commit) == report.get("collector_sha256"),
+            "Q046 shutdown collector differs from its capture commit")
+    require(report.get("source_snapshot") == {"schema": 1, "objects": objects(ROOT, commit)},
+            "Q046 shutdown source snapshot differs from its capture commit")
+    require(report.get("runtime_tree") == report["source_snapshot"]["objects"]["crates"],
+            "Q046 shutdown runtime tree differs from its capture commit")
+    require(same_runtime_source(ROOT, commit, "HEAD"),
+            "Q046 shutdown runtime source differs from capture")
+    require(sha(binary.resolve()) == report.get("binary_sha256"),
+            "Q046 shutdown instrumented daemon differs")
+    for relative, digest in report.get("source_sha256", {}).items():
+        require(sha(ROOT / relative) == digest, f"Q046 shutdown source input differs: {relative}")
+    case = report.get("case_observation")
+    require(type(case) is dict
+            and case.get("case_id") == "S01-RESOURCE-001-Q046-QUIESCENCE-SHUTDOWN_TCP_CONNECTING"
+            and tuple(case.get("owner_state", {}).get(field) for field in REPORT_FIELDS)
+            == CASE_FIELDS["shutdown_tcp_connecting"],
+            "Q046 shutdown active-owner observation differs")
+    profile_name = case.get("profile")
+    require(type(profile_name) is str and Path(profile_name).name == profile_name,
+            "Q046 shutdown raw profile path is malformed")
+    profile = profile_dir / profile_name
+    require(profile.is_relative_to(profile_dir.resolve()) and sha(profile) == case.get("profile_sha256"),
+            "Q046 shutdown raw profile is missing or changed")
+    exported = export_shutdown_profile(binary.resolve(), profile, profile_dir / "scratch")
+    require(exported["export_sha256"] == report.get("llvm_export_sha256"),
+            "Q046 shutdown LLVM export differs")
+    shutdown = mapped_shutdown(exported)
+    require(shutdown == report.get("shutdown"), "Q046 shutdown compiled occurrences differ")
+    pending, deadline = shutdown_probe_locations(shutdown)
+    require(pending["true_count"] > 0 and deadline["true_count"] > 0,
+            "Q046 shutdown live branches were not replayed")
+    require(report.get("review_status") == "pending independent review"
+            and report.get("coverage_status") == "live shutdown branches observed; no accepted MC/DC pairs",
+            "Q046 shutdown review or coverage status overstates evidence")
+    return {
+        "source_commit": commit,
+        "compiled_occurrences": sorted({row["compiled_occurrence"] for row in shutdown}),
+        "shutdown_sites": len(shutdown),
+        "resource_pending_true_count": pending["true_count"],
+        "settling_deadline_true_count": deadline["true_count"],
+        "review_status": report["review_status"],
+        "coverage_status": report["coverage_status"],
+    }
+
+
 def capture(binary: Path, output: Path, profile_dir: Path) -> dict:
     clean_runtime_source()
     commit = git("rev-parse", "HEAD")
@@ -396,6 +562,24 @@ def capture(binary: Path, output: Path, profile_dir: Path) -> dict:
             "quiescent": mapped_quiescent(exported),
             "shutdown": shutdown,
         }
+    shutdown_sites = {
+        (row["line"], row["column"]): row
+        for row in profiles["shutdown_tcp_connecting"]["shutdown"]
+    }
+    shutdown_lines = (ROOT / DAEMON_SOURCE).read_text().splitlines()
+    pending_location = next(
+        (number, text.find("!sample.quiescent()") + 1)
+        for number, text in enumerate(shutdown_lines, 1)
+        if "!sample.quiescent()" in text
+    )
+    require(pending_location in shutdown_sites
+            and shutdown_sites[pending_location]["true_count"] > 0,
+            "shutdown profile did not evaluate the non-quiescent resource branch")
+    deadline_rows = [row for row in shutdown_sites.values()
+                     if shutdown_lines[row["line"] - 1]
+                     .find("tokio::time::Instant::now() < until") == row["column"] - 1]
+    require(len(deadline_rows) == 1 and deadline_rows[0]["true_count"] > 0,
+            "shutdown profile did not evaluate the live settling deadline")
     report = {
         "schema": SCHEMA,
         "case": "S01-RESOURCE-001",
@@ -415,6 +599,15 @@ def capture(binary: Path, output: Path, profile_dir: Path) -> dict:
         },
         "cases": cases,
         "profiles": profiles,
+        "shutdown_probe": {
+            "case": "shutdown_tcp_connecting",
+            "owner_state_at_signal": dict(zip(
+                REPORT_FIELDS, CASE_FIELDS["shutdown_tcp_connecting"], strict=True,
+            )),
+            "observed_live_resource_branch": True,
+            "observed_live_deadline": True,
+            "verdict": "compiled shutdown branches observed; independent review pending; no MC/DC credit",
+        },
         "candidate_pairs": [
             {"condition": index, "baseline": "zero", "non_quiescent": owner,
              "owner_fields_held": [field for field in REPORT_FIELDS if field not in (
@@ -476,7 +669,28 @@ def main() -> None:
     parser.add_argument("--profile-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--replay", type=Path)
+    parser.add_argument("--shutdown-capture", action="store_true")
+    parser.add_argument("--shutdown-replay", type=Path)
     args = parser.parse_args()
+    if args.shutdown_replay:
+        require(args.output is None and not args.shutdown_capture and args.replay is None,
+                "shutdown replay cannot be combined with capture or ordinary replay")
+        print(json.dumps(verify_shutdown(
+            args.shutdown_replay.resolve(), args.binary.resolve(), args.profile_dir.resolve(),
+        ), indent=2))
+        return
+    if args.shutdown_capture:
+        require(args.output is not None and args.replay is None,
+                "shutdown capture requires --output and cannot use --replay")
+        report = capture_shutdown(args.binary.resolve(), args.output.resolve(), args.profile_dir.resolve())
+        print(json.dumps({
+            "output": str(args.output.resolve()),
+            "case_id": report["case_observation"]["case_id"],
+            "shutdown_sites": len(report["shutdown"]),
+            "resource_pending_true_count": report["shutdown_probe"]["resource_pending_true_count"],
+            "settling_deadline_true_count": report["shutdown_probe"]["settling_deadline_true_count"],
+        }, indent=2))
+        return
     if args.replay:
         require(args.output is None, "--output is only valid for capture")
         print(json.dumps(verify(args.replay.resolve(), args.binary.resolve(), args.profile_dir.resolve()), indent=2))
