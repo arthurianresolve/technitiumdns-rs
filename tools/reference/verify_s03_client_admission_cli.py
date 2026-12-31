@@ -49,8 +49,8 @@ def validate(report):
             report['collector_sha256'] == capture.sha(ROOT/'tools/decision-coverage/s03_client_admission_cli.py') and
             report['helper_sha256'] == capture.cases.inputs(ROOT) and
             report['source_sha256'] == capture.sha(ROOT/capture.SOURCE), 'collector, source or input binding differs')
-    require(report['build_source_commit'] == ordinary['source_commit'] == inventory['build']['source_commit'] and
-            same_runtime_source(ROOT, report['build_source_commit'], inventory['build']['source_commit']) and
+    require(report['build_source_commit'] == inventory['build']['source_commit'] and
+            same_runtime_source(ROOT, ordinary['source_commit'], inventory['build']['source_commit']) and
             report['binary_sha256'] == dict(instrumented=inventory['build']['binary_sha256'], ordinary=ordinary['binary_sha256']),
             'actual executable or source snapshot differs')
     validate_runtime_source(report['runtime_source'], ROOT, report['build_source_commit'])

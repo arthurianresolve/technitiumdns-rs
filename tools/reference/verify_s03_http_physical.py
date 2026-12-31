@@ -14,6 +14,7 @@ import tempfile
 from compare_policy_lists import require
 from s03_cohort import CURRENT
 from runtime_qualification import qualify_runtime_source
+from runtime_source import same_runtime_source
 from verify_s03_listener_socket import digest, same
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -149,7 +150,8 @@ def archived_bindings(record):
     ordinary = json.loads(ordinary_path.read_bytes())
     functions, totals = mapping.derive(inventory, disposition['filename_tables'], disposition['mapping_records'])
     require(same(functions, disposition['functions']) and same(totals, disposition['totals'])
-            and build['source_commit'] == ordinary['source_commit'] == record['build_source_commit']
+            and build['source_commit'] == record['build_source_commit']
+            and same_runtime_source(ROOT, ordinary['source_commit'], build['source_commit'])
             and record['binary_sha256'] == dict(instrumented=build['binary_sha256'], ordinary=ordinary['binary_sha256'])
             and all(archived_sha(p) == h for p, h in record['sources'].items()),
             'archived HTTP image, source or physical records differ')

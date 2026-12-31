@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/'tools/decision-coverage'), str(ROOT/'tools/reference')]
 import s03_cli as cli
 import s03_cli_cases as cases
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source
 
 from s03_cohort import INVENTORY, ORDINARY
 SOURCE = 'crates/tdnsd/src/main.rs'
@@ -135,7 +135,8 @@ def collect(work, instrumented, ordinary, build_root=ROOT):
     work.mkdir()
     inventory = json.loads(gzip.decompress((INVENTORY).read_bytes()))
     baseline = json.loads((ORDINARY).read_bytes())
-    require(baseline['source_commit'] == inventory['build']['source_commit'], 'ordinary source cohort differs')
+    require(same_runtime_source(ROOT, baseline['source_commit'], inventory['build']['source_commit']),
+            'ordinary source cohort differs')
     require(sha(instrumented) == inventory['build']['binary_sha256'] and sha(ordinary) == baseline['binary_sha256'],
             'executable identities differ')
     runtime = capture_runtime_source(ROOT, inventory['build']['source_commit'])

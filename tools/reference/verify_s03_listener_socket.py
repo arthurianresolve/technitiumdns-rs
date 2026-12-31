@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
 import s03_listener_socket as capture
 import s03_physical_profile
+from runtime_source import same_runtime_source
 
 cases = capture.cases
 from s03_cohort import CURRENT
@@ -89,6 +90,7 @@ def validate(report):
             'listener scope, schema or acceptance claim differs')
     base, _, ordinary, name, compiled = capture.binding()
     require(report['build_source_commit'] == base['build']['source_commit'] and
+        same_runtime_source(ROOT, ordinary['source_commit'], base['build']['source_commit']) and
             same(report['runtime_source'], base['build']['runtime_source']) and
             report['inventory_sha256'] == capture.sha(capture.mapping.INVENTORY) and
             report['mapping_sha256'] == capture.sha(capture.mapping.REPORT) and

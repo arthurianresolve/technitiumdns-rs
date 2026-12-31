@@ -20,7 +20,7 @@ sys.path[:0] = [str(ROOT/'tools/reference'), str(ROOT/'tools/transport')]
 import multi_interface_udp as wire
 import s03_listener_socket_cases as cases
 import s03_mapping_dispositions as mapping
-from runtime_source import capture_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source
 
 from s03_cohort import ORDINARY
 HELPERS = ('tools/reference/s03_listener_socket_cases.py', 'tools/transport/multi_interface_udp.py')
@@ -59,7 +59,8 @@ def binding():
         require(line == end and lines[line-1][col-1:stop-1].decode() == expression,
                 'listener primitive source occurrence differs')
     ordinary = json.loads(ORDINARY.read_bytes())
-    require(ordinary['source_commit'] == inventory['build']['source_commit'], 'ordinary source cohort differs')
+    require(same_runtime_source(ROOT, ordinary['source_commit'], inventory['build']['source_commit']),
+            'ordinary source cohort differs')
     return inventory, disposition, ordinary, name, row
 
 

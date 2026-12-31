@@ -2,12 +2,16 @@
 
 from contextlib import ExitStack, redirect_stdout
 from io import StringIO
+import importlib
 from pathlib import Path
 from types import SimpleNamespace
 import subprocess
 import sys
 import unittest
 from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+importlib.import_module('s03_source_syntax')
 
 import verify_evidence
 import evidence_checks.current as current_checks

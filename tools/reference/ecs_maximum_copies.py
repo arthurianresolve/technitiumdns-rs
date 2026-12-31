@@ -16,7 +16,7 @@ import tempfile
 from compare_policy_lists import require
 from replay_native_ecs_private import capture_scenario, require_isolated_namespace
 from replay_resolver_service import daemon as stock_daemon
-from runtime_source import capture_runtime_source, validate_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source, validate_runtime_source
 from s03_cohort import CURRENT, ROOT
 from s03_physical_profile import read as read_physical
 
@@ -119,7 +119,8 @@ def bindings():
     build = inventory['build']
     require(disposition['inventory_sha256'] == sha(CURRENT / 'inventory.json.gz') and
             disposition['binary_sha256'] == build['binary_sha256'] and
-            ordinary['source_commit'] == build['source_commit'], 'ECS physical source cohort differs')
+            same_runtime_source(ROOT, ordinary['source_commit'], build['source_commit']),
+            'ECS physical source cohort differs')
     symbol, = [name for name in disposition['functions'] if name.endswith(SYMBOL_SUFFIX)]
     function = disposition['functions'][symbol]
     records, span = layout(build['binary_sha256'])

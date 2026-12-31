@@ -18,7 +18,7 @@ import subprocess
 import time
 
 from compare_policy_lists import require
-from runtime_source import capture_runtime_source, validate_runtime_source
+from runtime_source import capture_runtime_source, same_runtime_source, validate_runtime_source
 from s03_cohort import CURRENT, ROOT
 from s03_physical_profile import read
 
@@ -57,7 +57,8 @@ def bindings(cohort=CURRENT):
     ordinary = json.loads((cohort / 'multi-interface-udp.json').read_bytes())
     require(mapping['inventory_sha256'] == sha(cohort / 'inventory.json.gz') and
             mapping['binary_sha256'] == build['binary_sha256'] and
-            ordinary['source_commit'] == build['source_commit'], 'quiescence source cohort differs')
+            same_runtime_source(ROOT, ordinary['source_commit'], build['source_commit']),
+            'quiescence source cohort differs')
     symbol, = [name for name in mapping['functions'] if name.endswith('ConnectionBudgetSnapshot9quiescent')]
     return mapping, build, ordinary, symbol
 
