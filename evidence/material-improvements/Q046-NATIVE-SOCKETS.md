@@ -508,10 +508,20 @@ and candidate `1af5c938`, the sole runtime change is `crates/tdnsd/src/main.rs`;
 all other runtime inputs, including the resolver implementation, are identical.
 All three conditions map to one compiled `NativeSocketSnapshot::quiescent`
 occurrence with the expected short-circuit counts. These three unique-cause
-candidate pairs remain unreviewed and receive no MC/DC credit. This scope
-qualification does not claim that the integrated daemon binary was rebuilt at
-`1af5c938`; that build, remaining resource owners, independent review and S01
-acceptance remain open. The [source-scope verifier](../../tools/reference/verify_q046_native_snapshot_scope.py)
+candidate pairs remain unreviewed and receive no MC/DC credit. The retained
+`2de1382` capture records instrumentation flags as metadata but omits their
+Cargo environment, so raw-profile replay verifies the binary and compiled map
+without proving a fully reproducible build invocation. This source-scope
+qualification also does not claim that the integrated daemon binary was rebuilt
+at `1af5c938`. The new
+[integrated condition capture tool](../../tools/decision-coverage/q046_integrated_condition_capture.py)
+records `RUSTFLAGS`, the exact Cargo command and compiler identity for a fresh
+all-crate build. Run it with
+`python3 -B tools/decision-coverage/q046_integrated_condition_capture.py`;
+replay a retained capture with `--replay`. Running a fresh build still requires
+enough build storage. Remaining resource owners, independent review and S01
+acceptance remain open. The
+[source-scope verifier](../../tools/reference/verify_q046_native_snapshot_scope.py)
 replays the retained raw profiles and checks the current method source.
 
 ## Explicit-forwarder shutdown and deadline expiry

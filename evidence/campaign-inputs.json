@@ -3397,6 +3397,7 @@
         "tools/decision-coverage/q046_native_quiescence_release.py",
         "tools/reference/verify_q046_native_snapshot_scope.py",
         "tools/reference/test_verify_q046_native_snapshot_scope.py",
+        "tools/decision-coverage/q046_integrated_condition_capture.py",
         "evidence/material-improvements/q046-native-quiescence-release-2de1382.json",
         "evidence/material-improvements/q046-native-quiescence-native-scope.json"
       ],

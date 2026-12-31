@@ -27,6 +27,7 @@
     "crates/tdnsd/src/main.rs"
   ],
   "source_scope": "The compiled NativeSocketSnapshot::quiescent implementation and all other runtime build inputs are identical between capture and candidate commits. The sole intervening runtime change is tdnsd/src/main.rs. This record qualifies only the resolver method occurrence and does not claim a current integrated daemon build.",
+  "capture_build_provenance": "The retained capture records instrumentation flags separately but omits their Cargo environment; replay verifies the binary and raw-profile mapping, not a fully reproducible build invocation.",
   "compiled_occurrence": "_RNvMNtCs6qcjVi07Aoj_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent",
   "cases": {
     "zero": {
@@ -211,6 +212,7 @@
   "limitations": [
     "Only the resolver NativeSocketSnapshot::quiescent occurrence is scoped by this continuity check.",
     "The capture binary predates the candidate only in tdnsd/src/main.rs; no current integrated daemon build is claimed.",
+    "The retained 2de1382 capture records instrumentation flags separately but omits their Cargo environment; replay proves the binary and raw-profile mapping, not a fully reproducible build invocation.",
     "Candidate pairs remain pending independent review and receive no MC/DC credit.",
     "Other owner types, compiled occurrences, configurations and the complete S01 denominator remain open."
   ],

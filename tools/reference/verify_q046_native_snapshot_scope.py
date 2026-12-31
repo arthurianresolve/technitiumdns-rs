@@ -175,6 +175,9 @@ def build_manifest(root: Path = ROOT) -> dict:
         "source_scope": (
             "The compiled NativeSocketSnapshot::quiescent implementation and all other runtime build inputs are identical between capture and candidate commits. The sole intervening runtime change is tdnsd/src/main.rs. This record qualifies only the resolver method occurrence and does not claim a current integrated daemon build."
         ),
+        "capture_build_provenance": (
+            "The retained capture records instrumentation flags separately but omits their Cargo environment; replay verifies the binary and raw-profile mapping, not a fully reproducible build invocation."
+        ),
         "compiled_occurrence": next(iter(occurrences)),
         "cases": cases,
         "profiles": profiles,
@@ -182,6 +185,7 @@ def build_manifest(root: Path = ROOT) -> dict:
         "limitations": [
             "Only the resolver NativeSocketSnapshot::quiescent occurrence is scoped by this continuity check.",
             "The capture binary predates the candidate only in tdnsd/src/main.rs; no current integrated daemon build is claimed.",
+            "The retained 2de1382 capture records instrumentation flags separately but omits their Cargo environment; replay proves the binary and raw-profile mapping, not a fully reproducible build invocation.",
             "Candidate pairs remain pending independent review and receive no MC/DC credit.",
             "Other owner types, compiled occurrences, configurations and the complete S01 denominator remain open.",
         ],
@@ -269,6 +273,10 @@ def validate_manifest(record: object, root: Path = ROOT, *, replay: bool = True)
             and record.get("build_flags") == capture.get("flags")
             and record.get("build_command") == capture.get("build_command"),
             "Q046 native-scope build identity differs")
+    require(capture.get("compiler_environment") is None
+            and capture.get("flags") == collector.FLAGS
+            and capture.get("build_command") == list(collector.BUILD_COMMAND),
+            "Q046 native-scope historical build provenance boundary differs")
     capture_occurrence = capture["profiles"]["zero"]["quiescent"]["compiled_occurrence"]
     require(record.get("compiled_occurrence") == capture_occurrence,
             "Q046 native-scope compiled occurrence differs")
@@ -322,6 +330,7 @@ def validate_manifest(record: object, root: Path = ROOT, *, replay: bool = True)
     require(record.get("limitations") == [
         "Only the resolver NativeSocketSnapshot::quiescent occurrence is scoped by this continuity check.",
         "The capture binary predates the candidate only in tdnsd/src/main.rs; no current integrated daemon build is claimed.",
+        "The retained 2de1382 capture records instrumentation flags separately but omits their Cargo environment; replay proves the binary and raw-profile mapping, not a fully reproducible build invocation.",
         "Candidate pairs remain pending independent review and receive no MC/DC credit.",
         "Other owner types, compiled occurrences, configurations and the complete S01 denominator remain open.",
     ], "Q046 native-scope limitations differ")
@@ -338,6 +347,7 @@ def validate_manifest(record: object, root: Path = ROOT, *, replay: bool = True)
         "mcdc_records": 0,
         "method_source_current": True,
         "integrated_daemon_build_current": False,
+        "capture_build_provenance": "binary and raw-profile replay verified; Cargo flag environment was not retained",
         "independent_review": REVIEW_STATUS,
     }
 

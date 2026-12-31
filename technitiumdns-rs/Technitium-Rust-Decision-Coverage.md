@@ -106,8 +106,13 @@ are identical. The condition counts are:
 These supply three source-scoped candidate pairs, with no tool-generated
 MC/DC records. They remain pending independent review and receive no credit.
 The scope record does not claim a current integrated daemon build or close the
-other Q046 owner and configuration obligations. Reproduce the raw replay with
-`python3 -B tools/reference/verify_q046_native_snapshot_scope.py --replay`; the
+other Q046 owner and configuration obligations. The historical capture stores
+its instrumentation flags separately from the Cargo command and does not retain
+the flag environment; the raw-profile replay checks the binary and mapping but
+does not recreate that build invocation. The new
+`tools/decision-coverage/q046_integrated_condition_capture.py` records the
+environment and command for a fresh integrated capture. Reproduce the raw
+replay with `python3 -B tools/reference/verify_q046_native_snapshot_scope.py --replay`; the
 registered `q046-native-snapshot-source-scope` campaign runs the offline source
 and claim checks. Four mutation checks are in
 `tools/reference/test_verify_q046_native_snapshot_scope.py`.
