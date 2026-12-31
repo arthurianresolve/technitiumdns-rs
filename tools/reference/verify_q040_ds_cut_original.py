@@ -1,4 +1,4 @@
-"""Verify the archived pinned-original Q040 DS-cut comparison captured at a270ccb1."""
+"""Verify pinned-original DS-cut comparisons against historical and current Rust captures."""
 
 import argparse
 import gzip
@@ -17,9 +17,14 @@ ORIGINAL_CAPTURE = '0515bfe17e63bfa76816a4cc54600f0e984f3947'
 ORIGINAL_DEFAULT = ROOT / '.reference/q040-ds-cut-original-0515bfe1/report.json.gz'
 ORIGINAL_BOUND_CANDIDATE_SHA = 'cd6693dbbde3bc62561a6dbe9814b21bd68e7f7910d50fc317a800c097274bb7'
 ORIGINAL_BOUND_CANDIDATE_CAPTURE = '37f77426a84d1164724bd4173804d2fe23765401'
-CANDIDATE = ROOT / 'evidence/s05/denial-handoff/a270ccb1-report.json.gz'
-CANDIDATE_SHA = '51feb458cd35fcee74d0b689fb18770f5b8351a2e59fb1ebcaf0c776df13fbc0'
-CANDIDATE_CAPTURE = 'a270ccb18d41ae61cf79cd26b25d8a5736e419cb'
+CANDIDATES = (
+    ('historical a270ccb1', ROOT / 'evidence/s05/denial-handoff/a270ccb1-report.json.gz',
+     '51feb458cd35fcee74d0b689fb18770f5b8351a2e59fb1ebcaf0c776df13fbc0',
+     'a270ccb18d41ae61cf79cd26b25d8a5736e419cb'),
+    ('current 00567608', ROOT / 'evidence/s05/denial-handoff/00567608-report.json.gz',
+     '0732ad889de19be35058cf87ee6ed77d6b935a4c2433daf96a2add8ea3ec8e37',
+     '005676088431d1a6f5a022b5c4a8ae04e1c8dbeb'),
+)
 CASES = {
     'child-apex-no-ds': {'original_exchanges': 3, 'rust_exchanges': 4},
     'mixed-parent-child': {'original_exchanges': 7, 'rust_exchanges': 9},
@@ -91,10 +96,10 @@ def original_rows(report: dict) -> dict[tuple[str, str], dict]:
     return result
 
 
-def candidate_rows(report: dict) -> dict[tuple[str, str], dict]:
+def candidate_rows(report: dict, expected_capture: str) -> dict[tuple[str, str], dict]:
     require(report.get('schema') == 1 and report.get('role') == 'denial',
             'candidate handoff identity differs')
-    require(report.get('source_commit') == CANDIDATE_CAPTURE,
+    require(report.get('source_commit') == expected_capture,
             'candidate handoff capture identity differs')
     result = {}
     for pass_row in report.get('passes', []):
@@ -131,20 +136,23 @@ def candidate_rows(report: dict) -> dict[tuple[str, str], dict]:
     return result
 
 
-def verify(original_path: Path = ORIGINAL_DEFAULT) -> list[tuple[str, int, int]]:
+def verify(original_path: Path = ORIGINAL_DEFAULT) -> list[tuple[str, list[tuple[str, int, int]]]]:
     original = load_report(original_path, ORIGINAL_SHA, 'pinned original')
-    candidate = load_report(CANDIDATE, CANDIDATE_SHA, 'Rust candidate')
     original_by_key = original_rows(original)
-    candidate_by_key = candidate_rows(candidate)
-    summary = []
-    for suffix, counts in CASES.items():
-        for order in ('forward', 'reverse'):
-            original_row = original_by_key[(order, suffix)]
-            candidate_row = candidate_by_key[(order, suffix)]
-            require(original_row['label'].removesuffix(':base') == candidate_row['case'],
-                    'original and candidate stable case IDs differ')
-        summary.append((suffix, counts['original_exchanges'], counts['rust_exchanges']))
-    return summary
+    summaries = []
+    for label, candidate_path, candidate_digest, candidate_capture in CANDIDATES:
+        candidate = load_report(candidate_path, candidate_digest, label)
+        candidate_by_key = candidate_rows(candidate, candidate_capture)
+        summary = []
+        for suffix, counts in CASES.items():
+            for order in ('forward', 'reverse'):
+                original_row = original_by_key[(order, suffix)]
+                candidate_row = candidate_by_key[(order, suffix)]
+                require(original_row['label'].removesuffix(':base') == candidate_row['case'],
+                        'original and candidate stable case IDs differ')
+            summary.append((suffix, counts['original_exchanges'], counts['rust_exchanges']))
+        summaries.append((label, summary))
+    return summaries
 
 
 if __name__ == '__main__':
@@ -153,6 +161,7 @@ if __name__ == '__main__':
                         help='private gzip report from the pinned original capture')
     args = parser.parse_args()
     rows = verify(args.original.resolve())
-    print('Archived Q040 pinned-original comparisons at a270ccb1 verified; current-source qualification remains in verify_denial_handoff.py.')
-    for suffix, original_count, rust_count in rows:
-        print(f'{suffix}: EDE original=9 Rust=6; cold exchanges original={original_count} Rust={rust_count}; repeats=0')
+    for label, comparisons in rows:
+        print(f'Q040 pinned-original comparison {label} verified; EDE original=9 Rust=6.')
+        for suffix, original_count, rust_count in comparisons:
+            print(f'{suffix}: cold exchanges original={original_count} Rust={rust_count}; repeats=0')

@@ -226,32 +226,25 @@ the previously missing completed-child observation while leaving bare-referral
 disposition, accepted corpus IDs, independent review and acceptance open.
 
 ## Historical source-qualified candidate after earlier `dev` reconciliation
-## Historical source-qualified candidate after earlier `dev` reconciliation
+## Current-source handoff at `00567608`
 
-The source-qualified handoff captured at [`a270ccb1`](a270ccb1-report.json.gz)
-repeats the 26 complementary Q040 cases in both orders from runtime source
-`6e772bdbd18e5f8eb1e271354ddfe3ee7cb3be64`. At capture time, its runtime
-fingerprint matched `dev` at `c0b4cef296d4ba9431d741958964502dee7b32b6`. The
-stock daemon was rebuilt from that runtime source and matches the capture
-producer. The main schedule used 52 fresh daemon processes and independently
-generated trust roots, returned 142 resolver replies, made 442 physical
-upstream exchanges, and paired every resolver result with a same-client live
-local-authority reply. Fourteen iteration-boundary controls used 14 additional
-processes and added 28 replies and 84 physical upstream exchanges.
+The current-source [Q040 handoff](00567608-report.json.gz) was captured with
+the recorded stock build at source commit
+`005676088431d1a6f5a022b5c4a8ae04e1c8dbeb`. It repeats 26 complementary Q040
+cases in both orders. The main schedule used 52 fresh daemon processes and
+independently generated trust roots, returned 142 resolver replies, made 442
+physical upstream exchanges, and paired every resolver result with a same-client
+live local-authority reply. Fourteen iteration-boundary controls used 14
+additional processes and added 28 replies and 84 physical upstream exchanges.
 
-At capture time, the checker reported three corpus differences and seven Q040
-scope gaps and accepted no new corpus IDs. The source refresh repeated the
-DS-cut results, including `child-apex-no-ds` and `mixed-parent-child`; the
-[pinned-original comparison](DS-CUT-ORIGINAL-COMPARISON.md) records the frozen
-and `a270ccb1` candidate identities. The earlier [`6e772bdb`](6e772bdb-report.json.gz)
-and [`37f77426`](37f77426-report.json.gz) handoffs remain historical cohorts.
+The current-source verifier passes. It retains three observed compatibility
+differences and seven Q040 scope gaps and accepts no new corpus IDs. The
+[pinned-original comparison](DS-CUT-ORIGINAL-COMPARISON.md) confirms the
+historical `a270ccb1` and current `00567608` DS-cut outcomes against the pinned
+Technitium observations. Independent DNSSEC review, the other Q040 gaps and
+slice acceptance remain open. Aggressive RFC 8198 synthesis remains disabled.
 
-Since this capture, 25 runtime input paths have changed, so the handoff does
-not qualify the current source. Current-source replay remains open. Independent
-DNSSEC review, the other Q040 gaps and slice acceptance also remain open.
-Aggressive RFC 8198 synthesis remains disabled.
-
-The daemon captured at `a270ccb1` included the DNSCrypt ownership sample ahead
-of the resource-budget frame. The Q040 observer retained that sample and
-validated the existing frame order. The combined Q040 handoff, archive,
-cross-slice and compatibility offline suites passed 57 tests after that replay.
+The daemon captured at `00567608` includes the DNSCrypt ownership sample ahead
+of the resource-budget frame. The Q040 observer retains that sample and
+validates the existing frame order. Raw packets, generated private keys and
+trial logs remain under ignored `.reference/`.
