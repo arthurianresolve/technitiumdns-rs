@@ -50,7 +50,7 @@ records the baseline changes and the remaining [Q042 deployment requirements](pe
 The results apply to the named revision. Check input freshness separately
 before reusing them. This `5 of 35` replay is historical and does not describe
 the current 37-campaign registry. The [latest S05 follow-up check](material-improvements/REQUALIFICATION-CHECKPOINT.md#verifier-audit-at-04e57bd7)
-records 14 current passes, 29 stale checks that passed archive validation, and
+records 16 current passes, 29 stale checks that passed archive validation, and
 no failures. The table below follows the verifiers' selections.
 
 ### Selected reports

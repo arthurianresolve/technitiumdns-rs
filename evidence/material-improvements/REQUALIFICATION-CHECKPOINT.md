@@ -38,8 +38,10 @@ pair does not qualify the stale default-cache or denial schedules.
 
 ## Current 45-check follow-up replay
 
-The serial follow-up check at `e9f2c737` recorded 16 current passes, 29 checks
-requiring requalification, and no hard failures. The 29 stale checks passed
+The serial [S05 follow-up report](../s05/followup-refresh-96427338.json)
+was run at `96427338` and records 16 current passes, 29 checks requiring
+requalification, and no hard failures. It includes a digest inventory of all
+tracked Python verifier sources. The 29 stale checks passed
 their archive validation only and remain open for current-source evidence.
 
 <!-- published replay: replay-c0a58dcd.json -->
