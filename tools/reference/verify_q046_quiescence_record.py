@@ -40,7 +40,11 @@ CASES = {
     "tcp_stream": ("S01-RESOURCE-001-Q046-QUIESCENCE-TCP_STREAM", (0, 1, 0)),
     "tcp_connecting": ("S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING", (0, 0, 1)),
 }
-CONDITION_COLUMNS = (9, 34, 59)
+CONDITION_EXPRESSIONS = (
+    "self.udp_sockets == 0",
+    "self.tcp_streams == 0",
+    "self.tcp_connecting == 0",
+)
 COMPILED_OCCURRENCE = (
     "_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent"
 )
@@ -131,6 +135,19 @@ def shutdown_span(lines: list[str]) -> tuple[int, int]:
     return starts[0] + 1, ends[0] + 1
 
 
+def native_quiescent_location(lines: list[str]) -> tuple[int, tuple[int, ...]]:
+    """Resolve condition coordinates from the native snapshot in one source tree."""
+    matches = [(index + 1, text) for index, text in enumerate(lines)
+               if text.strip() == SOURCE_EXPRESSION]
+    require(len(matches) == 1, "Q046 quiescence source expression is missing or ambiguous")
+    line, text = matches[0]
+    columns = tuple(text.find(expression) + 1 for expression in CONDITION_EXPRESSIONS)
+    require(all(column > 0 for column in columns)
+            and len(set(columns)) == len(CONDITION_EXPRESSIONS),
+            "Q046 quiescence condition locations are missing or ambiguous")
+    return line, columns
+
+
 def expected_shutdown(lines: list[str]) -> list[tuple[str, int, int, int, int]]:
     """Bind retained branch locations to the shutdown span in captured source."""
     start, end = shutdown_span(lines)
@@ -192,8 +209,7 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
         require(digest == _sha256(_git_bytes(root, commit, path)),
                 f"Q046 source digest differs at capture commit: {path}")
     native_lines = _git_bytes(root, commit, NATIVE_SOURCE).decode().splitlines()
-    require(len(native_lines) >= 40 and native_lines[39].strip() == SOURCE_EXPRESSION,
-            "Q046 quiescence source expression differs at capture commit")
+    native_line, condition_columns = native_quiescent_location(native_lines)
     shutdown_expectations = expected_shutdown(
         _git_bytes(root, commit, DAEMON_SOURCE).decode().splitlines())
 
@@ -227,7 +243,7 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
         _digest(row.get("llvm_export_sha256"), f"{name} LLVM export digest")
         mapped = row.get("quiescent")
         require(type(mapped) is dict and mapped.get("source") == NATIVE_SOURCE
-                and _strict_int(mapped.get("line"), f"{name} quiescence line", 1) == 40,
+                and _strict_int(mapped.get("line"), f"{name} quiescence line", 1) == native_line,
                 f"{name}: quiescence source location differs")
         occurrence = mapped.get("compiled_occurrence")
         require(occurrence == COMPILED_OCCURRENCE,
@@ -235,10 +251,10 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
         occurrence_names.add(occurrence)
         function_count = _strict_int(mapped.get("function_count"), f"{name} function count", 1)
         conditions = mapped.get("conditions")
-        require(type(conditions) is list and len(conditions) == len(CONDITION_COLUMNS),
+        require(type(conditions) is list and len(conditions) == len(CONDITION_EXPRESSIONS),
                 f"{name}: quiescence condition set is incomplete or duplicated")
         for index, (condition, column, (true_expected, false_expected)) in enumerate(
-                zip(conditions, CONDITION_COLUMNS, EXPECTED_CONDITIONS[name], strict=True)):
+                zip(conditions, condition_columns, EXPECTED_CONDITIONS[name], strict=True)):
             label = f"{name} condition {index + 1}"
             require(type(condition) is dict
                     and _strict_int(condition.get("column"), f"{label} column", 1) == column

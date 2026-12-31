@@ -71,6 +71,23 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
         ]
         self.assertEqual(retained, original)
 
+    def test_native_mapping_tracks_source_lines_and_columns_in_the_capture_snapshot(self):
+        source = record_check._git_bytes(
+            ROOT, self.record["source_commit"], record_check.NATIVE_SOURCE,
+        ).decode().splitlines()
+        original_line, original_columns = record_check.native_quiescent_location(source)
+        shifted_source = ["// inserted source line", *(f"  {line}" for line in source)]
+        shifted_line, shifted_columns = record_check.native_quiescent_location(shifted_source)
+
+        self.assertEqual(shifted_line, original_line + 1)
+        self.assertEqual(shifted_columns, tuple(column + 2 for column in original_columns))
+        retained = self.record["profiles"]["zero"]["quiescent"]
+        self.assertEqual(retained["line"], original_line)
+        self.assertEqual(
+            tuple(condition["column"] for condition in retained["conditions"]),
+            original_columns,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
