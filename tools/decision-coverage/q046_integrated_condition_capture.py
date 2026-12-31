@@ -64,7 +64,7 @@ EXPECTED_PAIRS = [
 ]
 EXPECTED_LIMITATIONS = [
     "This integrated daemon build covers only its default-feature Linux x86_64 release configuration.",
-    "The four owner profiles map one NativeSocketSnapshot::quiescent occurrence.",
+    "Five profiles cover four owner states and one shutdown probe at one NativeSocketSnapshot::quiescent occurrence.",
     "LLVM emitted no MC/DC records; candidate pairs receive no accepted coverage credit.",
     "Other resource owners, targets, feature configurations and the complete S01 denominator remain open.",
 ]
