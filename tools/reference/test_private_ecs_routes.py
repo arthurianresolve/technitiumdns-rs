@@ -1,6 +1,7 @@
 import gzip
 import json
 from pathlib import Path
+import subprocess
 import unittest
 
 from s05_cache_builds import (
@@ -8,8 +9,10 @@ from s05_cache_builds import (
     CURRENT_AUTHORITY_BUILD,
     CURRENT_SOURCE_COMMIT,
     PRE_CURRENT,
+    ROOT,
     check_binding,
 )
+from runtime_source import same_runtime_source
 from verify_private_ecs_routes import validate, verify
 
 
@@ -50,6 +53,22 @@ class PrivateEcsRoutesTests(unittest.TestCase):
         self.assertEqual(record['source_commit'], forward['peer_commit'])
         self.assertEqual(record['daemon_sha256'], forward['signed']['binary_sha256'])
         self.assertEqual(cache['producer_commit'], 'eca66a1b169ddd06a95428edec28a457f4f1d5d0')
+
+    def test_collector_commit_with_same_runtime_inputs_binds_to_reviewed_builds(self):
+        commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        self.assertTrue(same_runtime_source(ROOT, commit, CURRENT_SOURCE_COMMIT))
+        forward = json.loads(CURRENT_AUTHORITY_BUILD.read_bytes())
+        cache = json.loads(CURRENT_CACHE_REPORT.read_bytes())['build']
+        for variant, binary in (('stock', forward['daemon']), ('observer', cache['observer'])):
+            record = dict(
+                source_commit=commit,
+                peer_sha256=forward['peer']['binary_sha256'],
+                daemon_sha256=binary['binary_sha256'],
+                overlay_sha256=binary.get('overlay_sha256'),
+            )
+            with self.subTest(variant=variant):
+                bound_forward, _ = check_binding(record, variant)
+                self.assertEqual(bound_forward['peer_commit'], CURRENT_SOURCE_COMMIT)
 
     def test_paired_matrix(self):
         self.assertEqual(verify(require_current=False), 92)

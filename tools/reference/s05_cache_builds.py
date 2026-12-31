@@ -256,7 +256,9 @@ def validate_build(record, variant, *, current):
 
 def check_binding(record, variant):
     """Compare pinned capture identities without granting current-runtime credit."""
-    if record.get('source_commit') == CURRENT_SOURCE_COMMIT:
+    source_commit = record.get('source_commit')
+    if (type(source_commit) is str and len(source_commit) == 40 and
+            same_runtime_source(ROOT, source_commit, CURRENT_SOURCE_COMMIT)):
         forward = json.loads(pinned(CURRENT_AUTHORITY_BUILD, CURRENT_AUTHORITY_BUILD_SHA256))
         cache = json.loads(pinned(CURRENT_CACHE_REPORT, CURRENT_CACHE_REPORT_SHA256))['build']
         require(forward['source_commit'] == CURRENT_SOURCE_COMMIT,
@@ -268,8 +270,7 @@ def check_binding(record, variant):
         cache = json.loads(pinned(S05 / 'cache-state-eca66a1b/report.json',
                                   '517eba4f97797caa14652bbb878aa1d33c3cb15eb902ef6e17d01dfd63ff7db0'))['build']
     binary = forward['signed'] if variant == 'stock' else cache['observer']
-    require(record['source_commit'] == forward['peer_commit'] and
-            same_runtime_source(ROOT, record['source_commit'], forward['peer_commit']) and
+    require(same_runtime_source(ROOT, record['source_commit'], forward['peer_commit']) and
             same_runtime_source(ROOT, record['source_commit'], cache['producer_commit']) and
             record['peer_sha256'] == forward['peer']['binary_sha256'] and
             record['daemon_sha256'] == binary['binary_sha256'] and
