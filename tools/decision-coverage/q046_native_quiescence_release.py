@@ -378,7 +378,7 @@ def mapped_quiescent(export: dict) -> dict:
 def shutdown_spans() -> list[tuple[int, int]]:
     lines = (ROOT / DAEMON_SOURCE).read_text().splitlines()
     starts = [index for index, text in enumerate(lines)
-              if text.strip() == "while (resources.as_ref().is_some_and(|monitor| {"]
+              if text.strip() == "while {"]
     require(starts, "shutdown settling loop source location is missing")
     spans = []
     for loop_start in starts:

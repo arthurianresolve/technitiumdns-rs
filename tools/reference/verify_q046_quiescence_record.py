@@ -22,9 +22,14 @@ import verify_q046_shutdown_live as shutdown_record
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/decision-coverage"))
+import q046_forwarder_shutdown as forwarder_shutdown  # noqa: E402
+
 HISTORICAL_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-release.json"
 RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-release-b98191ba.json"
 REPLAY_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-replay-b98191ba.json"
+FORWARDER_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-c4995bf6.json"
+FORWARDER_REPLAY_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-replay-c4995bf6.json"
 COLLECTOR_PATH = "tools/decision-coverage/q046_native_quiescence_release.py"
 # Historical release capture predates the collector's first repository commit.
 # Pin its exact recorded bytes while allowing later captures to use the current
@@ -134,7 +139,7 @@ def _parse_sample(line: object, label: str) -> tuple[int, int, int]:
 def shutdown_span(lines: list[str]) -> tuple[int, int]:
     """Return the condition's inclusive source-line span from one source snapshot."""
     starts = [index for index, text in enumerate(lines)
-              if text.strip() == "while (resources.as_ref().is_some_and(|monitor| {"]
+              if text.strip() == "while {"]
     require(len(starts) == 1, "Q046 shutdown source location is missing or ambiguous")
     ends = [index for index in range(starts[0] + 1, len(lines))
             if lines[index].strip() == "&& tokio::time::Instant::now() < until"]
@@ -402,11 +407,18 @@ def verify(root: Path = ROOT) -> dict:
     replay = json.loads(replay_path.read_bytes())
     validate_replay(replay, record, report_path)
     current_summary = shutdown_record.verify(root)
+    forwarder_report = json.loads((root / FORWARDER_RECORD.relative_to(ROOT)).read_bytes())
+    forwarder_summary = forwarder_shutdown.validate_report(forwarder_report, root)
+    forwarder_replay = json.loads((root / FORWARDER_REPLAY_RECORD.relative_to(ROOT)).read_bytes())
+    forwarder_shutdown.validate_replay_manifest(
+        forwarder_replay, forwarder_report, root / FORWARDER_RECORD.relative_to(ROOT), root,
+    )
     archived = json.loads((root / HISTORICAL_RECORD.relative_to(ROOT)).read_bytes())
     archived_summary = validate_record(archived, root)
     controls = rejection_controls(record, root)
     return {
         **current_summary,
+        "forwarder_shutdown": forwarder_summary,
         "previous_native_quiescence_source_commit": previous_summary["source_commit"],
         "previous_native_quiescence_runtime_source_current": previous_summary["runtime_source_current"],
         "previous_native_quiescence_record_consistency": previous_summary["record_consistency"],

@@ -98,7 +98,7 @@ def _sample(text: object, state: dict[str, int], quiescent: bool, label: str) ->
 
 def _source_sites(lines: list[str]) -> dict[tuple[int, int], tuple[str, str]]:
     starts = [index for index, line in enumerate(lines)
-              if line.strip() == "while (resources.as_ref().is_some_and(|monitor| {"]
+              if line.strip() == "while {"]
     require(len(starts) == 1, "Q046 shutdown source boundary is missing or ambiguous")
     ends = [index for index in range(starts[0] + 1, len(lines))
             if lines[index].strip() == "&& tokio::time::Instant::now() < until"]
