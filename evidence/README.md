@@ -49,9 +49,10 @@ The [checkpoint](material-improvements/REQUALIFICATION-CHECKPOINT.md)
 records the baseline changes and the remaining [Q042 deployment requirements](performance/q042-qualification-plan.json).
 The results apply to the named revision. Check input freshness separately
 before reusing them. This `5 of 35` replay is historical and does not describe
-the current 37-campaign registry. The [latest S05 follow-up report](s05/followup-refresh-449d9742.json)
-records 17 current passes, 28 stale checks that passed archive validation, and
-no failures at `449d9742`. The table below follows the verifiers' selections.
+the current 37-campaign registry. The [latest S05 follow-up report](s05/followup-refresh-b56e5926.json)
+records 18 current passes, 28 stale checks that passed archive validation, and
+no failures at `b56e5926` across 46 checks. The table below follows the
+verifiers' selections.
 
 ### Selected reports
 
