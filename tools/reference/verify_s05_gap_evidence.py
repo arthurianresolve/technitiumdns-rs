@@ -284,13 +284,24 @@ def verify_schedules(folder, current):
 
 
 def verify_signed(current):
-    build = forwarder.verify() if current else None
-    folder = forwarder.FOLDER if current else FOLDER
+    if current:
+        # Keep the full integrated-forwarder qualification as its own gate,
+        # then bind the combined cache gate to the separately refreshed pair.
+        forwarder.verify()
+        import verify_s05_integrated_authority_current as current_authority
+
+        current_authority.verify()
+        build = json.loads((current_authority.FOLDER / 'build.json').read_bytes())
+        folder = current_authority.FOLDER
+    else:
+        build = None
+        folder = FOLDER
     records = [json.loads((folder / f'integrated-{repeat}.json').read_bytes()) for repeat in 'ab']
     for record in records:
         if current:
-            require(record['source_commit'] == build['peer_commit'], 'signed replay producer differs')
-            validate_integrated_build(record, build['signed']['binary_sha256'], build['peer']['binary_sha256'])
+            require(record['source_commit'] == build['source_commit'], 'signed replay producer differs')
+            validate_integrated_build(record, build['daemon']['binary_sha256'],
+                                      build['peer']['binary_sha256'])
         else:
             validate_integrated(record, require_current=False)
     first, second = records

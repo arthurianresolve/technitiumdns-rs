@@ -15,7 +15,8 @@ class FollowupReportTests(unittest.TestCase):
     def test_report_keeps_current_stale_and_failure_states_distinct(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            report_path = root / 'followup.json'
+            report_path = root / 'evidence/s05/followup-test.json'
+            report_path.parent.mkdir(parents=True)
             results = iter((
                 ('passed', ['PASS first']),
                 ('stale', ['STALE second runtime differs', 'ARCHIVE PASS second']),
@@ -45,6 +46,33 @@ class FollowupReportTests(unittest.TestCase):
             with patch.object(followups, 'ROOT', root), patch.object(followups, 'CHECKS', ()), \
                     redirect_stdout(StringIO()), self.assertRaisesRegex(ValueError, 'inside the repository'):
                 followups.diagnose(report_path=root.parent / 'outside.json')
+
+    def test_existing_report_destination_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            report_path = root / 'evidence/s05/followup-existing.json'
+            report_path.parent.mkdir(parents=True)
+            report_path.write_text('preserve me')
+            with patch.object(followups, 'ROOT', root), redirect_stdout(StringIO()), \
+                    self.assertRaisesRegex(ValueError, 'destination already exists'):
+                followups.diagnose(report_path=report_path)
+            self.assertEqual(report_path.read_text(), 'preserve me')
+
+    def test_candidate_change_during_replay_prevents_report_publication(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            report_path = root / 'evidence/s05/followup-race.json'
+            report_path.parent.mkdir(parents=True)
+            sources = [{'path': 'tools/reference/check.py', 'sha256': 'a' * 64}]
+            with (patch.object(followups, 'ROOT', root),
+                  patch.object(followups, 'CHECKS', ()),
+                  patch.object(followups, '_results', return_value=iter(())),
+                  patch.object(followups, 'verifier_sources', return_value=sources),
+                  patch.object(followups.subprocess, 'check_output', side_effect=('c' * 40, 'd' * 40)),
+                  redirect_stdout(StringIO()),
+                  self.assertRaisesRegex(ValueError, 'changed during S05 replay')):
+                followups.diagnose(report_path=report_path)
+            self.assertFalse(report_path.exists())
 
 
 if __name__ == '__main__':

@@ -31,6 +31,8 @@ continues to require the original collector digest. It recognizes the new
 collector only after confirming that the AST is unchanged except for this
 exact sparse-checkout tuple reduction.
 
-This evidence qualifies only the signed ECS matrix. The 94 integrated signed
-authority controls, current denial pair, remaining stale S05 follow-ups,
-independent review, and S05 acceptance remain open. No MC/DC credit follows.
+This evidence qualifies only the signed ECS matrix. The separate
+[current-source signed authority pair](../integrated-current-e9f2c737/README.md)
+also passes its 94 local-authority controls. The current denial pair, remaining
+stale S05 follow-ups, independent review and S05 acceptance remain open. No
+MC/DC credit follows.

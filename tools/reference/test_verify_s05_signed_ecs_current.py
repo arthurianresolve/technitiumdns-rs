@@ -17,10 +17,10 @@ class CurrentSignedEcsVerifierTests(unittest.TestCase):
         for path in verifier.FOLDER.glob('*.json'):
             (self.folder / path.name).write_bytes(path.read_bytes())
 
-    def run_verifier(self):
+    def run_verifier(self, *, require_current=True):
         with (patch.object(verifier, 'FOLDER', self.folder),
               patch.object(verifier, 'verify_group')):
-            return verifier.verify()
+            return verifier.verify(require_current=require_current)
 
     def mutate_json(self, name, mutate):
         path = self.folder / name
@@ -32,6 +32,25 @@ class CurrentSignedEcsVerifierTests(unittest.TestCase):
         result = self.run_verifier()
         self.assertEqual((result['daemons'], result['replies'], result['observer_snapshots']),
                          (64, 512, 256))
+
+    def test_archive_mode_accepts_the_pinned_capture_without_current_source_credit(self):
+        result = self.run_verifier(require_current=False)
+        self.assertEqual(result['schedules'], 6)
+
+    def test_filename_must_match_transport_and_schedule(self):
+        self.mutate_json(verifier.RECORDS[0], lambda row: row.update(schedule='overlap'))
+        with self.assertRaisesRegex(ValueError, 'filename and schedule'):
+            self.run_verifier()
+
+    def test_each_schedule_must_retain_its_per_source_peer_counts(self):
+        name = verifier.RECORDS[0]
+        record = json.loads((self.folder / name).read_bytes())
+        record['stock']['trials'][0]['queries'].pop()
+        (self.folder / name).write_text(json.dumps(record))
+        with patch.object(verifier, 'verify_record') as record_verifier, \
+                self.assertRaisesRegex(ValueError, 'peer query counts'):
+            self.run_verifier()
+        self.assertEqual(record_verifier.call_count, 1)
 
     def test_missing_schedule_is_rejected(self):
         (self.folder / verifier.RECORDS[0]).unlink()

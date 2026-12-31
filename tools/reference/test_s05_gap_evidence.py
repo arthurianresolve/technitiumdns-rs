@@ -2,11 +2,14 @@ import copy
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from runtime_test_fixture import CURRENT_S05_EVIDENCE_FIXTURE, recorded_runtime
 from capture_s05_cache_evidence import validate_suite
+import verify_s05_gap_evidence as gap
 from verify_s05_gap_evidence import (CURRENT, validate_default_build, validate_integrated,
                                      validate_regression, validate_tc_regression)
+import verify_s05_integrated_authority_current as current_authority
 from replay_udp_port_reuse import validate as validate_udp_reuse
 
 
@@ -122,6 +125,23 @@ class S05GapEvidenceTests(unittest.TestCase):
         record['runs'][0]['trials'][-1]['exit_code'] = 101
         with self.assertRaisesRegex(ValueError, 'outcome differs'):
             validate_tc_regression(record)
+
+    def test_combined_current_gate_uses_refreshed_authority_pair_and_full_matrix(self):
+        with (patch.object(gap.forwarder, 'verify') as full_matrix,
+              patch.object(current_authority, 'verify') as current_pair,
+              patch.object(gap, 'validate_integrated_build') as validate):
+            gap.verify_signed(current=True)
+        full_matrix.assert_called_once_with()
+        current_pair.assert_called_once_with()
+        self.assertEqual(validate.call_count, 2)
+        self.assertTrue(all(call.kwargs == {} for call in validate.call_args_list))
+
+    def test_combined_archive_gate_keeps_historical_authority_pair(self):
+        with patch.object(gap, 'validate_integrated') as validate:
+            gap.verify_signed(current=False)
+        self.assertEqual(validate.call_count, 2)
+        self.assertTrue(all(call.kwargs == {'require_current': False}
+                            for call in validate.call_args_list))
 
 
 if __name__ == '__main__':

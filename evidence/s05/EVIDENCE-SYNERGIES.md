@@ -76,7 +76,9 @@ cover the archived schedules, paired manifests, shared references and
 checker sources. The repair left all campaign baselines unchanged.
 
 The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
-tracks 43 follow-ups. The [route and cache replay](ROUTE-REPLAY-0FFDC971.md)
+tracks the S05 follow-ups. The [latest source-bound follow-up report](followup-refresh-96427338.json)
+records 16 current passes, 29 archive-validated stale checks and no hard
+failures across 45 registered checks. The [route and cache replay](ROUTE-REPLAY-0FFDC971.md)
 records the last complete route comparison before forwarding reload.
 Use the same locked stock and observer builds only where the feature set,
 runtime and instrumentation match. Keep the view captures serial.

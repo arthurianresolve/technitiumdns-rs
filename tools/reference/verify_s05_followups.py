@@ -213,8 +213,26 @@ def verifier_sources():
     return files
 
 
+def report_context(report_path):
+    """Reject unsafe destinations and snapshot the verifier candidate before replay."""
+    path = Path(report_path)
+    if not path.is_absolute():
+        path = ROOT / path
+    path = path.resolve()
+    if not path.is_relative_to(ROOT):
+        raise ValueError('follow-up report must be written inside the repository')
+    if (path.parent != ROOT / 'evidence/s05' or not path.name.startswith('followup-')
+            or path.suffix != '.json'):
+        raise ValueError('follow-up report must be a new evidence/s05/followup-*.json file')
+    if path.exists() or path.is_symlink():
+        raise ValueError('follow-up report destination already exists')
+    candidate = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    return path, candidate, verifier_sources()
+
+
 def diagnose(*, signed_reference=False, jobs=1, report_path=None):
     """Return a distinct nonzero status when only runtime requalification is pending."""
+    report_context_before = report_context(report_path) if report_path is not None else None
     indices = range(len(CHECKS))
     if signed_reference:
         indices = [CHECKS.index(check) for check in DENIAL_CHECKS + SIGNED_EXPIRY_CHECKS]
@@ -235,15 +253,12 @@ def diagnose(*, signed_reference=False, jobs=1, report_path=None):
         summary += f", {counts['stale']} stale (archive checks passed)"
     print(summary)
     exit_status = 1 if counts['failed'] else STALE_EXIT if counts['stale'] else 0
-    if report_path is not None:
-        report_path = Path(report_path)
-        if not report_path.is_absolute():
-            report_path = ROOT / report_path
-        report_path = report_path.resolve()
-        if not report_path.is_relative_to(ROOT):
-            raise ValueError('follow-up report must be written inside the repository')
-        candidate = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-        source_files = verifier_sources()
+    if report_context_before is not None:
+        report_path, candidate, source_files = report_context_before
+        current_candidate = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        current_sources = verifier_sources()
+        if current_candidate != candidate or current_sources != source_files:
+            raise ValueError('candidate or verifier sources changed during S05 replay; report not written')
         report = dict(
             schema=1, candidate=candidate,
             command=['python3', '-B', 'tools/reference/verify_s05_followups.py',
@@ -258,7 +273,8 @@ def diagnose(*, signed_reference=False, jobs=1, report_path=None):
             checks=rows,
             interpretation='Stale checks passed archive validation. Archived results do not qualify the current candidate.',
         )
-        report_path.write_text(json.dumps(report, indent=2) + '\n')
+        with report_path.open('x') as output:
+            output.write(json.dumps(report, indent=2) + '\n')
     if counts['failed']:
         return 1
     return STALE_EXIT if counts['stale'] else 0

@@ -18,9 +18,9 @@ class CurrentIntegratedAuthorityTests(unittest.TestCase):
         for path in verifier.FOLDER.glob('*.json'):
             (self.folder / path.name).write_bytes(path.read_bytes())
 
-    def run_verifier(self):
+    def run_verifier(self, *, require_current=True):
         with patch.object(verifier, 'FOLDER', self.folder), patch.object(verifier, 'verify_group'):
-            return verifier.verify()
+            return verifier.verify(require_current=require_current)
 
     def read(self, name):
         return json.loads((self.folder / name).read_bytes())
@@ -31,6 +31,22 @@ class CurrentIntegratedAuthorityTests(unittest.TestCase):
     def test_pinned_authority_pair_passes(self):
         result = self.run_verifier()
         self.assertEqual((result['runs'], result['authority_controls']), (2, 94))
+
+    def test_archive_mode_accepts_the_pinned_capture_without_current_source_credit(self):
+        result = self.run_verifier(require_current=False)
+        self.assertEqual(result['review_status'], 'independent review pending')
+
+    def test_results_must_match_the_frozen_baseline(self):
+        with patch.object(verifier, 'same_record', return_value=False), \
+                self.assertRaisesRegex(ValueError, 'frozen baseline'):
+            self.run_verifier()
+
+    def test_validation_peer_tree_substitution_is_rejected(self):
+        build = self.read('build.json')
+        build['peer']['tree'] = '0' * 40
+        self.write('build.json', build)
+        with self.assertRaisesRegex(ValueError, 'build identity'):
+            self.run_verifier()
 
     def test_peer_binary_substitution_is_rejected(self):
         record = self.read('build.json')

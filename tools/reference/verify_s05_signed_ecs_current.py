@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-from check_signed_ecs_overlap import PROBE, POOL, verify as verify_record
+from check_signed_ecs_overlap import PROBE, POOL, SOURCES, verify as verify_record
 from compare_policy_lists import require
 from observe_bind_ecs_views import ROOT, committed, overlay
 from reviewed_evidence import verify_group
@@ -33,7 +33,8 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def verify():
+def verify(*, require_current=True):
+    require(type(require_current) is bool, 'runtime qualification mode must be boolean')
     paths = sorted(FOLDER.glob('*.json'))
     require([path.name for path in paths] == ['builds.json', *RECORDS],
             'current signed ECS matrix inventory differs')
@@ -66,18 +67,25 @@ def verify():
     replies = snapshots = 0
     for name in RECORDS:
         record = json.loads((FOLDER / name).read_bytes())
+        transport, schedule = name.removeprefix('ecs-').removesuffix('.json').split('-', 1)
+        require((record['transport'], record['schedule']) == (transport, schedule),
+                'current signed ECS filename and schedule differ')
         require(record['source_commit'] == CAPTURE_COMMIT,
                 'current signed ECS capture commit differs')
         require(record['stock']['daemon_sha256'] == builds[0]['binary_sha256']
                 and record['observer']['daemon_sha256'] == builds[1]['binary_sha256']
                 and record['overlay_sha256'] == builds[1]['pool_sha256'],
                 'current signed ECS build role differs')
-        verify_record(record, require_current=True)
+        verify_record(record, require_current=require_current)
         for role in ('stock', 'observer'):
             for trial in record[role]['trials']:
                 pid = trial['daemon_pid']
                 require(pid not in process_ids, 'current signed ECS daemon process identity was reused')
                 process_ids.add(pid)
+                expected_peer_queries = {'overlap': 16, 'exact': 24, 'zero-cap': 8}[schedule]
+                require(all(sum(query['source'] == source for query in trial['queries'])
+                            == expected_peer_queries for source in SOURCES),
+                        'current signed ECS peer query counts differ')
                 replies += len(trial['replies'])
                 if role == 'observer':
                     snapshots += len(trial['cache'])

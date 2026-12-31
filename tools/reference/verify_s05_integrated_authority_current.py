@@ -4,11 +4,14 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 
+from committed_sources import source_digests
 from compare_policy_lists import require
+from compare_resolver_validation import same_record
 from reviewed_evidence import verify_group
 from runtime_source import capture_runtime_source, validate_runtime_source
-from verify_s05_gap_evidence import validate_integrated_build
+from verify_s05_gap_evidence import ARCHIVE_SHA, FOLDER as FROZEN_RESULTS, validate_integrated_build
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,32 +35,55 @@ PROJECT_TARGETS = {
     'tdns_resolver', 'tdns_transport', 'tdns_wire', 'tdnsd', 'hickory_net',
     'hickory_proto', 'hickory_resolver', 'tdns-resolver-spike',
 }
+PEER_PATH = 'tools/resolver-spike'
 
 
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def verify():
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
+
+
+def verify(*, require_current=True):
+    require(type(require_current) is bool, 'runtime qualification mode must be boolean')
     paths = sorted(FOLDER.glob('*.json'))
     require([path.name for path in paths] == ['build.json', 'integrated-a.json', 'integrated-b.json'],
             'current integrated authority evidence inventory differs')
     verify_group(ROOT, paths, GROUP_SHA, 'current-source integrated authority pair')
+    verify_group(ROOT, sorted(FROZEN_RESULTS.glob('*.json')), ARCHIVE_SHA,
+                 'frozen S05 integrated authority baseline')
+    subprocess.run(['git', 'merge-base', '--is-ancestor', CAPTURE_COMMIT, 'HEAD'],
+                   cwd=ROOT, check=True)
     build = json.loads((FOLDER / 'build.json').read_bytes())
+    committed_sources = source_digests(ROOT, CAPTURE_COMMIT,
+                                       SOURCE_PATHS | FIXTURE_PATHS | {'Cargo.lock'})
+    peer_tree = git('rev-parse', f'{CAPTURE_COMMIT}:{PEER_PATH}')
     require(build['schema'] == 1 and build['source_commit'] == CAPTURE_COMMIT
             and build['case_ids'] == ['S05-VALIDATION', 'S05-STALE-001', 'S05-STALE-002']
             and build['rustc'].startswith('rustc 1.99.1 ')
-            and build['cargo_lock_sha256'] == sha256(ROOT / 'Cargo.lock')
+            and build['cargo_lock_sha256'] == committed_sources['Cargo.lock']
             and re.fullmatch(r'[a-f0-9]{64}', build['peer_lock_sha256'])
-            and build['peer_lock_sha256'] == sha256(ROOT / 'tools/resolver-spike/Cargo.lock'),
+            and build['peer_lock_sha256'] == committed_sources['tools/resolver-spike/Cargo.lock']
+            and build['peer']['tree'] == peer_tree,
             'current integrated authority build identity differs')
-    validate_runtime_source(build['runtime_source'], ROOT, CAPTURE_COMMIT, require_current=True)
+    if require_current:
+        require(build['cargo_lock_sha256'] == sha256(ROOT / 'Cargo.lock')
+                and build['peer_lock_sha256'] == sha256(ROOT / 'tools/resolver-spike/Cargo.lock')
+                and git('rev-parse', f'HEAD:{PEER_PATH}') == peer_tree
+                and not git('status', '--porcelain', '--untracked-files=all', '--', PEER_PATH),
+                'current integrated authority sources or validation peer changed')
+    validate_runtime_source(build['runtime_source'], ROOT, CAPTURE_COMMIT,
+                            require_current=require_current)
     require(build['runtime_source'] == capture_runtime_source(ROOT, CAPTURE_COMMIT),
             'current integrated authority runtime snapshot differs')
     require(build['source_sha256'].keys() == SOURCE_PATHS | FIXTURE_PATHS,
             'current integrated authority source inventory differs')
     for path, digest in build['source_sha256'].items():
-        require(digest == sha256(ROOT / path), 'current integrated authority input changed: ' + path)
+        require(digest == committed_sources[path]
+                and (not require_current or digest == sha256(ROOT / path)),
+                'current integrated authority input changed: ' + path)
 
     for role, expected_features, target in (
             ('daemon', ['tdns-resolver/fixture-roots'], 'tdnsd'),
@@ -86,11 +112,14 @@ def verify():
     records = [json.loads((FOLDER / f'integrated-{part}.json').read_bytes()) for part in 'ab']
     for part, record in zip('ab', records, strict=True):
         validate_integrated_build(record, build['daemon']['binary_sha256'],
-                                  build['peer']['binary_sha256'], require_current=True)
+                                  build['peer']['binary_sha256'], require_current=require_current)
         require(record['source_commit'] == CAPTURE_COMMIT
                 and build['reports'][f'integrated-{part}.json']
                 == sha256(FOLDER / f'integrated-{part}.json'),
                 'current integrated authority report binding differs')
+        expected = json.loads((FROZEN_RESULTS / f'integrated-{part}.json').read_bytes())
+        require(same_record(record['results'], expected['results']),
+                'current integrated authority result differs from the frozen baseline')
     first, second = records
     require(set(first['process_ids']).isdisjoint(second['process_ids'])
             and first['daemon_sha256'] == second['daemon_sha256']
