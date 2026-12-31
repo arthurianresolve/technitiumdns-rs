@@ -53,6 +53,11 @@ resident memory of 19,252 / 19,508 / 19,508 KiB and 19,604 / 19,956 / 19,956 KiB
 These describe that build and workload only. Use S15 for sustained production
 sizing and latency budgets.
 
+The [current-source native admission replay](admission-cache-7d1aba8e/README.md)
+repeats positive and negative cache admission on stock and observer builds.
+Eight isolated daemon executions passed the pinned response and snapshot
+checks. Independent review and wider integration remain open.
+
 ## Q026 shared work
 
 **Revision 2, S05-SHARING-001 and 002.** The [original](RESOLVER-SHARING.md)
@@ -85,6 +90,11 @@ The retry run recorded 18 upstream DO-bit differences. Q025 and Q026
 remain open.
 
 ## Q027 stale service
+
+The [current-source cache-state replay](cache-state-7d1aba8e/README.md)
+repeats 13 native cache suites in 52 isolated runs, with 72 daemon processes
+and 108 observer snapshots. Its raw artifacts passed audit; signed integration
+and independent review remain open.
 
 **Revision 3, S05-STALE-001 and 002.** The eight [unsigned scenarios](RESOLVER-STALE.md)
 cover positive and negative data, stale absence, expiry, early failure and
@@ -124,6 +134,12 @@ daemon run, including physical peers, view separation and warm work. Raw
 audits and rejection controls pass. This qualifies the declared selector/UDP
 scope; reload races, representative load, other transport/validation schedules,
 broader integration and independent acceptance remain open.
+
+The [current-source replay at `7d1aba8e`](forwarding-index-7d1aba8e/README.md)
+rebuilds the index, linear and observer variants and repeats the same bounded
+UDP scope. Its 480 selector observations, 769 physical exchanges and raw
+captures passed audit. Independent review remains pending; this replay adds no
+performance or MC/DC credit.
 
 The follow-up at
 [`forwarding-reload-cd22bae4`](forwarding-reload-cd22bae4/README.md) records

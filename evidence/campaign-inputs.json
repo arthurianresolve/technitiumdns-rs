@@ -190,7 +190,9 @@
         "evidence/s05/admission-cache-ea0c373b/report.json",
         "evidence/s05/admission-cache-6dff0228/report.json",
         "evidence/s05/admission-cache-b142287c/report.json",
-        "evidence/s05/admission-cache-27880ce3/report.json"
+        "evidence/s05/admission-cache-27880ce3/report.json",
+        "evidence/s05/admission-cache-7d1aba8e/report.json",
+        "evidence/s05/admission-cache-7d1aba8e/README.md"
       ],
       "checker": "tools/reference/verify_admission_cache_refresh.py",
       "exclude_inputs": [
@@ -550,6 +552,9 @@
         "evidence/s05/forwarding-index-266af6cb/report.json",
         "evidence/s05/forwarding-index-eca66a1b/inputs.json",
         "evidence/s05/forwarding-index-eca66a1b/report.json",
+        "evidence/s05/forwarding-index-7d1aba8e/inputs.json",
+        "evidence/s05/forwarding-index-7d1aba8e/report.json",
+        "evidence/s05/forwarding-index-7d1aba8e/README.md",
         "evidence/s05/waiter-deadlines-63a2c9c9/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py",
@@ -2283,7 +2288,9 @@
         "evidence/s05/cache-state-ea0c373b/report.json",
         "evidence/s05/cache-state-6dff0228/report.json",
         "evidence/s05/cache-state-b142287c/report.json",
-        "evidence/s05/cache-state-eca66a1b/report.json"
+        "evidence/s05/cache-state-eca66a1b/report.json",
+        "evidence/s05/cache-state-7d1aba8e/report.json",
+        "evidence/s05/cache-state-7d1aba8e/README.md"
       ],
       "checker": "tools/reference/verify_cache_state_refresh.py",
       "exclude_inputs": [
