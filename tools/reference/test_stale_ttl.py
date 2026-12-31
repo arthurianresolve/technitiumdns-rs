@@ -6,7 +6,8 @@ import unittest
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from stale_ttl_cases import native_budget, original
-from verify_stale_ttl import ARCHIVE, ORIGINAL_SHA, REPORT, REPORT_SHA, SECOND, check_original, validate, verify
+from verify_stale_ttl import (ARCHIVE, ARCHIVE_REPORT, ARCHIVE_REPORT_SHA, ORIGINAL_SHA, REPORT,
+                              REPORT_SHA, SECOND, check_original, validate, verify)
 
 
 class NativeBudgetTests(unittest.TestCase):
@@ -32,12 +33,19 @@ class StaleTtlTests(unittest.TestCase):
     def setUpClass(cls):
         cls.report = pinned(REPORT, REPORT_SHA)
 
-    def test_archived_paired_runs(self):
+    def test_current_source_paired_runs(self):
         expected = dict(processes=72, replies=240, peers=152, snapshots=156, ttl_changes=72,
                         compared=108, different=36)
         self.assertEqual(check_replay(self, verify, self.report), expected)
         with self.assertRaisesRegex(ValueError, 'mode must be boolean'):
             verify(require_current=0)
+
+    def test_archived_report_is_only_valid_for_historical_replay(self):
+        archived = pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA)
+        self.assertEqual(validate(archived, require_current=False),
+                         dict(processes=72, replies=240, peers=152, snapshots=156, ttl_changes=72))
+        with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+            validate(archived, require_current=True)
 
     def reject(self, change, reason):
         report = copy.deepcopy(self.report)

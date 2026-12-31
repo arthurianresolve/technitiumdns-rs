@@ -10,6 +10,9 @@ from compare_resolver_validation import same_record
 from denial_replay import pinned
 from observe_s05_cache import validate_snapshots
 from original_stale_ttl import PROFILES, REJECTION, settings, zero_expected
+import native_observer_build
+import native_stock_build
+import observe_s05_cache
 from runtime_qualification import qualify_runtime_source
 from runtime_source import same_runtime_source
 from stale_ttl_cases import EVENTS, REFERENCE, ROOT, ROLES, original, schedule, sha, sources
@@ -34,6 +37,15 @@ PRE_INDEXED_CACHE = ROOT / 'evidence/s05/stale-ttl-b142287c/report.json.gz'
 PRE_INDEXED_CACHE_SHA = '82fe318cde6c547bcce9d2027ee1eee08644637811ad4375f6c50b0c3bd4ebac'
 REPORT = ROOT / 'evidence/s05/stale-ttl-c76eb208/report.json.gz'
 REPORT_SHA = '0c291eb6a834ab2a6888c5b6aeee9fe9631723aeef008098413111bd631469f5'
+ARCHIVE_REPORT = REPORT
+ARCHIVE_REPORT_SHA = REPORT_SHA
+CURRENT_REPORT = ROOT / 'evidence/s05/stale-ttl-dcc69050/report.json.gz'
+CURRENT_REPORT_SHA = 'd13c37255ec811d13c80767d0ec85a6275c7e07354cf9377ab38085abe5e3992'
+CURRENT_BUILDS = ROOT / 'evidence/s05/stale-ttl-dcc69050/builds.json'
+CURRENT_BUILDS_SHA = 'a2707cfa88560ee2256910ac719110bfdb56b592a672318e99e6d16fa0deadcc'
+CURRENT_CAPTURE = 'dcc69050646166780bc68228ea808974301a3309'
+REPORT = CURRENT_REPORT
+REPORT_SHA = CURRENT_REPORT_SHA
 BUILDS = ROOT / 'evidence/s05/cache-default-c76eb208/schedules.json.gz'
 BUILDS_SHA = '9bb5b7e26140db37254799afbdf294ffa26d9932b4ccf554151a06475e5a90c3'
 AUTHORITY_SHA = '73a399bdd15b63951820b817d5ee80c2d4ebddd221a0b7d4082e6a70c9046224'
@@ -103,20 +115,36 @@ def compare_settings(report, trials):
 
 
 def check_builds(report, require_current):
-    require(report['source_commit'] == CAPTURE and same_record(report['schema'], 1),
+    current = report['source_commit'] == CURRENT_CAPTURE
+    capture = CURRENT_CAPTURE if current else CAPTURE
+    require(report['source_commit'] == capture and same_record(report['schema'], 1),
             'stale TTL producer differs')
     runtime = report['runtime_source']
-    qualify_runtime_source(runtime, ROOT, CAPTURE, require_current=require_current)
-    require(report['sources'] == sources(CAPTURE, require_current), 'stale capture source binding differs')
+    qualify_runtime_source(runtime, ROOT, capture, require_current=require_current)
+    require(report['sources'] == sources(capture, require_current), 'stale capture source binding differs')
     expected = {}
-    for build in pinned(BUILDS, BUILDS_SHA):
-        qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'],
-                               require_current=require_current)
-        require(same_runtime_source(ROOT, build['source_commit'], CAPTURE),
-                'stale TTL runtime differs from cache builds')
-        for run in build['runs']:
-            digest = run['binary_sha256']
-            require(expected.setdefault(run['variant'], digest) == digest, 'inconsistent cache builds')
+    if current:
+        build_records = pinned(CURRENT_BUILDS, CURRENT_BUILDS_SHA)
+        stock = build_records['stock']
+        observer = build_records['observer']
+        native_stock_build.validate(stock, require_current=require_current)
+        require(same_record(report['runtime_source'], stock['runtime_source']),
+                'stale TTL stock runtime source differs')
+        rendered = observe_s05_cache.overlay((ROOT / observe_s05_cache.POOL).read_text(),
+                                             (ROOT / observe_s05_cache.PROBE).read_text()).encode()
+        native_observer_build.validate(ROOT, observer, stock, rendered, current=require_current)
+        require(same_runtime_source(ROOT, stock['source_commit'], capture),
+                'stale TTL runtime differs from current stock build')
+        expected = dict(stock=stock['binary_sha256'], observer=observer['binary_sha256'])
+    else:
+        for build in pinned(BUILDS, BUILDS_SHA):
+            qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'],
+                                   require_current=require_current)
+            require(same_runtime_source(ROOT, build['source_commit'], capture),
+                    'stale TTL runtime differs from cache builds')
+            for run in build['runs']:
+                digest = run['binary_sha256']
+                require(expected.setdefault(run['variant'], digest) == digest, 'inconsistent cache builds')
     require(set(expected) == set(ROLES) and len(set(expected.values())) == 2 and
             report['binaries'] == expected, 'stale TTL daemon role differs')
     invalid = dict(stale_reply_ttl=86401, exit_code=1, stderr_sha256=INVALID_SHA)
@@ -260,7 +288,8 @@ def verify(*, require_current=True):
            '4056e116dc81816dedfe9f7d961d512b4a60e2b8db4e2557f5c31079a74d694d')
     pinned(ROOT / 'evidence/s05/cache-default-b142287c/schedules.json.gz',
            '3b632883a579009c516ed8bd47362aa04d4d90df79b9fb10f1e155f692ea0d97')
-    report = pinned(REPORT, REPORT_SHA)
+    validate(pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA), require_current=False)
+    report = pinned(CURRENT_REPORT, CURRENT_REPORT_SHA)
     result = validate(report, require_current=require_current)
     spec, _ = original()
     trials = check_original(pinned(ARCHIVE.with_name('original.json.gz'), ORIGINAL_SHA), spec)

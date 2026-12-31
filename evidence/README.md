@@ -545,6 +545,10 @@ The current-source [signed stale TTL replay](s05/stale-ttl-f4326c09/README.md)
 requalifies its 10 frozen profiles in both orders with 20 processes, 160
 replies and 196 physical upstream queries. The other Q027 routes and review
 remain open.
+The current-source [unsigned stale TTL replay](s05/stale-ttl-dcc69050/README.md)
+requalifies the 36-profile stock/observer matrix with 72 processes, 240 replies,
+156 cache snapshots and the separately recorded 36 original/Rust differences.
+Q027 route coverage and independent review remain open.
 The [current-source signed comparison cohort](s05/signed-original-f2f1054b/README.md)
 requalifies the original-reference, shape and reporting-off integrated Q027/Q040
 schedules with 334 total processes, 890 replies and 192 local-authority controls.
