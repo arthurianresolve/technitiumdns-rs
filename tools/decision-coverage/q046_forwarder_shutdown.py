@@ -169,6 +169,7 @@ def capture(binary: Path, profile_dir: Path, output: Path, build_receipt_path: P
             "runtime source changed before capture")
     require(os.readlink("/proc/self/ns/net") != outer_namespace,
             "capture must use a fresh network namespace")
+    subprocess.run(["ip", "link", "set", "lo", "up"], check=True)
     require(socket.if_nameindex() == [(1, "lo")],
             "capture namespace must contain only loopback")
     binary = binary.resolve()
