@@ -18,6 +18,15 @@ below is tied to `c0a58dcd`, and the earlier statement that all 43 follow-ups
 passed is historical. S05 still has open current-source evidence,
 independent-review and acceptance work.
 
+## Signed ECS refresh at `d38f800a`
+
+The [six-schedule current-source signed ECS replay](../s05/signed-ecs-current-d38f800a/README.md)
+passed its standalone verifier: 64 distinct daemons produced 512 client
+replies and 256 observer cache snapshots across DoT and DoH overlap, exact,
+and zero-cap schedules. It verifies only this matrix. The authority pair and
+other stale follow-ups remain separate, and the full integrated process matrix
+is still unqualified.
+
 <!-- published replay: replay-c0a58dcd.json -->
 <!-- replay status -->
 

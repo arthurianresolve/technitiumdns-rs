@@ -16,6 +16,7 @@ import native_integration_evidence
 import s03_cohort
 import verify_dnscrypt_resources
 import verify_forwarder_trials
+import verify_s05_signed_ecs_current
 import verify_vm108_cache
 
 
@@ -43,6 +44,7 @@ def selected_reports():
     inventory = s03_cohort.CURRENT / 'summary.json'
     forwarding = verify_forwarder_trials.FOLDER / 'build.json'
     requalification = EVIDENCE / 's05/integrated-forwarder-current-source-requalification.json'
+    signed_ecs = verify_s05_signed_ecs_current.FOLDER / 'builds.json'
     authority = native_integration_evidence.FOLDER / 'report.json'
     pressure = verify_vm108_cache.CURRENT.folder / 'report.json'
     feed = feed_replays.CURRENT[0]
@@ -55,6 +57,7 @@ def selected_reports():
     yield 'S05 integrated forwarding', forwarding, json.loads(forwarding.read_bytes())['source_commit']
     yield 'S05 current-source requalification', requalification, json.loads(
         requalification.read_bytes())['current_source_commit']
+    yield 'S05 current signed ECS matrix', signed_ecs, verify_s05_signed_ecs_current.CAPTURE_COMMIT
     yield 'S06 routing and referrals', authority, json.loads(authority.read_bytes())['build']['source_commit']
     yield 'S15 VM108 mixed TTL', pressure, json.loads(pressure.read_bytes())['source_commit']
 
