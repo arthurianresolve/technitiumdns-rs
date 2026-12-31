@@ -52,6 +52,25 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported native MC/DC credit"):
             record_check.validate_record(altered)
 
+    def test_shutdown_mapping_tracks_source_lines_in_the_capture_snapshot(self):
+        source = record_check._git_bytes(
+            ROOT, self.record["source_commit"], record_check.DAEMON_SOURCE,
+        ).decode().splitlines()
+        original = record_check.expected_shutdown(source)
+        shifted_source = ["// inserted source line", *(f"  {line}" for line in source)]
+        shifted = record_check.expected_shutdown(shifted_source)
+
+        self.assertEqual(
+            [(row[1], row[2]) for row in shifted],
+            [(row[1] + 1, row[2] + 2) for row in original],
+        )
+        retained = [
+            (site["compiled_occurrence"], site["line"], site["column"],
+             site["true_count"], site["false_count"])
+            for site in self.record["profiles"]["zero"]["shutdown"]
+        ]
+        self.assertEqual(retained, original)
+
 
 if __name__ == "__main__":
     unittest.main()

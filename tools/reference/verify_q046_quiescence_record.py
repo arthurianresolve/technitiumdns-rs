@@ -50,12 +50,16 @@ EXPECTED_CONDITIONS = {
     "tcp_stream": ((3, 0), (2, 1), (2, 0)),
     "tcp_connecting": ((3, 0), (3, 0), (2, 1)),
 }
-EXPECTED_SHUTDOWN = [
-    ("_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_", 1051, 13, 0, 1),
-    ("_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_", 1051, 36, 0, 1),
-    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_", 1049, 16, 0, 1),
-    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_", 1052, 15, 0, 1),
-    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_", 1054, 16, 0, 0),
+EXPECTED_SHUTDOWN_BRANCHES = [
+    ("_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_", "!sample.quiescent()", 0, 1),
+    ("_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
+     "!sample.upstream_sockets.quiescent()", 0, 1),
+    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+     "resources.as_ref().is_some_and(|monitor| {", 0, 1),
+    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+     "current_forwarder_monitor(&forwarder_resources)", 0, 1),
+    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+     "tokio::time::Instant::now() < until", 0, 0),
 ]
 PAIR_VERDICT = "compiled branch outcomes observed; independent review pending; no MC/DC credit"
 REVIEW_STATUS = "pending independent review"
@@ -115,6 +119,35 @@ def _parse_sample(line: object, label: str) -> tuple[int, int, int]:
     return values
 
 
+def shutdown_span(lines: list[str]) -> tuple[int, int]:
+    """Return the condition's inclusive source-line span from one source snapshot."""
+    starts = [index for index, text in enumerate(lines)
+              if text.strip() == "while (resources.as_ref().is_some_and(|monitor| {"]
+    require(len(starts) == 1, "Q046 shutdown source location is missing or ambiguous")
+    ends = [index for index in range(starts[0] + 1, len(lines))
+            if lines[index].strip() == "&& tokio::time::Instant::now() < until"]
+    require(len(ends) == 1 and ends[0] > starts[0],
+            "Q046 shutdown condition boundary is missing or ambiguous")
+    return starts[0] + 1, ends[0] + 1
+
+
+def expected_shutdown(lines: list[str]) -> list[tuple[str, int, int, int, int]]:
+    """Bind retained branch locations to the shutdown span in captured source."""
+    start, end = shutdown_span(lines)
+    rows = []
+    for occurrence, expression, true_count, false_count in EXPECTED_SHUTDOWN_BRANCHES:
+        locations = []
+        for line_number in range(start, end + 1):
+            column = lines[line_number - 1].find(expression)
+            if column >= 0:
+                locations.append((line_number, column + 1))
+        require(len(locations) == 1,
+                f"Q046 shutdown expression is missing or ambiguous: {expression}")
+        line, column = locations[0]
+        rows.append((occurrence, line, column, true_count, false_count))
+    return sorted(rows, key=lambda row: (row[0], row[1], row[2]))
+
+
 def validate_record(record: object, root: Path = ROOT) -> dict:
     """Validate the retained map's provenance, cases, counts and review limits."""
     require(type(record) is dict, "Q046 quiescence record is not an object")
@@ -161,6 +194,8 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
     native_lines = _git_bytes(root, commit, NATIVE_SOURCE).decode().splitlines()
     require(len(native_lines) >= 40 and native_lines[39].strip() == SOURCE_EXPRESSION,
             "Q046 quiescence source expression differs at capture commit")
+    shutdown_expectations = expected_shutdown(
+        _git_bytes(root, commit, DAEMON_SOURCE).decode().splitlines())
 
     case_rows = record.get("cases")
     require(type(case_rows) is dict and set(case_rows) == set(CASES),
@@ -224,7 +259,7 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
                 f"{name}: unsupported native MC/DC credit was added")
 
         shutdown = row.get("shutdown")
-        require(type(shutdown) is list and len(shutdown) == len(EXPECTED_SHUTDOWN),
+        require(type(shutdown) is list and len(shutdown) == len(shutdown_expectations),
                 f"{name}: shutdown mapping is incomplete")
         actual_shutdown = []
         for site in shutdown:
@@ -236,7 +271,7 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
                 _strict_int(site.get("true_count"), f"{name} shutdown true count"),
                 _strict_int(site.get("false_count"), f"{name} shutdown false count"),
             ))
-        require(actual_shutdown == EXPECTED_SHUTDOWN,
+        require(actual_shutdown == shutdown_expectations,
                 f"{name}: shutdown branch inventory or outcomes differ")
     require(len(occurrence_names) == 1, "Q046 quiescence map has multiple compiled occurrences")
 
@@ -273,7 +308,7 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
         "compiled_occurrence": COMPILED_OCCURRENCE,
         "ownership_cases": len(CASES),
         "candidate_pairs": len(pairs),
-        "shutdown_sites": len(EXPECTED_SHUTDOWN),
+        "shutdown_sites": len(shutdown_expectations),
         "mcdc_records": 0,
         "record_consistency": "verified",
         "raw_profile_replay": "not performed; raw profiles and instrumented binary are not retained",

@@ -361,6 +361,7 @@ def mapped_shutdown(export: dict) -> list[dict]:
                 if filename == (ROOT / DAEMON_SOURCE).resolve() and start <= branch[0] <= end:
                     rows.append({"compiled_occurrence": function["name"], "line": branch[0],
                                  "column": branch[1], "true_count": branch[4], "false_count": branch[5]})
+    require(rows, "shutdown compiled mapping is empty")
     return sorted(rows, key=lambda row: (row["compiled_occurrence"], row["line"], row["column"]))
 
 
@@ -383,10 +384,11 @@ def capture(binary: Path, output: Path, profile_dir: Path) -> dict:
     for name, row in cases.items():
         profile = profile_dir / row["profile"]
         exported = export_profile(binary.resolve(), llvm, profile, scratch)
+        shutdown = mapped_shutdown(exported)
         profiles[name] = {
             "llvm_export_sha256": exported["export_sha256"],
             "quiescent": mapped_quiescent(exported),
-            "shutdown": mapped_shutdown(exported),
+            "shutdown": shutdown,
         }
     report = {
         "schema": SCHEMA,

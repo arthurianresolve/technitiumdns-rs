@@ -126,7 +126,7 @@ class DNSCryptResourceTests(unittest.TestCase):
                         controller_sha256=inputs[CAPTURE_CONTROLLER],
                         namespace_wrapper_sha256=verifier.sha(NAMESPACE_WRAPPER.encode()),
                         raw_log_sha256={'a': 'c' * 64, 'b': 'd' * 64,
-                                        'clean': 'e' * 64, 'compile': 'f' * 64}, summary={},
+                                        'clean': 'f' * 64, 'compile': 'e' * 64}, summary={},
                         original_counterparts='not measured', review_status='pending independent review')
         self.assertTrue(verify_capture_metadata(
             manifest, build, committed_inputs=inputs, current_inputs=inputs))
@@ -185,7 +185,7 @@ class DNSCryptResourceTests(unittest.TestCase):
                         controller_sha256=inputs[CAPTURE_CONTROLLER],
                         namespace_wrapper_sha256=verifier.sha(NAMESPACE_WRAPPER.encode()),
                         raw_log_sha256={'a': 'c' * 64, 'b': 'd' * 64,
-                                        'clean': 'e' * 64, 'compile': 'f' * 64}, summary={},
+                                        'clean': 'f' * 64, 'compile': 'e' * 64}, summary={},
                         original_counterparts='not measured', review_status='pending independent review')
         for field, value, message in (
             ('raw_log_sha256', {'a': 'c' * 64}, 'raw-log digests'),
@@ -194,6 +194,17 @@ class DNSCryptResourceTests(unittest.TestCase):
             damaged = dict(manifest, **{field: value})
             with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, message):
                 verify_capture_metadata(damaged, build, committed_inputs=inputs)
+        for log_name, replacement in (('clean', '0' * 64), ('compile', '9' * 64)):
+            raw_logs = dict(manifest['raw_log_sha256'], **{log_name: replacement})
+            damaged = dict(manifest, raw_log_sha256=raw_logs)
+            with self.subTest(log_name=log_name), self.assertRaisesRegex(
+                    ValueError, 'log digests differ from the build receipt'):
+                verify_capture_metadata(damaged, build, committed_inputs=inputs)
+        for field in ('clean_log_sha256', 'compiler_log_sha256'):
+            damaged_build = dict(build, **{field: '0' * 64})
+            with self.subTest(field=field), self.assertRaisesRegex(
+                    ValueError, 'log digests differ from the build receipt'):
+                verify_capture_metadata(manifest, damaged_build, committed_inputs=inputs)
         damaged_build = dict(build, run_command=['python3', 'wrong'])
         with self.assertRaisesRegex(ValueError, 'compile or execution command'):
             verify_capture_metadata(manifest, damaged_build, committed_inputs=inputs)

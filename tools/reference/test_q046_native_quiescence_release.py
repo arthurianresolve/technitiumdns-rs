@@ -13,6 +13,10 @@ import q046_native_quiescence_release as coverage  # noqa: E402
 
 
 class NativeQuiescenceReleaseTests(unittest.TestCase):
+    def test_shutdown_mapping_rejects_an_empty_compiled_region(self):
+        with self.assertRaisesRegex(ValueError, "shutdown compiled mapping is empty"):
+            coverage.mapped_shutdown({"data": [{"functions": []}]})
+
     def test_shutdown_mapping_tracks_the_live_source_condition_span(self):
         start, end = coverage.shutdown_span()
         occurrence = "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_"

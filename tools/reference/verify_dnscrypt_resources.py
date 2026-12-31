@@ -216,6 +216,10 @@ def verify_capture_metadata(manifest, build, *, committed_inputs, current_inputs
     require(type(logs) is dict and set(logs) == expected_log_names
             and all(hash_value(value) for value in logs.values()),
             'DNSCrypt raw-log digests are malformed')
+    if schema == BUILD_SCHEMA:
+        require(logs['clean'] == build.get('clean_log_sha256')
+                and logs['compile'] == build.get('compiler_log_sha256'),
+                'DNSCrypt clean and compiler log digests differ from the build receipt')
     require(build.get('capture_inputs_sha256') == committed_inputs,
             'DNSCrypt controller or helper inputs differ from their capture commit')
     if schema == BUILD_SCHEMA:
