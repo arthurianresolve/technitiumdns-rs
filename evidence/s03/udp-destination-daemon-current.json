@@ -1,7 +1,7 @@
 {
-  "schema": "technitiumdns-rs.s03-udp-destination-current-release.v2",
-  "source_commit": "e23d48175c2872949c1f71db5db1d1f63e6523b9",
-  "collector_source_commit": "e23d48175c2872949c1f71db5db1d1f63e6523b9",
+  "schema": "technitiumdns-rs.s03-udp-destination-current-release.v3",
+  "source_commit": "f9a82a1a1a8b916eaaba0d446ab8e870e37baa20",
+  "collector_source_commit": "f9a82a1a1a8b916eaaba0d446ab8e870e37baa20",
   "runtime_source": {
     ".cargo": null,
     "Cargo.lock": "e12d94df32bcfaa18b193ceb3f7be45cb8536936",
@@ -138,7 +138,7 @@
     "crates/tdnsd/src/dns.rs": "0da10668677b87301477b44def3b89cb4ece9df5",
     "crates/tdnsd/src/forwarding.rs": "e752a39e85054d011bb6531f29183585e1587926",
     "crates/tdnsd/src/lifecycle.rs": "9bf500b3b77b52f5384ab17168cb0b95c1a8fa00",
-    "crates/tdnsd/src/main.rs": "8288c9055c6213b9859af55fca3feca7f4d8a002",
+    "crates/tdnsd/src/main.rs": "676120faeb60425f5cb71a78e894d1c2d56e56ac",
     "crates/tdnsd/tests/forwarding_config/doh_signal.py": "878051e6e893ced16552c1c4fd5373d8193ebab1",
     "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
     "tools/reference/runtime_source.py": "7e0d68c35e8bb7cd6c388a71336b5803ce92d267",
@@ -346,6 +346,10 @@
     "vendor/hickory-resolver/tests/resolv.conf-simple": "0bb993966939944cd809e6d3edadd7fe4086a48e"
   },
   "configuration": "Linux x86_64; default features; optimized release; isolated nightly condition instrumentation",
+  "build_environment": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0"
+  },
   "toolchain": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5\n",
   "flags": "-C instrument-coverage -Z coverage-options=condition",
   "build_command": [
@@ -360,11 +364,11 @@
     "--bin",
     "tdnsd"
   ],
-  "build_log": ".reference/s03-udp-destination-e23d4817/build.log",
-  "build_log_sha256": "65e46bd8dfe8f04887afb78b30b2de9a7a8dc0ddf90e03e1b42de8756e0471cb",
-  "binary": ".reference/s03-udp-destination-e23d4817/target/release/tdnsd",
-  "binary_sha256": "3b9baf73570733e4e90d5e830f839c53e1f461ba26da71208708a529c8b02664",
-  "collector_sha256": "2c2fe2114433c9ee1c45efa91fe5d1b9106a3e0c4ebc0afcc17b6d0388a84d04",
+  "build_log": ".reference/s03-udp-destination-dd09502b/build.log",
+  "build_log_sha256": "85c8dbac64ed6a362d668bf3988686e26e947620bb15cfdbe2e999a0ff8261b2",
+  "binary": ".reference/s03-current-coverage-b882dd79/target/release/tdnsd",
+  "binary_sha256": "be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14",
+  "collector_sha256": "5b684aaa7a4ace5c8ab7e2d3de0ee56a2e1e5d8bad5a7eef782254645bc528f8",
   "inputs_sha256": {
     "crates/tdns-transport/src/udp_destination.rs": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c",
     "Cargo.lock": "19b4c7b6ad4af1e6b47c3e390b157665ae61ccd81b9cd46a20e9b8300f46a2ec"
@@ -380,22 +384,22 @@
       "listener": "wildcard",
       "listener_endpoint": [
         "0.0.0.0",
-        57990
+        45618
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        57990
+        45618
       ],
       "exit_code": 0,
-      "binary_sha256": "3b9baf73570733e4e90d5e830f839c53e1f461ba26da71208708a529c8b02664",
-      "profile": ".reference/s03-udp-destination-e23d4817/wildcard-1.profraw",
-      "profile_sha256": "8a936aed1e4dd70edd13ad4570edd0f83abaa89ac23f13a359d220a08bc3d761",
-      "stdout": ".reference/s03-udp-destination-e23d4817/wildcard-1.stdout",
-      "stdout_sha256": "5095e55394c7b36b05b8a0701e319e1d94a87c050b522a27931a1e8378cbdb37",
-      "stderr": ".reference/s03-udp-destination-e23d4817/wildcard-1.stderr",
+      "binary_sha256": "be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14",
+      "profile": ".reference/s03-udp-destination-dd09502b/wildcard-1.profraw",
+      "profile_sha256": "46bc6cf2bb714f8a39b6980d700919ac1abd469c1c673f9410d6b9674fe831ca",
+      "stdout": ".reference/s03-udp-destination-dd09502b/wildcard-1.stdout",
+      "stdout_sha256": "38d31b33fb9458adb30fb9738d3dc76e29ccebaf513035744e05398001009c1e",
+      "stderr": ".reference/s03-udp-destination-dd09502b/wildcard-1.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "6df4890a76bbb0fddda35b91257b62f4be80627e3829421fc12534ab8dc4189f",
+      "coverage_export_sha256": "ba810053f479ed8f583006f36e0b680ce05824e31d9328e2ab78a24d0f4cf658",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB5_11Destination3new",
@@ -431,22 +435,22 @@
       "listener": "concrete",
       "listener_endpoint": [
         "127.0.0.1",
-        50909
+        54318
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        50909
+        54318
       ],
       "exit_code": 0,
-      "binary_sha256": "3b9baf73570733e4e90d5e830f839c53e1f461ba26da71208708a529c8b02664",
-      "profile": ".reference/s03-udp-destination-e23d4817/concrete-1.profraw",
-      "profile_sha256": "606d35b50c46f0e450495b4323e7d10bb32dfa920a5df8a5209e0000244066aa",
-      "stdout": ".reference/s03-udp-destination-e23d4817/concrete-1.stdout",
-      "stdout_sha256": "62f42893ac1a61168b09e80c3cd5e6529b0968ae37b2289035fb3d73e535f471",
-      "stderr": ".reference/s03-udp-destination-e23d4817/concrete-1.stderr",
+      "binary_sha256": "be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14",
+      "profile": ".reference/s03-udp-destination-dd09502b/concrete-1.profraw",
+      "profile_sha256": "ef936a27a31c96728364e29e4bc3941716d0b4b83dba7165048bbb41239edc89",
+      "stdout": ".reference/s03-udp-destination-dd09502b/concrete-1.stdout",
+      "stdout_sha256": "96a18b4ad92eca629d1055efe98810e8b6a8651fd1fd82d5ee20d914b2dca026",
+      "stderr": ".reference/s03-udp-destination-dd09502b/concrete-1.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "af698fe62a2644c477891b30e2de2f5c7912c570602d08bdf35b2c6094413d23",
+      "coverage_export_sha256": "e1f3614ad12df77be75a8f037429f85f9c4b1913dd3ed526fa9e2b6ba60abc66",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB5_11Destination3new",
@@ -482,22 +486,22 @@
       "listener": "wildcard",
       "listener_endpoint": [
         "0.0.0.0",
-        60598
+        57911
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        60598
+        57911
       ],
       "exit_code": 0,
-      "binary_sha256": "3b9baf73570733e4e90d5e830f839c53e1f461ba26da71208708a529c8b02664",
-      "profile": ".reference/s03-udp-destination-e23d4817/wildcard-2.profraw",
-      "profile_sha256": "f9597d49695968897740f54e7c7b15679aac991e4eb430345bc8d69a896d4b9c",
-      "stdout": ".reference/s03-udp-destination-e23d4817/wildcard-2.stdout",
-      "stdout_sha256": "26fef45b3d475e91bd12102df1b7c04fee46ae5f0084d008b3517edf5ab69135",
-      "stderr": ".reference/s03-udp-destination-e23d4817/wildcard-2.stderr",
+      "binary_sha256": "be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14",
+      "profile": ".reference/s03-udp-destination-dd09502b/wildcard-2.profraw",
+      "profile_sha256": "4b87f74c493a95c596c498f8fd088c2e386a8bc281d0f9da4af81ab77af29de0",
+      "stdout": ".reference/s03-udp-destination-dd09502b/wildcard-2.stdout",
+      "stdout_sha256": "cc12ba5fd9d220b3904fabccdb9769bd8d4478814783d74891b7112a179de11e",
+      "stderr": ".reference/s03-udp-destination-dd09502b/wildcard-2.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "9811c3ca667c0953de5161083c894a3dcca7574550c52f41770bede7c8f830b3",
+      "coverage_export_sha256": "50df94897b3cbf6dfccaaae25ff762a8d51c368a42474254f90d88cc3161463a",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB5_11Destination3new",
@@ -533,22 +537,22 @@
       "listener": "concrete",
       "listener_endpoint": [
         "127.0.0.1",
-        34613
+        51250
       ],
       "response_hex": "530181050001000000000000076578616d706c6504746573740000010001",
       "response_source": [
         "127.0.0.1",
-        34613
+        51250
       ],
       "exit_code": 0,
-      "binary_sha256": "3b9baf73570733e4e90d5e830f839c53e1f461ba26da71208708a529c8b02664",
-      "profile": ".reference/s03-udp-destination-e23d4817/concrete-2.profraw",
-      "profile_sha256": "08d8af821402fd2bbe50f799f0f1afc7df1cc2c69ed7ca1e515f1487a8dacc4f",
-      "stdout": ".reference/s03-udp-destination-e23d4817/concrete-2.stdout",
-      "stdout_sha256": "80b05aea72db4475919f934f27dabd97e1c1c844e73d489169178f3818a4fd20",
-      "stderr": ".reference/s03-udp-destination-e23d4817/concrete-2.stderr",
+      "binary_sha256": "be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14",
+      "profile": ".reference/s03-udp-destination-dd09502b/concrete-2.profraw",
+      "profile_sha256": "6e66a6408e9f8809712b326b3c4ae075da529c35d470805ffa4d12010745220b",
+      "stdout": ".reference/s03-udp-destination-dd09502b/concrete-2.stdout",
+      "stdout_sha256": "a01f096de3283f65fa0ba27b5c83b9c79cb285c13e218485fc575c6e68a10224",
+      "stderr": ".reference/s03-udp-destination-dd09502b/concrete-2.stderr",
       "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "coverage_export_sha256": "fed516c194e7c46668b53fd3a764f146ca2595149b046e32bdd54dc172adc40f",
+      "coverage_export_sha256": "e248fa247df736b71053ec486b1096fac49718587e035bc4f7260cc79732e16b",
       "sites": {
         "new": {
           "compiled_occurrence": "_RNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB5_11Destination3new",
