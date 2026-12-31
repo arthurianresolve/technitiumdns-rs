@@ -28,8 +28,9 @@ BUILD_COMMAND = [
     "-C", "instrument-coverage", "-Z", "coverage-options=condition",
 ]
 EXPECTED_SITES = (
+    ("!sample.quiescent()", "closure"),
+    ("!sample.upstream_sockets.quiescent()", "closure"),
     ("while {", "settle"),
-    ("upstream_sockets_pending || native_resources_pending || forwarder_pending", "settle"),
     ("native_resources_pending || forwarder_pending", "settle"),
     ("forwarder_pending", "settle"),
     ("tokio::time::Instant::now() < until", "settle"),
@@ -113,7 +114,7 @@ def _source_sites(lines: list[str]) -> dict[tuple[int, int], tuple[str, str]]:
             elif expression == "forwarder_pending":
                 column = (
                     line.rfind(expression)
-                    if "upstream_sockets_pending || native_resources_pending || forwarder_pending" in line
+                    if "native_resources_pending || forwarder_pending" in line
                     else -1
                 )
             else:
@@ -210,7 +211,7 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
     require(type(rows) is list and len(rows) == len(expected_sites),
             "Q046 live-shutdown compiled site inventory differs")
     actual = {}
-    group_symbols = {"settle": set()}
+    group_symbols = {"closure": set(), "settle": set()}
     for row in rows:
         require(type(row) is dict, "Q046 live-shutdown compiled site is malformed")
         line = _strict_int(row.get("line"), "Q046 compiled line", 1)
@@ -226,8 +227,9 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
         group_symbols[group].add(symbol)
         actual[location] = (row, true_count, false_count)
     require(set(actual) == set(expected_sites), "Q046 live-shutdown compiled map is incomplete")
-    require(len(group_symbols["settle"]) == 1,
-            "Q046 live-shutdown compiled occurrence differs")
+    require(all(len(symbols) == 1 for symbols in group_symbols.values())
+            and group_symbols["closure"].isdisjoint(group_symbols["settle"]),
+            "Q046 live-shutdown compiled closure and settle occurrences differ")
 
     def counts_for(expression: str) -> tuple[int, int]:
         location = next(location for location, (candidate, _) in expected_sites.items()
@@ -235,12 +237,12 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
         _, true_count, false_count = actual[location]
         return true_count, false_count
 
-    upstream_true, upstream_false = counts_for(
-        "upstream_sockets_pending || native_resources_pending || forwarder_pending",
-    )
-    resource_true, resource_false = counts_for("native_resources_pending || forwarder_pending")
+    resource_true, resource_false = counts_for("!sample.quiescent()")
+    upstream_true, upstream_false = counts_for("!sample.upstream_sockets.quiescent()")
     forwarder_true, forwarder_false = counts_for("forwarder_pending")
     deadline_true, deadline_false = counts_for("tokio::time::Instant::now() < until")
+    require(resource_true > 0 and resource_false > 0,
+            "Q046 live shutdown did not observe both resolver-work outcomes")
     require(upstream_true > 0 and upstream_false > 0,
             "Q046 live shutdown did not observe both upstream-socket outcomes")
     require(deadline_true > 0,
@@ -276,7 +278,7 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
             "Q046 live-shutdown record overstates coverage")
     return {
         "source_commit": commit,
-        "compiled_occurrences": sorted(group_symbols["settle"]),
+        "compiled_occurrences": sorted(set().union(*group_symbols.values())),
         "shutdown_sites": len(rows),
         "resource_pending_true_count": resource_true,
         "resource_pending_false_count": resource_false,

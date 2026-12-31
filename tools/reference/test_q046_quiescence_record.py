@@ -26,8 +26,8 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
         self.assertEqual(summary["record_consistency"], "verified")
         self.assertEqual(summary["previous_native_quiescence_record_consistency"], "verified")
         self.assertTrue(summary["runtime_source_current"])
-        self.assertEqual(summary["shutdown_sites"], 5)
-        self.assertEqual(summary["resource_pending_true_count"], 0)
+        self.assertEqual(summary["shutdown_sites"], 6)
+        self.assertEqual(summary["resource_pending_true_count"], 1)
         self.assertEqual(summary["resource_pending_false_count"], 2)
         self.assertEqual(summary["upstream_socket_pending_true_count"], 1)
         self.assertEqual(summary["upstream_socket_pending_false_count"], 2)
@@ -128,8 +128,8 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
         summary = shutdown_check.verify()
 
         self.assertTrue(summary["runtime_source_current"])
-        self.assertEqual(summary["shutdown_sites"], 5)
-        self.assertEqual(summary["resource_pending_true_count"], 0)
+        self.assertEqual(summary["shutdown_sites"], 6)
+        self.assertEqual(summary["resource_pending_true_count"], 1)
         self.assertEqual(summary["resource_pending_false_count"], 2)
         self.assertEqual(summary["upstream_socket_pending_true_count"], 1)
         self.assertEqual(summary["upstream_socket_pending_false_count"], 2)
@@ -212,7 +212,7 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
                 if (source[line_number - 1].strip() == expression
                     if expression == "while {"
                     else (
-                        "upstream_sockets_pending || native_resources_pending || forwarder_pending"
+                        "native_resources_pending || forwarder_pending"
                         in source[line_number - 1]
                     )
                     if expression == "forwarder_pending"

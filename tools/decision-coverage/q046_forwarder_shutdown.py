@@ -330,7 +330,7 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
                 "forwarder shutdown profile path is malformed")
         rows = item.get("shutdown")
         expected_sites = release.shutdown_spans()
-        require(type(rows) is list and len(rows) == 5,
+        require(type(rows) is list and len(rows) == 6,
                 "forwarder shutdown compiled-site count differs")
         locations = set()
         for row in rows:
