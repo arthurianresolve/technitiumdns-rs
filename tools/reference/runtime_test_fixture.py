@@ -21,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 REPLAY_FIXTURE = 'de162a205507e4ef7831d9bea08c4b2fa227363e'
 INDEXED_CACHE_FIXTURE = 'de46f69ef187ecfa7e3bd1107e4f2c58d246b399'
+REQUALIFIED_EVIDENCE_FIXTURE = 'a668dfba91c8dda5f47dc69ad4215e4973161ecc'
+SIGNED_EVIDENCE_FIXTURE = '8475bd9efe10c773a0aaae8e72f3b03ef7057293'
 S03_COHORT_FIXTURE = '7778424261582ee16d837b58ffbc061315510df6'
 S05_FORWARDER_FIXTURE = 'b7f62450612e7d8e1a16efa62d804364ac4005f9'
 
@@ -48,11 +50,12 @@ def _populate(root, commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
                         'evidence/s03/current-refresh-68dc24e0'], cwd=root, check=True, capture_output=True)
-    elif commit in (INDEXED_CACHE_FIXTURE, S03_COHORT_FIXTURE, S05_FORWARDER_FIXTURE):
+    elif commit in (INDEXED_CACHE_FIXTURE, REQUALIFIED_EVIDENCE_FIXTURE,
+                    SIGNED_EVIDENCE_FIXTURE, S03_COHORT_FIXTURE, S05_FORWARDER_FIXTURE):
         # Share the transport and resolver builds without checking out unrelated S05 captures.
         folders = subprocess.check_output(
             ['git', 'ls-tree', '-d', '--name-only', commit, 'evidence/s05/'], cwd=root, text=True)
-        prefixes = ('integrated-forwarder-', 'integrated-denial-', 'forwarder-trials-',
+        prefixes = ('integrated-forwarder-', 'integrated-denial-', 'forwarder-trials-', 'do-signature',
                     'forwarding-index-', 'waiter-deadlines', 'admission-cache-', 'cache-state',
                     'native-route-pairs-', 'doh-fin-comparison-')
         captures = [path for path in folders.splitlines() if Path(path).name.startswith(prefixes)]

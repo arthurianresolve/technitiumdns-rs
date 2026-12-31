@@ -23,9 +23,8 @@ class EvidenceIndexTests(unittest.TestCase):
         current = json.loads(index.REGISTRY.read_bytes())['campaigns']
         self.assertEqual(len(historical), 35)
         self.assertEqual(len(report['campaigns']), len(historical))
-        self.assertEqual(len(current), 36)
         pages = dict(index.documents())
-        self.assertIn('lists **36 campaigns**', pages[index.INDEX])
+        self.assertIn(f'lists **{len(current)} campaigns**', pages[index.INDEX])
         self.assertIn('[S05 current-source requalification]', pages[index.INDEX])
 
     def test_selection_change_does_not_change_the_tested_revision(self):

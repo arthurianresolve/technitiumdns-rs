@@ -57,6 +57,13 @@ NATIVE_RESOURCE_VERSIONS = {
     'dbcfacb4ba7878a056ba0ef8448e9a0b34dfa30fc1000e30d0d838a3c87af47c': 6,
 }
 
+
+def raw_profile_digest(row):
+    """Return the uncompressed profile identity for either archive schema."""
+    if 'run.profraw.gz' in row['raw_sha256']:
+        return row['raw_profile_sha256']
+    return row['raw_sha256']['run.profraw']
+
 # Source-bound count of idle settle passes before the final shutdown report.
 # Retained cohorts before 43505a77 sampled once; the current main.rs samples
 # once before and once after joining listener services. Keep the executable
@@ -303,7 +310,7 @@ def audit(report, cohort, work):
         require(raw_archive.is_file() != compressed_archive.is_file(),
                 'instrumented quiescence profile archive is missing or ambiguous')
         raw = gzip.decompress(compressed_archive.read_bytes()) if compressed_archive.is_file() else raw_archive.read_bytes()
-        require(sha256(raw).hexdigest() == row['raw_profile_sha256'],
+        require(sha256(raw).hexdigest() == raw_profile_digest(row),
                 'quiescence reconstructed raw profile digest differs')
         with tempfile.TemporaryDirectory() as temporary:
             temporary = Path(temporary)

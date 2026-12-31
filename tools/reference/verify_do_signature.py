@@ -18,9 +18,12 @@ from runtime_qualification import qualify_runtime_source as validate_runtime_sou
 
 FOLDER = ROOT / 'evidence/s05/do-signature'
 POLICY_DIGESTS = {
-    '68700e9': '063bc452a63627ecfed9e838249ca293cf2a7305101061fce17a0a46ea84e8c6',
-    'ee75756': '71e42cfef8b77cf15ddd4791d24d20b369d03616970f30a51bf9c8434041dbf5',
-    '846eb95': 'f718c4ed9e7adb9bd156fc74a3056e15422ea7f54d993e9840c56359eba99aa4',
+    '68700e9': ('68700e9', '063bc452a63627ecfed9e838249ca293cf2a7305101061fce17a0a46ea84e8c6'),
+    # These two report producers carried the 68700e9 binaries and policy cohort.
+    'ff6cf6c': ('68700e9', '063bc452a63627ecfed9e838249ca293cf2a7305101061fce17a0a46ea84e8c6'),
+    'f626952': ('68700e9', '063bc452a63627ecfed9e838249ca293cf2a7305101061fce17a0a46ea84e8c6'),
+    'ee75756': ('ee75756', '71e42cfef8b77cf15ddd4791d24d20b369d03616970f30a51bf9c8434041dbf5'),
+    '846eb95': ('846eb95', 'f718c4ed9e7adb9bd156fc74a3056e15422ea7f54d993e9840c56359eba99aa4'),
 }
 
 
@@ -152,8 +155,9 @@ def validate_build(record, *, require_current=True):
     validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
     revision = record['source_commit'][:7]
     require(revision in POLICY_DIGESTS, 'signed replay build source has no pinned policy reference')
-    path = ROOT / f'evidence/s05/pq-dnssec-policy-{revision}.json'
-    require(hashlib.sha256(path.read_bytes()).hexdigest() == POLICY_DIGESTS[revision],
+    policy_revision, policy_digest = POLICY_DIGESTS[revision]
+    path = ROOT / f'evidence/s05/pq-dnssec-policy-{policy_revision}.json'
+    require(hashlib.sha256(path.read_bytes()).hexdigest() == policy_digest,
             'signed replay build reference changed')
     if require_current:
         require(revision == '846eb95', 'signed replay build source is not the current signed replay')

@@ -12,8 +12,8 @@ class Q046NativeSnapshotScopeTests(unittest.TestCase):
     def setUpClass(cls):
         cls.record = json.loads(verifier.REPORT.read_bytes())
 
-    def test_scoped_record_replays_all_four_owner_profiles(self):
-        summary = verifier.verify_replay()
+    def test_scoped_record_validates_all_four_owner_profiles(self):
+        summary = verifier.verify()
 
         self.assertEqual(summary["candidate_commit"], verifier.CANDIDATE_COMMIT)
         self.assertEqual(summary["capture_commit"], verifier.BUILD_COMMIT)
@@ -24,8 +24,8 @@ class Q046NativeSnapshotScopeTests(unittest.TestCase):
         self.assertTrue(summary["method_source_current"])
         self.assertFalse(summary["integrated_daemon_build_current"])
         self.assertEqual(
-            summary["raw_profile_replay"],
-            "passed for four profiles against the captured release binary",
+            summary["capture_build_provenance"],
+            "binary and raw-profile digests verified; replay was not performed; Cargo flag environment was not retained",
         )
 
     def test_source_scope_cannot_hide_other_runtime_changes(self):

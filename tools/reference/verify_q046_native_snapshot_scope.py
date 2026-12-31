@@ -347,7 +347,11 @@ def validate_manifest(record: object, root: Path = ROOT, *, replay: bool = True)
         "mcdc_records": 0,
         "method_source_current": True,
         "integrated_daemon_build_current": False,
-        "capture_build_provenance": "binary and raw-profile replay verified; Cargo flag environment was not retained",
+        "capture_build_provenance": (
+            "binary and raw-profile replay verified; Cargo flag environment was not retained"
+            if replay else
+            "binary and raw-profile digests verified; replay was not performed; Cargo flag environment was not retained"
+        ),
         "independent_review": REVIEW_STATUS,
     }
 
@@ -362,6 +366,7 @@ def verify_replay(root: Path = ROOT) -> dict:
     summary = validate_manifest(record, root, replay=False)
     expected = build_manifest(root)
     require(record == expected, "Q046 native-scope record differs from raw-profile replay")
+    summary["capture_build_provenance"] = "binary and raw-profile replay verified; Cargo flag environment was not retained"
     summary["raw_profile_replay"] = "passed for four profiles against the captured release binary"
     return summary
 

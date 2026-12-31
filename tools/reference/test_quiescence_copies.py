@@ -10,7 +10,7 @@ import unittest
 
 from runtime_test_fixture import S03_COHORT_FIXTURE, recorded_runtime
 from quiescence_copies import archive_profile
-from verify_quiescence_copies import NATIVE_RESOURCE_VERSIONS, REPORT, validate, verify
+from verify_quiescence_copies import NATIVE_RESOURCE_VERSIONS, REPORT, raw_profile_digest, validate, verify
 
 
 class QuiescenceCopiesTests(unittest.TestCase):
@@ -31,6 +31,13 @@ class QuiescenceCopiesTests(unittest.TestCase):
             self.assertEqual(raw_digest, hashlib.sha256(data).hexdigest())
             self.assertEqual(archive_digest, hashlib.sha256(archive.read_bytes()).hexdigest())
             self.assertLess(archive.stat().st_size, len(data))
+
+    def test_raw_profile_identity_supports_both_archive_schemas(self):
+        digest = 'a' * 64
+        self.assertEqual(raw_profile_digest({'raw_sha256': {'run.profraw': digest}}), digest)
+        self.assertEqual(raw_profile_digest({
+            'raw_sha256': {'run.profraw.gz': 'b' * 64}, 'raw_profile_sha256': digest,
+        }), digest)
 
     def reject(self, mutate):
         """Apply one evidence corruption without changing the pinned original."""

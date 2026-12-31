@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import runtime_source
-from runtime_test_fixture import INDEXED_CACHE_FIXTURE, recorded_runtime
+from runtime_test_fixture import REQUALIFIED_EVIDENCE_FIXTURE, recorded_runtime
 import verify_s03_release_harness as gate
 from verify_s03_followup import validate_release_pairs, verify as verify_followup
 
@@ -75,7 +75,7 @@ class ReleaseHarnessSourceTests(unittest.TestCase):
 class ReleaseHarnessEvidenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(INDEXED_CACHE_FIXTURE, 'verify_s03_release_harness'))
+        cls.enterClassContext(recorded_runtime(REQUALIFIED_EVIDENCE_FIXTURE, 'verify_s03_release_harness'))
         cls.reports = [json.loads((gate.FOLDER / name).read_bytes()) for name in ('a.json', 'b.json')]
 
     def test_pinned_current_group_and_independent_repetition(self):

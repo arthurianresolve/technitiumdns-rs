@@ -41,7 +41,9 @@ class VerifyEvidenceTests(unittest.TestCase):
             return SimpleNamespace(verify=verify)
 
         package = SimpleNamespace(**{name: section(name) for name in SECTIONS[:-1]})
-        modules = {'evidence_checks': package, 'verify_s05_followups': section('followups')}
+        followups = section('followups')
+        followups.diagnose = lambda: followups.verify() or 0
+        modules = {'evidence_checks': package, 'verify_s05_followups': followups}
         with patch.dict(sys.modules, modules):
             if failing:
                 with self.assertRaisesRegex(ValueError, f'{failing} rejected the evidence'):
@@ -73,10 +75,30 @@ class VerifyEvidenceTests(unittest.TestCase):
             return SimpleNamespace(verify=verify)
 
         package = SimpleNamespace(**{name: section(name) for name in SECTIONS[:-1]})
-        modules = {'evidence_checks': package, 'verify_s05_followups': section('followups')}
+        followups = section('followups')
+        followups.diagnose = lambda: followups.verify() or 0
+        modules = {'evidence_checks': package, 'verify_s05_followups': followups}
         with patch.dict(sys.modules, modules):
             self.assertEqual(verify_evidence.main(['--comparisons-only']), 3)
         self.assertEqual(calls, list(SECTIONS))
+
+    def test_comparison_cli_preserves_stale_followup_status(self):
+        core, blocking, forwarding = object(), object(), object()
+        expected, reply, validation = object(), object(), object()
+        results = {
+            'policy': (core, blocking, forwarding),
+            'sharing': (expected, reply),
+            'validation': validation,
+        }
+
+        def section(name):
+            return SimpleNamespace(verify=lambda *args: results.get(name))
+
+        package = SimpleNamespace(**{name: section(name) for name in SECTIONS[:-1]})
+        followups = section('followups')
+        followups.diagnose = lambda: 3
+        with patch.dict(sys.modules, {'evidence_checks': package, 'verify_s05_followups': followups}):
+            self.assertEqual(verify_evidence.main(['--comparisons-only']), 3)
 
     def test_current_section_withholds_pass_until_the_full_integrated_matrix_is_replayed(self):
         checkers = (

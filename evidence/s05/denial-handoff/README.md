@@ -225,7 +225,6 @@ replies and 40 live authority controls with 104 physical exchanges. It fills
 the previously missing completed-child observation while leaving bare-referral
 disposition, accepted corpus IDs, independent review and acceptance open.
 
-## Historical source-qualified candidate after earlier `dev` reconciliation
 ## Current-source handoff at `00567608`
 
 The current-source [Q040 handoff](00567608-report.json.gz) was captured with

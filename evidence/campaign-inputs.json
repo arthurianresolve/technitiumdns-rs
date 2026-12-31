@@ -293,7 +293,8 @@
         "evidence/s06/native-integration-eca66a1b/report.json",
         "evidence/s06/native-integration-5751d66b/report.json",
         "evidence/s06/native-integration-5751d66b/README.md",
-        "evidence/s05/waiter-deadlines-63a2c9c9/report.json"
+        "evidence/s05/waiter-deadlines-63a2c9c9/report.json",
+        "evidence/s05/waiter-deadlines-b941cd4b/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py",
       "exclude_inputs": [
@@ -555,7 +556,8 @@
         "evidence/s05/forwarding-index-7d1aba8e/inputs.json",
         "evidence/s05/forwarding-index-7d1aba8e/report.json",
         "evidence/s05/forwarding-index-7d1aba8e/README.md",
-        "evidence/s05/waiter-deadlines-63a2c9c9/report.json"
+        "evidence/s05/waiter-deadlines-63a2c9c9/report.json",
+        "evidence/s05/waiter-deadlines-b941cd4b/report.json"
       ],
       "checker": "tools/reference/verify_forwarding_index.py",
       "exclude_inputs": [
@@ -2629,7 +2631,8 @@
         "evidence/s05/denial-handoff/52a73aa9-report.json.gz",
         "evidence/s05/denial-handoff/adc2d99c-report.json.gz",
         "evidence/s05/denial-handoff/3972c64f-report.json.gz",
-        "evidence/s05/denial-handoff/bc39de29-report.json.gz"
+        "evidence/s05/denial-handoff/bc39de29-report.json.gz",
+        "evidence/s05/denial-handoff/00567608-report.json.gz"
       ],
       "checker": "tools/reference/verify_denial_handoff.py",
       "exclude_inputs": [
@@ -2702,7 +2705,9 @@
         "evidence/s05/insecure-child-control/3972c64f-report.json.gz",
         "evidence/s05/insecure-child-control/3972c64f-build.json",
         "evidence/s05/insecure-child-control/ee75756b-build.json",
-        "evidence/s05/insecure-child-control/bc39de29-report.json.gz"
+        "evidence/s05/insecure-child-control/bc39de29-report.json.gz",
+        "evidence/s05/insecure-child-control/00567608-build.json",
+        "evidence/s05/insecure-child-control/c53c702f-report.json.gz"
       ],
       "checker": "tools/reference/verify_insecure_child.py",
       "exclude_inputs": [
