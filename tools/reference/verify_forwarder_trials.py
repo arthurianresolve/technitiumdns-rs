@@ -1,6 +1,7 @@
 """Check the two same-binary FIFO/SIEVE and question-backoff replays."""
 
 from copy import deepcopy
+import ast
 from hashlib import sha256
 import json
 import re
@@ -111,12 +112,56 @@ EDNS_TESTS = (
 )
 ADAPTIVE_TEST = 's05_forward_002_adaptive_health_configuration_runs_and_rejects_bad_limits'
 GROUP_SHA = 'b421fc6125a93d9cf8b6c2114117c0fe4c43d09ba3e9776aac10e46e9bc675ef'
+SIGNED_ECS_COLLECTOR = 'tools/reference/replay_signed_ecs_overlap.py'
+OLD_SIGNED_ECS_CHECKOUT = ('crates', 'vendor', '.cargo', 'tools/reference',
+                           'evidence/s00', 'evidence/s04', 'evidence/s05')
+CURRENT_SIGNED_ECS_CHECKOUT = ('crates', 'vendor', '.cargo', 'tools/reference')
 
 
 def validate_input_inventory(inputs, previous):
     frozen = {path: digest for path, digest in previous.items() if path.startswith('evidence/')}
     require(set(previous) <= set(inputs) and frozen.items() <= inputs.items(),
             'forwarder fixture set incomplete or changed')
+
+
+def signed_ecs_checkout_only_update(captured, current):
+    """Accept only the evidence-tree removal from the signed ECS collector."""
+    def normalized(source):
+        tree = ast.parse(source)
+        assignments = [node for node in tree.body
+                       if isinstance(node, ast.Assign)
+                       and any(isinstance(target, ast.Name)
+                               and target.id == 'CAPTURE_CHECKOUT_PATHS'
+                               for target in node.targets)]
+        if len(assignments) != 1:
+            return None, None
+        assignment = assignments[0]
+        try:
+            paths = tuple(ast.literal_eval(assignment.value))
+        except (TypeError, ValueError):
+            return None, None
+        assignment.value = ast.Constant(value='capture-checkout-paths')
+        return paths, ast.dump(tree, include_attributes=False)
+
+    before_paths, before_tree = normalized(captured)
+    after_paths, after_tree = normalized(current)
+    return (before_paths == OLD_SIGNED_ECS_CHECKOUT
+            and after_paths == CURRENT_SIGNED_ECS_CHECKOUT
+            and before_tree is not None and before_tree == after_tree)
+
+
+def unchanged_or_checkout_only(path, digest, committed, captured_commit):
+    if path in VERIFICATION_PATHS:
+        return True
+    current = (ROOT / path).read_bytes()
+    if digest == sha256(current).hexdigest():
+        return True
+    if path != SIGNED_ECS_COLLECTOR or committed[path] != digest:
+        return False
+    captured = subprocess.check_output(
+        ['git', 'show', f'{captured_commit}:{path}'], cwd=ROOT)
+    return (sha256(captured).hexdigest() == digest
+            and signed_ecs_checkout_only_update(captured.decode(), current.decode()))
 
 
 def _git_text(*args):
@@ -298,9 +343,10 @@ def validate_build(build, previous):
     committed.update(source_digests(ROOT, build['denial_capture_commit'], [denial_tool]))
     for path, digest in build['inputs_sha256'].items():
         # Snapshot validation binds the committed verifier and historical schema.
-        # Offline verifier updates do not change the captured workload.
+        # Offline verifier updates and the narrow signed-ECS scratch-tree trim
+        # do not change the measured workload. The latter is AST-checked above.
         require(committed[path] == digest and
-                (path in VERIFICATION_PATHS or digest == sha256((ROOT / path).read_bytes()).hexdigest()),
+                unchanged_or_checkout_only(path, digest, committed, build['peer_commit']),
                 f'forwarder trial input changed: {path}')
     for role, profile, features in [('stock', 'release', []), ('signed', 'dev', ['tdns-resolver/fixture-roots']),
                                     ('matrix_observer_build', 'dev', ['tdns-resolver/fixture-roots']),

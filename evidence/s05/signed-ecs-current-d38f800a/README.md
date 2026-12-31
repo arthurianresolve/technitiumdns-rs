@@ -26,7 +26,10 @@ counts.
 The [capture implementation](../../../tools/reference/replay_signed_ecs_overlap.py)
 uses a sparse worktree containing only the collector, Rust sources, and vendored
 build inputs. It generates this matrix's fixture material itself and does not
-check out the archived S05 evidence tree.
+check out the archived S05 evidence tree. The historical integrated verifier
+continues to require the original collector digest. It recognizes the new
+collector only after confirming that the AST is unchanged except for this
+exact sparse-checkout tuple reduction.
 
 This evidence qualifies only the signed ECS matrix. The 94 integrated signed
 authority controls, current denial pair, remaining stale S05 follow-ups,
