@@ -23,11 +23,15 @@ listener ownership. Broader residency and pressure qualification remain open.
 
 <!-- replay status -->
 
-- Selected [Q046 configured routes](candidate-resource-comparison.json) from `7a4cb808`.
-- Selected [Q046 DNSCrypt](dnscrypt-ownership-9849ac02/manifest.json) from `9849ac02`.
+- Selected [Q046 configured routes](candidate-resource-comparison.json) from `98f5bf63`.
+- Selected [Q046 DNSCrypt](dnscrypt-ownership-98f5bf63/manifest.json) from `98f5bf63`.
 - [Replay at `df06f986`](replay-df06f986.json) recorded `q046-dnscrypt-ownership` as **passed**.
 
 <!-- end replay status -->
+
+The registered full-campaign replay predates the `98f5bf63` captures. Both
+current-source Q046 verifiers passed directly after those captures; a new
+full 35-campaign replay has not been published.
 
 The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
 passed the prior selected pair. The schema-3 capture passed its current-source
@@ -38,15 +42,16 @@ against the older baseline; the campaign baseline now points to tested commit
 After the baseline update, the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f15f9.json)
 passed again with `unchanged_inputs`.
 
-The two isolated configured-route runs bind to daemon source `7a4cb808`.
-The current-source verifier at `26a78139` matched 13 original fields,
-recorded 25 candidate-only fields and rejected 63 candidate plus 14 original
-controls. The separate [feature-enabled lifecycle pair](dnscrypt-ownership-9849ac02/manifest.json)
-binds its daemon and compiled observer to `9849ac02` and measured 14 samples
-and 24 listener observations in two daemons. Schema 3 also binds the observer
-source and capture helpers to the compiled revision and retains clean and
-compiler logs by digest. Original DNSCrypt counters remain unmeasured, and
-independent review and S01 acceptance remain open.
+The two isolated configured-route runs at `98f5bf63` bind to daemon source
+`98f5bf639208d4ad7c681895a9f94d5e618101e0`. The current-source verifier
+reproduces 13 original field mappings, 25 candidate-only fields, and all 63
+candidate plus 14 original rejection controls. The separate
+[feature-enabled lifecycle pair](dnscrypt-ownership-98f5bf63/manifest.json)
+binds its daemon and compiled observer to the same source and measures 14
+samples, four peer requests, four client replies, and 24 listener observations
+across two daemons. Schema 3 binds the observer source and capture helpers and
+retains clean and compiler logs by digest. Original DNSCrypt counters remain
+unmeasured, and independent review and S01 acceptance remain open.
 
 The published replay at `d5534219` used the earlier
 [configured-route comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/d5534219/evidence/material-improvements/candidate-resource-comparison.json)
@@ -500,14 +505,12 @@ profiles. Independent review and S01 acceptance remain open;
 `NativeSocketSnapshot::quiescent` and other resource owners remain in their
 separate coverage scopes.
 
-The configured-route schema-7 pair captured at `7a4cb808` and the DNSCrypt
-lifecycle pair captured at `9849ac02` are now historical. Their only changed
-runtime input is `crates/tdnsd/src/main.rs`, which changed in the shutdown
-drain commits `504c6fe1` and `43505a77`. The current-source Q046 verifier and
-the default DNSCrypt verifier correctly reject those bindings. The
-DNSCrypt `--archive` check still validates its recorded historical source;
-the new shutdown profile does not requalify either lifecycle capture. Fresh
-current-source route and DNSCrypt captures remain open.
+The prior configured-route pair at `7a4cb808` and DNSCrypt pair at `9849ac02`
+are historical because `crates/tdnsd/src/main.rs` changed in shutdown-drain
+commits `504c6fe1` and `43505a77`. Fresh route and DNSCrypt pairs now bind to
+`98f5bf63`, and both current-source verifiers pass. This refresh does not
+requalify the separate native-socket condition map, complete critical
+decision coverage, or close independent review and S01 acceptance.
 
 Existing shutdown regressions separately exercise native DoT and DoH/2 stream
 ownership, managed DoT/DoH/2/DoQ pool shutdown, and an unfinished shared

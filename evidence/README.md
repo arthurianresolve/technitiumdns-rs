@@ -25,13 +25,13 @@ before reusing them. The table below follows the verifiers' selections.
 
 <!-- selected reports -->
 
-The [registry](campaign-inputs.json) lists **33 campaigns**.
+The [registry](campaign-inputs.json) lists **35 campaigns**.
 The configured-route Q046 check runs separately.
 
 | Selected report | Producer |
 | --- | --- |
-| [Q046 configured routes](material-improvements/candidate-resource-comparison.json) | `7a4cb808` |
-| [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-9849ac02/manifest.json) | `9849ac02` |
+| [Q046 configured routes](material-improvements/candidate-resource-comparison.json) | `98f5bf63` |
+| [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-98f5bf63/manifest.json) | `98f5bf63` |
 | [S03 transport inventory](s03/current-refresh-dd8d505c/summary.json) | `dd8d505c` |
 | [S04 policy feed](s04/feed-status/decisions-44e29645.json) | `44e29645` |
 | [S05 integrated forwarding](s05/integrated-forwarder-0ef9624d/build.json) | `0ef9624d` |
@@ -583,7 +583,7 @@ describe earlier builds.
 | Scope | Entry point | Review status |
 | --- | --- | --- |
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S01 | [Workspace review](s01/REVIEW.md), [Q046 ownership](material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair), [live shutdown map](material-improvements/Q046-NATIVE-SOCKETS.md#live-shutdown-drain) | Reopened for Q046. The current-source shutdown profile exercises both drain passes and records pre-signal active ownership plus final zero owners; upstream, forwarder and deadline-false outcomes, full decision coverage, independent review, and acceptance remain open. The separate configured-route and DNSCrypt captures are historical after the shutdown changes to `main.rs`; fresh current-source captures remain open. |
+| S01 | [Workspace review](s01/REVIEW.md), [Q046 ownership](material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair), [live shutdown map](material-improvements/Q046-NATIVE-SOCKETS.md#live-shutdown-drain) | Reopened for Q046. Current-source configured-route and DNSCrypt pairs now bind to `98f5bf63`; the shutdown profile exercises both drain passes and records pre-signal active ownership plus final zero owners. Upstream, forwarder and deadline-false outcomes, full decision coverage, independent review, and acceptance remain open. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](#selected-reports) | Open. Q045, independent pair review and the release MC/DC denominator remain unresolved. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |

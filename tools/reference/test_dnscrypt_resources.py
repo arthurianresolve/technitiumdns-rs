@@ -300,6 +300,7 @@ class DNSCryptResourceTests(unittest.TestCase):
     def test_recorded_pairs_remain_verifiable_in_their_source_scope(self):
         for folder in (verifier.FOLDER, verifier.FOLDER.parent / 'dnscrypt-ownership-v2',
                        verifier.FOLDER.parent / 'dnscrypt-ownership-26a78139',
+                       verifier.FOLDER.parent / 'dnscrypt-ownership-9849ac02',
                        verifier.FOLDER.parent / 'dnscrypt-ownership-7a893706',
                        verifier.FOLDER.parent / 'dnscrypt-ownership-f743a539',
                        verifier.FOLDER.parent / 'dnscrypt-ownership-f61434e2',

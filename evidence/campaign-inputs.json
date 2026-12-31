@@ -3338,7 +3338,8 @@
         ".github/workflows/verify.yml",
         ".github/actions/cargo-downloads/action.yml",
         "evidence/material-improvements/dnscrypt-ownership-f61434e2",
-        "evidence/material-improvements/dnscrypt-ownership-9849ac02"
+        "evidence/material-improvements/dnscrypt-ownership-9849ac02",
+        "evidence/material-improvements/dnscrypt-ownership-98f5bf63"
       ],
       "checker": "tools/reference/verify_dnscrypt_resources.py"
     },
