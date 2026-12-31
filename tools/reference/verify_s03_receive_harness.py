@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 COLLECTOR = 'tools/decision-coverage/s03_udp_destination_single.py'
 ARCHIVE = ROOT / 'evidence/s03/receive-harness-18046747'
 ARCHIVE_GROUP_SHA = 'd26fc0cabe1bb339923860bdab08fd8b8e0587d26cc3ac6366b5730fb6a8f835'
+PRE_FE9 = ROOT / 'evidence/s03/receive-harness-fe9b24ed'
+PRE_FE9_SHA = 'dc287a42dbe5f5a1cfca33c413942865799aa16bb565b55421eae9247a05c2ba'
 PREVIOUS = ROOT / 'evidence/s03/receive-harness-1e53ee8f'
 PREVIOUS_SHA = 'b30ebc7b821c88aa001a8873f01be8d8c27f0ff1f160e84489dadb5f33b9ca78'
 RESOURCE_FOLDER = ROOT / 'evidence/s03/receive-harness-30cd01f2'
@@ -181,6 +183,8 @@ def verify():
     # source. Preserve its exact report bytes without reconstructing that path.
     archived = [ARCHIVE / name for name in ('a.json', 'b.json')]
     verify_group(ROOT, archived, ARCHIVE_GROUP_SHA, 'archived 18046747 receive harness')
+    previous_checkout = [PRE_FE9 / name for name in ('a.json', 'b.json')]
+    verify_group(ROOT, previous_checkout, PRE_FE9_SHA, 'archived fe9b24ed receive harness')
     for folder, digest in ((PREVIOUS, PREVIOUS_SHA), (RESOURCE_FOLDER, RESOURCE_SHA),
                            (PRE_TTL, PRE_TTL_SHA), (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_NATIVE4, PRE_NATIVE4_SHA), (PRE_Q046, PRE_Q046_SHA),
                            (PRE_SHUTDOWN, PRE_SHUTDOWN_SHA), (PRE_RELOAD, PRE_RELOAD_SHA), (PRE_ADMISSION, PRE_ADMISSION_SHA), (PRE_DESCRIPTORS, PRE_DESCRIPTORS_SHA),

@@ -168,7 +168,7 @@ points.
 The merge at `778e2c6f` incorporates dev `67c47cd1`, including the canonical-peer
 condition refactor and its three passing focused tests. Runtime snapshots for
 the preceding qualification remain historical after this ingress change.
-The [current receive harness](../s03/receive-harness-fe9b24ed/README.md) passes
+The archived receive harness at `fe9b24ed` [passed](../s03/receive-harness-fe9b24ed/README.md)
 twelve isolated executions in two freshly compiled builds, with two candidate
 condition pairs, seven rejected controls per build and complete raw audits.
 Ten receive-harness tests pass. No earlier pair receives current credit.
