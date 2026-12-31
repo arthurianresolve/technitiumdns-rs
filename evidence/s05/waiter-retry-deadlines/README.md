@@ -30,6 +30,16 @@ on the completed directory before publishing normalized observations.
 
 The following sections describe the earlier four-second worker schedule.
 
+## Current-source requalification
+
+The [current retry report](../waiter-retry-deadlines-c85becc5/report.json)
+was captured against `c85becc5` and binds the exact
+[caller-deadline parent](../waiter-deadlines-b941cd4b/report.json). All 56
+isolated profiles completed. All 56 original/stock paired client replies
+matched byte-for-byte, with zero measured TTL difference; independent review
+of the 18 upstream DO-bit differences and acceptance remain open. The prior
+`eca66a1b` retry report is retained as historical evidence.
+
 ## Historical capture
 
 `S05-WAITER-CAP`, `S05-ADMISSION-001` and `S05-SHARING-001` under Q025/Q026.
