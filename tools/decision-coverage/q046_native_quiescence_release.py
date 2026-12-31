@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/reference"))
 
 from runtime_source import objects, same_runtime_source  # noqa: E402
+from verify_q046_shutdown_live import validate_report as validate_shutdown_manifest  # noqa: E402
 
 
 TOOLCHAIN = "nightly-2026-11-09"
@@ -32,6 +33,7 @@ SHUTDOWN_TOOLCHAIN = "1.99.1"
 SHUTDOWN_FLAGS = "-C instrument-coverage -Z coverage-options=condition"
 SHUTDOWN_BUILD_COMMAND = (
     "cargo", f"+{SHUTDOWN_TOOLCHAIN}", "rustc", "--release", "--locked", "--offline",
+    "--message-format=json",
     "-p", "tdnsd", "--bin", "tdnsd", "--", *SHUTDOWN_FLAGS.split(),
 )
 BUILD_COMMAND = (
@@ -42,7 +44,9 @@ CONFIGURATION = "Linux x86_64; default features; optimized release; isolated nig
 NATIVE_SOURCE = Path("crates/tdns-resolver/src/native_sockets.rs")
 DAEMON_SOURCE = Path("crates/tdnsd/src/main.rs")
 SCHEMA = "technitiumdns-rs.q046-native-quiescence-release.v1"
-SHUTDOWN_SCHEMA = "technitiumdns-rs.q046-native-quiescence-shutdown.v1"
+SHUTDOWN_SCHEMA = "technitiumdns-rs.q046-native-quiescence-shutdown.v2"
+SHUTDOWN_BUILD_SCHEMA = "technitiumdns-rs.q046-native-quiescence-shutdown-build.v1"
+BUILD_ENV_KEYS = ("PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "TMPDIR")
 REPORT_FIELDS = ("udp_sockets", "tcp_streams", "tcp_connecting")
 CASE_FIELDS = {
     "zero": (0, 0, 0),
@@ -221,7 +225,7 @@ def capture_case(case: str, binary: Path, profile_dir: Path, scratch: Path) -> d
         peer_tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         peer_tcp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         peer_tcp.bind(peer_udp.getsockname())
-        peer_tcp.listen(0 if case == "tcp_connecting" else 8)
+        peer_tcp.listen(0 if case in ("tcp_connecting", "shutdown_tcp_connecting") else 8)
         peer_tcp.settimeout(0.2)
 
     config_path = scratch / f"{case}.json"
@@ -296,6 +300,14 @@ def capture_case(case: str, binary: Path, profile_dir: Path, scratch: Path) -> d
                 peer_tcp.close()
                 peer_tcp = None
         daemon.stop()
+        shutdown_state = None
+        if case == "shutdown_tcp_connecting":
+            shutdown_line = await_line(
+                daemon.events, "stderr", "native_socket_ownership version=1 ", 2,
+            )
+            shutdown_state = parse_resource(shutdown_line)
+            require(shutdown_state == (0, 0, 0),
+                    f"{case}: final shutdown report did not reach zero owners: {shutdown_state}")
         profile_path = profile_for(profile_dir, case)
         record = {
             "case_id": f"S01-RESOURCE-001-Q046-QUIESCENCE-{case.upper()}",
@@ -304,6 +316,9 @@ def capture_case(case: str, binary: Path, profile_dir: Path, scratch: Path) -> d
             "profile": profile_path.relative_to(profile_dir).as_posix(),
             "profile_sha256": sha(profile_path),
         }
+        if shutdown_state is not None:
+            record["shutdown_state"] = dict(zip(REPORT_FIELDS, shutdown_state, strict=True))
+            record["shutdown_sample"] = shutdown_line
         return record
     finally:
         if held_stream is not None:
@@ -360,22 +375,22 @@ def mapped_quiescent(export: dict) -> dict:
     }
 
 
-def shutdown_span() -> tuple[int, int]:
+def shutdown_spans() -> list[tuple[int, int]]:
     lines = (ROOT / DAEMON_SOURCE).read_text().splitlines()
     starts = [index for index, text in enumerate(lines)
               if text.strip() == "while (resources.as_ref().is_some_and(|monitor| {"]
-    require(len(starts) == 1, "shutdown settling loop source location is missing or ambiguous")
-    start = starts[0] + 1
-    ends = [index for index in range(start, len(lines))
-            if lines[index].strip() == "&& tokio::time::Instant::now() < until"]
-    require(len(ends) == 1 and ends[0] > start,
-            "shutdown settling loop condition boundary is missing or ambiguous")
-    end = ends[0] + 1
-    return start, end
+    require(starts, "shutdown settling loop source location is missing")
+    spans = []
+    for loop_start in starts:
+        ends = [index for index in range(loop_start + 1, len(lines))
+                if lines[index].strip() == "&& tokio::time::Instant::now() < until"]
+        require(ends, "shutdown settling loop condition boundary is missing")
+        spans.append((loop_start + 1, ends[0] + 1))
+    return spans
 
 
 def mapped_shutdown(export: dict) -> list[dict]:
-    start, end = shutdown_span()
+    spans = shutdown_spans()
     rows = []
     for unit in export["data"]:
         for function in unit["functions"]:
@@ -383,7 +398,9 @@ def mapped_shutdown(export: dict) -> list[dict]:
                 continue
             for branch in function["branches"]:
                 filename = Path(function["filenames"][branch[6]]).resolve()
-                if filename == (ROOT / DAEMON_SOURCE).resolve() and start <= branch[0] <= end:
+                if filename == (ROOT / DAEMON_SOURCE).resolve() and any(
+                    start <= branch[0] <= end for start, end in spans
+                ):
                     rows.append({"compiled_occurrence": function["name"], "line": branch[0],
                                  "column": branch[1], "true_count": branch[4], "false_count": branch[5]})
     require(rows, "shutdown compiled mapping is empty")
@@ -420,12 +437,141 @@ def shutdown_probe_locations(shutdown: list[dict]) -> tuple[dict, dict]:
     return locations[pending], locations[deadline]
 
 
-def capture_shutdown(binary: Path, output: Path, profile_dir: Path) -> dict:
+def build_shutdown(binary: Path, receipt_path: Path) -> dict:
+    clean_runtime_source()
+    commit = git("rev-parse", "HEAD")
+    require(same_runtime_source(ROOT, commit, "HEAD"), "runtime source changed before shutdown build")
+    target_setting = os.environ.get("CARGO_TARGET_DIR")
+    require(target_setting, "shutdown build requires an explicit CARGO_TARGET_DIR")
+    target_dir = Path(target_setting)
+    if not target_dir.is_absolute():
+        target_dir = ROOT / target_dir
+    target_dir = target_dir.resolve()
+    binary = binary.resolve()
+    expected_binary = (target_dir / "release/tdnsd").resolve()
+    require(binary == expected_binary,
+            f"shutdown binary must be the Cargo artifact at {expected_binary}")
+    environment = {key: os.environ[key] for key in BUILD_ENV_KEYS if key in os.environ}
+    environment.update({"RUSTC_BOOTSTRAP": "1", "CARGO_TARGET_DIR": str(target_dir)})
+    result = subprocess.run(
+        list(SHUTDOWN_BUILD_COMMAND), cwd=ROOT, env=environment,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=False,
+    )
+    require(result.returncode == 0,
+            "Q046 shutdown Cargo build failed with status "
+            f"{result.returncode}; stdout tail={result.stdout[-3000:]!r}; "
+            f"stderr tail={result.stderr[-3000:]!r}")
+    artifact_rows = []
+    for line in result.stdout.splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if (row.get("reason") == "compiler-artifact"
+                and row.get("target", {}).get("name") == "tdnsd"
+                and "bin" in row.get("target", {}).get("kind", [])):
+            artifact_rows.append(row)
+    require(len(artifact_rows) == 1, "Cargo did not report one tdnsd binary artifact")
+    artifact = artifact_rows[0]
+    filenames = artifact.get("filenames")
+    require(type(filenames) is list and str(binary) in filenames,
+            "Cargo artifact does not name the requested daemon binary")
+    source_paths = (DAEMON_SOURCE.as_posix(), "Cargo.lock")
+    receipt = {
+        "schema": SHUTDOWN_BUILD_SCHEMA,
+        "source_commit": commit,
+        "source_snapshot": {"schema": 1, "objects": objects(ROOT, commit)},
+        "runtime_tree": objects(ROOT, commit)["crates"],
+        "source_sha256": {path: sha(ROOT / path) for path in source_paths},
+        "collector_sha256": sha(Path(__file__).resolve()),
+        "toolchain": subprocess.check_output(
+            ["rustc", f"+{SHUTDOWN_TOOLCHAIN}", "-Vv"], cwd=ROOT, env=environment, text=True,
+        ),
+        "cargo_version": subprocess.check_output(
+            ["cargo", f"+{SHUTDOWN_TOOLCHAIN}", "-V"], cwd=ROOT, env=environment, text=True,
+        ).strip(),
+        "compiler_environment": environment,
+        "build_command": list(SHUTDOWN_BUILD_COMMAND),
+        "artifact": {
+            "package_id": artifact.get("package_id"),
+            "target": artifact.get("target"),
+            "profile": artifact.get("profile"),
+            "filenames": [str(path) for path in filenames],
+        },
+        "binary_sha256": sha(binary),
+        "cargo_stdout_sha256": hashlib.sha256(result.stdout.encode()).hexdigest(),
+        "cargo_stderr_sha256": hashlib.sha256(result.stderr.encode()).hexdigest(),
+    }
+    receipt_path = receipt_path.resolve()
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    receipt_path.write_text(json.dumps(receipt, indent=2) + "\n")
+    return receipt
+
+
+def validate_shutdown_build_receipt(receipt: dict, binary: Path, commit: str) -> None:
+    require(receipt.get("schema") == SHUTDOWN_BUILD_SCHEMA,
+            "Q046 shutdown build receipt schema differs")
+    require(receipt.get("source_commit") == commit,
+            "Q046 shutdown build receipt source differs")
+    require(receipt.get("source_snapshot") == {"schema": 1, "objects": objects(ROOT, commit)},
+            "Q046 shutdown build receipt source snapshot differs")
+    require(receipt.get("runtime_tree") == objects(ROOT, commit)["crates"],
+            "Q046 shutdown build receipt runtime tree differs")
+    source_hashes = receipt.get("source_sha256")
+    require(type(source_hashes) is dict
+            and set(source_hashes) == {DAEMON_SOURCE.as_posix(), "Cargo.lock"},
+            "Q046 shutdown build receipt source paths differ")
+    for path, digest in source_hashes.items():
+        require(digest == sha(ROOT / path), f"Q046 shutdown build input differs: {path}")
+    require(receipt.get("collector_sha256") == captured_collector_sha(commit),
+            "Q046 shutdown build receipt collector differs")
+    toolchain = receipt.get("toolchain")
+    require(type(toolchain) is str and toolchain.startswith("rustc 1.99.1 ")
+            and "LLVM version: 23.1.1" in toolchain,
+            "Q046 shutdown build receipt toolchain differs")
+    cargo_version = receipt.get("cargo_version")
+    require(type(cargo_version) is str and cargo_version.startswith("cargo 1.99.1 "),
+            "Q046 shutdown build receipt Cargo version differs")
+    require(receipt.get("build_command") == list(SHUTDOWN_BUILD_COMMAND),
+            "Q046 shutdown build receipt command differs")
+    environment = receipt.get("compiler_environment")
+    require(type(environment) is dict and environment.get("RUSTC_BOOTSTRAP") == "1"
+            and type(environment.get("CARGO_TARGET_DIR")) is str
+            and Path(environment["CARGO_TARGET_DIR"]).is_absolute()
+            and set(environment) <= {*BUILD_ENV_KEYS, "RUSTC_BOOTSTRAP", "CARGO_TARGET_DIR"},
+            "Q046 shutdown build receipt compiler environment differs")
+    artifact = receipt.get("artifact")
+    require(type(artifact) is dict and type(artifact.get("target")) is dict
+            and artifact["target"].get("name") == "tdnsd"
+            and type(artifact["target"].get("kind")) is list
+            and "bin" in artifact["target"]["kind"],
+            "Q046 shutdown build receipt artifact is not tdnsd")
+    profile = artifact.get("profile")
+    require(type(profile) is dict and profile.get("opt_level") == "3"
+            and profile.get("test") is False,
+            "Q046 shutdown build receipt is not an optimized release artifact")
+    require(type(artifact.get("filenames")) is list
+            and str(binary.resolve()) in artifact["filenames"],
+            "Q046 shutdown build receipt artifact path differs")
+    require(sha(binary.resolve()) == receipt.get("binary_sha256"),
+            "Q046 shutdown build receipt binary digest differs")
+    for field in ("cargo_stdout_sha256", "cargo_stderr_sha256"):
+        require(type(receipt.get(field)) is str and re.fullmatch(r"[0-9a-f]{64}", receipt[field]),
+                f"Q046 shutdown build receipt {field} is malformed")
+
+
+def capture_shutdown(binary: Path, output: Path, profile_dir: Path,
+                     build_receipt_path: Path) -> dict:
     clean_runtime_source()
     commit = git("rev-parse", "HEAD")
     require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None, "capture source commit is malformed")
     require(same_runtime_source(ROOT, commit, "HEAD"), "runtime source changed before capture")
     require(binary.is_file(), f"instrumented daemon does not exist: {binary}")
+    build_receipt_path = build_receipt_path.resolve()
+    require(build_receipt_path.is_relative_to(ROOT),
+            "Q046 shutdown build receipt must be inside the repository")
+    build_receipt = json.loads(build_receipt_path.read_bytes())
+    validate_shutdown_build_receipt(build_receipt, binary, commit)
     output.parent.mkdir(parents=True, exist_ok=True)
     profile_dir.mkdir(parents=True, exist_ok=True)
     scratch = profile_dir / "scratch"
@@ -456,6 +602,10 @@ def capture_shutdown(binary: Path, output: Path, profile_dir: Path) -> dict:
         "build_command": list(SHUTDOWN_BUILD_COMMAND),
         "binary_sha256": sha(binary),
         "collector_sha256": sha(Path(__file__).resolve()),
+        "build_receipt": {
+            "path": build_receipt_path.relative_to(ROOT).as_posix(),
+            "sha256": sha(build_receipt_path),
+        },
         "source_sha256": {
             DAEMON_SOURCE.as_posix(): sha(ROOT / DAEMON_SOURCE),
             "Cargo.lock": sha(ROOT / "Cargo.lock"),
@@ -464,16 +614,17 @@ def capture_shutdown(binary: Path, output: Path, profile_dir: Path) -> dict:
         "llvm_export_sha256": exported["export_sha256"],
         "shutdown": shutdown,
         "shutdown_probe": {
-            "owner_active_at_signal": case["owner_state"] == dict(
+            "tcp_connecting_observed_before_signal": case["owner_state"] == dict(
                 zip(REPORT_FIELDS, CASE_FIELDS["shutdown_tcp_connecting"], strict=True),
             ),
+            "final_native_socket_state": case.get("shutdown_state"),
             "resource_pending_true_count": pending["true_count"],
             "settling_deadline_true_count": deadline["true_count"],
         },
         "limitations": [
             "This run instruments the tdnsd crate only; NativeSocketSnapshot condition coverage remains in its separate record.",
             "The map covers one Linux x86_64 default-feature optimized tdnsd occurrence only.",
-            "The shutdown deadline was observed live but did not expire while a resource remained active.",
+            "The deadline false outcome and deadline expiry with a resource still active were not observed.",
             "Other platforms, feature configurations and daemon decisions remain outside this observation.",
             "LLVM emitted no accepted MC/DC evidence; independent review remains pending.",
         ],
@@ -487,6 +638,7 @@ def capture_shutdown(binary: Path, output: Path, profile_dir: Path) -> dict:
 
 def verify_shutdown(report_path: Path, binary: Path, profile_dir: Path) -> dict:
     report = json.loads(report_path.read_bytes())
+    validate_shutdown_manifest(report, ROOT)
     require(report.get("schema") == SHUTDOWN_SCHEMA, "Q046 shutdown schema differs")
     commit = report.get("source_commit")
     require(type(commit) is str and re.fullmatch(r"[0-9a-f]{40}", commit) is not None,
@@ -501,6 +653,15 @@ def verify_shutdown(report_path: Path, binary: Path, profile_dir: Path) -> dict:
             "Q046 shutdown runtime source differs from capture")
     require(sha(binary.resolve()) == report.get("binary_sha256"),
             "Q046 shutdown instrumented daemon differs")
+    receipt_ref = report.get("build_receipt")
+    require(type(receipt_ref) is dict and type(receipt_ref.get("path")) is str,
+            "Q046 shutdown build receipt reference is malformed")
+    receipt_path = (ROOT / receipt_ref["path"]).resolve()
+    require(receipt_path.is_relative_to(ROOT) and sha(receipt_path) == receipt_ref.get("sha256"),
+            "Q046 shutdown build receipt is missing or changed")
+    validate_shutdown_build_receipt(
+        json.loads(receipt_path.read_bytes()), binary.resolve(), commit,
+    )
     for relative, digest in report.get("source_sha256", {}).items():
         require(sha(ROOT / relative) == digest, f"Q046 shutdown source input differs: {relative}")
     case = report.get("case_observation")
@@ -509,6 +670,14 @@ def verify_shutdown(report_path: Path, binary: Path, profile_dir: Path) -> dict:
             and tuple(case.get("owner_state", {}).get(field) for field in REPORT_FIELDS)
             == CASE_FIELDS["shutdown_tcp_connecting"],
             "Q046 shutdown active-owner observation differs")
+    final_state = case.get("shutdown_state")
+    require(type(final_state) is dict
+            and all(type(final_state.get(field)) is int for field in REPORT_FIELDS)
+            and final_state == dict(zip(REPORT_FIELDS, (0, 0, 0), strict=True)),
+            "Q046 shutdown final native-socket state differs")
+    require(type(case.get("shutdown_sample")) is str
+            and "quiescent=true" in case["shutdown_sample"],
+            "Q046 shutdown final native-socket sample is malformed")
     profile_name = case.get("profile")
     require(type(profile_name) is str and Path(profile_name).name == profile_name,
             "Q046 shutdown raw profile path is malformed")
@@ -535,6 +704,44 @@ def verify_shutdown(report_path: Path, binary: Path, profile_dir: Path) -> dict:
         "review_status": report["review_status"],
         "coverage_status": report["coverage_status"],
     }
+
+
+def write_shutdown_replay(report_path: Path, output: Path, summary: dict) -> dict:
+    report_path = report_path.resolve()
+    output = output.resolve()
+    require(report_path.is_relative_to(ROOT) and output.is_relative_to(ROOT),
+            "Q046 shutdown replay paths must be inside the repository")
+    report = json.loads(report_path.read_bytes())
+    replay = {
+        "schema": "technitiumdns-rs.q046-native-quiescence-shutdown-replay.v2",
+        "source_commit": report["source_commit"],
+        "report": report_path.relative_to(ROOT).as_posix(),
+        "report_sha256": sha(report_path),
+        "binary_sha256": report["binary_sha256"],
+        "collector_sha256": report["collector_sha256"],
+        "build_receipt_sha256": report["build_receipt"]["sha256"],
+        "raw_profiles": {
+            "shutdown_tcp_connecting": report["case_observation"]["profile_sha256"],
+        },
+        "llvm_exports": {
+            "shutdown_tcp_connecting": report["llvm_export_sha256"],
+        },
+        "replay_result": {
+            "status": "passed",
+            "shutdown_sites": summary["shutdown_sites"],
+            "resource_pending_true_count": summary["resource_pending_true_count"],
+            "settling_deadline_true_count": summary["settling_deadline_true_count"],
+            "independent_review": "pending",
+        },
+        "scope": (
+            "matching optimized default-feature Linux x86_64 Rust 1.99.1 daemon-only "
+            "condition-instrumented tdnsd binary, build receipt and ignored raw profile; "
+            "NativeSocketSnapshot is outside this compiled map"
+        ),
+    }
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(replay, indent=2) + "\n")
+    return replay
 
 
 def capture(binary: Path, output: Path, profile_dir: Path) -> dict:
@@ -669,20 +876,44 @@ def main() -> None:
     parser.add_argument("--profile-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--replay", type=Path)
+    parser.add_argument("--build-shutdown", action="store_true")
+    parser.add_argument("--build-receipt", type=Path)
     parser.add_argument("--shutdown-capture", action="store_true")
     parser.add_argument("--shutdown-replay", type=Path)
     args = parser.parse_args()
+    if args.build_shutdown:
+        require(args.output is None and args.replay is None and not args.shutdown_capture
+                and args.shutdown_replay is None and args.build_receipt is not None,
+                "shutdown build requires --build-receipt and cannot be combined with capture or replay")
+        receipt = build_shutdown(args.binary.resolve(), args.build_receipt.resolve())
+        print(json.dumps({
+            "build_receipt": str(args.build_receipt.resolve()),
+            "binary_sha256": receipt["binary_sha256"],
+            "source_commit": receipt["source_commit"],
+        }, indent=2))
+        return
     if args.shutdown_replay:
-        require(args.output is None and not args.shutdown_capture and args.replay is None,
-                "shutdown replay cannot be combined with capture or ordinary replay")
-        print(json.dumps(verify_shutdown(
+        require(args.output is not None and not args.shutdown_capture and args.replay is None
+                and not args.build_shutdown and args.build_receipt is None,
+                "shutdown replay requires --output for its manifest and cannot be combined with capture or build")
+        summary = verify_shutdown(
             args.shutdown_replay.resolve(), args.binary.resolve(), args.profile_dir.resolve(),
-        ), indent=2))
+        )
+        replay = write_shutdown_replay(args.shutdown_replay.resolve(), args.output.resolve(), summary)
+        print(json.dumps({
+            "manifest": str(args.output.resolve()),
+            "manifest_sha256": sha(args.output.resolve()),
+            "replay_result": replay["replay_result"],
+        }, indent=2))
         return
     if args.shutdown_capture:
-        require(args.output is not None and args.replay is None,
-                "shutdown capture requires --output and cannot use --replay")
-        report = capture_shutdown(args.binary.resolve(), args.output.resolve(), args.profile_dir.resolve())
+        require(args.output is not None and args.replay is None
+                and args.shutdown_replay is None and args.build_receipt is not None,
+                "shutdown capture requires --output and --build-receipt and cannot use replay")
+        report = capture_shutdown(
+            args.binary.resolve(), args.output.resolve(), args.profile_dir.resolve(),
+            args.build_receipt.resolve(),
+        )
         print(json.dumps({
             "output": str(args.output.resolve()),
             "case_id": report["case_observation"]["case_id"],
@@ -691,6 +922,8 @@ def main() -> None:
             "settling_deadline_true_count": report["shutdown_probe"]["settling_deadline_true_count"],
         }, indent=2))
         return
+    require(args.build_receipt is None,
+            "--build-receipt is only valid for --build-shutdown or --shutdown-capture")
     if args.replay:
         require(args.output is None, "--output is only valid for capture")
         print(json.dumps(verify(args.replay.resolve(), args.binary.resolve(), args.profile_dir.resolve()), indent=2))

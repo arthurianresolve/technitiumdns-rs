@@ -583,7 +583,7 @@ describe earlier builds.
 | Scope | Entry point | Review status |
 | --- | --- | --- |
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S01 | [Workspace review](s01/REVIEW.md), [Q046 ownership](material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair) | Reopened for Q046. Source qualification, independent review, coverage and acceptance remain open. |
+| S01 | [Workspace review](s01/REVIEW.md), [Q046 ownership](material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair), [live shutdown map](material-improvements/Q046-NATIVE-SOCKETS.md#live-shutdown-drain) | Reopened for Q046. The current shutdown map checks pre-signal ownership and post-join zero state, records live owner and deadline outcomes, and keeps MC/DC, broader source qualification, independent review, and acceptance open. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](#selected-reports) | Open. Q045, independent pair review and the release MC/DC denominator remain unresolved. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |

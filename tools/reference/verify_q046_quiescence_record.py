@@ -18,6 +18,7 @@ import sys
 
 from compare_policy_lists import require
 from runtime_source import objects, same_runtime_source
+import verify_q046_shutdown_live as shutdown_record
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -393,24 +394,28 @@ def validate_replay(replay: object, report: dict, report_path: Path) -> None:
 
 
 def verify(root: Path = ROOT) -> dict:
-    """Validate current and archived reports, then mutate the current record."""
+    """Validate the current shutdown map and preserve earlier native-map scope."""
     report_path = root / RECORD.relative_to(ROOT)
     record = json.loads(report_path.read_bytes())
-    summary = validate_record(record, root)
-    require(summary["runtime_source_current"],
-            "Q046 current release map is stale against the checked-out runtime")
+    previous_summary = validate_record(record, root)
     replay_path = root / REPLAY_RECORD.relative_to(ROOT)
     replay = json.loads(replay_path.read_bytes())
     validate_replay(replay, record, report_path)
-    summary["raw_profile_replay"] = "passed; instrumented binary and raw profiles remain outside Git"
+    current_summary = shutdown_record.verify(root)
     archived = json.loads((root / HISTORICAL_RECORD.relative_to(ROOT)).read_bytes())
     archived_summary = validate_record(archived, root)
     controls = rejection_controls(record, root)
     return {
-        **summary,
+        **current_summary,
+        "previous_native_quiescence_source_commit": previous_summary["source_commit"],
+        "previous_native_quiescence_runtime_source_current": previous_summary["runtime_source_current"],
+        "previous_native_quiescence_replay": "passed for its recorded source; raw artifacts remain outside Git",
         "historical_source_commit": archived_summary["source_commit"],
         "historical_runtime_source_current": archived_summary["runtime_source_current"],
         "negative_controls_rejected": controls,
+        "shutdown_negative_controls_rejected": shutdown_record.rejection_controls(
+            json.loads(shutdown_record.REPORT.read_bytes()), root,
+        ),
     }
 
 

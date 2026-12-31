@@ -1102,23 +1102,14 @@ async fn run(config: Args) -> io::Result<()> {
     };
     stop.send_replace(true);
     let mut result = first;
-    // Observe the bounded drain while listener tasks are still releasing work.
-    // Joining them first made this a post-hoc check that could miss live owners.
-    if resources.is_some() || forwarder_resources.is_some() {
-        let until = tokio::time::Instant::now() + Duration::from_millis(100);
-        while (resources.as_ref().is_some_and(|monitor| {
-            let sample = monitor.snapshot();
-            !sample.quiescent() || !sample.upstream_sockets.quiescent()
-        }) || current_forwarder_monitor(&forwarder_resources)
-            .is_some_and(|monitor| !monitor.snapshot().quiescent()))
-            && tokio::time::Instant::now() < until
-        {
-            tokio::task::yield_now().await;
-        }
-    }
+    // Sample owners while listener tasks can still release work.
+    settle_monitored_resources(&resources, &forwarder_resources).await;
     while let Some(exit) = services.join_next().await {
         result = result.and(exit.map_err(io::Error::other).and_then(|exit| exit));
     }
+    // A final service can release owners during its join, so sample once more
+    // before recording the shutdown state.
+    settle_monitored_resources(&resources, &forwarder_resources).await;
     if config.resource_report {
         let forwarder = current_forwarder_monitor(&forwarder_resources);
         let mut stderr = io::stderr().lock();
@@ -1199,6 +1190,24 @@ fn current_forwarder_monitor(
 ) -> Option<tdns_resolver::ForwarderResourceMonitor> {
     let slot = resources.as_ref()?;
     slot.get().cloned()
+}
+
+async fn settle_monitored_resources(
+    resources: &Option<tdns_resolver::ResourceMonitor>,
+    forwarder_resources: &Option<Arc<OnceLock<tdns_resolver::ForwarderResourceMonitor>>>,
+) {
+    if resources.is_some() || forwarder_resources.is_some() {
+        let until = tokio::time::Instant::now() + Duration::from_millis(100);
+        while (resources.as_ref().is_some_and(|monitor| {
+            let sample = monitor.snapshot();
+            !sample.quiescent() || !sample.upstream_sockets.quiescent()
+        }) || current_forwarder_monitor(forwarder_resources)
+            .is_some_and(|monitor| !monitor.snapshot().quiescent()))
+            && tokio::time::Instant::now() < until
+        {
+            tokio::task::yield_now().await;
+        }
+    }
 }
 
 #[cfg(feature = "dnscrypt")]

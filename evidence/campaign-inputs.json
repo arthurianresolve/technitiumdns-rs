@@ -3356,12 +3356,18 @@
         "tools/decision-coverage/q046_native_quiescence_release.py",
         "tools/reference/runtime_source.py",
         "tools/reference/verify_q046_quiescence_record.py",
+        "tools/reference/verify_q046_shutdown_live.py",
         "tools/reference/test_q046_quiescence_record.py",
         "evidence/material-improvements/q046-native-quiescence-release.json",
         "evidence/material-improvements/q046-native-quiescence-release-b98191ba.json",
         "evidence/material-improvements/q046-native-quiescence-replay-b98191ba.json",
+        "evidence/material-improvements/q046-native-quiescence-shutdown-live-504c6fe1.json",
+        "evidence/material-improvements/q046-native-quiescence-shutdown-replay-504c6fe1.json",
+        "evidence/material-improvements/q046-native-quiescence-shutdown-live.json",
+        "evidence/material-improvements/q046-native-quiescence-shutdown-replay.json",
         "evidence/material-improvements/Q046-NATIVE-SOCKETS.md",
         "technitiumdns-rs/Technitium-Rust-Decision-Coverage.md",
+        "technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv",
         "technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv"
       ],
       "checker": "tools/reference/verify_q046_quiescence_record.py"

@@ -1,0 +1,22 @@
+{
+  "schema": "technitiumdns-rs.q046-native-quiescence-shutdown-replay.v1",
+  "source_commit": "504c6fe11e6fabbdf046a91eec3d0bac64819ce5",
+  "report": "evidence/material-improvements/q046-native-quiescence-shutdown-live-504c6fe1.json",
+  "report_sha256": "89ac210728985633c218ff85e44185248b9f934d5e2aeaed8090638409f61033",
+  "binary_sha256": "232965db8b96f83739b188fc28e268840720f613513cf4907290f6df4d2e8e82",
+  "collector_sha256": "e82db3944b33c1181d0233ceb3a399f58b5af80f4ebf308c929558a450cbe2c0",
+  "raw_profiles": {
+    "shutdown_tcp_connecting": "ce9e4a5da295c61d4f719e6f653a5eb7c4c034a62d45e2de3da5129728916f1f"
+  },
+  "llvm_exports": {
+    "shutdown_tcp_connecting": "7dc464f6487fde98e957c34715edc55847b62e6c66380fb99c1c8a91210ecd2b"
+  },
+  "replay_result": {
+    "status": "passed",
+    "shutdown_sites": 5,
+    "resource_pending_true_count": 1,
+    "settling_deadline_true_count": 1,
+    "independent_review": "pending"
+  },
+  "scope": "matching optimized default-feature Linux x86_64 Rust 1.99.1 daemon-only condition-instrumented tdnsd binary and ignored raw profile; NativeSocketSnapshot is outside this compiled map"
+}

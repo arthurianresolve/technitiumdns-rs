@@ -1,0 +1,110 @@
+{
+  "schema": "technitiumdns-rs.q046-native-quiescence-shutdown.v1",
+  "case": "S01-RESOURCE-001-Q046-SHUTDOWN-QUIESCENCE",
+  "source_commit": "504c6fe11e6fabbdf046a91eec3d0bac64819ce5",
+  "source_snapshot": {
+    "schema": 1,
+    "objects": {
+      "crates": "66a062df7ed509d40fdee63ab851e76ae81971f6",
+      "vendor": "d07ac8776954fa474d9a7ebd2a910440d2250a9e",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "e12d94df32bcfaa18b193ceb3f7be45cb8536936",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "7e0d68c35e8bb7cd6c388a71336b5803ce92d267"
+    }
+  },
+  "runtime_tree": "66a062df7ed509d40fdee63ab851e76ae81971f6",
+  "configuration": "Linux x86_64; default features; optimized tdnsd target; daemon-only condition instrumentation",
+  "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "compiler_environment": {
+    "RUSTC_BOOTSTRAP": "1"
+  },
+  "flags": "-C instrument-coverage -Z coverage-options=condition",
+  "build_command": [
+    "cargo",
+    "+1.99.1",
+    "rustc",
+    "--release",
+    "--locked",
+    "--offline",
+    "-p",
+    "tdnsd",
+    "--bin",
+    "tdnsd",
+    "--",
+    "-C",
+    "instrument-coverage",
+    "-Z",
+    "coverage-options=condition"
+  ],
+  "binary_sha256": "232965db8b96f83739b188fc28e268840720f613513cf4907290f6df4d2e8e82",
+  "collector_sha256": "e82db3944b33c1181d0233ceb3a399f58b5af80f4ebf308c929558a450cbe2c0",
+  "source_sha256": {
+    "crates/tdnsd/src/main.rs": "d8b978bdc05c57da745d2fa8b07114047f46c8b3aee964617cdaa35dd9cdeae2",
+    "Cargo.lock": "19b4c7b6ad4af1e6b47c3e390b157665ae61ccd81b9cd46a20e9b8300f46a2ec"
+  },
+  "case_observation": {
+    "case_id": "S01-RESOURCE-001-Q046-QUIESCENCE-SHUTDOWN_TCP_CONNECTING",
+    "owner_state": {
+      "udp_sockets": 0,
+      "tcp_streams": 0,
+      "tcp_connecting": 1
+    },
+    "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=1 quiescent=false other_transports=unavailable",
+    "profile": "shutdown_tcp_connecting-4184859-704207291563077119_0.profraw",
+    "profile_sha256": "ce9e4a5da295c61d4f719e6f653a5eb7c4c034a62d45e2de3da5129728916f1f"
+  },
+  "llvm_export_sha256": "7dc464f6487fde98e957c34715edc55847b62e6c66380fb99c1c8a91210ecd2b",
+  "shutdown": [
+    {
+      "compiled_occurrence": "_RNCNCNvCs7GVoUJ95lYZ_5tdnsd3run0s7_0B5_",
+      "line": 1111,
+      "column": 13,
+      "true_count": 1,
+      "false_count": 1
+    },
+    {
+      "compiled_occurrence": "_RNCNCNvCs7GVoUJ95lYZ_5tdnsd3run0s7_0B5_",
+      "line": 1111,
+      "column": 36,
+      "true_count": 0,
+      "false_count": 1
+    },
+    {
+      "compiled_occurrence": "_RNCNvCs7GVoUJ95lYZ_5tdnsd3run0B3_",
+      "line": 1109,
+      "column": 16,
+      "true_count": 1,
+      "false_count": 1
+    },
+    {
+      "compiled_occurrence": "_RNCNvCs7GVoUJ95lYZ_5tdnsd3run0B3_",
+      "line": 1112,
+      "column": 15,
+      "true_count": 0,
+      "false_count": 1
+    },
+    {
+      "compiled_occurrence": "_RNCNvCs7GVoUJ95lYZ_5tdnsd3run0B3_",
+      "line": 1114,
+      "column": 16,
+      "true_count": 1,
+      "false_count": 0
+    }
+  ],
+  "shutdown_probe": {
+    "owner_active_at_signal": true,
+    "resource_pending_true_count": 1,
+    "settling_deadline_true_count": 1
+  },
+  "limitations": [
+    "This run instruments the tdnsd crate only; NativeSocketSnapshot condition coverage remains in its separate record.",
+    "The map covers one Linux x86_64 default-feature optimized tdnsd occurrence only.",
+    "The shutdown deadline was observed live but did not expire while a resource remained active.",
+    "Other platforms, feature configurations and daemon decisions remain outside this observation.",
+    "LLVM emitted no accepted MC/DC evidence; independent review remains pending."
+  ],
+  "review_status": "pending independent review",
+  "coverage_status": "live shutdown branches observed; no accepted MC/DC pairs"
+}
