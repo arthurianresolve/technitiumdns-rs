@@ -3372,9 +3372,35 @@
         "evidence/material-improvements/Q046-NATIVE-SOCKETS.md",
         "technitiumdns-rs/Technitium-Rust-Decision-Coverage.md",
         "technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv",
-        "technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv"
+        "technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv",
+        "tools/reference/verify_q046_native_snapshot_scope.py",
+        "tools/reference/test_verify_q046_native_snapshot_scope.py",
+        "evidence/material-improvements/q046-native-quiescence-native-scope.json"
       ],
       "checker": "tools/reference/verify_q046_quiescence_record.py"
+    },
+    {
+      "id": "q046-native-snapshot-source-scope",
+      "slice": "S01",
+      "cases": [
+        "S01-RESOURCE-001-Q046-QUIESCENCE-ZERO",
+        "S01-RESOURCE-001-Q046-QUIESCENCE-UDP_OWNER",
+        "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_STREAM",
+        "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING"
+      ],
+      "baseline": "1af5c9384cc80a5cb4468e338d78c607f01bf54d",
+      "inputs": [
+        "Cargo.lock",
+        "crates/tdns-resolver/src/native_sockets.rs",
+        "crates/tdnsd/src/main.rs",
+        "tools/reference/runtime_source.py",
+        "tools/decision-coverage/q046_native_quiescence_release.py",
+        "tools/reference/verify_q046_native_snapshot_scope.py",
+        "tools/reference/test_verify_q046_native_snapshot_scope.py",
+        "evidence/material-improvements/q046-native-quiescence-release-2de1382.json",
+        "evidence/material-improvements/q046-native-quiescence-native-scope.json"
+      ],
+      "checker": "tools/reference/verify_q046_native_snapshot_scope.py"
     },
     {
       "id": "q042-udp-turn-diagnostic",

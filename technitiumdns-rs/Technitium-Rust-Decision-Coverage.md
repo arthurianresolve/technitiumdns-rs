@@ -89,6 +89,29 @@ is non-quiescent. Other compiled occurrences, feature configurations and
 targets remain open. The stable case IDs and remaining S01/Q046 work stay under
 the owning behaviour question.
 
+The [native method source-scope record](../evidence/material-improvements/q046-native-quiescence-native-scope.json)
+replays all four owner-state profiles against one compiled
+`NativeSocketSnapshot::quiescent` occurrence. The capture binary is from
+`2de1382`; the only runtime change through candidate `1af5c938` is
+`tdnsd/src/main.rs`, while the resolver implementation and other build inputs
+are identical. The condition counts are:
+
+| Owner state | UDP condition true/false | TCP stream true/false | TCP connecting true/false |
+| --- | ---: | ---: | ---: |
+| Zero | 3/0 | 3/0 | 3/0 |
+| UDP owner | 2/1 | 2/0 | 2/0 |
+| TCP stream | 3/0 | 2/1 | 2/0 |
+| TCP connecting | 3/0 | 3/0 | 2/1 |
+
+These supply three source-scoped candidate pairs, with no tool-generated
+MC/DC records. They remain pending independent review and receive no credit.
+The scope record does not claim a current integrated daemon build or close the
+other Q046 owner and configuration obligations. Reproduce the raw replay with
+`python3 -B tools/reference/verify_q046_native_snapshot_scope.py --replay`; the
+registered `q046-native-snapshot-source-scope` campaign runs the offline source
+and claim checks. Four mutation checks are in
+`tools/reference/test_verify_q046_native_snapshot_scope.py`.
+
 To replay the current shutdown map, retain its raw profile outside Git and run:
 
 ```sh
@@ -102,8 +125,12 @@ python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
 
 This replay checks the binary, runtime source, collector, raw profile and
 compiled occurrences. It does not grant MC/DC or independent-review credit.
-The archived `b98191ba` native snapshot map has a separate replay command in
-[`Q046-NATIVE-SOCKETS.md`](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#archived-release-map-at-b98191ba).
+The daemon-only binary does not instrument the three conditions inside the
+`tdns-resolver` dependency's `NativeSocketSnapshot::quiescent`; those branch
+entries are missing, not measured zero. The source-scoped replay above maps the
+unchanged resolver method against the current source, but the integrated daemon
+has not been rebuilt at the candidate. The archived `b98191ba` owner map remains
+source-stale for that integrated daemon scope.
 
 ### Project-owned vendored changes
 

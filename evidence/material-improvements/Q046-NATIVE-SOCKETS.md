@@ -498,12 +498,21 @@ active. These are branch observations; they do not earn MC/DC credit or
 establish an overall coverage percentage.
 
 The build receipt binds the release binary to the source, lockfile, compiler,
-command, target, and compiler artifacts. Raw-profile replay regenerates LLVM
-counters from the retained ignored `.profraw` file and checks the mapped
-occurrences. The offline record verifier checks the committed manifest but
-does not access that raw profile. Independent review and S01 acceptance remain
-open; the internal conditions of `NativeSocketSnapshot::quiescent` remain in
-their separate coverage scope.
+command, target, and compiler artifacts. Its package-scoped `cargo rustc` build targeting `tdnsd` maps daemon calls but does not instrument the
+`tdns-resolver` dependency's three conditions inside
+`NativeSocketSnapshot::quiescent`. A current export has no compiled branches
+for those conditions; that is missing instrumentation, not a measured zero
+outcome. The [native method source-scope record](q046-native-quiescence-native-scope.json)
+replays four all-crate release profiles from `2de1382`. Between that capture
+and candidate `1af5c938`, the sole runtime change is `crates/tdnsd/src/main.rs`;
+all other runtime inputs, including the resolver implementation, are identical.
+All three conditions map to one compiled `NativeSocketSnapshot::quiescent`
+occurrence with the expected short-circuit counts. These three unique-cause
+candidate pairs remain unreviewed and receive no MC/DC credit. This scope
+qualification does not claim that the integrated daemon binary was rebuilt at
+`1af5c938`; that build, remaining resource owners, independent review and S01
+acceptance remain open. The [source-scope verifier](../../tools/reference/verify_q046_native_snapshot_scope.py)
+replays the retained raw profiles and checks the current method source.
 
 ## Explicit-forwarder shutdown and deadline expiry
 
