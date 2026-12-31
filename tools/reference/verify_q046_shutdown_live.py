@@ -28,14 +28,14 @@ BUILD_COMMAND = [
     "-C", "instrument-coverage", "-Z", "coverage-options=condition",
 ]
 EXPECTED_SITES = (
-    ("!sample.quiescent()", "closure"),
-    ("!sample.upstream_sockets.quiescent()", "closure"),
-    ("sample.as_ref().is_some_and(|sample| !sample.quiescent())", "closure"),
-    ("current_forwarder_monitor(forwarder_resources)", "settle"),
+    ("while {", "settle"),
+    ("upstream_sockets_pending || native_resources_pending || forwarder_pending", "settle"),
+    ("native_resources_pending || forwarder_pending", "settle"),
+    ("forwarder_pending", "settle"),
     ("tokio::time::Instant::now() < until", "settle"),
 )
 LIMITATIONS = [
-    "This run instruments the tdnsd crate only; NativeSocketSnapshot condition coverage remains in its separate record.",
+    "This run maps the daemon use of NativeSocketSnapshot::quiescent; the method's internal conditions remain in their separate record.",
     "The map covers one Linux x86_64 default-feature optimized tdnsd occurrence only.",
     "The deadline false outcome and deadline expiry with a resource still active were not observed.",
     "Other platforms, feature configurations and daemon decisions remain outside this observation.",
@@ -107,7 +107,17 @@ def _source_sites(lines: list[str]) -> dict[tuple[int, int], tuple[str, str]]:
     for expression, group in EXPECTED_SITES:
         matches = []
         for line_number in range(starts[0] + 1, ends[0] + 2):
-            column = lines[line_number - 1].find(expression)
+            line = lines[line_number - 1]
+            if expression == "while {":
+                column = line.find("{") if line.strip() == expression else -1
+            elif expression == "forwarder_pending":
+                column = (
+                    line.rfind(expression)
+                    if "upstream_sockets_pending || native_resources_pending || forwarder_pending" in line
+                    else -1
+                )
+            else:
+                column = line.find(expression)
             if column >= 0:
                 matches.append((line_number, column + 1))
         require(len(matches) == 1, f"Q046 shutdown expression is missing or ambiguous: {expression}")
@@ -200,7 +210,7 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
     require(type(rows) is list and len(rows) == len(expected_sites),
             "Q046 live-shutdown compiled site inventory differs")
     actual = {}
-    group_symbols = {"closure": set(), "settle": set()}
+    group_symbols = {"settle": set()}
     for row in rows:
         require(type(row) is dict, "Q046 live-shutdown compiled site is malformed")
         line = _strict_int(row.get("line"), "Q046 compiled line", 1)
@@ -216,9 +226,8 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
         group_symbols[group].add(symbol)
         actual[location] = (row, true_count, false_count)
     require(set(actual) == set(expected_sites), "Q046 live-shutdown compiled map is incomplete")
-    require(all(len(symbols) == 1 for symbols in group_symbols.values())
-            and group_symbols["closure"].isdisjoint(group_symbols["settle"]),
-            "Q046 live-shutdown compiled closure and settle occurrences differ")
+    require(len(group_symbols["settle"]) == 1,
+            "Q046 live-shutdown compiled occurrence differs")
 
     def counts_for(expression: str) -> tuple[int, int]:
         location = next(location for location, (candidate, _) in expected_sites.items()
@@ -226,23 +235,36 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
         _, true_count, false_count = actual[location]
         return true_count, false_count
 
-    pending_true, pending_false = counts_for("!sample.quiescent()")
+    upstream_true, upstream_false = counts_for(
+        "upstream_sockets_pending || native_resources_pending || forwarder_pending",
+    )
+    resource_true, resource_false = counts_for("native_resources_pending || forwarder_pending")
+    forwarder_true, forwarder_false = counts_for("forwarder_pending")
     deadline_true, deadline_false = counts_for("tokio::time::Instant::now() < until")
-    require(pending_true > 0 and pending_false > 0,
-            "Q046 live shutdown did not observe both active-resource outcomes")
+    require(upstream_true > 0 and upstream_false > 0,
+            "Q046 live shutdown did not observe both upstream-socket outcomes")
     require(deadline_true > 0,
             "Q046 live shutdown did not observe its live settling deadline")
     probe = report.get("shutdown_probe")
     require(type(probe) is dict, "Q046 live-shutdown probe summary is malformed")
-    _strict_int(probe.get("resource_pending_true_count"),
-                "Q046 live-shutdown pending count")
-    _strict_int(probe.get("settling_deadline_true_count"),
-                "Q046 live-shutdown deadline count")
+    for field in (
+        "resource_pending_true_count", "resource_pending_false_count",
+        "upstream_socket_pending_true_count", "upstream_socket_pending_false_count",
+        "forwarder_pending_true_count", "forwarder_pending_false_count",
+        "settling_deadline_true_count", "settling_deadline_false_count",
+    ):
+        _strict_int(probe.get(field), f"Q046 live-shutdown {field}")
     require(type(probe) is dict and probe == {
         "tcp_connecting_observed_before_signal": True,
         "final_native_socket_state": final,
-        "resource_pending_true_count": pending_true,
+        "resource_pending_true_count": resource_true,
+        "resource_pending_false_count": resource_false,
+        "upstream_socket_pending_true_count": upstream_true,
+        "upstream_socket_pending_false_count": upstream_false,
+        "forwarder_pending_true_count": forwarder_true,
+        "forwarder_pending_false_count": forwarder_false,
         "settling_deadline_true_count": deadline_true,
+        "settling_deadline_false_count": deadline_false,
     }, "Q046 live-shutdown probe summary differs")
     require(type(probe.get("tcp_connecting_observed_before_signal")) is bool,
             "Q046 live-shutdown signal observation is not boolean")
@@ -254,11 +276,16 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
             "Q046 live-shutdown record overstates coverage")
     return {
         "source_commit": commit,
-        "compiled_occurrences": sorted(set().union(*group_symbols.values())),
+        "compiled_occurrences": sorted(group_symbols["settle"]),
         "shutdown_sites": len(rows),
-        "resource_pending_true_count": pending_true,
-        "resource_pending_false_count": pending_false,
+        "resource_pending_true_count": resource_true,
+        "resource_pending_false_count": resource_false,
+        "upstream_socket_pending_true_count": upstream_true,
+        "upstream_socket_pending_false_count": upstream_false,
+        "forwarder_pending_true_count": forwarder_true,
+        "forwarder_pending_false_count": forwarder_false,
         "settling_deadline_true_count": deadline_true,
+        "settling_deadline_false_count": deadline_false,
         "settling_deadline_false_count": deadline_false,
         "raw_profile_sha256": profile_digest,
         "llvm_export_sha256": export_digest,
@@ -289,13 +316,17 @@ def validate_replay(replay: object, report: dict, report_path: Path) -> None:
             "status": "passed",
             "shutdown_sites": len(report["shutdown"]),
             "resource_pending_true_count": report["shutdown_probe"]["resource_pending_true_count"],
+            "resource_pending_false_count": report["shutdown_probe"]["resource_pending_false_count"],
+            "upstream_socket_pending_true_count": report["shutdown_probe"]["upstream_socket_pending_true_count"],
+            "upstream_socket_pending_false_count": report["shutdown_probe"]["upstream_socket_pending_false_count"],
             "settling_deadline_true_count": report["shutdown_probe"]["settling_deadline_true_count"],
+            "settling_deadline_false_count": report["shutdown_probe"]["settling_deadline_false_count"],
             "independent_review": "pending",
         },
         "scope": (
             "matching optimized default-feature Linux x86_64 Rust 1.99.1 daemon-only "
             "condition-instrumented tdnsd binary, build receipt and ignored raw profile; "
-            "NativeSocketSnapshot is outside this compiled map"
+            "the internal NativeSocketSnapshot conjunction remains outside this map"
         ),
     }
     require(replay == expected, "Q046 live-shutdown replay manifest differs")

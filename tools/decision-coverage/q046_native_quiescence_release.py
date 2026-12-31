@@ -418,21 +418,27 @@ def export_shutdown_profile(binary: Path, profile: Path, work: Path) -> dict:
     return {"data": data["data"], "export_sha256": hashlib.sha256(exported.encode()).hexdigest()}
 
 
-def shutdown_probe_locations(shutdown: list[dict]) -> tuple[dict, dict]:
+def shutdown_probe_locations(shutdown: list[dict]) -> tuple[dict, dict, dict, dict]:
     lines = (ROOT / DAEMON_SOURCE).read_text().splitlines()
     locations = {(row["line"], row["column"]): row for row in shutdown}
-    pending = next(
-        (number, text.find("!sample.quiescent()") + 1)
-        for number, text in enumerate(lines, 1) if "!sample.quiescent()" in text
+    decision_line = next(
+        (number, text) for number, text in enumerate(lines, 1)
+        if "upstream_sockets_pending || native_resources_pending || forwarder_pending" in text
     )
+    socket_pending = (decision_line[0], decision_line[1].find("upstream_sockets_pending") + 1)
+    resource_pending = (decision_line[0], decision_line[1].find("native_resources_pending") + 1)
+    forwarder_pending = (decision_line[0], decision_line[1].find("forwarder_pending") + 1)
     deadline = next(
         (number, text.find("tokio::time::Instant::now() < until") + 1)
         for number, text in enumerate(lines, 1)
         if "tokio::time::Instant::now() < until" in text
     )
-    require(pending in locations, "shutdown resource-pending condition is unmapped")
+    require(socket_pending in locations, "shutdown upstream-socket condition is unmapped")
+    require(resource_pending in locations, "shutdown resource condition is unmapped")
+    require(forwarder_pending in locations, "shutdown forwarder condition is unmapped")
     require(deadline in locations, "shutdown settling deadline is unmapped")
-    return locations[pending], locations[deadline]
+    return (locations[socket_pending], locations[resource_pending],
+            locations[forwarder_pending], locations[deadline])
 
 
 def build_shutdown(binary: Path, receipt_path: Path) -> dict:
@@ -578,9 +584,9 @@ def capture_shutdown(binary: Path, output: Path, profile_dir: Path,
     profile = profile_dir / case["profile"]
     exported = export_shutdown_profile(binary, profile, scratch)
     shutdown = mapped_shutdown(exported)
-    pending, deadline = shutdown_probe_locations(shutdown)
-    require(pending["true_count"] > 0,
-            "shutdown probe did not observe a live resource-pending condition")
+    socket_pending, resource_pending, forwarder_pending, deadline = shutdown_probe_locations(shutdown)
+    require(socket_pending["true_count"] > 0 and socket_pending["false_count"] > 0,
+            "shutdown probe did not observe both upstream-socket outcomes")
     require(deadline["true_count"] > 0,
             "shutdown probe did not observe the live settling deadline")
     report = {
@@ -616,11 +622,17 @@ def capture_shutdown(binary: Path, output: Path, profile_dir: Path,
                 zip(REPORT_FIELDS, CASE_FIELDS["shutdown_tcp_connecting"], strict=True),
             ),
             "final_native_socket_state": case.get("shutdown_state"),
-            "resource_pending_true_count": pending["true_count"],
+            "resource_pending_true_count": resource_pending["true_count"],
+            "resource_pending_false_count": resource_pending["false_count"],
+            "upstream_socket_pending_true_count": socket_pending["true_count"],
+            "upstream_socket_pending_false_count": socket_pending["false_count"],
+            "forwarder_pending_true_count": forwarder_pending["true_count"],
+            "forwarder_pending_false_count": forwarder_pending["false_count"],
             "settling_deadline_true_count": deadline["true_count"],
+            "settling_deadline_false_count": deadline["false_count"],
         },
         "limitations": [
-            "This run instruments the tdnsd crate only; NativeSocketSnapshot condition coverage remains in its separate record.",
+            "This run maps the daemon use of NativeSocketSnapshot::quiescent; the method's internal conditions remain in their separate record.",
             "The map covers one Linux x86_64 default-feature optimized tdnsd occurrence only.",
             "The deadline false outcome and deadline expiry with a resource still active were not observed.",
             "Other platforms, feature configurations and daemon decisions remain outside this observation.",
@@ -687,8 +699,9 @@ def verify_shutdown(report_path: Path, binary: Path, profile_dir: Path) -> dict:
             "Q046 shutdown LLVM export differs")
     shutdown = mapped_shutdown(exported)
     require(shutdown == report.get("shutdown"), "Q046 shutdown compiled occurrences differ")
-    pending, deadline = shutdown_probe_locations(shutdown)
-    require(pending["true_count"] > 0 and deadline["true_count"] > 0,
+    socket_pending, resource_pending, forwarder_pending, deadline = shutdown_probe_locations(shutdown)
+    require(socket_pending["true_count"] > 0 and socket_pending["false_count"] > 0
+            and deadline["true_count"] > 0,
             "Q046 shutdown live branches were not replayed")
     require(report.get("review_status") == "pending independent review"
             and report.get("coverage_status") == "live shutdown branches observed; no accepted MC/DC pairs",
@@ -697,8 +710,14 @@ def verify_shutdown(report_path: Path, binary: Path, profile_dir: Path) -> dict:
         "source_commit": commit,
         "compiled_occurrences": sorted({row["compiled_occurrence"] for row in shutdown}),
         "shutdown_sites": len(shutdown),
-        "resource_pending_true_count": pending["true_count"],
+        "resource_pending_true_count": resource_pending["true_count"],
+        "resource_pending_false_count": resource_pending["false_count"],
+        "upstream_socket_pending_true_count": socket_pending["true_count"],
+        "upstream_socket_pending_false_count": socket_pending["false_count"],
+        "forwarder_pending_true_count": forwarder_pending["true_count"],
+        "forwarder_pending_false_count": forwarder_pending["false_count"],
         "settling_deadline_true_count": deadline["true_count"],
+        "settling_deadline_false_count": deadline["false_count"],
         "review_status": report["review_status"],
         "coverage_status": report["coverage_status"],
     }
@@ -728,13 +747,17 @@ def write_shutdown_replay(report_path: Path, output: Path, summary: dict) -> dic
             "status": "passed",
             "shutdown_sites": summary["shutdown_sites"],
             "resource_pending_true_count": summary["resource_pending_true_count"],
+            "resource_pending_false_count": summary["resource_pending_false_count"],
+            "upstream_socket_pending_true_count": summary["upstream_socket_pending_true_count"],
+            "upstream_socket_pending_false_count": summary["upstream_socket_pending_false_count"],
             "settling_deadline_true_count": summary["settling_deadline_true_count"],
+            "settling_deadline_false_count": summary["settling_deadline_false_count"],
             "independent_review": "pending",
         },
         "scope": (
             "matching optimized default-feature Linux x86_64 Rust 1.99.1 daemon-only "
             "condition-instrumented tdnsd binary, build receipt and ignored raw profile; "
-            "NativeSocketSnapshot is outside this compiled map"
+            "the internal NativeSocketSnapshot conjunction remains outside this compiled map"
         ),
     }
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -916,7 +939,8 @@ def main() -> None:
             "output": str(args.output.resolve()),
             "case_id": report["case_observation"]["case_id"],
             "shutdown_sites": len(report["shutdown"]),
-            "resource_pending_true_count": report["shutdown_probe"]["resource_pending_true_count"],
+            "upstream_socket_pending_true_count": report["shutdown_probe"]["upstream_socket_pending_true_count"],
+            "upstream_socket_pending_false_count": report["shutdown_probe"]["upstream_socket_pending_false_count"],
             "settling_deadline_true_count": report["shutdown_probe"]["settling_deadline_true_count"],
         }, indent=2))
         return

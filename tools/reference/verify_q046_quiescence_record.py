@@ -74,7 +74,7 @@ EXPECTED_CONDITIONS = {
 EXPECTED_SHUTDOWN_BRANCHES = [
     ("closure", "!sample.quiescent()", 0, 1),
     ("closure", "!sample.upstream_sockets.quiescent()", 0, 1),
-    ("closure", "sample.as_ref().is_some_and(|sample| !sample.quiescent())", 0, 1),
+    ("run", "resources.as_ref().is_some_and(|monitor| {", 0, 1),
     ("run", "current_forwarder_monitor(&forwarder_resources)", 0, 1),
     ("run", "tokio::time::Instant::now() < until", 0, 0),
 ]
@@ -139,7 +139,10 @@ def _parse_sample(line: object, label: str) -> tuple[int, int, int]:
 def shutdown_span(lines: list[str]) -> tuple[int, int]:
     """Return the condition's inclusive source-line span from one source snapshot."""
     starts = [index for index, text in enumerate(lines)
-              if text.strip() == "while {"]
+              if text.strip() in {
+                  "while {",
+                  "while (resources.as_ref().is_some_and(|monitor| {",
+              }]
     require(len(starts) == 1, "Q046 shutdown source location is missing or ambiguous")
     ends = [index for index in range(starts[0] + 1, len(lines))
             if "tokio::time::Instant::now() < until" in lines[index]]

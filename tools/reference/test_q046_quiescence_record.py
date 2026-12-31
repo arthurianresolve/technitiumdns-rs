@@ -31,6 +31,11 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
         self.assertEqual(summary["resource_pending_false_count"], 2)
         self.assertEqual(summary["settling_deadline_true_count"], 1)
         self.assertEqual(summary["settling_deadline_false_count"], 0)
+        self.assertEqual(summary["forwarder_shutdown"]["observations"], 2)
+        self.assertGreater(summary["forwarder_shutdown"]["forwarder_false_count"], 0)
+        self.assertGreater(summary["forwarder_shutdown"]["forwarder_true_count"], 0)
+        self.assertGreater(summary["forwarder_shutdown"]["deadline_false_count"], 0)
+        self.assertEqual(summary["forwarder_shutdown"]["mcdc_credit"], "none")
         self.assertEqual(summary["raw_profile_replay"],
                          "not executed by the offline manifest checker")
         self.assertEqual(
@@ -138,6 +143,28 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
             "live deadline", "coverage status",
         ])
 
+    def test_supplemental_forwarder_record_replays_its_idle_and_held_cases(self):
+        report = json.loads(record_check.FORWARDER_RECORD.read_bytes())
+        summary = record_check.forwarder_shutdown.validate_report(report)
+        replay = json.loads(record_check.FORWARDER_REPLAY_RECORD.read_bytes())
+        record_check.forwarder_shutdown.validate_replay_manifest(
+            replay, report, record_check.FORWARDER_RECORD,
+        )
+
+        self.assertEqual(summary["observations"], 2)
+        self.assertGreater(summary["forwarder_false_count"], 0)
+        self.assertGreater(summary["forwarder_true_count"], 0)
+        self.assertGreater(summary["deadline_true_count"], 0)
+        self.assertGreater(summary["deadline_false_count"], 0)
+        self.assertEqual(summary["mcdc_credit"], "none")
+
+    def test_supplemental_forwarder_record_rejects_coverage_promotion(self):
+        report = json.loads(record_check.FORWARDER_RECORD.read_bytes())
+        report["coverage_status"] = "accepted MC/DC coverage"
+
+        with self.assertRaisesRegex(ValueError, "coverage status"):
+            record_check.forwarder_shutdown.validate_report(report)
+
     def test_shutdown_verifier_rejects_boolean_counters_and_ambiguous_samples(self):
         with self.assertRaisesRegex(ValueError, "integer"):
             shutdown_check._strict_int(True, "counter")
@@ -170,9 +197,22 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
         branches = []
         for expression, _group in shutdown_check.EXPECTED_SITES:
             matches = [
-                (line_number, source[line_number - 1].find(expression) + 1)
+                (line_number, (
+                    source[line_number - 1].find("{") + 1
+                    if expression == "while {"
+                    else source[line_number - 1].rfind(expression) + 1
+                    if expression == "forwarder_pending"
+                    else source[line_number - 1].find(expression) + 1
+                ))
                 for line_number in range(start, end + 1)
-                if expression in source[line_number - 1]
+                if (source[line_number - 1].strip() == expression
+                    if expression == "while {"
+                    else (
+                        "upstream_sockets_pending || native_resources_pending || forwarder_pending"
+                        in source[line_number - 1]
+                    )
+                    if expression == "forwarder_pending"
+                    else expression in source[line_number - 1])
             ]
             self.assertEqual(len(matches), 1, expression)
             line_number, column = matches[0]
