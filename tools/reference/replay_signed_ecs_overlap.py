@@ -37,8 +37,9 @@ from runtime_source import capture_runtime_source
 
 
 CAPTURE_CHECKOUT_PATHS = (
+    # This capture creates its signed zones in temporary storage and does not
+    # read evidence fixtures. Keep archived evidence out of the scratch tree.
     'crates', 'vendor', '.cargo', 'tools/reference',
-    'evidence/s00', 'evidence/s04', 'evidence/s05',
 )
 
 
