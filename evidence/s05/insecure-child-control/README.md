@@ -1,5 +1,15 @@
 # Independent insecure-child completion control
 
+## Current-source replay at `c53c702f`
+
+The current-source [report](c53c702f-report.json.gz) uses the source-bound
+stock build recorded in [`00567608-build.json`](00567608-build.json). Eight
+fresh daemons reproduced 40 resolver replies, 40 live local-authority controls
+and 104 physical upstream exchanges across checked-first and unchecked-first
+orders. It adds no accepted corpus IDs. The bare-referral difference, other
+Q040 scope gaps, independent DNSSEC review and slice acceptance remain open.
+
+
 The [control at `1618ca97`](1618ca97-report.json.gz) used the
 [stock build from `a286832d`](../denial-corpus-a286832d/build.json)
 shared with the [signed comparisons](../signed-original-1618ca97/README.md).
