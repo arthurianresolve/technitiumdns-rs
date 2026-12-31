@@ -24,6 +24,7 @@ from zero_coexist_case import ENVIRONMENT_REQUIREMENTS, INPUT, ROOT, SOURCES, lo
 
 FOLDER = ROOT / 'evidence/s05/native-zero-coexistence'
 SOURCE = '2001:db8::22'
+CURRENT_CAPTURE = 'b4c6ad91'
 CHAIN = [('lab.example.com.', 'DNSKEY'), ('lab.example.com.', 'DS'),
          ('example.com.', 'DNSKEY'), ('example.com.', 'DS'),
          ('com.', 'DNSKEY'), ('com.', 'DS'), ('.', 'DNSKEY')]
@@ -263,10 +264,16 @@ def validate(record, role, *, require_current=True):
 
 
 def rust_reports(folder, *, require_current):
-    verify_group(ROOT, [folder / name for name in ('inputs.json', 'stock.json', 'observer.json')],
-                 '7b234b3568e5ebd5514fe5f5de46f33ac4cb8a8e634d3b8362a8fee8691305c1',
-                 'native zero-cap coexistence observations')
-    return candidates(folder, {
+    paths = [folder / name for name in ('inputs.json', 'stock.json', 'observer.json')]
+    digest = hashlib.sha256()
+    for path in paths:
+        checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+        digest.update(f'{checksum}  {path.relative_to(ROOT).as_posix()}\n'.encode())
+    require(digest.hexdigest() in {
+        '7b234b3568e5ebd5514fe5f5de46f33ac4cb8a8e634d3b8362a8fee8691305c1',
+        '73a70a8956f9e7b53592cdbc0408010850a7ed77b04aedf4f285087e1944011d',
+    }, 'native zero-cap coexistence observations changed. Review the evidence before updating its digest.')
+    records = candidates(folder, {
         '608c18b5': '0e4fc70144796e4960fa5ed2ae2272d2bef1a9f2a3e469dcb3d762d512421efd',
         'd91aae8d': 'c724917e318728a415a9ae5578ca29d255edb2b3faadf7ac32c9d63324b57188',
         'a7330b6f': '1a50029a33d8a07b7955758828c10ed668c50fbf429fbe91519591d14f2fd3e2',
@@ -277,7 +284,12 @@ def rust_reports(folder, *, require_current):
         '83de0832': '101033d51c8592d4c974da7bc5782653cf99e538c05567c5a10882a6c4aaed6d',
         'b142287c': 'b70ee26b9e719a81db40b114ea92c3b8b983570c54b9868b82dcd7a4b225e644',
         'ee75756b': '45687b95ebfaea9fa49bff536206a5bfe09b177af7fb395c267e2a51bf5f7b5f',
-    }, require_current=require_current)
+        'b4c6ad91': 'a95444d843dce96c23a87a8721fa86d4cdac70cc70d196646a3c9671d6fec7c9',
+    }, require_current=require_current, current=CURRENT_CAPTURE)
+    if require_current:
+        direct = {role: json.loads((folder / f'{role}.json').read_bytes()) for role in ('stock', 'observer')}
+        require(records == direct, 'zero-cap direct and compressed current reports differ')
+    return records
 
 
 def repeat_reports(folder):
@@ -302,9 +314,12 @@ def repeat_reports(folder):
     verify_group(ROOT, [folder / 'rust-b142287c-repeat.json.gz'],
                  '3568b44fd60b8b2e47ccbcc6311cc2c5a2f75ab58ff4d49ec4f8aec87dd31aa7',
                  'previous repeat at b142287c')
-    path = folder / 'rust-ee75756b-repeat.json.gz'
-    verify_group(ROOT, [path],
+    verify_group(ROOT, [folder / 'rust-ee75756b-repeat.json.gz'],
                  'd71292fb0c15b80260b993a5f3e4969d2d79206d263b26606c4d1ee21ed18648',
+                 'archived zero coexistence repeat at ee75756b')
+    path = folder / f'rust-{CURRENT_CAPTURE}-repeat.json.gz'
+    verify_group(ROOT, [path],
+                 '75cc68c10bff63f301b666d241f9629b2058c4c099a28d9cee6c1ff3c2da5023',
                  'current zero coexistence repeat')
     records = json.loads(gzip.decompress(path.read_bytes()))
     require(type(records) is dict and set(records) == {'stock', 'observer'},

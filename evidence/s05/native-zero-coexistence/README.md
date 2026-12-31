@@ -156,7 +156,24 @@ receives no compatibility credit.
 
 ## Build and evidence identity
 
-### Current-source replay at `937718fd`
+### Current-source requalification at `b4c6ad91`
+
+The [primary pair](rust-b4c6ad91.json.gz) and its
+[independent repeat](rust-b4c6ad91-repeat.json.gz) each cover 128 stock and
+observer daemon processes. Their process sets are disjoint, and both pairs
+match the pinned-original comparison across all 64 profiles. Each pair
+contains 1,408 signed client replies, 128 local-authority controls and 704
+observer cache snapshots. The stock binary is
+`d8930b932fdbf006c293820c928368fe38fec84dc931867c53479176a733c705`; the
+observer binary is
+`a272e7c4bb274a904aff461d3bddb4120277ea9eb7ecba2174ba0024906d899d`.
+The captures bind source `b4c6ad91`, the qualified `b941cd4b` runtime build,
+both pinned Python requirement manifests and all five observed package
+versions. The explicit source-zero behavior and excess validating refresh
+work remain differences from the pinned original and remain open for
+independent review.
+
+### Earlier source-bound replay at `937718fd`
 
 The refreshed [stock and observer reports](rust-937718fd.json.gz) contain all
 64 profiles for each executable. Their 1,408 signed client replies and peer
@@ -170,15 +187,14 @@ cache instrumentation overlay. The original source-zero compatibility
 difference and excess validating refresh work described above remain open
 for independent review; this replay does not grant S05 acceptance.
 
-### Original builds
+### Qualified binaries
 
 The locked offline Rust 1.99.1 builds used `tdns-resolver/fixture-roots`,
 the development profile and `CARGO_PROFILE_DEV_DEBUG=0`. Separate Cargo
-targets produced the stock daemon `35e9d69f…` and observer `6de5e03c…`.
-Only the observer applied the cache overlay. The compressed records retain
-the compiler, lockfile, build-log and executable digests, arguments and
-runtime objects. The [prior stock](stock.json) and [prior observer](observer.json)
-records bind their respective historical builds.
+targets produced the stock daemon `d8930b93…` and observer `a272e7c4…`.
+Only the observer applied the cache overlay. The reports retain compiler,
+lockfile, build-log and executable digests, arguments and runtime objects.
+Earlier schema 1 reports remain historical archive evidence.
 
 New captures use schema 2 and the pinned [DoH reuse reference requirements](../../../tools/reference/requirements-doh-reuse.txt):
 dnspython 2.9.2, cryptography 51.0.1, h2 4.3.0, hpack 4.2.0 and hyperframe
