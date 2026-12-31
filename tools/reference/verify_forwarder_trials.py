@@ -64,7 +64,7 @@ PRE_4D5426_FOLDER = S05 / 'integrated-forwarder-4d5426ec'
 PRE_C76_FOLDER = S05 / 'integrated-forwarder-c76eb208'
 FOLDER = S05 / 'integrated-forwarder-0ef9624d'
 CURRENT_SOURCE_REQUALIFICATION = S05 / 'integrated-forwarder-current-source-requalification.json'
-CURRENT_SOURCE_REQUALIFICATION_SHA = 'e0673d2416721070b7550742793b34df79933725db1eb847ece4787741529579'
+CURRENT_SOURCE_REQUALIFICATION_SHA = '98341fc34505859fec09bee540a07e89723d5e92ec295b971a3aa547caadb539'
 Q046_INTEGRATED_PATH = 'evidence/material-improvements/q046-native-quiescence-integrated.json'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
@@ -198,10 +198,19 @@ def validate_current_source_requalification(build, record=None):
             and runtime_changes(ROOT, base, current) == record['runtime_changed_paths'],
             'integrated-forwarder runtime changes exceed the shutdown-only scope')
     denial_source = record.get('current_denial_source_commit')
-    require(isinstance(denial_source, str) and re.fullmatch('[a-f0-9]{40}', denial_source) is not None
-            and same_runtime_source(ROOT, base, denial_source)
-            and subprocess.run(['git', 'merge-base', '--is-ancestor', denial_source, current],
-                               cwd=ROOT).returncode == 0,
+    denial_source_valid = (isinstance(denial_source, str)
+                           and re.fullmatch('[a-f0-9]{40}', denial_source) is not None)
+    denial_is_archived = denial_source_valid and (
+        same_runtime_source(ROOT, base, denial_source)
+        and subprocess.run(['git', 'merge-base', '--is-ancestor', denial_source, current],
+                           cwd=ROOT).returncode == 0
+    )
+    denial_is_current = denial_source_valid and (
+        same_runtime_source(ROOT, current, denial_source)
+        and subprocess.run(['git', 'merge-base', '--is-ancestor', current, denial_source],
+                           cwd=ROOT).returncode == 0
+    )
+    require(denial_source_valid and (denial_is_archived or denial_is_current),
             'integrated-forwarder denial source is outside the requalified runtime')
 
     main_path = 'crates/tdnsd/src/main.rs'

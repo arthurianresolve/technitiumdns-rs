@@ -3,10 +3,11 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import ROOT as WORKSPACE_ROOT, S05_FORWARDER_FIXTURE, recorded_runtime
+from runtime_test_fixture import ROOT as WORKSPACE_ROOT, S05_FORWARDER_FIXTURE, checkout, recorded_runtime
 import verify_integrated_forwarder as integrated
 import verify_forwarder_trials as trials
 
@@ -20,6 +21,9 @@ class IntegratedForwarderTests(unittest.TestCase):
                                                'verify_s05_gap_evidence', 'check_signed_ecs_overlap',
                                                'replay_native_ecs_zero_denial', 'verify_integrated_denial_supplement',
                                                'verify_integrated_forwarder'))
+        shutil.copytree(WORKSPACE_ROOT / 'evidence/s05/denial-current-22c13e01',
+                        checkout(S05_FORWARDER_FIXTURE) / 'evidence/s05/denial-current-22c13e01',
+                        dirs_exist_ok=True)
         trials.CURRENT_SOURCE_REQUALIFICATION = (
             WORKSPACE_ROOT / 'evidence/s05/integrated-forwarder-current-source-requalification.json')
         cls.build = integrated.read('build.json')
@@ -75,6 +79,12 @@ class IntegratedForwarderTests(unittest.TestCase):
                 mutate(changed)
                 with self.assertRaisesRegex(ValueError, message):
                     trials.validate_current_source_requalification(self.build, changed)
+
+    def test_archived_base_runtime_denial_pair_remains_qualifiable(self):
+        record = json.loads(trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes())
+        record['current_denial_source_commit'] = 'dff63aee4ff08dce90c99f4a14c3b6b12a508130'
+        result = trials.validate_current_source_requalification(self.build, record)
+        self.assertEqual(result['current_denial_source_commit'], record['current_denial_source_commit'])
 
     def test_archive_cannot_qualify_the_current_daemon(self):
         old = copy.deepcopy(self.build)

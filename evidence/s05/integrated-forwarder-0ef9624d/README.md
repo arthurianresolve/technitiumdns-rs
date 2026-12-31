@@ -11,7 +11,7 @@ at `0ef9624d`.
 | Explicit cache and retry schedules | [A](run-a.json) and [B](run-b.json) match the frozen Rust schedule. |
 | Signed authority integration | [A](integrated-a.json) and [B](integrated-b.json) each match 109 ordered results and exercise 47 distinct authority controls. |
 | Encrypted signed ECS matrix | The six [DoT](ecs-dot-overlap.json) and [DoH](ecs-doh-overlap.json) profiles cover 512 replies and 256 observer snapshots. Exact and zero-cap schedules are retained alongside overlap. |
-| TTL-zero denial | The [historical pair](comparison.json) and observer [cache publications](cache.json) remain bound to `0ef9624d` and pass with 16 publications. A separate [current-source pair](current-denial-refresh/comparison.json) repeats the wire and upstream-work checks at `dff63aee`; the historical cache snapshots retain their original scope. |
+| TTL-zero denial | The [historical pair](comparison.json) and observer [cache publications](cache.json) remain bound to `0ef9624d` and pass with 16 publications. A separate [current-source pair](../denial-current-22c13e01/comparison.json) repeats the wire and upstream-work checks at `22c13e01`; the earlier `dff63aee` pair remains archived at [current-denial-refresh](current-denial-refresh/README.md). Historical cache snapshots retain their original scope. |
 | Forwarding integration tests | All 134 locked release tests pass. |
 
 The focused verifier checks the historical integrated bundle, the current-source

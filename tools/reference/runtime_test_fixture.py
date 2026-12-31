@@ -25,7 +25,7 @@ INDEXED_CACHE_FIXTURE = 'de46f69ef187ecfa7e3bd1107e4f2c58d246b399'
 REQUALIFIED_EVIDENCE_FIXTURE = 'a668dfba91c8dda5f47dc69ad4215e4973161ecc'
 SIGNED_EVIDENCE_FIXTURE = '8475bd9efe10c773a0aaae8e72f3b03ef7057293'
 S03_COHORT_FIXTURE = '7778424261582ee16d837b58ffbc061315510df6'
-S05_FORWARDER_FIXTURE = 'b7f62450612e7d8e1a16efa62d804364ac4005f9'
+S05_FORWARDER_FIXTURE = '22c13e01dc336ea75a16a4d84a96a908d3acb51b'
 CURRENT_S05_EVIDENCE_FIXTURE = '72b2ad105c48faf73a24567872c77e587c8e57b4'
 
 
@@ -57,7 +57,8 @@ def _populate(root, commit):
         # Share the transport and resolver builds without checking out unrelated S05 captures.
         folders = subprocess.check_output(
             ['git', 'ls-tree', '-d', '--name-only', commit, 'evidence/s05/'], cwd=root, text=True)
-        prefixes = ('integrated-forwarder-', 'integrated-denial-', 'forwarder-trials-', 'do-signature',
+        prefixes = ('integrated-forwarder-', 'integrated-denial-', 'denial-current-',
+                    'forwarder-trials-', 'do-signature',
                     'forwarding-index-', 'waiter-deadlines', 'admission-cache-', 'cache-state',
                     'native-route-pairs-', 'doh-fin-comparison-')
         captures = [path for path in folders.splitlines() if Path(path).name.startswith(prefixes)]

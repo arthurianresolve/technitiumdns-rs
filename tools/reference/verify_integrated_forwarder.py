@@ -14,8 +14,8 @@ from verify_s05_gap_evidence import validate_integrated_build
 from verify_integrated_denial_supplement import verify as verify_denial_supplement
 
 FOLDER = trials.FOLDER
-CURRENT_DENIAL = FOLDER / 'current-denial-refresh'
-CURRENT_DENIAL_SHA = '471df26de07d950c2068f74a2aaf270a9fccf633987a9a4dca59fe6de003f392'
+CURRENT_DENIAL = trials.ROOT / 'evidence/s05/denial-current-22c13e01'
+CURRENT_DENIAL_SHA = '7632437a9f928edb2e561ba3caed6de3fb75f08c10484101d44b118fcbb710eb'
 
 
 def read(name):

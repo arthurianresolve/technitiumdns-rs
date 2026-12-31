@@ -25,6 +25,7 @@ CHECKERS = (
     'verify_authority_handoff', 'verify_denial_handoff', 'verify_insecure_child',
     'verify_s05_gap_evidence',
     'verify_s05_signed_ecs_current', 'verify_s05_integrated_authority_current',
+    'verify_s05_current_scope_aggregate',
     'observe_multi_ede_cache', 'verify_zero_coexistence', 'verify_short_source_ecs',
     'verify_short_source_views', 'verify_absent_peer_ecs_views',
     'verify_checked_ecs_routes', 'verify_do_signature',

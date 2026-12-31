@@ -51,6 +51,7 @@ import verify_source_zero_views
 import verify_special_source_cap
 import verify_s05_signed_ecs_current
 import verify_s05_integrated_authority_current
+import verify_s05_current_scope_aggregate
 import verify_udp_checked_ecs_cache
 import verify_validation_lifetimes
 import verify_vm108_cache
@@ -76,6 +77,7 @@ CHECKS = (
     (verify_s05_gap_evidence, 'paired S05 cache schedules and both signed authority-integrated runs verified.'),
     (verify_s05_signed_ecs_current, 'current-source signed DoT and DoH ECS schedules verified.'),
     (verify_s05_integrated_authority_current, 'current-source signed authority pair and 94 controls verified.'),
+    (verify_s05_current_scope_aggregate, 'current cache, UDP reuse, authority, ECS and denial process identities are disjoint.'),
     (verify_private_ecs_routes, 'private ECS route/source cases matched twice per executable.'),
     (verify_private_ecs_routes, 'private ECS TCP route/source cases matched twice per executable.',
      ROOT / 'evidence/s05/private-tcp-routes'),

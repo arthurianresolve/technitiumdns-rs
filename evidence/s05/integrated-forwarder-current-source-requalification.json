@@ -75,7 +75,7 @@
     "Original comparisons, full process-matrix recapture, independent review and S05 acceptance remain separate."
   ],
   "review_status": "candidate source-scope requalification; independent review pending",
-  "current_denial_source_commit": "dff63aee4ff08dce90c99f4a14c3b6b12a508130",
+  "current_denial_source_commit": "22c13e01dc336ea75a16a4d84a96a908d3acb51b",
   "current_runtime_source_sha256": "2830577575ed7dfe810dac3d3b1e41b31cb128b87f8c7d53f0977bf8a68b21a7",
   "main_source": {
     "path": "crates/tdnsd/src/main.rs",
