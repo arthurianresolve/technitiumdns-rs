@@ -27,6 +27,11 @@ def read(path):
 
 def cache_and_udp_pids():
     folder = cache_gate.CURRENT
+    # The archive-mode source verifier checks an older cache cohort. The
+    # aggregate always counts this current-scope cohort, so bind it directly
+    # before reading process IDs in either qualification mode.
+    verify_group(cache_gate.ROOT, sorted(folder.glob('*.json*')), cache_gate.CURRENT_SHA,
+                 'current default cache and UDP reuse')
     schedules = json.loads(gzip.decompress((folder / 'schedules.json.gz').read_bytes()))
     pids = []
     for schedule in schedules:

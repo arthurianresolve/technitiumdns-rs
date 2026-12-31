@@ -46,6 +46,9 @@ class IntegratedForwarderTests(unittest.TestCase):
                                                   denial_refresh_daemons=2,
                                                   supplemental_denial_publications=16))
 
+    def test_superseded_current_denial_pair_remains_archive_qualified(self):
+        integrated.verify_archived_denial()
+
     def test_runtime_changes_reopen_the_whole_campaign(self):
         original = trials.runtime_changes
 

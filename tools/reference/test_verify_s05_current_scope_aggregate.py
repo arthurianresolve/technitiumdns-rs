@@ -1,7 +1,12 @@
 """Mutation controls for cross-scope current S05 daemon identity checks."""
 
+import json
+from pathlib import Path
 import unittest
+from unittest.mock import patch
 
+import verify_s05_current_scope_aggregate as aggregate
+import verify_s05_gap_evidence as cache_gate
 from verify_s05_current_scope_aggregate import validate_scope_pids
 
 
@@ -32,6 +37,22 @@ class CurrentScopeAggregateTests(unittest.TestCase):
         del self.scopes['denial']
         with self.assertRaisesRegex(ValueError, 'scope inventory'):
             validate_scope_pids(self.scopes)
+
+    def test_udp_process_ids_are_digest_bound_before_aggregation(self):
+        victim = cache_gate.CURRENT / 'udp-reuse-stock-a.json'
+        original_read = Path.read_bytes
+
+        def altered(path):
+            data = original_read(path)
+            if path == victim:
+                record = json.loads(data)
+                record['trials'][0]['pid'] = 999999999
+                return json.dumps(record).encode()
+            return data
+
+        with patch.object(Path, 'read_bytes', altered), \
+                self.assertRaisesRegex(ValueError, 'current default cache and UDP reuse changed'):
+            aggregate.cache_and_udp_pids()
 
 
 if __name__ == '__main__':

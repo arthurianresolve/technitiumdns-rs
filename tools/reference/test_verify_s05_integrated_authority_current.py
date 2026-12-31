@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import runtime_source
 import verify_s05_integrated_authority_current as verifier
 
 
@@ -34,6 +35,11 @@ class CurrentIntegratedAuthorityTests(unittest.TestCase):
 
     def test_archive_mode_accepts_the_pinned_capture_without_current_source_credit(self):
         result = self.run_verifier(require_current=False)
+        self.assertEqual(result['review_status'], 'independent review pending')
+
+    def test_archive_mode_does_not_require_capture_source_to_match_head(self):
+        with patch.object(runtime_source, 'same_runtime_source', return_value=False):
+            result = self.run_verifier(require_current=False)
         self.assertEqual(result['review_status'], 'independent review pending')
 
     def test_results_must_match_the_frozen_baseline(self):

@@ -6,11 +6,13 @@ The pair retains client replies, upstream requests, process identities, raw
 capture hashes, and the daemon executable digest. Its candidate reports and
 pair record pass the original-fixture controls.
 
-Verify this archived pair with:
+The integrated forwarder verifier keeps this historical pair separate from the
+newer current-source pair. It checks the archive digest and validates the
+export against its pinned capture without requiring the old daemon source to
+match `HEAD`:
 
 ```sh
-python3 -B tools/reference/replay_native_ecs_zero_denial.py \
-  --verify-export evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh
+python3 -B tools/reference/verify_integrated_forwarder.py
 ```
 
 This refresh covers wire and upstream-work observations. The parent integrated

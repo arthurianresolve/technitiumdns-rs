@@ -48,9 +48,23 @@ class CurrentSignedEcsVerifierTests(unittest.TestCase):
         record['stock']['trials'][0]['queries'].pop()
         (self.folder / name).write_text(json.dumps(record))
         with patch.object(verifier, 'verify_record') as record_verifier, \
-                self.assertRaisesRegex(ValueError, 'peer query counts'):
+                self.assertRaisesRegex(ValueError, 'peer query counts|per-source query multiplicity'):
             self.run_verifier()
         self.assertEqual(record_verifier.call_count, 1)
+
+    def test_peer_validation_types_cannot_offset_each_other(self):
+        name = 'ecs-dot-exact.json'
+
+        def redistribute_validation(record):
+            queries = record['stock']['trials'][0]['queries']
+            row = next(query for query in queries
+                       if query['source'] == '2001:db8::22'
+                       and query['name'] == 'com.' and query['type'] == 'DNSKEY')
+            row['type'] = 'DS'
+
+        self.mutate_json(name, redistribute_validation)
+        with self.assertRaisesRegex(ValueError, 'per-source query multiplicity differs'):
+            self.run_verifier(require_current=False)
 
     def test_missing_schedule_is_rejected(self):
         (self.folder / verifier.RECORDS[0]).unlink()

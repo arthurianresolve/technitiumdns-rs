@@ -16,6 +16,7 @@ from verify_integrated_denial_supplement import verify as verify_denial_suppleme
 FOLDER = trials.FOLDER
 CURRENT_DENIAL = trials.ROOT / 'evidence/s05/denial-current-22c13e01'
 CURRENT_DENIAL_SHA = '7632437a9f928edb2e561ba3caed6de3fb75f08c10484101d44b118fcbb710eb'
+ARCHIVED_DENIAL_SHA = '471df26de07d950c2068f74a2aaf270a9fccf633987a9a4dca59fe6de003f392'
 
 
 def read(name):
@@ -37,6 +38,16 @@ def check_processes(seen, pids):
     for pid in pids:
         require(type(pid) is int and pid > 0 and pid not in seen, 'integrated daemon identity reused')
         seen.add(pid)
+
+
+def verify_archived_denial():
+    """Keep the superseded current-source pair independently integrity-checked."""
+    folder = trials.FOLDER / 'current-denial-refresh'
+    spec, original = denial.inputs_and_reference()
+    denial.check_fixture(spec, original)
+    verify_group(trials.ROOT, sorted(folder.glob('*.json')), ARCHIVED_DENIAL_SHA,
+                 'archived integrated forwarder denial refresh')
+    denial.verify_export(folder, spec, original, require_current=False)
 
 
 def check_matrix(build, seen):
@@ -109,6 +120,7 @@ def check_denials(build, seen):
 
 def verify():
     build = trials.verify()
+    verify_archived_denial()
     source_requalification = build['_source_requalification']
     seen = set()
     for part in 'ab':

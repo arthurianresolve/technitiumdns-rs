@@ -24,7 +24,7 @@ The exact source bindings, command results, binary digests and limits are in
 [`integrated-forwarder-current-source-requalification.json`](integrated-forwarder-current-source-requalification.json).
 The full process matrix has not been recaptured, so the 94 authority controls,
 512 signed ECS replies and 256 snapshots remain attributed to `0ef9624d`. The
-[current-scope aggregate](verify_s05_current_scope_aggregate.py) checks 240
+[current-scope aggregate](../../tools/reference/verify_s05_current_scope_aggregate.py) checks 240
 distinct daemon identities across the current cache/UDP, signed ECS, signed
 authority and denial reports. The current denial pair does not include the
 historical cache observer; its 16 cache publications remain attributed to

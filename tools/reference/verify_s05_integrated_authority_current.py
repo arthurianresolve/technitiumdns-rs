@@ -10,7 +10,7 @@ from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from reviewed_evidence import verify_group
-from runtime_source import capture_runtime_source, validate_runtime_source
+from runtime_source import validate_runtime_source
 from verify_s05_gap_evidence import ARCHIVE_SHA, FOLDER as FROZEN_RESULTS, validate_integrated_build
 
 
@@ -76,8 +76,6 @@ def verify(*, require_current=True):
                 'current integrated authority sources or validation peer changed')
     validate_runtime_source(build['runtime_source'], ROOT, CAPTURE_COMMIT,
                             require_current=require_current)
-    require(build['runtime_source'] == capture_runtime_source(ROOT, CAPTURE_COMMIT),
-            'current integrated authority runtime snapshot differs')
     require(build['source_sha256'].keys() == SOURCE_PATHS | FIXTURE_PATHS,
             'current integrated authority source inventory differs')
     for path, digest in build['source_sha256'].items():

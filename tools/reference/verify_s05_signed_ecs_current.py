@@ -1,11 +1,12 @@
 """Verify the current-source signed ECS matrix as a separate S05 scope."""
 
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
 import re
 
-from check_signed_ecs_overlap import PROBE, POOL, SOURCES, verify as verify_record
+from check_signed_ecs_overlap import CHAIN, PROBE, POOL, SOURCES, verify as verify_record
 from compare_policy_lists import require
 from observe_bind_ecs_views import ROOT, committed, overlay
 from reviewed_evidence import verify_group
@@ -27,10 +28,25 @@ PROJECT_TARGETS = {
     'tdns_resolver', 'tdns_transport', 'tdns_wire', 'tdnsd', 'hickory_net',
     'hickory_proto', 'hickory_resolver',
 }
+PEER_REPETITIONS = {'overlap': 2, 'exact': 3, 'zero-cap': 1}
 
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def validate_current_peer_work(trial, schedule):
+    repetitions = PEER_REPETITIONS[schedule]
+    expected_chain = Counter({pair: repetitions for pair in CHAIN})
+    for source in SOURCES:
+        peer = [query for query in trial['queries'] if query['source'] == source]
+        leaves = [query for query in peer if query['type'] == 'A']
+        validation = [query for query in peer if query['type'] != 'A']
+        chain_counts = Counter((query['name'], query['type']) for query in validation)
+        require(
+            len(leaves) == repetitions and chain_counts == expected_chain
+            and all(query['ecs'] is None for query in validation),
+            'current signed ECS per-source query multiplicity differs')
 
 
 def verify(*, require_current=True):
@@ -82,7 +98,8 @@ def verify(*, require_current=True):
                 pid = trial['daemon_pid']
                 require(pid not in process_ids, 'current signed ECS daemon process identity was reused')
                 process_ids.add(pid)
-                expected_peer_queries = {'overlap': 16, 'exact': 24, 'zero-cap': 8}[schedule]
+                validate_current_peer_work(trial, schedule)
+                expected_peer_queries = (len(CHAIN) + 1) * PEER_REPETITIONS[schedule]
                 require(all(sum(query['source'] == source for query in trial['queries'])
                             == expected_peer_queries for source in SOURCES),
                         'current signed ECS peer query counts differ')
