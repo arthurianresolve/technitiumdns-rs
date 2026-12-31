@@ -1,0 +1,272 @@
+{
+  "case": "S15-IO-001",
+  "target_credit": 0,
+  "driver": "24e50b71e7b7cfb2803e678bf328b5f77cd0df13888d4e0ef92bec9fa64428aa",
+  "observer": "libmemusage.so",
+  "libc": "glibc 2.41",
+  "workload": "6733701c7c684b0a883af0b72b5a16188c86ef6ae2a701d0d9de06559364d9c5",
+  "build": {
+    "commit": "f0aedd8d24b2ad3f6f91c3e87023130d2d064539",
+    "command": [
+      "cargo",
+      "+1.99.1",
+      "build",
+      "--release",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd"
+    ],
+    "lock": "19b4c7b6ad4af1e6b47c3e390b157665ae61ccd81b9cd46a20e9b8300f46a2ec",
+    "sources": {
+      "turn_build.py": "f72b3ecf00622374f73c4b492ae54d24aa3e0af8d55d446c0b8d79dfc13fb02c",
+      "turn.rs": "2c007d65efffce186bd89871f62a356e72542284a89d7d69bf9c4af34fb09c15",
+      "turn_checks.rs": "f23742c1611d3a54a03ebacfc138d9dfd5f63ab5078043c93de1cda60750fc7f",
+      "first_poll_build.py": "4a99a009c47d0107288e3ea463f5f5a831e50d2417cd44ce5858e43edf9f86c0",
+      "first_poll.rs": "402511cd3598b89df1cb240d52a14e697475d9fe85078c1352e968b557c58c5e",
+      "idle_build.py": "10ebb25717ddde466708fc01dfff620fab3f45c691050cb56f7f00978c68a31a",
+      "reuse_build.py": "bd5fd08f9e9562966d93a2e34cedebfb9cded7b53df84d4c5da51bae67b3fa87",
+      "reuse.rs": "6ffe5a6bf536d467d4183e51fa89b90c0bc4389160d64c418a1b794fbbeae244",
+      "overlay.py": "1453f944708126632b43fdda981b6a307d97ccfe73b11aee1b69a4747df4421e"
+    },
+    "actors": {
+      "stock": {
+        "binary": "5db531769212a60df4d96b771fc2446c555a435d17ae7899aa5b73a6ebc800e7",
+        "inputs": {
+          "crates/tdns-transport/src/lib.rs": "d5f2ad839bb0226d5e6acd6b524cc5527d48cc20a667475a0a57d76c58e0cc6f",
+          "crates/tdns-transport/src/ingress.rs": "b7a3ac49783208121fff32e5f0690cdaac0e09c6c03c01e907f16cd8487f0a25",
+          "crates/tdns-engine/src/lib.rs": "93d8647371e08f4b8ec3a57ce776a0b806fc22e4abff4a66c62371f66ed505b6",
+          "crates/tdns-transport/src/udp_destination.rs": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c"
+        }
+      },
+      "first": {
+        "binary": "0241e710664281de7ab10f1f804f84d9c962f1522ae8a5d1a3940f1c125d93eb",
+        "inputs": {
+          "crates/tdns-transport/src/lib.rs": "c2b74426089b24b04af17b18dfd04b6b4880987f8894a7d665f4b3a765cc01e2",
+          "crates/tdns-transport/src/ingress.rs": "a6a70670224c32dfa18f04692658d0b9bfb832f3da7230852975e9ccfe52db5d",
+          "crates/tdns-engine/src/lib.rs": "93d8647371e08f4b8ec3a57ce776a0b806fc22e4abff4a66c62371f66ed505b6",
+          "crates/tdns-transport/src/udp_destination.rs": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c",
+          "crates/tdns-transport/src/first_poll.rs": "402511cd3598b89df1cb240d52a14e697475d9fe85078c1352e968b557c58c5e"
+        }
+      },
+      "bounded": {
+        "binary": "ff6502ac748397be47ba4d685960c6f8b80bba9c6eb6bf969721a5b986873850",
+        "inputs": {
+          "crates/tdns-transport/src/lib.rs": "51d9ddc1e9678d8e8343407ee7efe5a2dc70176ca17d0911270e67466eb1c900",
+          "crates/tdns-transport/src/ingress.rs": "244e39c1c2882a5c32d3bb05fc65681842225479a677ea7a203c8a04e8644ab3",
+          "crates/tdns-engine/src/lib.rs": "93d8647371e08f4b8ec3a57ce776a0b806fc22e4abff4a66c62371f66ed505b6",
+          "crates/tdns-transport/src/udp_destination.rs": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c",
+          "crates/tdns-transport/src/first_poll.rs": "402511cd3598b89df1cb240d52a14e697475d9fe85078c1352e968b557c58c5e",
+          "crates/tdns-transport/src/turn.rs": "2c007d65efffce186bd89871f62a356e72542284a89d7d69bf9c4af34fb09c15"
+        }
+      },
+      "bounded-pool": {
+        "binary": "06307b18da938ec263103543c12e89eae5c63b859da33af559f290371b380c90",
+        "inputs": {
+          "crates/tdns-transport/src/lib.rs": "4f83ba2ee3e17850f95f6fa31ddca3907e7c65bc08d01ebf52513dd16e753e85",
+          "crates/tdns-transport/src/ingress.rs": "927b02ae099d764055110b2ac3dbbf5efa5c685c5cce557b3d2a98f1a24229a1",
+          "crates/tdns-engine/src/lib.rs": "27f261052d6838cbd9a050e5dfe83c4434eb631f54e20a0b013740da904d33cb",
+          "crates/tdns-transport/src/udp_destination.rs": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c",
+          "crates/tdns-transport/src/first_poll.rs": "402511cd3598b89df1cb240d52a14e697475d9fe85078c1352e968b557c58c5e",
+          "crates/tdns-transport/src/turn.rs": "2c007d65efffce186bd89871f62a356e72542284a89d7d69bf9c4af34fb09c15",
+          "crates/tdns-transport/src/reuse.rs": "6ffe5a6bf536d467d4183e51fa89b90c0bc4389160d64c418a1b794fbbeae244"
+        }
+      }
+    },
+    "blocked_send_fixture": "86916fafbd4d06e8026a7209e9a52c4a5acedee1f133b1135480a0b5aaa557f2"
+  },
+  "runs": [
+    {
+      "series": 0,
+      "actor": "stock",
+      "profile": "primed",
+      "replies": 256,
+      "calls": 11773,
+      "requested_bytes": 15580148
+    },
+    {
+      "series": 0,
+      "actor": "stock",
+      "profile": "sequential",
+      "replies": 768,
+      "calls": 22270,
+      "requested_bytes": 31089140
+    },
+    {
+      "series": 0,
+      "actor": "stock",
+      "profile": "burst",
+      "replies": 768,
+      "calls": 22269,
+      "requested_bytes": 31088628
+    },
+    {
+      "series": 0,
+      "actor": "first",
+      "profile": "primed",
+      "replies": 256,
+      "calls": 11507,
+      "requested_bytes": 15574916
+    },
+    {
+      "series": 0,
+      "actor": "first",
+      "profile": "sequential",
+      "replies": 768,
+      "calls": 21491,
+      "requested_bytes": 31054724
+    },
+    {
+      "series": 0,
+      "actor": "first",
+      "profile": "burst",
+      "replies": 768,
+      "calls": 21491,
+      "requested_bytes": 31054724
+    },
+    {
+      "series": 0,
+      "actor": "bounded",
+      "profile": "primed",
+      "replies": 256,
+      "calls": 11507,
+      "requested_bytes": 15574918
+    },
+    {
+      "series": 0,
+      "actor": "bounded",
+      "profile": "sequential",
+      "replies": 768,
+      "calls": 21491,
+      "requested_bytes": 31054726
+    },
+    {
+      "series": 0,
+      "actor": "bounded",
+      "profile": "burst",
+      "replies": 768,
+      "calls": 21491,
+      "requested_bytes": 31054726
+    },
+    {
+      "series": 0,
+      "actor": "bounded-pool",
+      "profile": "primed",
+      "replies": 256,
+      "calls": 11254,
+      "requested_bytes": 15415236
+    },
+    {
+      "series": 0,
+      "actor": "bounded-pool",
+      "profile": "sequential",
+      "replies": 768,
+      "calls": 20726,
+      "requested_bytes": 30567108
+    },
+    {
+      "series": 0,
+      "actor": "bounded-pool",
+      "profile": "burst",
+      "replies": 768,
+      "calls": 20726,
+      "requested_bytes": 30567108
+    },
+    {
+      "series": 1,
+      "actor": "bounded-pool",
+      "profile": "burst",
+      "replies": 768,
+      "calls": 20726,
+      "requested_bytes": 30567108
+    },
+    {
+      "series": 1,
+      "actor": "bounded-pool",
+      "profile": "sequential",
+      "replies": 768,
+      "calls": 20726,
+      "requested_bytes": 30567108
+    },
+    {
+      "series": 1,
+      "actor": "bounded-pool",
+      "profile": "primed",
+      "replies": 256,
+      "calls": 11254,
+      "requested_bytes": 15415236
+    },
+    {
+      "series": 1,
+      "actor": "bounded",
+      "profile": "burst",
+      "replies": 768,
+      "calls": 21491,
+      "requested_bytes": 31054726
+    },
+    {
+      "series": 1,
+      "actor": "bounded",
+      "profile": "sequential",
+      "replies": 768,
+      "calls": 21491,
+      "requested_bytes": 31054726
+    },
+    {
+      "series": 1,
+      "actor": "bounded",
+      "profile": "primed",
+      "replies": 256,
+      "calls": 11507,
+      "requested_bytes": 15574918
+    },
+    {
+      "series": 1,
+      "actor": "first",
+      "profile": "burst",
+      "replies": 768,
+      "calls": 21491,
+      "requested_bytes": 31054724
+    },
+    {
+      "series": 1,
+      "actor": "first",
+      "profile": "sequential",
+      "replies": 768,
+      "calls": 21491,
+      "requested_bytes": 31054724
+    },
+    {
+      "series": 1,
+      "actor": "first",
+      "profile": "primed",
+      "replies": 256,
+      "calls": 11507,
+      "requested_bytes": 15574916
+    },
+    {
+      "series": 1,
+      "actor": "stock",
+      "profile": "burst",
+      "replies": 768,
+      "calls": 22269,
+      "requested_bytes": 31088628
+    },
+    {
+      "series": 1,
+      "actor": "stock",
+      "profile": "sequential",
+      "replies": 768,
+      "calls": 22270,
+      "requested_bytes": 31089140
+    },
+    {
+      "series": 1,
+      "actor": "stock",
+      "profile": "primed",
+      "replies": 256,
+      "calls": 11773,
+      "requested_bytes": 15580148
+    }
+  ]
+}
