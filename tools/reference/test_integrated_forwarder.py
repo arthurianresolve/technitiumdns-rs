@@ -6,8 +6,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import S05_FORWARDER_FIXTURE, recorded_runtime
-import runtime_source
+from runtime_test_fixture import CURRENT, recorded_runtime
 import verify_integrated_forwarder as integrated
 import verify_forwarder_trials as trials
 
@@ -15,35 +14,64 @@ import verify_forwarder_trials as trials
 class IntegratedForwarderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(S05_FORWARDER_FIXTURE, 'verify_forwarder_trials',
+        # This source-scope requalification is candidate-specific, so exercise
+        # it against the committed candidate tree rather than the old capture.
+        cls.enterClassContext(recorded_runtime(CURRENT, 'verify_forwarder_trials',
                                                'verify_s05_gap_evidence', 'check_signed_ecs_overlap',
                                                'replay_native_ecs_zero_denial', 'verify_integrated_denial_supplement'))
         cls.build = integrated.read('build.json')
         cls.previous = json.loads((trials.ARCHIVE/'build.json').read_bytes())
 
     def test_complete_replay(self):
-        self.assertEqual(integrated.verify(), dict(authority_controls=94, signed_ecs_replies=512,
+        self.assertEqual(integrated.verify(), dict(source_requalification=dict(
+                                                      base_source_commit=self.build['source_commit'],
+                                                      current_source_commit=json.loads(
+                                                          trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes())['current_source_commit'],
+                                                      runtime_changed_paths=['crates/tdnsd/src/main.rs'],
+                                                      forwarding_tests=134, q046_shutdown_tests=1,
+                                                      full_process_matrix_replayed=False,
+                                                      review_status='candidate source-scope requalification; independent review pending'),
+                                                  authority_controls=94, signed_ecs_replies=512,
                                                   signed_ecs_snapshots=256, denial_publications=16,
                                                   forwarding_tests=134, supplemental_denial_daemons=4,
                                                   current_source_denial_daemons=2,
                                                   supplemental_denial_publications=16))
 
     def test_runtime_changes_reopen_the_whole_campaign(self):
-        original = runtime_source.runtime_objects
+        original = trials.runtime_changes
 
-        def changed(root, commit):
-            trees = original(root, commit)
-            return dict(trees, crates='0'*40) if commit == 'HEAD' else trees
+        def changed(root, before, after):
+            return sorted((*original(root, before, after), 'crates/tdns-policy/src/lib.rs'))
 
-        with patch.object(runtime_source, 'runtime_objects', side_effect=changed):
-            with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
+        with patch.object(trials, 'runtime_changes', side_effect=changed):
+            with self.assertRaisesRegex(ValueError, 'runtime changes exceed the shutdown-only scope'):
                 integrated.verify()
+
+    def test_source_requalification_rejects_scope_and_result_mutations(self):
+        record = json.loads(trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes())
+        mutations = (
+            (lambda item: item.update(runtime_changed_paths=['crates/tdns-resolver/src/pool.rs']),
+             'runtime changes exceed the shutdown-only scope'),
+            (lambda item: item.update(main_diff_sha256='0' * 64), 'shutdown diff changed'),
+            (lambda item: item['current_forwarding_test_run']['test_result'].update(passed=133),
+             'current-source forwarding test replay is incomplete'),
+            (lambda item: item['q046_integrated_condition_capture'].update(sha256='0' * 64),
+             'Q046 current-source shutdown evidence binding differs'),
+            (lambda item: item.update(full_process_matrix_replayed=True),
+             'integrated-forwarder requalification overstates its scope'),
+        )
+        for mutate, message in mutations:
+            with self.subTest(message=message):
+                changed = copy.deepcopy(record)
+                mutate(changed)
+                with self.assertRaisesRegex(ValueError, message):
+                    trials.validate_current_source_requalification(self.build, changed)
 
     def test_archive_cannot_qualify_the_current_daemon(self):
         old = copy.deepcopy(self.build)
         old.update(source_commit=self.previous['source_commit'], runtime_source=self.previous['runtime_source'])
-        with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
-            trials.validate_build(old, self.previous)
+        with self.assertRaisesRegex(ValueError, 'source requalification revision differs'):
+            trials.validate_current_source_requalification(old)
 
     def test_denial_pair_requires_its_own_capture_revision(self):
         changed = dict(self.build, denial_capture_commit='0' * 40)

@@ -1,0 +1,80 @@
+{
+  "schema": "technitiumdns-rs.integrated-forwarder-source-requalification.v1",
+  "base_source_commit": "0ef9624d0329a7646549caeaf776870ec897cfcc",
+  "current_source_commit": "252b8925f318ba603909acdff5932bd9f350869f",
+  "runtime_changed_paths": [
+    "crates/tdnsd/src/main.rs"
+  ],
+  "main_diff_sha256": "41586db88c585e12088171b10128cb07f053d6bcc273782147c95d5fa7a31535",
+  "forwarding_test_source": {
+    "path": "crates/tdnsd/tests/forwarding_reload.rs",
+    "base_git_blob": "da50bb7457fd551cc0644dfe4d28779a5fdce446",
+    "current_git_blob": "591cd54b4d5b6b1b38145e387dc54107f4167efa"
+  },
+  "current_forwarding_test_run": {
+    "command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--release",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config"
+    ],
+    "source_commit": "252b8925f318ba603909acdff5932bd9f350869f",
+    "test_result": {
+      "status": "ok",
+      "passed": 134,
+      "failed": 0,
+      "ignored": 0
+    },
+    "test_names_sha256": "f60bb064c77de8a86bd0bf2d433e6588236bbde3ba44b89f0dcad45ff35ec312",
+    "test_binary_sha256": "a5f33795b64a3f55f36e0334f9de97637652a017c07c1c909b01c4ae635aaeff",
+    "log_sha256": "c1ae5a60ff27832bafa23018a0e4330dc9e385121ae5ae0c9b5b25dc39bc455d"
+  },
+  "current_q046_shutdown_regression": {
+    "command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--release",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_reload",
+      "s05_multi_cap_004_reload_can_create_the_first_forwarder"
+    ],
+    "source_commit": "252b8925f318ba603909acdff5932bd9f350869f",
+    "test_result": {
+      "status": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "test_binary_sha256": "a19bea6d923d67e618c095957e6129fdddc6cf2f89ff5a66a046cc364fd148fd",
+    "log_sha256": "22b48a4aa075eac9177e39011d5a85cc9cf1fe6d382c253575bdeece05be44e5"
+  },
+  "q046_integrated_condition_capture": {
+    "path": "evidence/material-improvements/q046-native-quiescence-integrated.json",
+    "sha256": "3d7664a5d2c1cd5c8fc551bae123b0af98aa3d4926087201ae08bb6220e0fd68",
+    "source_commit": "3b22f1c9e1d17753f596ba8746edc30d3a66873c",
+    "candidate_pairs": 3,
+    "mcdc_records": 0,
+    "review_status": "pending independent review"
+  },
+  "full_process_matrix_replayed": false,
+  "limits": [
+    "The 162-daemon integrated forwarding process matrix remains bound to its original source commit; it is not relabeled as a current-source capture.",
+    "The sole production-source delta after that capture is Q046 shutdown draining after SIGTERM/SIGINT begins; all 134 locked release forwarding tests were rerun on current source and their case names match the captured inventory.",
+    "The current-source Q046 release regression and integrated condition profile exercise shutdown ownership sampling; candidate pairs receive no MC/DC credit and independent review remains pending.",
+    "Original comparisons, full process-matrix recapture, independent review and S05 acceptance remain separate."
+  ],
+  "review_status": "candidate source-scope requalification; independent review pending",
+  "current_denial_source_commit": "dff63aee4ff08dce90c99f4a14c3b6b12a508130",
+  "current_runtime_source_sha256": "2830577575ed7dfe810dac3d3b1e41b31cb128b87f8c7d53f0977bf8a68b21a7"
+}

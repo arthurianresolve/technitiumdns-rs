@@ -63,7 +63,7 @@ The configured-route Q046 check runs separately.
 | [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-current/manifest.json) | `eed03bdb` |
 | [S03 transport inventory](s03/current-refresh-dd8d505c/summary.json) | `dd8d505c` |
 | [S04 policy feed](s04/feed-status/decisions-44e29645.json) | `44e29645` |
-| [S05 integrated forwarding](s05/integrated-forwarder-0ef9624d/build.json) | `0ef9624d` |
+| [S05 integrated forwarding](s05/integrated-forwarder-0ef9624d/build.json) plus [current-source requalification](s05/integrated-forwarder-current-source-requalification.md) | Capture `0ef9624d`; current 134-test run and Q046 shutdown checks at `252b8925`. The 162-daemon process matrix remains pinned to its original source. |
 | [S06 routing and referrals](s06/native-integration-eca66a1b/report.json) | `eca66a1b` |
 | [S15 VM108 mixed TTL](s15/vm108-cache-c76eb208/report.json) | `c76eb208` |
 

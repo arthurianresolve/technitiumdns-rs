@@ -1290,7 +1290,9 @@
         "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/raw-a.json",
         "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/raw-b.json",
         "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/README.md",
-        "evidence/s05/integrated-forwarder-0ef9624d/README.md"
+        "evidence/s05/integrated-forwarder-0ef9624d/README.md",
+        "evidence/s05/integrated-forwarder-current-source-requalification.json",
+        "evidence/s05/integrated-forwarder-current-source-requalification.md"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py",
       "exclude_inputs": [

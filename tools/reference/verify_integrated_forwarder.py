@@ -24,7 +24,8 @@ def check_authority(record, build, expected):
             set(record['source_sha256']) == set(expected['source_sha256']) and
             record['fixtures_sha256'] == expected['fixtures_sha256'],
             'integrated forwarder source or fixture set differs')
-    validate_integrated_build(record, build['signed']['binary_sha256'], build['peer']['binary_sha256'])
+    validate_integrated_build(record, build['signed']['binary_sha256'], build['peer']['binary_sha256'],
+                              require_current=False)
     require(same_record(record['results'], expected['results']),
             'integrated signed routes, client replies or peer work changed')
 
@@ -42,7 +43,7 @@ def check_matrix(build, seen):
             record = read(f'ecs-{transport}-{schedule}.json')
             require((record['transport'], record['schedule'], record['source_commit']) ==
                     (transport, schedule, build['capture_commit']), 'signed matrix role or commit differs')
-            verify_ecs(record)
+            verify_ecs(record, require_current=False)
             require(record['overlay_sha256'] == build['matrix_observer_build']['pool_sha256'],
                     'signed ECS observer source differs from the measured build')
             for role in ('stock', 'observer'):
@@ -75,7 +76,7 @@ def check_denials(build, seen):
     for observer in read('cache.json'):
         require(observer['binary'] == build['observer']['binary_sha256'], 'scoped denial observer differs')
         check_processes(seen, [observer['pid']])
-    denial.verify_export(CURRENT_DENIAL, spec, original)
+    denial.verify_export(CURRENT_DENIAL, spec, original, require_current=False)
     current_pair = json.loads((CURRENT_DENIAL/'comparison.json').read_bytes())
     require(current_pair['source_commit'] != build['denial_capture_commit'],
             'current denial pair reused the historical capture revision')
@@ -85,6 +86,7 @@ def check_denials(build, seen):
 
 def verify():
     build = trials.verify()
+    source_requalification = build['_source_requalification']
     seen = set()
     for part in 'ab':
         record = read(f'integrated-{part}.json')
@@ -98,7 +100,8 @@ def verify():
     # supplemental pair is an independently retained historical repetition,
     # so it must remain bound to its own archived images.
     supplement = verify_denial_supplement(excluded_pids=seen)
-    return dict(authority_controls=94, signed_ecs_replies=replies, signed_ecs_snapshots=snapshots,
+    return dict(source_requalification=source_requalification,
+                authority_controls=94, signed_ecs_replies=replies, signed_ecs_snapshots=snapshots,
                 denial_publications=16, forwarding_tests=len(build['forwarding_tests']['passed']),
                 current_source_denial_daemons=current_source_denial_daemons,
                 supplemental_denial_daemons=supplement['processes'],
@@ -106,4 +109,4 @@ def verify():
 
 
 if __name__ == '__main__':
-    print(verify(), 'integrated forwarder checks passed. Independent review remains open.')
+    print(verify(), 'historical integrated forwarder and current-source scope checks passed. Independent review remains open.')

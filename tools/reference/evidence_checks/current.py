@@ -36,7 +36,8 @@ def verify():
     )
     subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/check_paired_interface_udp.py')], check=True)
     print('Q045 two-interface pinned-original/Rust capture verified; independent review and acceptance remain open.')
-    print(verify_integrated_forwarder(), 'integrated forwarder replay verified. Independent review remains open.')
+    print(verify_integrated_forwarder(),
+          'historical integrated forwarder plus current-source scope requalification verified. Independent review remains open.')
     print(verify_s03_refresh_inventory(), 'current-source S03 inventory verified; no pair or denominator credit; independent review remains open.')
     print(verify_s03_mapping_dispositions(), 'S03 mapping metadata reconciled; duplicate physical copies remain open; no accepted coverage credit.')
     print(verify_s03_client_admission_cli(), 'current-source admission-option candidate pairs verified; no accepted coverage credit; independent review remains open.')

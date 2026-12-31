@@ -13,7 +13,14 @@ from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source
-from runtime_source import VERIFICATION_PATHS
+from runtime_source import (
+    VERIFICATION_PATHS,
+    dirty_runtime_inputs,
+    dirty_verification_inputs,
+    runtime_changes,
+    runtime_objects,
+    same_runtime_source,
+)
 from forwarder_test_inputs import forwarding_test_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -53,6 +60,7 @@ PRE_NATIVE_QUIC_FOLDER = S05 / 'integrated-forwarder-83de0832'
 PRE_REPORT_TEST_FOLDER = S05 / 'integrated-forwarder-6dff0228'
 PRE_INDEXED_FIFO_FOLDER = S05 / 'integrated-forwarder-b142287c'
 FOLDER = S05 / 'integrated-forwarder-0ef9624d'
+CURRENT_SOURCE_REQUALIFICATION = S05 / 'integrated-forwarder-current-source-requalification.json'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
 REFRESHED_SHA = '89f1be275967611436cefd2af3bc23d4fe65ff9775bb61aa5db82f16181395b0'
@@ -105,6 +113,117 @@ def validate_input_inventory(inputs, previous):
             'forwarder fixture set incomplete or changed')
 
 
+def _git_text(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
+
+
+def validate_current_source_requalification(build, record=None):
+    """Verify the narrowly scoped Q046 shutdown change after the S05 capture."""
+    if record is None:
+        record = json.loads(CURRENT_SOURCE_REQUALIFICATION.read_bytes())
+    base = build['source_commit']
+    current = record['current_source_commit']
+    require(record.get('schema') == 'technitiumdns-rs.integrated-forwarder-source-requalification.v1'
+            and record.get('base_source_commit') == base
+            and re.fullmatch('[a-f0-9]{40}', current) is not None
+            and subprocess.run(['git', 'merge-base', '--is-ancestor', current, 'HEAD'],
+                               cwd=ROOT).returncode == 0,
+            'integrated-forwarder source requalification revision differs')
+    runtime_digest = sha256(json.dumps(runtime_objects(ROOT, current), sort_keys=True,
+                                       separators=(',', ':')).encode()).hexdigest()
+    ignored_config = subprocess.check_output(
+        ['git', 'ls-files', '--others', '--ignored', '--exclude-standard', '--', '.cargo'],
+        cwd=ROOT, text=True,
+    ).strip()
+    require(record['current_runtime_source_sha256'] == runtime_digest
+            and same_runtime_source(ROOT, current, 'HEAD')
+            and not dirty_runtime_inputs(ROOT) and not dirty_verification_inputs(ROOT)
+            and not ignored_config,
+            'integrated-forwarder current runtime source is dirty or mismatched')
+    require(record['runtime_changed_paths'] == ['crates/tdnsd/src/main.rs']
+            and runtime_changes(ROOT, base, current) == record['runtime_changed_paths'],
+            'integrated-forwarder runtime changes exceed the shutdown-only scope')
+    require(same_runtime_source(ROOT, base, record['current_denial_source_commit'])
+            and subprocess.run(['git', 'merge-base', '--is-ancestor', record['current_denial_source_commit'], current],
+                               cwd=ROOT).returncode == 0,
+            'integrated-forwarder denial source is outside the requalified runtime')
+
+    main_path = 'crates/tdnsd/src/main.rs'
+    main_diff = subprocess.check_output(
+        ['git', 'diff', '--no-ext-diff', '--unified=0', f'{base}..{current}', '--', main_path],
+        cwd=ROOT,
+    )
+    require(sha256(main_diff).hexdigest() == record['main_diff_sha256'],
+            'integrated-forwarder shutdown diff changed')
+    old_main = subprocess.check_output(['git', 'show', f'{base}:{main_path}'], cwd=ROOT, text=True)
+    marker = '    stop.send_replace(true);'
+    require(old_main.count(marker) == 1, 'integrated-forwarder shutdown marker is ambiguous')
+    marker_line = old_main.splitlines().index(marker) + 1
+    hunks = re.findall(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@',
+                       main_diff.decode(), flags=re.MULTILINE)
+    require(hunks and all(
+        (int(old_count or '1') == 0 and int(old_start) >= marker_line)
+        or int(old_start) > marker_line
+        for old_start, old_count, _, _ in hunks
+    ), 'integrated-forwarder production change is not confined to shutdown sampling')
+
+    test_source = record['forwarding_test_source']
+    test_path = 'crates/tdnsd/tests/forwarding_reload.rs'
+    require(test_source['path'] == test_path
+            and test_source['base_git_blob'] == _git_text('rev-parse', f'{base}:{test_path}')
+            and test_source['current_git_blob'] == _git_text('rev-parse', f'{current}:{test_path}'),
+            'Q046 forwarding regression source binding differs')
+
+    forwarding = record['current_forwarding_test_run']
+    expected_names = build['forwarding_tests']['passed']
+    expected_names_sha = sha256(json.dumps(sorted(expected_names), separators=(',', ':')).encode()).hexdigest()
+    require(forwarding['source_commit'] == current
+            and forwarding['command'] == [
+                'cargo', '+1.99.1', 'test', '--release', '--locked', '--offline',
+                '-p', 'tdnsd', '--test', 'forwarding_config',
+            ]
+            and forwarding['test_result'] == dict(status='ok', passed=134, failed=0, ignored=0)
+            and all(re.fullmatch('[a-f0-9]{64}', forwarding[key])
+                    for key in ('test_binary_sha256', 'log_sha256')),
+            'current-source forwarding test replay is incomplete')
+    require(len(expected_names) == 134 and forwarding['test_names_sha256'] == expected_names_sha,
+            'current-source forwarding test coverage differs')
+
+    shutdown = record['current_q046_shutdown_regression']
+    require(shutdown['source_commit'] == current
+            and shutdown['command'] == [
+                'cargo', '+1.99.1', 'test', '--release', '--locked', '--offline',
+                '-p', 'tdnsd', '--test', 'forwarding_reload',
+                's05_multi_cap_004_reload_can_create_the_first_forwarder',
+            ]
+            and shutdown['test_result'] == dict(status='ok', passed=1, failed=0, ignored=0)
+            and all(re.fullmatch('[a-f0-9]{64}', shutdown[key])
+                    for key in ('test_binary_sha256', 'log_sha256')),
+            'current-source Q046 shutdown regression is incomplete')
+
+    q046 = record['q046_integrated_condition_capture']
+    q046_path = ROOT / q046['path']
+    q046_record = json.loads(q046_path.read_bytes())
+    require(sha256(q046_path.read_bytes()).hexdigest() == q046['sha256']
+            and q046_record['source_commit'] == q046['source_commit']
+            and same_runtime_source(ROOT, q046['source_commit'], current)
+            and q046['candidate_pairs'] == 3 and q046['mcdc_records'] == 0
+            and q046['review_status'] == 'pending independent review',
+            'Q046 current-source shutdown evidence binding differs')
+    require(record['full_process_matrix_replayed'] is False
+            and record['review_status'] == 'candidate source-scope requalification; independent review pending',
+            'integrated-forwarder requalification overstates its scope')
+    return dict(
+        base_source_commit=base,
+        current_source_commit=current,
+        runtime_changed_paths=record['runtime_changed_paths'],
+        forwarding_tests=forwarding['test_result']['passed'],
+        q046_shutdown_tests=shutdown['test_result']['passed'],
+        full_process_matrix_replayed=False,
+        review_status=record['review_status'],
+    )
+
+
 def outcomes(report):
     """Keep ordered functional observations, excluding build and host measurements."""
     result = deepcopy(report)
@@ -134,7 +253,8 @@ def validate_build(build, previous):
         require(isinstance(commit, str) and re.fullmatch('[a-f0-9]{40}', commit) and
                 subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT).returncode == 0,
                 'forwarder source is outside the candidate history')
-        qualify_runtime_source(build['runtime_source'], ROOT, commit)
+        qualify_runtime_source(build['runtime_source'], ROOT, commit, require_current=False)
+    source_requalification = validate_current_source_requalification(build)
     # Expected observations remain immutable. Build inputs and collector sources
     # can change, and the loop below binds each to the actual committed producer.
     validate_input_inventory(build['inputs_sha256'], previous['inputs_sha256'])
@@ -199,6 +319,7 @@ def validate_build(build, previous):
                 for k in ('daemon_sha256', 'test_binary_sha256', 'log_sha256')) and
             set(previous['sharing']['passed']) <= set(tests['passed']) and
             tests['daemon_sha256'] != build['stock']['binary_sha256'], 'forwarder release test coverage differs')
+    return source_requalification
 
 
 def verify():
@@ -241,7 +362,7 @@ def verify():
     previous = json.loads((ARCHIVE / 'build.json').read_bytes())
     qualify_runtime_source(previous['runtime_source'], ROOT, previous['source_commit'], require_current=False)
     build = json.loads((FOLDER / 'build.json').read_bytes())
-    validate_build(build, previous)
+    source_requalification = validate_build(build, previous)
     validate_pair(*(json.loads((S05 / f'forwarder-trials-reference-{part}.json').read_bytes())
                     for part in ('a', 'b')))
     prior = outcomes(json.loads((S05 / 'forwarder-trials-f81a7e3-same-binary.json').read_bytes()))
@@ -249,6 +370,7 @@ def verify():
         for part in ('a', 'b'):
             compare(json.loads((folder / f'run-{part}.json').read_bytes()), prior,
                     evidence['stock']['binary_sha256'])
+    build['_source_requalification'] = source_requalification
     return build
 
 

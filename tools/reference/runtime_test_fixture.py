@@ -18,6 +18,7 @@ import runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
+CURRENT = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
 CACHE = 'ecdd85ab665591a5f6dde11c049cabe6dc05d614'
 REPLAY_FIXTURE = 'de162a205507e4ef7831d9bea08c4b2fa227363e'
 INDEXED_CACHE_FIXTURE = 'de46f69ef187ecfa7e3bd1107e4f2c58d246b399'
@@ -42,7 +43,13 @@ def checkout(commit):
 
 
 def _populate(root, commit):
-    if commit == CACHE:
+    if commit == CURRENT:
+        subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
+                        'tools/reference', 'tools/decision-coverage', 'tools/transport',
+                        'tools/resolver-spike', 'tools/perf', 'evidence/s00', 'evidence/s03',
+                        'evidence/s04', 'evidence/s05', 'evidence/s06',
+                        'evidence/material-improvements'], cwd=root, check=True, capture_output=True)
+    elif commit == CACHE:
         # Feed decision tests also need their compiled inventory and historical reports.
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
