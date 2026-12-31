@@ -25,7 +25,7 @@ import q046_native_quiescence_release as release  # noqa: E402
 SCHEMA = "technitiumdns-rs.q046-forwarder-shutdown.v1"
 REPLAY_SCHEMA = "technitiumdns-rs.q046-forwarder-shutdown-replay.v1"
 CASE = "S01-RESOURCE-001-Q046-SHUTDOWN-FORWARDER"
-FORWARDER_EXPRESSION = "current_forwarder_monitor(forwarder_resources)"
+FORWARDER_EXPRESSION = "forwarder_pending"
 DEADLINE_EXPRESSION = "tokio::time::Instant::now() < until"
 
 
@@ -41,8 +41,13 @@ def require(condition: bool, message: str) -> None:
 
 def site(shutdown: list[dict], expression: str) -> dict:
     lines = (ROOT / release.DAEMON_SOURCE).read_text().splitlines()
-    matches = [(number, line.find(expression) + 1)
-               for number, line in enumerate(lines, 1) if expression in line]
+    matches = []
+    for number, line in enumerate(lines, 1):
+        if expression == FORWARDER_EXPRESSION:
+            if "upstream_sockets_pending || native_resources_pending || forwarder_pending" in line:
+                matches.append((number, line.rfind(expression) + 1))
+        elif expression in line:
+            matches.append((number, line.find(expression) + 1))
     require(len(matches) == 1, f"shutdown expression is missing or ambiguous: {expression}")
     location = matches[0]
     found = [row for row in shutdown if (row["line"], row["column"]) == location]
@@ -247,11 +252,162 @@ def capture(binary: Path, profile_dir: Path, output: Path, build_receipt_path: P
     return report
 
 
+def validate_report(report: object, root: Path = ROOT) -> dict:
+    """Check committed provenance and branch observations without raw profiles."""
+    require(type(report) is dict and report.get("schema") == SCHEMA and report.get("case") == CASE,
+            "forwarder shutdown report identity differs")
+    commit = report.get("source_commit")
+    require(type(commit) is str and re.fullmatch(r"[0-9a-f]{40}", commit) is not None,
+            "forwarder shutdown source commit is malformed")
+    require(release.same_runtime_source(root, commit, "HEAD"),
+            "forwarder shutdown runtime source is stale")
+    require(report.get("source_snapshot") == {"schema": 1, "objects": release.objects(root, commit)},
+            "forwarder shutdown source snapshot differs")
+    require(report.get("runtime_tree") == release.objects(root, commit)["crates"],
+            "forwarder shutdown runtime tree differs")
+    require(report.get("configuration") ==
+            "Linux x86_64; default features; optimized tdnsd; explicit UDP forwarder",
+            "forwarder shutdown configuration differs")
+    toolchain = report.get("toolchain")
+    require(type(toolchain) is str and toolchain.startswith("rustc 1.99.1 ")
+            and "LLVM version: 23.1.1" in toolchain,
+            "forwarder shutdown toolchain differs")
+    for field in ("binary_sha256", "collector_sha256"):
+        require(type(report.get(field)) is str and re.fullmatch(r"[0-9a-f]{64}", report[field]),
+                f"forwarder shutdown {field} is malformed")
+    collector = "tools/decision-coverage/q046_forwarder_shutdown.py"
+    recorded_collector = subprocess.check_output(
+        ["git", "show", f"{commit}:{collector}"], cwd=root, stderr=subprocess.PIPE,
+    )
+    require(hashlib.sha256(recorded_collector).hexdigest() == report["collector_sha256"],
+            "forwarder shutdown collector differs from its capture commit")
+    source_hashes = report.get("source_sha256")
+    expected_source_hashes = {
+        release.DAEMON_SOURCE.as_posix(): hashlib.sha256(
+            subprocess.check_output(["git", "show", f"{commit}:{release.DAEMON_SOURCE.as_posix()}"], cwd=root)
+        ).hexdigest(),
+        "Cargo.lock": hashlib.sha256(subprocess.check_output(
+            ["git", "show", f"{commit}:Cargo.lock"], cwd=root,
+        )).hexdigest(),
+    }
+    require(source_hashes == expected_source_hashes,
+            "forwarder shutdown source-file digests differ")
+    receipt = report.get("build_receipt")
+    require(type(receipt) is dict and set(receipt) == {"path", "sha256"}
+            and type(receipt.get("path")) is str
+            and receipt["path"].startswith(".reference/")
+            and type(receipt.get("sha256")) is str
+            and re.fullmatch(r"[0-9a-f]{64}", receipt["sha256"]),
+            "forwarder shutdown build receipt reference is malformed")
+    namespace = report.get("namespace")
+    outer_namespace = report.get("outer_namespace")
+    require(type(namespace) is str and type(outer_namespace) is str
+            and namespace.startswith("net:[") and namespace.endswith("]")
+            and outer_namespace.startswith("net:[") and outer_namespace.endswith("]")
+            and namespace != outer_namespace,
+            "forwarder shutdown namespace isolation is not recorded")
+    observations = report.get("observations")
+    require(type(observations) is list and len(observations) == 2,
+            "forwarder shutdown observation count differs")
+    idle, held = observations
+    require(idle.get("case_id") == f"{CASE}-FORWARDER_IDLE"
+            and held.get("case_id") == f"{CASE}-FORWARDER_HELD"
+            and idle.get("process_id") != held.get("process_id"),
+            "forwarder shutdown processes or case IDs differ")
+    require(idle.get("held_query") is False and idle.get("peer_request_count") == 0
+            and held.get("held_query") is True and held.get("peer_request_count") == 1
+            and held.get("peer_request_withheld") is True,
+            "forwarder shutdown peer observations differ")
+    for item in observations:
+        require(item.get("config_sha256") == idle.get("config_sha256"),
+                "forwarder shutdown configuration changed between cases")
+        for field in ("config_sha256", "profile_sha256", "llvm_export_sha256"):
+            require(type(item.get(field)) is str and re.fullmatch(r"[0-9a-f]{64}", item[field]),
+                    f"forwarder shutdown {field} is malformed")
+        profile = item.get("profile")
+        require(type(profile) is str and Path(profile).name == profile
+                and profile.startswith("forwarder_") and profile.endswith(".profraw"),
+                "forwarder shutdown profile path is malformed")
+        rows = item.get("shutdown")
+        expected_sites = release.shutdown_spans()
+        require(type(rows) is list and len(rows) == 5,
+                "forwarder shutdown compiled-site count differs")
+        locations = set()
+        for row in rows:
+            require(type(row) is dict and type(row.get("compiled_occurrence")) is str
+                    and row["compiled_occurrence"], "forwarder shutdown compiled site is malformed")
+            location = (row.get("line"), row.get("column"))
+            require(type(location[0]) is int and type(location[1]) is int and location not in locations,
+                    "forwarder shutdown compiled site location is malformed or duplicated")
+            require(any(start <= location[0] <= end for start, end in expected_sites),
+                    "forwarder shutdown compiled site lies outside the source loop")
+            require(type(row.get("true_count")) is int and row["true_count"] >= 0
+                    and type(row.get("false_count")) is int and row["false_count"] >= 0,
+                    "forwarder shutdown compiled counts are malformed")
+            locations.add(location)
+        target = site(rows, FORWARDER_EXPRESSION)
+        if item is held:
+            require(target["true_count"] > 0,
+                    "held forwarder did not exercise the active monitor condition")
+        else:
+            require(target["true_count"] == 0 and target["false_count"] > 0,
+                    "idle forwarder did not exercise the quiescent monitor condition")
+    idle_site = site(idle["shutdown"], FORWARDER_EXPRESSION)
+    held_site = site(held["shutdown"], FORWARDER_EXPRESSION)
+    deadline = site(held["shutdown"], DEADLINE_EXPRESSION)
+    pair = report.get("candidate_pair")
+    require(pair == {
+        "compiled_occurrence": idle_site["compiled_occurrence"],
+        "line": idle_site["line"],
+        "column": idle_site["column"],
+        "condition": FORWARDER_EXPRESSION,
+        "false_case": idle["case_id"],
+        "true_case": held["case_id"],
+        "verdict": "candidate branch pair; independent review pending; no MC/DC credit",
+    } and idle_site["compiled_occurrence"] == held_site["compiled_occurrence"],
+            "forwarder shutdown candidate pair differs")
+    require(report.get("deadline") == {
+        "compiled_occurrence": deadline["compiled_occurrence"],
+        "true_count": deadline["true_count"],
+        "false_count": deadline["false_count"],
+        "verdict": "both outcomes observed with held forwarder work; independent review pending",
+    } and deadline["true_count"] > 0 and deadline["false_count"] > 0,
+            "forwarder shutdown deadline outcomes differ")
+    require(report.get("review_status") == "pending independent review"
+            and report.get("coverage_status") ==
+            "supplemental forwarder and deadline branches observed; no accepted MC/DC credit",
+            "forwarder shutdown coverage status overstates evidence")
+    return {
+        "source_commit": commit,
+        "observations": 2,
+        "forwarder_false_count": idle_site["false_count"],
+        "forwarder_true_count": held_site["true_count"],
+        "deadline_true_count": deadline["true_count"],
+        "deadline_false_count": deadline["false_count"],
+        "independent_review": "pending",
+        "mcdc_credit": "none",
+    }
+
+
+def validate_replay_manifest(manifest: object, report: dict, report_path: Path,
+                             root: Path = ROOT) -> dict:
+    require(type(manifest) is dict, "forwarder shutdown replay manifest is malformed")
+    summary = validate_report(report, root)
+    expected = {
+        "schema": REPLAY_SCHEMA,
+        "report": report_path.relative_to(root).as_posix(),
+        "report_sha256": sha(report_path),
+        "binary_sha256": report["binary_sha256"],
+        "result": {"status": "passed", **summary},
+    }
+    require(manifest == expected, "forwarder shutdown replay manifest differs")
+    return summary
+
+
 def replay(report_path: Path, binary: Path, profile_dir: Path) -> dict:
     report = json.loads(report_path.read_bytes())
     profile_dir = profile_dir.resolve()
-    require(report.get("schema") == SCHEMA and report.get("case") == CASE,
-            "forwarder shutdown report identity differs")
+    validate_report(report)
     commit = report.get("source_commit")
     require(type(commit) is str and release.same_runtime_source(ROOT, commit, "HEAD"),
             "forwarder shutdown runtime source is stale")

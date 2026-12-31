@@ -106,7 +106,7 @@ def _source_sites(lines: list[str]) -> dict[tuple[int, int], tuple[str, str]]:
     sites = {}
     for expression, group in EXPECTED_SITES:
         matches = []
-        for line_number in range(starts[0] + 1, ends[0] + 2):
+        for line_number in range(starts[0], ends[0] + 2):
             line = lines[line_number - 1]
             if expression == "while {":
                 column = line.find("{") if line.strip() == expression else -1
@@ -326,7 +326,7 @@ def validate_replay(replay: object, report: dict, report_path: Path) -> None:
         "scope": (
             "matching optimized default-feature Linux x86_64 Rust 1.99.1 daemon-only "
             "condition-instrumented tdnsd binary, build receipt and ignored raw profile; "
-            "the internal NativeSocketSnapshot conjunction remains outside this map"
+            "the internal NativeSocketSnapshot conjunction remains outside this compiled map"
         ),
     }
     require(replay == expected, "Q046 live-shutdown replay manifest differs")
