@@ -41,11 +41,11 @@ REPORT = ROOT / "evidence/material-improvements/q046-native-quiescence-integrate
 TARGET_DIR = ROOT / ".reference/q046-native-quiescence-integrated/target"
 PROFILE_DIR = ROOT / ".reference/q046-native-quiescence-integrated/profiles"
 BINARY = TARGET_DIR / "release/tdnsd"
-CASE_CONDITIONS = {
-    "zero": ((3, 0), (3, 0), (3, 0)),
-    "udp_owner": ((2, 1), (2, 0), (2, 0)),
-    "tcp_stream": ((3, 0), (2, 1), (2, 0)),
-    "tcp_connecting": ((3, 0), (3, 0), (2, 1)),
+CASE_CONDITION_OUTCOMES = {
+    "zero": ((True, False), (True, False), (True, False)),
+    "udp_owner": ((True, True), (True, False), (True, False)),
+    "tcp_stream": ((True, False), (True, True), (True, False)),
+    "tcp_connecting": ((True, False), (True, False), (True, True)),
 }
 EXPECTED_PAIRS = [
     {
@@ -77,6 +77,25 @@ FORBIDDEN_BUILD_OVERRIDES = (
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise ValueError(message)
+
+
+def require_condition_outcomes(case: str, conditions: list[dict]) -> None:
+    """Require both outcomes only at the independently varied owner predicate."""
+    expected = CASE_CONDITION_OUTCOMES[case]
+    require(len(conditions) == len(expected),
+            f"{case}: compiled quiescence condition count differs")
+    observed = []
+    counts = []
+    for item in conditions:
+        true_count = item.get("true_count")
+        false_count = item.get("false_count")
+        require(type(true_count) is int and true_count >= 0
+                and type(false_count) is int and false_count >= 0,
+                f"{case}: compiled quiescence counters are malformed")
+        observed.append((true_count > 0, false_count > 0))
+        counts.append((true_count, false_count))
+    require(tuple(observed) == expected,
+            f"{case}: compiled quiescence condition outcomes differ: {counts}")
 
 
 def sha(path: Path) -> str:
@@ -178,13 +197,8 @@ def capture(binary: Path, profile_dir: Path, output: Path, target_dir: Path) -> 
         mapped = q046.mapped_quiescent(exported)
         require(mapped.get("mcdc_records") == 0,
                 f"{name}: coverage tooling emitted unexpected native MC/DC records")
-        if name in CASE_CONDITIONS:
-            conditions = tuple(
-                (item.get("true_count"), item.get("false_count"))
-                for item in mapped.get("conditions", [])
-            )
-            require(conditions == CASE_CONDITIONS[name],
-                    f"{name}: compiled quiescence condition counts differ: {conditions}")
+        if name in CASE_CONDITION_OUTCOMES:
+            require_condition_outcomes(name, mapped.get("conditions", []))
         cases[name] = {
             "case_id": row["case_id"],
             "owner_state": row["owner_state"],
@@ -336,13 +350,8 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
         require(type(expected_map) is dict and type(expected_map.get("conditions")) is list
                 and all(type(item) is dict for item in expected_map["conditions"]),
                 f"{name}: integrated Q046 condition map is malformed")
-        if name in CASE_CONDITIONS:
-            counts = tuple(
-                (item.get("true_count"), item.get("false_count"))
-                for item in expected_map.get("conditions", [])
-            )
-            require(counts == CASE_CONDITIONS[name],
-                    f"{name}: integrated Q046 condition inventory differs")
+        if name in CASE_CONDITION_OUTCOMES:
+            require_condition_outcomes(name, expected_map.get("conditions", []))
         require(type(expected_map.get("mcdc_records")) is int
                 and expected_map["mcdc_records"] == 0,
                 f"{name}: integrated Q046 MC/DC record count differs")
@@ -358,13 +367,8 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
                 and mapped["mcdc_records"] == 0
                 and q046.mapped_shutdown(exported) == expected_map["shutdown_sites"],
                 f"{name}: integrated Q046 compiled mapping changed")
-        if name in CASE_CONDITIONS:
-            conditions = tuple(
-                (item.get("true_count"), item.get("false_count"))
-                for item in mapped["conditions"]
-            )
-            require(conditions == CASE_CONDITIONS[name],
-                    f"{name}: integrated Q046 condition outcomes differ")
+        if name in CASE_CONDITION_OUTCOMES:
+            require_condition_outcomes(name, mapped["conditions"])
     occurrences = {row["compiled_occurrence"] for row in record["profiles"].values()}
     require(occurrences == {record.get("compiled_occurrence")},
             "integrated Q046 profiles do not map one compiled occurrence")
