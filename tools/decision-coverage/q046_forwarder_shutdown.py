@@ -14,6 +14,7 @@ import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -22,6 +23,7 @@ sys.path.insert(0, str(ROOT / "tools/decision-coverage"))
 import q046_native_quiescence_release as release  # noqa: E402
 
 SCHEMA = "technitiumdns-rs.q046-forwarder-shutdown.v1"
+REPLAY_SCHEMA = "technitiumdns-rs.q046-forwarder-shutdown-replay.v1"
 CASE = "S01-RESOURCE-001-Q046-SHUTDOWN-FORWARDER"
 FORWARDER_EXPRESSION = "current_forwarder_monitor(forwarder_resources)"
 DEADLINE_EXPRESSION = "tokio::time::Instant::now() < until"
@@ -272,18 +274,20 @@ def replay(report_path: Path, binary: Path, profile_dir: Path) -> dict:
     observations = report.get("observations")
     require(type(observations) is list and len(observations) == 2,
             "forwarder shutdown observation count differs")
-    for item in observations:
-        profile_name = item.get("profile")
-        require(type(profile_name) is str and Path(profile_name).name == profile_name,
-                "forwarder shutdown profile path is malformed")
-        profile = profile_dir / profile_name
-        require(profile.is_relative_to(profile_dir.resolve()) and sha(profile) == item["profile_sha256"],
-                "forwarder shutdown raw profile differs")
-        exported = release.export_shutdown_profile(binary.resolve(), profile, profile_dir / "scratch")
-        require(exported["export_sha256"] == item["llvm_export_sha256"],
-                "forwarder shutdown LLVM export differs")
-        require(release.mapped_shutdown(exported) == item["shutdown"],
-                "forwarder shutdown compiled map differs")
+    with tempfile.TemporaryDirectory(prefix="tdns-q046-forwarder-replay-") as temporary:
+        scratch = Path(temporary)
+        for item in observations:
+            profile_name = item.get("profile")
+            require(type(profile_name) is str and Path(profile_name).name == profile_name,
+                    "forwarder shutdown profile path is malformed")
+            profile = profile_dir / profile_name
+            require(profile.is_relative_to(profile_dir) and sha(profile) == item["profile_sha256"],
+                    "forwarder shutdown raw profile differs")
+            exported = release.export_shutdown_profile(binary.resolve(), profile, scratch)
+            require(exported["export_sha256"] == item["llvm_export_sha256"],
+                    "forwarder shutdown LLVM export differs")
+            require(release.mapped_shutdown(exported) == item["shutdown"],
+                    "forwarder shutdown compiled map differs")
     idle, held = observations
     idle_site = site(idle["shutdown"], FORWARDER_EXPRESSION)
     held_site = site(held["shutdown"], FORWARDER_EXPRESSION)
@@ -317,7 +321,18 @@ def main() -> None:
     if args.replay is not None:
         require(args.build_receipt is None and args.outer_namespace is None,
                 "replay cannot include capture-only arguments")
-        print(json.dumps(replay(args.replay, args.binary, args.profile_dir), indent=2))
+        require(not args.output.exists(), "replay refuses to replace a manifest")
+        summary = replay(args.replay, args.binary, args.profile_dir)
+        manifest = {
+            "schema": REPLAY_SCHEMA,
+            "report": args.replay.resolve().relative_to(ROOT).as_posix(),
+            "report_sha256": sha(args.replay.resolve()),
+            "binary_sha256": sha(args.binary.resolve()),
+            "result": {"status": "passed", **summary},
+        }
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(manifest, indent=2) + "\n")
+        print(json.dumps(manifest, indent=2))
         return
     require(args.build_receipt is not None and args.outer_namespace,
             "capture requires --build-receipt and --outer-namespace")
