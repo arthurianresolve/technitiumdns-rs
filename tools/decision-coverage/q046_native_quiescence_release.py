@@ -55,6 +55,12 @@ def sha(path: Path) -> str:
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
+def captured_collector_sha(commit: str) -> str:
+    path = Path(__file__).resolve().relative_to(ROOT).as_posix()
+    source = subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=ROOT)
+    return hashlib.sha256(source).hexdigest()
+
+
 def git(*args: str) -> str:
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
@@ -434,8 +440,9 @@ def capture(binary: Path, output: Path, profile_dir: Path) -> dict:
 def verify(report_path: Path, binary: Path, profile_dir: Path) -> dict:
     report = json.loads(report_path.read_bytes())
     require(report.get("schema") == SCHEMA, "Q046 quiescence schema differs")
-    require(sha(Path(__file__).resolve()) == report["collector_sha256"], "collector changed since capture")
     commit = report["source_commit"]
+    require(captured_collector_sha(commit) == report["collector_sha256"],
+            "Q046 producer digest differs from its capture commit")
     require(report["source_snapshot"] == {"schema": 1, "objects": objects(ROOT, commit)},
             "source snapshot differs from capture commit")
     require(same_runtime_source(ROOT, commit, "HEAD"), "current runtime source differs from capture")

@@ -431,6 +431,39 @@ and `.profraw` files are not retained. The candidate pairs remain unreviewed
 and receive no MC/DC credit; shutdown outcomes and other compiled
 configurations remain incomplete.
 
+## Current-source release map at `b98191ba`
+
+The [current-source capture](q046-native-quiescence-release-b98191ba.json)
+repeats the four owner-state profiles against runtime commit
+`b98191ba72bf2453b83151f00a2beba480e647f9`. The compiled
+`NativeSocketSnapshot::quiescent` occurrence is mapped at
+`crates/tdns-resolver/src/native_sockets.rs:41`; the three zero-to-single-owner
+vectors still change one ordered condition at a time. The executable digest is
+`50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5`.
+
+The producer replay passed with the matching instrumented binary and four raw
+profiles in ignored `.reference/q046-current-b98191ba` storage. Those files
+remain outside Git. The [replay manifest](q046-native-quiescence-replay-b98191ba.json)
+binds all four profile hashes, regenerated LLVM export hashes, report digest,
+collector and executable. The repository verifier checks this current record
+and the archived `1e97e134` record separately. LLVM still emitted zero native
+MC/DC records, and no independent review has accepted the candidate pairs.
+
+Replay the current record with the matching ignored binary and profiles:
+
+```sh
+python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
+  --binary .reference/q046-current-b98191ba/tdnsd \
+  --profile-dir .reference/q046-current-b98191ba/profiles \
+  --replay evidence/material-improvements/q046-native-quiescence-release-b98191ba.json
+```
+
+The same profiles map five shutdown source occurrences in `tdnsd::run`, but
+both available observations are false-only and the deadline comparison is not
+evaluated. This map refreshes the recorded source and occurrence; it does not
+close the daemon-wide coverage gap, add coverage credit, refresh the schema-7
+resource comparison, or accept S01.
+
 ## Current-source input boundary
 
 The [source scope](../../tools/reference/q046_source_scope.py) separates

@@ -3341,6 +3341,54 @@
         "evidence/material-improvements/dnscrypt-ownership-9849ac02"
       ],
       "checker": "tools/reference/verify_dnscrypt_resources.py"
+    },
+    {
+      "id": "q046-native-quiescence-release",
+      "slice": "S01",
+      "cases": [
+        "S01-RESOURCE-001"
+      ],
+      "baseline": "b98191ba72bf2453b83151f00a2beba480e647f9",
+      "inputs": [
+        "crates/tdns-resolver/src/native_sockets.rs",
+        "crates/tdnsd/src/main.rs",
+        "Cargo.lock",
+        "tools/decision-coverage/q046_native_quiescence_release.py",
+        "tools/reference/runtime_source.py",
+        "tools/reference/verify_q046_quiescence_record.py",
+        "tools/reference/test_q046_quiescence_record.py",
+        "evidence/material-improvements/q046-native-quiescence-release.json",
+        "evidence/material-improvements/q046-native-quiescence-release-b98191ba.json",
+        "evidence/material-improvements/q046-native-quiescence-replay-b98191ba.json",
+        "evidence/material-improvements/Q046-NATIVE-SOCKETS.md",
+        "technitiumdns-rs/Technitium-Rust-Decision-Coverage.md",
+        "technitiumdns-rs/Technitium-Rust-Behaviour-Questions.tsv"
+      ],
+      "checker": "tools/reference/verify_q046_quiescence_record.py"
+    },
+    {
+      "id": "q042-udp-turn-diagnostic",
+      "slice": "S15",
+      "cases": [
+        "Q042",
+        "S15-IO-001"
+      ],
+      "baseline": "b98191ba72bf2453b83151f00a2beba480e647f9",
+      "inputs": [
+        "tools/perf/Q042.md",
+        "tools/perf/README.md",
+        "tools/perf/q042/turn.rs",
+        "tools/perf/q042/turn_alloc.py",
+        "tools/perf/q042/turn_build.py",
+        "tools/perf/q042/turn_checks.rs",
+        "tools/perf/q042/turn_trial.py",
+        "tools/perf/q042/slot.rs",
+        "tools/perf/q042/slot_build.py",
+        "tools/perf/q042/slot_trial.py",
+        "tools/perf/test_q042_turn.py",
+        "evidence/s15/udp-turn-f0aedd8d"
+      ],
+      "checker": "tools/perf/test_q042_turn.py"
     }
   ]
 }

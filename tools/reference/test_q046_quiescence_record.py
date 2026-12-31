@@ -21,10 +21,16 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
         summary = record_check.verify()
 
         self.assertEqual(summary["record_consistency"], "verified")
+        self.assertTrue(summary["runtime_source_current"])
         self.assertEqual(summary["ownership_cases"], 4)
         self.assertEqual(summary["candidate_pairs"], 3)
         self.assertEqual(summary["shutdown_sites"], 5)
         self.assertEqual(summary["mcdc_records"], 0)
+        self.assertEqual(
+            summary["historical_source_commit"],
+            "1e97e134e7cd55457e67c5b39ca0b12026befa50",
+        )
+        self.assertFalse(summary["historical_runtime_source_current"])
         self.assertEqual(summary["negative_controls_rejected"], [
             "source provenance", "case identity", "sample consistency", "compiled counts",
             "condition mapping", "candidate target", "unsupported coverage claim",
@@ -60,16 +66,16 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
         shifted_source = ["// inserted source line", *(f"  {line}" for line in source)]
         shifted = record_check.expected_shutdown(shifted_source)
 
-        self.assertEqual(
-            [(row[1], row[2]) for row in shifted],
-            [(row[1] + 1, row[2] + 2) for row in original],
-        )
+        self.assertEqual(set(shifted), {(line + 1, column + 2) for line, column in original})
         retained = [
-            (site["compiled_occurrence"], site["line"], site["column"],
-             site["true_count"], site["false_count"])
+            (site["line"], site["column"], site["true_count"], site["false_count"])
             for site in self.record["profiles"]["zero"]["shutdown"]
         ]
-        self.assertEqual(retained, original)
+        self.assertEqual(
+            set(retained),
+            {(line, column, true_count, false_count)
+             for (line, column), (_, true_count, false_count) in original.items()},
+        )
 
     def test_native_mapping_tracks_source_lines_and_columns_in_the_capture_snapshot(self):
         source = record_check._git_bytes(
@@ -87,6 +93,30 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
             tuple(condition["column"] for condition in retained["conditions"]),
             original_columns,
         )
+
+    def test_current_record_binds_the_new_compiled_occurrences(self):
+        summary = record_check.validate_record(self.record)
+
+        self.assertEqual(summary["source_commit"], "b98191ba72bf2453b83151f00a2beba480e647f9")
+        self.assertIn("NativeSocketSnapshot9quiescent", summary["compiled_occurrence"])
+        self.assertTrue(summary["runtime_source_current"])
+
+    def test_compiled_symbol_is_not_free_form_metadata(self):
+        altered = copy.deepcopy(self.record)
+        altered["profiles"]["zero"]["quiescent"]["compiled_occurrence"] = "forged"
+
+        with self.assertRaisesRegex(ValueError, "compiled native-socket quiescence occurrence"):
+            record_check.validate_record(altered)
+
+    def test_raw_profile_replay_record_is_bound_to_all_artifacts(self):
+        report_path = record_check.RECORD
+        report = json.loads(report_path.read_bytes())
+        replay = json.loads(record_check.REPLAY_RECORD.read_bytes())
+
+        record_check.validate_replay(replay, report, report_path)
+        replay["raw_profiles"]["zero"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "replay record differs"):
+            record_check.validate_replay(replay, report, report_path)
 
 
 if __name__ == "__main__":

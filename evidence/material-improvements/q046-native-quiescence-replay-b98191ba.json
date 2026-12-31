@@ -1,0 +1,28 @@
+{
+  "schema": "technitiumdns-rs.q046-native-quiescence-replay.v1",
+  "source_commit": "b98191ba72bf2453b83151f00a2beba480e647f9",
+  "report": "evidence/material-improvements/q046-native-quiescence-release-b98191ba.json",
+  "report_sha256": "c78e661b4aa9d92cd36a59e12b3cea2571df143a33b57a1de9ac12ee5aa5c73f",
+  "binary_sha256": "50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5",
+  "collector_sha256": "4a3b0d7c6bff7835df8dfd407ff181f55e4f707a8b4bcdf29107eb7a0923acfd",
+  "raw_profiles": {
+    "zero": "60d5ba7d8828f92d61cb179e256961a18861e1f8b9484cbb401fde26e2aaebd4",
+    "udp_owner": "5bd37696921b0bdddd60216a9d2a456bcca946dacfe05e73df6b3f095f0626b9",
+    "tcp_stream": "44524aab4ebc28c50ba381076f7481aadb3ec033dfa7a98a28ad40f50b79ea2e",
+    "tcp_connecting": "e9c4ac206d539394ded601df1b27871ff5c1ee7e27c8c43681fecce9450acb34"
+  },
+  "llvm_exports": {
+    "zero": "fdaacb79d97b9cac26c35f09475af03dcda5f53bc9c6e79a1b4bdce1544467c1",
+    "udp_owner": "6a74b941f1bf4ade022fac3e33e57899d861e124a6d1189a7e53296f6d854091",
+    "tcp_stream": "01564127b7c07bba77af5358f61d6af8013980909e3caab5a3004602fa237178",
+    "tcp_connecting": "e94a02d2782fa03b966e8c66a67dd554134d5ed383b6f01addc88565c55e8ffc"
+  },
+  "replay_result": {
+    "status": "passed",
+    "ownership_cases": 4,
+    "candidate_pairs": 3,
+    "mcdc_records": 0,
+    "independent_review": "pending"
+  },
+  "scope": "matching optimized default-feature Linux x86_64 instrumented daemon and all four ignored raw profiles; exact LLVM exports regenerated"
+}

@@ -9,6 +9,9 @@ the schema-6 runtime.
 The [Q046 ownership report](Q046-NATIVE-SOCKETS.md#current-schema-7-pair)
 separates configured-route observations from the feature-enabled DNSCrypt
 lifecycle. The latter attributes Linux listener sockets to the daemon.
+The [current-source quiescence map](q046-native-quiescence-release-b98191ba.json)
+refreshes the three candidate native-socket condition pairs and shutdown-site
+coordinates; active shutdown outcomes and independent MC/DC review remain open.
 [QUIC functional tests](Q046-QUIC-SOCKETS.md) cover selected listener and
 managed DoQ sockets. The [opt-in persistent cache](../s05/MI-039-PERSISTENT-CACHE.md)
 has its own budget and usage sample.

@@ -17,11 +17,13 @@ import subprocess
 import sys
 
 from compare_policy_lists import require
-from runtime_source import objects
+from runtime_source import objects, same_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
-RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-release.json"
+HISTORICAL_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-release.json"
+RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-release-b98191ba.json"
+REPLAY_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-replay-b98191ba.json"
 COLLECTOR_PATH = "tools/decision-coverage/q046_native_quiescence_release.py"
 # Historical release capture predates the collector's first repository commit.
 # Pin its exact recorded bytes while allowing later captures to use the current
@@ -40,13 +42,22 @@ CASES = {
     "tcp_stream": ("S01-RESOURCE-001-Q046-QUIESCENCE-TCP_STREAM", (0, 1, 0)),
     "tcp_connecting": ("S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING", (0, 0, 1)),
 }
+COMPILED_OCCURRENCES = {
+    "1e97e134e7cd55457e67c5b39ca0b12026befa50": {
+        "quiescent": "_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent",
+        "closure": "_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
+        "run": "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
+    },
+    "b98191ba72bf2453b83151f00a2beba480e647f9": {
+        "quiescent": "_RNvMNtCs6qcjVi07Aoj_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent",
+        "closure": "_RNCNCNvCs1SZHxkC3rWI_5tdnsd3run0s8_0B5_",
+        "run": "_RNCNvCs1SZHxkC3rWI_5tdnsd3run0B3_",
+    },
+}
 CONDITION_EXPRESSIONS = (
     "self.udp_sockets == 0",
     "self.tcp_streams == 0",
     "self.tcp_connecting == 0",
-)
-COMPILED_OCCURRENCE = (
-    "_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent"
 )
 EXPECTED_CONDITIONS = {
     "zero": ((3, 0), (3, 0), (3, 0)),
@@ -55,15 +66,11 @@ EXPECTED_CONDITIONS = {
     "tcp_connecting": ((3, 0), (3, 0), (2, 1)),
 }
 EXPECTED_SHUTDOWN_BRANCHES = [
-    ("_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_", "!sample.quiescent()", 0, 1),
-    ("_RNCNCNvCs2rjIUAVAENJ_5tdnsd3run0s8_0B5_",
-     "!sample.upstream_sockets.quiescent()", 0, 1),
-    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
-     "resources.as_ref().is_some_and(|monitor| {", 0, 1),
-    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
-     "current_forwarder_monitor(&forwarder_resources)", 0, 1),
-    ("_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_",
-     "tokio::time::Instant::now() < until", 0, 0),
+    ("closure", "!sample.quiescent()", 0, 1),
+    ("closure", "!sample.upstream_sockets.quiescent()", 0, 1),
+    ("run", "resources.as_ref().is_some_and(|monitor| {", 0, 1),
+    ("run", "current_forwarder_monitor(&forwarder_resources)", 0, 1),
+    ("run", "tokio::time::Instant::now() < until", 0, 0),
 ]
 PAIR_VERDICT = "compiled branch outcomes observed; independent review pending; no MC/DC credit"
 REVIEW_STATUS = "pending independent review"
@@ -148,11 +155,11 @@ def native_quiescent_location(lines: list[str]) -> tuple[int, tuple[int, ...]]:
     return line, columns
 
 
-def expected_shutdown(lines: list[str]) -> list[tuple[str, int, int, int, int]]:
+def expected_shutdown(lines: list[str]) -> dict[tuple[int, int], tuple[str, int, int]]:
     """Bind retained branch locations to the shutdown span in captured source."""
     start, end = shutdown_span(lines)
-    rows = []
-    for occurrence, expression, true_count, false_count in EXPECTED_SHUTDOWN_BRANCHES:
+    rows = {}
+    for group, expression, true_count, false_count in EXPECTED_SHUTDOWN_BRANCHES:
         locations = []
         for line_number in range(start, end + 1):
             column = lines[line_number - 1].find(expression)
@@ -161,8 +168,10 @@ def expected_shutdown(lines: list[str]) -> list[tuple[str, int, int, int, int]]:
         require(len(locations) == 1,
                 f"Q046 shutdown expression is missing or ambiguous: {expression}")
         line, column = locations[0]
-        rows.append((occurrence, line, column, true_count, false_count))
-    return sorted(rows, key=lambda row: (row[0], row[1], row[2]))
+        require((line, column) not in rows,
+                f"Q046 shutdown locations collide: {expression}")
+        rows[(line, column)] = (group, true_count, false_count)
+    return rows
 
 
 def validate_record(record: object, root: Path = ROOT) -> dict:
@@ -192,12 +201,15 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
         "cargo", "+nightly-2026-11-09", "build", "--release", "--locked", "--offline",
         "-p", "tdnsd", "--bin", "tdnsd",
     ], "Q046 release build command differs")
+    require(commit in COMPILED_OCCURRENCES,
+            "Q046 compiled map source commit is not registered")
     _digest(record.get("binary_sha256"), "Q046 instrumented binary digest")
     _digest(record.get("collector_sha256"), "Q046 collector digest")
     current_collector = root / COLLECTOR_PATH
     require(record["collector_sha256"] == ARCHIVED_COLLECTOR_SHA256
             or (current_collector.is_file()
-                and _sha256(current_collector.read_bytes()) == record["collector_sha256"]),
+                and _sha256(_git_bytes(root, commit, COLLECTOR_PATH))
+                == record["collector_sha256"]),
             "Q046 collector differs from the retained capture")
 
     supplied_source_hashes = record.get("source_sha256")
@@ -246,8 +258,8 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
                 and _strict_int(mapped.get("line"), f"{name} quiescence line", 1) == native_line,
                 f"{name}: quiescence source location differs")
         occurrence = mapped.get("compiled_occurrence")
-        require(occurrence == COMPILED_OCCURRENCE,
-                f"{name}: compiled quiescence occurrence differs")
+        require(occurrence == COMPILED_OCCURRENCES[commit]["quiescent"],
+                f"{name}: compiled native-socket quiescence occurrence differs")
         occurrence_names.add(occurrence)
         function_count = _strict_int(mapped.get("function_count"), f"{name} function count", 1)
         conditions = mapped.get("conditions")
@@ -277,18 +289,39 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
         shutdown = row.get("shutdown")
         require(type(shutdown) is list and len(shutdown) == len(shutdown_expectations),
                 f"{name}: shutdown mapping is incomplete")
-        actual_shutdown = []
+        actual_shutdown = {}
+        shutdown_symbols = {"closure": set(), "run": set()}
         for site in shutdown:
             require(type(site) is dict, f"{name}: shutdown branch is malformed")
-            actual_shutdown.append((
-                site.get("compiled_occurrence"),
-                _strict_int(site.get("line"), f"{name} shutdown line", 1),
-                _strict_int(site.get("column"), f"{name} shutdown column", 1),
+            site_occurrence = site.get("compiled_occurrence")
+            require(site_occurrence in {
+                COMPILED_OCCURRENCES[commit]["closure"],
+                COMPILED_OCCURRENCES[commit]["run"],
+            },
+                    f"{name}: shutdown compiled occurrence differs")
+            line = _strict_int(site.get("line"), f"{name} shutdown line", 1)
+            column = _strict_int(site.get("column"), f"{name} shutdown column", 1)
+            location = (line, column)
+            require(location not in actual_shutdown,
+                    f"{name}: duplicate shutdown source occurrence")
+            actual_shutdown[location] = (
                 _strict_int(site.get("true_count"), f"{name} shutdown true count"),
                 _strict_int(site.get("false_count"), f"{name} shutdown false count"),
-            ))
-        require(actual_shutdown == shutdown_expectations,
+            )
+            expected_site = shutdown_expectations.get(location)
+            require(expected_site is not None,
+                    f"{name}: shutdown branch is outside the expected source map")
+            group, true_expected, false_expected = expected_site
+            require(site_occurrence == COMPILED_OCCURRENCES[commit][group],
+                    f"{name}: shutdown branch compiled occurrence differs")
+            require(actual_shutdown[location] == (true_expected, false_expected),
+                    f"{name}: shutdown branch outcomes differ")
+            shutdown_symbols[group].add(site_occurrence)
+        require(set(actual_shutdown) == set(shutdown_expectations),
                 f"{name}: shutdown branch inventory or outcomes differ")
+        require(all(len(symbols) == 1 for symbols in shutdown_symbols.values())
+                and shutdown_symbols["closure"].isdisjoint(shutdown_symbols["run"]),
+                f"{name}: shutdown compiled closure and run occurrences differ")
     require(len(occurrence_names) == 1, "Q046 quiescence map has multiple compiled occurrences")
 
     pairs = record.get("candidate_pairs")
@@ -321,23 +354,64 @@ def validate_record(record: object, root: Path = ROOT) -> dict:
             "Q046 record claims accepted MC/DC coverage")
     return {
         "source_commit": commit,
-        "compiled_occurrence": COMPILED_OCCURRENCE,
+        "compiled_occurrence": next(iter(occurrence_names)),
         "ownership_cases": len(CASES),
         "candidate_pairs": len(pairs),
         "shutdown_sites": len(shutdown_expectations),
         "mcdc_records": 0,
         "record_consistency": "verified",
-        "raw_profile_replay": "not performed; raw profiles and instrumented binary are not retained",
+        "runtime_source_current": same_runtime_source(root, commit, "HEAD"),
+        "raw_profile_replay": "not checked by the offline record validator",
         "independent_review": REVIEW_STATUS,
     }
 
 
+def validate_replay(replay: object, report: dict, report_path: Path) -> None:
+    """Bind the retained replay summary to the source report and every profile."""
+    require(type(replay) is dict, "Q046 raw-profile replay record is malformed")
+    expected = {
+        "schema": "technitiumdns-rs.q046-native-quiescence-replay.v1",
+        "source_commit": report["source_commit"],
+        "report": report_path.relative_to(ROOT).as_posix(),
+        "report_sha256": _sha256(report_path.read_bytes()),
+        "binary_sha256": report["binary_sha256"],
+        "collector_sha256": report["collector_sha256"],
+        "raw_profiles": {
+            name: row["profile_sha256"] for name, row in report["cases"].items()
+        },
+        "llvm_exports": {
+            name: row["llvm_export_sha256"] for name, row in report["profiles"].items()
+        },
+        "replay_result": {
+            "status": "passed", "ownership_cases": len(CASES),
+            "candidate_pairs": len(report["candidate_pairs"]), "mcdc_records": 0,
+            "independent_review": "pending",
+        },
+        "scope": "matching optimized default-feature Linux x86_64 instrumented daemon and all four ignored raw profiles; exact LLVM exports regenerated",
+    }
+    require(replay == expected, "Q046 raw-profile replay record differs from its capture")
+
+
 def verify(root: Path = ROOT) -> dict:
-    """Validate the committed report and mutation controls, without raw replay."""
-    record = json.loads((root / RECORD.relative_to(ROOT)).read_bytes())
+    """Validate current and archived reports, then mutate the current record."""
+    report_path = root / RECORD.relative_to(ROOT)
+    record = json.loads(report_path.read_bytes())
     summary = validate_record(record, root)
+    require(summary["runtime_source_current"],
+            "Q046 current release map is stale against the checked-out runtime")
+    replay_path = root / REPLAY_RECORD.relative_to(ROOT)
+    replay = json.loads(replay_path.read_bytes())
+    validate_replay(replay, record, report_path)
+    summary["raw_profile_replay"] = "passed; instrumented binary and raw profiles remain outside Git"
+    archived = json.loads((root / HISTORICAL_RECORD.relative_to(ROOT)).read_bytes())
+    archived_summary = validate_record(archived, root)
     controls = rejection_controls(record, root)
-    return {**summary, "negative_controls_rejected": controls}
+    return {
+        **summary,
+        "historical_source_commit": archived_summary["source_commit"],
+        "historical_runtime_source_current": archived_summary["runtime_source_current"],
+        "negative_controls_rejected": controls,
+    }
 
 
 def rejection_controls(record: dict, root: Path = ROOT) -> list[str]:

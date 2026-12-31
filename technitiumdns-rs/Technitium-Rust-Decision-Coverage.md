@@ -49,13 +49,14 @@ The first two areas below require classification. The remaining three are critic
 
 ### Q046 native quiescence compiled map
 
-The [release capture](../evidence/material-improvements/q046-native-quiescence-release.json)
-at `1e97e134` maps the ordered conditions in
-`NativeSocketSnapshot::quiescent` at
-`crates/tdns-resolver/src/native_sockets.rs:40` to compiled occurrence
-`_RNvMNtCsdIJKoI42nIE_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent`.
-It uses one default-feature Linux x86_64 release binary and separately profiles
-the all-zero owner state and each single-owner state:
+The [historical release capture](../evidence/material-improvements/q046-native-quiescence-release.json)
+at `1e97e134` remains archived. The [current-source capture](../evidence/material-improvements/q046-native-quiescence-release-b98191ba.json)
+replays the same four owner-state profiles against `b98191ba`. It maps the
+ordered conditions in `NativeSocketSnapshot::quiescent` at
+`crates/tdns-resolver/src/native_sockets.rs:41` to compiled occurrence
+`_RNvMNtCs6qcjVi07Aoj_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent`.
+Both reports use a default-feature Linux x86_64 optimized release binary and
+separately profile the all-zero owner state and each single-owner state:
 
 | Case | UDP sockets | TCP streams | TCP connecting | Candidate target condition |
 |---|---:|---:|---:|---|
@@ -67,17 +68,19 @@ the all-zero owner state and each single-owner state:
 The three zero-to-single-owner comparisons are candidate
 unique-cause-compatible pairs because the other two owner fields stay zero.
 LLVM emitted no native MC/DC records. Independent review has not accepted
-these pairs, so they receive no coverage credit. The report also maps shutdown
-branches in `tdnsd::run`; the observed branch counts are false-only where
-evaluated, with one unevaluated condition. Other compiled occurrences,
+these pairs, so they receive no coverage credit. The current report also maps
+shutdown branches in `tdnsd::run`; the observed branch counts are false-only
+where evaluated, with one unevaluated condition. Other compiled occurrences,
 feature configurations and targets remain open. The stable case IDs and
 remaining S01/Q046 work stay under the owning behaviour question.
 
-To replay this release map, retain the hashed raw profiles outside Git and run
-the command documented in
-[`Q046-NATIVE-SOCKETS.md`](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#release-quiescence-conditions-at-1e97e134).
+To replay the current release map, retain the hashed raw profiles outside Git
+and run the command documented in
+[`Q046-NATIVE-SOCKETS.md`](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#current-source-release-map-at-b98191ba).
 The replay checks binary, runtime source, collector, profile and compiled
-occurrence digests; it does not grant independent review or acceptance.
+occurrence digests. The [replay manifest](../evidence/material-improvements/q046-native-quiescence-replay-b98191ba.json)
+records the four profile and LLVM export hashes. It does not grant independent
+review or acceptance.
 
 ### Project-owned vendored changes
 
