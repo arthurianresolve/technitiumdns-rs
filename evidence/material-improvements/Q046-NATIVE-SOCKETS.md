@@ -26,8 +26,7 @@ separate scopes. Broader residency and pressure qualification remain open.
 
 - Selected [Q046 configured routes](candidate-resource-comparison.json) from `b28217e9`.
 - Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `eed03bdb`.
-- The [historical replay at `c0a58dcd`](replay-c0a58dcd.json) recorded
-  `q046-dnscrypt-ownership` as **passed** before the current-source recapture.
+- [Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded `q046-dnscrypt-ownership` as **passed**.
 
 <!-- end replay status -->
 

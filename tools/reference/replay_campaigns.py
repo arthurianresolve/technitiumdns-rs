@@ -23,9 +23,11 @@ UDP_TURN_CHECKER = 'tools/perf/test_q042_turn.py'
 S03_DESTINATION = 's03-udp-destination-current-release'
 S03_DESTINATION_CHECKER = 'qualification/s03_udp_destination_current_release.py'
 S03_DESTINATION_RECORD = 'evidence/s03/udp-destination-daemon-current.json'
+INTEGRATED_FORWARDER = 'integrated-forwarder'
 SNAPSHOT_ARTIFACT_ROOTS = frozenset({'.reference', 'target'})
 # These command-line entry points perform additional work beyond verify().
 COMMANDS = {
+    INTEGRATED_FORWARDER: 'tools/reference/verify_integrated_forwarder.py',
     's05-followups': 'tools/reference/verify_s05_followups.py',
     's03-udp-wire-limits': 'tools/reference/verify_udp_fuzz_run.py',
     's05-adaptive-health-regressions': 'tools/reference/verify_adaptive_health_regressions.py',
@@ -84,7 +86,7 @@ def summarize(pending):
         result = future.result()
         status = 'failed' if result.returncode else 'passed'
         # S05 reserves exit 3 for stale captures with passing archive checks.
-        if name == 's05-followups' and result.returncode == 3:
+        if name in ('s05-followups', INTEGRATED_FORWARDER) and result.returncode == 3:
             status = 'requalification_required'
         if status == 'passed' and name == DEPLOYMENT:
             plan = json.loads(result.stdout)

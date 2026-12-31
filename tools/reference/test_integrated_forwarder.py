@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import CURRENT, recorded_runtime
+from runtime_test_fixture import ROOT as WORKSPACE_ROOT, S05_FORWARDER_FIXTURE, recorded_runtime
 import verify_integrated_forwarder as integrated
 import verify_forwarder_trials as trials
 
@@ -16,9 +16,12 @@ class IntegratedForwarderTests(unittest.TestCase):
     def setUpClass(cls):
         # This source-scope requalification is candidate-specific, so exercise
         # it against the committed candidate tree rather than the old capture.
-        cls.enterClassContext(recorded_runtime(CURRENT, 'verify_forwarder_trials',
+        cls.enterClassContext(recorded_runtime(S05_FORWARDER_FIXTURE, 'verify_forwarder_trials',
                                                'verify_s05_gap_evidence', 'check_signed_ecs_overlap',
-                                               'replay_native_ecs_zero_denial', 'verify_integrated_denial_supplement'))
+                                               'replay_native_ecs_zero_denial', 'verify_integrated_denial_supplement',
+                                               'verify_integrated_forwarder'))
+        trials.CURRENT_SOURCE_REQUALIFICATION = (
+            WORKSPACE_ROOT / 'evidence/s05/integrated-forwarder-current-source-requalification.json')
         cls.build = integrated.read('build.json')
         cls.previous = json.loads((trials.ARCHIVE/'build.json').read_bytes())
 
@@ -27,6 +30,8 @@ class IntegratedForwarderTests(unittest.TestCase):
                                                       base_source_commit=self.build['source_commit'],
                                                       current_source_commit=json.loads(
                                                           trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes())['current_source_commit'],
+                                                      current_denial_source_commit=json.loads(
+                                                          trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes())['current_denial_source_commit'],
                                                       runtime_changed_paths=['crates/tdnsd/src/main.rs'],
                                                       forwarding_tests=134, q046_shutdown_tests=1,
                                                       full_process_matrix_replayed=False,
@@ -34,7 +39,7 @@ class IntegratedForwarderTests(unittest.TestCase):
                                                   authority_controls=94, signed_ecs_replies=512,
                                                   signed_ecs_snapshots=256, denial_publications=16,
                                                   forwarding_tests=134, supplemental_denial_daemons=4,
-                                                  current_source_denial_daemons=2,
+                                                  denial_refresh_daemons=2,
                                                   supplemental_denial_publications=16))
 
     def test_runtime_changes_reopen_the_whole_campaign(self):
@@ -55,6 +60,10 @@ class IntegratedForwarderTests(unittest.TestCase):
             (lambda item: item.update(main_diff_sha256='0' * 64), 'shutdown diff changed'),
             (lambda item: item['current_forwarding_test_run']['test_result'].update(passed=133),
              'current-source forwarding test replay is incomplete'),
+            (lambda item: item['current_forwarding_test_run'].update(test_binary_sha256='0'*64),
+             'current-source forwarding test replay is incomplete'),
+            (lambda item: item['q046_integrated_condition_capture'].update(path='../outside.json'),
+             'Q046 integrated condition capture path differs'),
             (lambda item: item['q046_integrated_condition_capture'].update(sha256='0' * 64),
              'Q046 current-source shutdown evidence binding differs'),
             (lambda item: item.update(full_process_matrix_replayed=True),
@@ -75,8 +84,42 @@ class IntegratedForwarderTests(unittest.TestCase):
 
     def test_denial_pair_requires_its_own_capture_revision(self):
         changed = dict(self.build, denial_capture_commit='0' * 40)
-        with self.assertRaisesRegex(ValueError, 'scoped denial release binding'):
+        with self.assertRaisesRegex(ValueError, 'historical denial source differs from its capture build'):
             integrated.check_denials(changed, set())
+
+    def test_denial_refresh_requires_its_recorded_source_and_snapshot(self):
+        build = dict(self.build, _source_requalification=
+                     trials.validate_current_source_requalification(self.build))
+        current = integrated.CURRENT_DENIAL / 'comparison.json'
+        original_read = Path.read_bytes
+
+        def altered(path):
+            if path == current:
+                value = json.loads(original_read(path))
+                value['source_commit'] = self.build['denial_capture_commit']
+                return json.dumps(value).encode()
+            return original_read(path)
+
+        with patch.object(Path, 'read_bytes', altered), \
+                patch.object(integrated.denial, 'verify_export'), \
+                patch.object(integrated, 'verify_group'), \
+                self.assertRaisesRegex(ValueError, 'denial refresh source differs'):
+            integrated.check_denials(build, set())
+
+        original_read = Path.read_bytes
+
+        def missing_snapshot(path):
+            if path == integrated.CURRENT_DENIAL / 'candidate-a.json':
+                value = json.loads(original_read(path))
+                value['provenance']['runtime_source'] = None
+                return json.dumps(value).encode()
+            return original_read(path)
+
+        with patch.object(Path, 'read_bytes', missing_snapshot), \
+                patch.object(integrated.denial, 'verify_export'), \
+                patch.object(integrated, 'verify_group'), \
+                self.assertRaisesRegex(ValueError, 'runtime source snapshot missing or unsupported'):
+            integrated.check_denials(build, set())
 
     def test_build_rejections(self):
         for change, message in (
@@ -186,7 +229,8 @@ class IntegratedForwarderTests(unittest.TestCase):
         read = integrated.read
         for change in (lambda r: r['observer'].update(daemon_sha256='0'*64),
                        lambda r: r['stock']['trials'][0]['queries'].pop(),
-                       lambda r: r['observer']['trials'][0]['cache'].pop()):
+                       lambda r: r['observer']['trials'][0]['cache'].pop(),
+                       lambda r: r.update(runtime_source=None)):
             def altered(name):
                 record = read(name)
                 change(record)

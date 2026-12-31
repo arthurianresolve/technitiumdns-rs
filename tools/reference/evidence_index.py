@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 
 from evidence_freshness import REGISTRY, ROOT
 import feed_replays
@@ -41,6 +42,7 @@ def selected_reports():
     dnscrypt = verify_dnscrypt_resources.FOLDER
     inventory = s03_cohort.CURRENT / 'summary.json'
     forwarding = verify_forwarder_trials.FOLDER / 'build.json'
+    requalification = EVIDENCE / 's05/integrated-forwarder-current-source-requalification.json'
     authority = native_integration_evidence.FOLDER / 'report.json'
     pressure = verify_vm108_cache.CURRENT.folder / 'report.json'
     feed = feed_replays.CURRENT[0]
@@ -51,6 +53,8 @@ def selected_reports():
     yield 'S03 transport inventory', inventory, json.loads(inventory.read_bytes())['source_commit']
     yield 'S04 policy feed', EVIDENCE / f's04/feed-status/decisions-{feed}.json', feed
     yield 'S05 integrated forwarding', forwarding, json.loads(forwarding.read_bytes())['source_commit']
+    yield 'S05 current-source requalification', requalification, json.loads(
+        requalification.read_bytes())['current_source_commit']
     yield 'S06 routing and referrals', authority, json.loads(authority.read_bytes())['build']['source_commit']
     yield 'S15 VM108 mixed TTL', pressure, json.loads(pressure.read_bytes())['source_commit']
 
@@ -113,16 +117,25 @@ def documents():
     source = CHECKPOINT.with_name(names[0])
     report = json.loads(source.read_bytes())
     registry = json.loads(REGISTRY.read_bytes())['campaigns']
-    results = replay_results(report, [row['id'] for row in registry])
+    candidate = report.get('candidate')
+    if not isinstance(candidate, str) or not re.fullmatch(r'[0-9a-f]{40}', candidate):
+        raise ValueError('Published replay has an invalid candidate revision')
+    try:
+        historical_registry = json.loads(subprocess.check_output(
+            ['git', 'show', f'{candidate}:evidence/campaign-inputs.json'],
+            cwd=ROOT, text=True))['campaigns']
+    except (subprocess.CalledProcessError, KeyError, TypeError, json.JSONDecodeError) as error:
+        raise ValueError('Published replay candidate registry is unavailable') from error
+    results = replay_results(report, [row['id'] for row in historical_registry])
     input_states = {row['id']: row['inputs'] for row in report['campaigns']}
-    candidate = report['candidate'][:8]
-    if source.name != f'replay-{candidate}.json':
+    short_candidate = candidate[:8]
+    if source.name != f'replay-{short_candidate}.json':
         raise ValueError('Published replay filename differs from its candidate')
     selections = list(selected_reports())
     reports = {label: (path, commit) for label, path, commit in selections}
     passed = sum(result == 'passed' for result in results.values())
     for page in (INDEX, CHECKPOINT, *(EVIDENCE / name for name in SLICE_REPORTS)):
-        link = f'[Replay at `{candidate}`]({os.path.relpath(source, page.parent)})'
+        link = f'[Replay at `{short_candidate}`]({os.path.relpath(source, page.parent)})'
         text = page.read_text()
         if page in (INDEX, CHECKPOINT):
             lines = [f'{link} recorded **{passed} of {len(results)} campaigns passing**.']

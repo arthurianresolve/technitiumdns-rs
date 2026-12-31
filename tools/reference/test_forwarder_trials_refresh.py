@@ -3,13 +3,15 @@
 import json
 import unittest
 
-from runtime_test_fixture import S05_FORWARDER_FIXTURE, recorded_runtime
+from runtime_test_fixture import ROOT as WORKSPACE_ROOT, S05_FORWARDER_FIXTURE, recorded_runtime
 import verify_forwarder_trials as trials
 
 
 class ForwarderRefreshTests(unittest.TestCase):
     @recorded_runtime(S05_FORWARDER_FIXTURE, 'verify_forwarder_trials')
     def test_release_and_frozen_inputs(self):
+        trials.CURRENT_SOURCE_REQUALIFICATION = (
+            WORKSPACE_ROOT / 'evidence/s05/integrated-forwarder-current-source-requalification.json')
         trials.verify()
 
     def test_reject_changed_observations(self):

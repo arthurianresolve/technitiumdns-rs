@@ -1,5 +1,6 @@
 """Protect producer links, dated campaign outcomes and historical review notes."""
 
+import json
 import unittest
 from unittest.mock import patch
 
@@ -12,6 +13,20 @@ class EvidenceIndexTests(unittest.TestCase):
             with self.subTest(page=page):
                 if page.read_text() != expected:
                     self.fail('Stale evidence. Run python3 -B tools/reference/evidence_index.py --write')
+
+    def test_published_replay_uses_its_historical_campaign_registry(self):
+        published = index.EVIDENCE / 'material-improvements/replay-c0a58dcd.json'
+        report = json.loads(published.read_bytes())
+        historical = json.loads(index.subprocess.check_output(
+            ['git', 'show', f"{report['candidate']}:evidence/campaign-inputs.json"],
+            cwd=index.ROOT, text=True))['campaigns']
+        current = json.loads(index.REGISTRY.read_bytes())['campaigns']
+        self.assertEqual(len(historical), 35)
+        self.assertEqual(len(report['campaigns']), len(historical))
+        self.assertEqual(len(current), 36)
+        pages = dict(index.documents())
+        self.assertIn('lists **36 campaigns**', pages[index.INDEX])
+        self.assertIn('[S05 current-source requalification]', pages[index.INDEX])
 
     def test_selection_change_does_not_change_the_tested_revision(self):
         # A new producer may be selected before any new verification has run.
