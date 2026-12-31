@@ -17,13 +17,15 @@ class CurrentScopeAggregateTests(unittest.TestCase):
             'cache_udp': list(range(1, 81)),
             'authority': list(range(81, 175)),
             'signed_ecs': list(range(175, 239)),
-            'denial': [239, 240],
-            'private_ecs_routes': list(range(241, 961)),
+            'signed_udp_cache': list(range(239, 247)),
+            'iterative_cache_boundary': list(range(247, 295)),
+            'denial': [295, 296],
+            'private_ecs_routes': list(range(297, 1017)),
         }
 
     def test_disjoint_current_scope_processes_pass(self):
         result = validate_scope_pids(self.scopes)
-        self.assertEqual(result['daemons'], 960)
+        self.assertEqual(result['daemons'], 1016)
 
     def test_process_reuse_across_scopes_is_rejected(self):
         self.scopes['denial'][0] = self.scopes['authority'][0]
@@ -71,6 +73,13 @@ class CurrentScopeAggregateTests(unittest.TestCase):
         with patch.object(signed_cache, 'CURRENT_PRIVATE_ROUTE_DIGESTS', digests), \
                 self.assertRaisesRegex(ValueError, 'signed cache input changed'):
             aggregate.private_ecs_pids(require_current=False)
+
+    def test_signed_udp_process_ids_are_package_digest_bound(self):
+        digests = dict(signed_cache.CURRENT_SIGNED_CACHE_DIGESTS)
+        digests['udp-checked-ecs-cache'] = '0' * 64
+        with patch.object(signed_cache, 'CURRENT_SIGNED_CACHE_DIGESTS', digests), \
+                self.assertRaisesRegex(ValueError, 'signed cache input changed'):
+            aggregate.signed_udp_cache_pids(require_current=False)
 
 
 if __name__ == '__main__':

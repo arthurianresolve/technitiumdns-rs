@@ -566,9 +566,9 @@ adds 512 replies and 256 observer snapshots, and the [current integrated authori
 adds two runs with 94 local-authority controls. The [current denial pair](s05/denial-current-22c13e01/README.md)
 adds two current-source daemons. The [current private ECS route packages](s05/cache-signed-e9f2c737/README.md)
 add 720 process identities across standard, TCP and additional routes. The
-aggregate verifies 960 distinct daemons across these scopes. The signed UDP
-cache schedule and iterative boundary still require current-source captures;
-independent review and S05 acceptance remain open.
+current [signed UDP and iterative cache packages](s05/cache-signed-4a6d7a9b/README.md)
+add another 56 process identities. The aggregate verifies 1,016 distinct
+daemons across these scopes. Independent review and S05 acceptance remain open.
 The [current-source signed comparison cohort](s05/signed-original-f2f1054b/README.md)
 requalifies the original-reference, shape and reporting-off integrated Q027/Q040
 schedules with 334 total processes, 890 replies and 192 local-authority controls.

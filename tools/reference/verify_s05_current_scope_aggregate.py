@@ -9,7 +9,9 @@ import verify_s05_gap_evidence as cache_gate
 import verify_s05_integrated_authority_current as authority
 import verify_s05_signed_ecs_current as signed_ecs
 import verify_integrated_forwarder as integrated
+import verify_iterative_cache_boundary as iterative_cache
 import verify_private_ecs_routes as private_ecs
+import verify_udp_checked_ecs_cache as signed_udp_cache
 from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source
 from s05_cache_builds import reports as signed_cache_reports
@@ -19,6 +21,8 @@ EXPECTED_COUNTS = {
     'cache_udp': 80,
     'authority': 94,
     'signed_ecs': 64,
+    'signed_udp_cache': 8,
+    'iterative_cache_boundary': 48,
     'denial': 2,
     'private_ecs_routes': 720,
 }
@@ -85,6 +89,24 @@ def private_ecs_pids(*, require_current):
     return pids
 
 
+def signed_udp_cache_pids(*, require_current):
+    signed_udp_cache.verify(require_current=require_current)
+    if not require_current:
+        signed_udp_cache.verify(require_current=True)
+    records = signed_cache_reports(signed_udp_cache.FOLDER, current=True)
+    return [pid for variant in ('stock', 'observer') for repeat in ('a', 'b')
+            for pid in records[f'{variant}-{repeat}']['processes']]
+
+
+def iterative_cache_pids(*, require_current):
+    iterative_cache.verify(require_current=require_current)
+    if not require_current:
+        iterative_cache.verify(require_current=True)
+    records = signed_cache_reports(iterative_cache.FOLDER, current=True)
+    return [row['pid'] for variant in ('stock', 'observer') for repeat in ('a', 'b')
+            for row in records[f'{variant}-{repeat}']['processes']]
+
+
 def denial_pids(*, require_current):
     folder = integrated.CURRENT_DENIAL
     spec, original = integrated.denial.inputs_and_reference()
@@ -134,6 +156,8 @@ def verify(*, require_current=True):
         'cache_udp': cache_and_udp_pids(),
         'authority': authority_pids(),
         'signed_ecs': signed_ecs_pids(),
+        'signed_udp_cache': signed_udp_cache_pids(require_current=require_current),
+        'iterative_cache_boundary': iterative_cache_pids(require_current=require_current),
         'denial': denial_pids(require_current=require_current),
         'private_ecs_routes': private_ecs_pids(require_current=require_current),
     })

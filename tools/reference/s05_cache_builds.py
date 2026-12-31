@@ -130,6 +130,11 @@ CURRENT_PRIVATE_ROUTE_DIGESTS = {
     'private-tcp-routes': '4253ec2153eaa040aaa12f4dd65fe81e31f3ff48a26cdaf2d7fd760be575770e',
     'private-additional-routes': '8f653897c950c8a5c97230ccee0e1d46860c7ee691ef2f7159564621cf5c4f66',
 }
+CURRENT_SIGNED_CACHE_SCHEDULES = S05 / 'cache-signed-4a6d7a9b'
+CURRENT_SIGNED_CACHE_DIGESTS = {
+    'udp-checked-ecs-cache': '8c21d53410bab0388d5e4363ab785f076d24722830652d4ef02bd883171dbb91',
+    'iterative-cache-boundary': 'e7bdc02595bf04bdb4f6b3b0597a7e420efb109bcf2a75a62dd832b6d28e474e',
+}
 CURRENT_SOURCE_COMMIT = 'e9f2c737cbf198569c15945f2f19ea7e67d2c62d'
 CURRENT_AUTHORITY_BUILD = S05 / 'integrated-current-e9f2c737/build.json'
 CURRENT_AUTHORITY_BUILD_SHA256 = 'bbdc39fb946b8acc7c97388de23dc003f945a55a467528a809c695c2367b4be9'
@@ -229,6 +234,8 @@ def current_package(name):
     """Select the latest reviewed capture available for a signed-cache schedule."""
     if name in CURRENT_PRIVATE_ROUTE_DIGESTS:
         return CURRENT_PRIVATE_ROUTES, CURRENT_PRIVATE_ROUTE_DIGESTS[name]
+    if name in CURRENT_SIGNED_CACHE_DIGESTS:
+        return CURRENT_SIGNED_CACHE_SCHEDULES, CURRENT_SIGNED_CACHE_DIGESTS[name]
     return CURRENT, DIGESTS[name]
 
 

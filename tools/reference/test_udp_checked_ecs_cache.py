@@ -12,6 +12,9 @@ class UdpCheckedEcsCacheTests(unittest.TestCase):
     def test_paired_runs(self):
         self.assertEqual(verify(require_current=False), 8)
 
+    def test_requalified_current_paired_runs(self):
+        self.assertEqual(verify(require_current=True), 8)
+
     def test_changed_peer_work(self):
         data = record()
         data['trials'][0]['replies'][4]['peer_queries'] = 2

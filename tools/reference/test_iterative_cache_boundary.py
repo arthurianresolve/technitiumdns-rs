@@ -12,6 +12,9 @@ class IterativeCacheBoundaryTests(unittest.TestCase):
     def test_paired_runs(self):
         self.assertEqual(verify(require_current=False), 48)
 
+    def test_requalified_current_paired_runs(self):
+        self.assertEqual(verify(require_current=True), 48)
+
     def test_unsolicited_answer_admission(self):
         data = record()
         data['snapshots'][1]['entry_count'] = 1
