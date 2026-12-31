@@ -466,28 +466,32 @@ resource comparison, or accept S01.
 
 ## Live shutdown drain
 
-The current-source shutdown map and replay manifest are recorded in
-[q046-native-quiescence-shutdown-live.json](q046-native-quiescence-shutdown-live.json)
-and [q046-native-quiescence-shutdown-replay.json](q046-native-quiescence-shutdown-replay.json).
-The probe observes a native TCP connection attempt before SIGTERM and requires
-the final native socket sample to be zero. Shutdown samples monitored owners
-while services drain, joins every service, then performs a second bounded
-100 ms settling pass to catch owners released by the final service.
+The [historical shutdown map](q046-native-quiescence-shutdown-live-504c6fe1.json)
+and [its replay manifest](q046-native-quiescence-shutdown-replay-504c6fe1.json)
+capture source commit `504c6fe11e6fabbdf046a91eec3d0bac64819ce5`. It observes a
+native TCP connection attempt before SIGTERM and a true live deadline outcome.
+That source records active-resource true and false outcomes; the upstream
+socket predicate and forwarder-monitor condition are false-only. It does not
+cover the later post-join settling pass and is not evidence for the current
+source.
 
-The build receipt binds the release binary to the committed runtime source,
-Cargo lockfile, compiler, command, target and compiler artifacts. Raw replay
-re-exports LLVM counters from the recorded `.profraw` against that binary and
-checks the exact mapped source occurrences. The offline record verifier checks
-the committed manifest and explicitly does not claim to execute ignored raw
-profiles.
+The current implementation samples monitored owners while services drain,
+joins every service, then performs a second bounded 100 ms settling pass to
+catch owners released by the final service. The build-receipt, live-capture,
+and raw-replay flow is implemented, but no current-source instrumented binary
+or profile has been captured. The attempted Rust 1.99.1 release build stopped
+before linking because the temporary target filesystem ran out of space while
+building `regex-syntax` and `aws-lc-sys`. The source type-check passed; current
+branch counters and live shutdown state remain unverified.
 
-The report records active-resource true and false outcomes and a true live
-deadline outcome. The upstream-socket predicate and forwarder-monitor
-condition remain false-only; the deadline false outcome and expiry while a
-resource stays active remain unobserved. The run instruments `tdnsd` only, so
-`NativeSocketSnapshot::quiescent` remains in its separate map. LLVM supplied
-no accepted MC/DC evidence, and independent review and S01 acceptance remain
-open.
+The final-source build receipt is designed to bind the release binary to the
+committed runtime source, Cargo lockfile, compiler, command, target and
+compiler artifacts. Raw replay re-exports LLVM counters from the recorded
+`.profraw` against that binary and checks exact mapped source occurrences. The
+offline record verifier reports a pending capture without promoting the
+historical profile. No current-source MC/DC evidence, independent review or
+S01 acceptance is claimed. `NativeSocketSnapshot::quiescent` remains in its
+separate map.
 
 Existing shutdown regressions separately exercise native DoT and DoH/2 stream
 ownership, managed DoT/DoH/2/DoQ pool shutdown, and an unfinished shared
@@ -495,7 +499,8 @@ forwarder worker. They remain functional lifecycle checks; they do not earn
 MC/DC credit for this daemon-only compiled map.
 
 To reproduce the build, capture and actual raw-profile replay on a clean
-committed runtime, use an isolated temporary target directory:
+committed runtime with enough space for the release target, use an isolated
+temporary target directory:
 
 ```sh
 export CARGO_TARGET_DIR="$XDG_RUNTIME_DIR/q046-shutdown-live-target"

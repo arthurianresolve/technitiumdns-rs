@@ -409,12 +409,16 @@ def verify(root: Path = ROOT) -> dict:
         **current_summary,
         "previous_native_quiescence_source_commit": previous_summary["source_commit"],
         "previous_native_quiescence_runtime_source_current": previous_summary["runtime_source_current"],
+        "previous_native_quiescence_record_consistency": previous_summary["record_consistency"],
         "previous_native_quiescence_replay": "passed for its recorded source; raw artifacts remain outside Git",
         "historical_source_commit": archived_summary["source_commit"],
         "historical_runtime_source_current": archived_summary["runtime_source_current"],
         "negative_controls_rejected": controls,
-        "shutdown_negative_controls_rejected": shutdown_record.rejection_controls(
-            json.loads(shutdown_record.REPORT.read_bytes()), root,
+        "shutdown_negative_controls_rejected": (
+            shutdown_record.rejection_controls(
+                json.loads((root / shutdown_record.REPORT.relative_to(ROOT)).read_bytes()), root,
+            )
+            if (root / shutdown_record.REPORT.relative_to(ROOT)).is_file() else []
         ),
     }
 

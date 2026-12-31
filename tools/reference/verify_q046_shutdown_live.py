@@ -303,6 +303,13 @@ def validate_replay(replay: object, report: dict, report_path: Path) -> None:
 
 def verify(root: Path = ROOT) -> dict:
     report_path = root / REPORT.relative_to(ROOT)
+    if not report_path.is_file():
+        return {
+            "capture_status": "pending final-source build and live capture",
+            "runtime_source_current": False,
+            "record_consistency": "pending capture",
+            "raw_profile_replay": "not available; no current-source profile was captured",
+        }
     report = json.loads(report_path.read_bytes())
     summary = validate_report(report, root)
     replay_path = root / REPLAY.relative_to(ROOT)
@@ -343,9 +350,10 @@ def rejection_controls(report: dict, root: Path = ROOT) -> list[str]:
 
 if __name__ == "__main__":
     try:
-        print(json.dumps({**verify(), "negative_controls_rejected": rejection_controls(
-            json.loads(REPORT.read_bytes()),
-        )}, indent=2))
+        summary = verify()
+        controls = (rejection_controls(json.loads(REPORT.read_bytes()))
+                    if REPORT.is_file() else [])
+        print(json.dumps({**summary, "negative_controls_rejected": controls}, indent=2))
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         print(f"Q046 live-shutdown record: {error}", file=sys.stderr)
         raise SystemExit(1)
