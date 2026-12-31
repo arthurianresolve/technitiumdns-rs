@@ -1207,7 +1207,9 @@ async fn settle_monitored_resources(
                 .is_some_and(|sample| !sample.upstream_sockets.quiescent());
             let forwarder_pending = current_forwarder_monitor(forwarder_resources)
                 .is_some_and(|monitor| !monitor.snapshot().quiescent());
-            native_resources_pending || upstream_sockets_pending || forwarder_pending
+            // Check socket ownership first so the short-circuit chain cannot
+            // hide a live upstream socket behind other active resolver work.
+            upstream_sockets_pending || native_resources_pending || forwarder_pending
         } && tokio::time::Instant::now() < until
         {
             tokio::task::yield_now().await;
