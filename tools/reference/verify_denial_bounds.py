@@ -3,7 +3,7 @@
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import APEX, INPUTS, QUESTION, SALTS, schedule
-from denial_corpus_cases import CANDIDATE, FOLDER
+from denial_corpus_cases import CANDIDATE, FOLDER, ROOT
 from denial_replay import CAPTURE, PRE_INDEXED_CACHE, PRE_REPORT_TEST, PRE_NATIVE_QUIC, PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, check_capture, pinned
 from verify_denial_corpus import digest, request_digest
 from verify_validation_lifetimes import CHAIN, answer_charge, budget, check_pair
@@ -21,6 +21,13 @@ PRE_NATIVE_QUIC_SHA = 'dd3773fa88c67ff2e499854bf6228508a2ecf918e01ba8a8af22217cd
 PRE_REPORT_TEST_SHA = '434f4d4214bfec7c9be85221a69f556b0b0516957328393932207ccec6dcb6f2'
 PRE_INDEXED_CACHE_SHA = 'd7327b901cb027d34628b59c2ae59c63e309f4532549d6c6c5aec403585f67d5'
 AFTER_SHA = '6006fd620a7f51c13592830d3fc1ba9eb200eb16ba5c96137bb41e715be6f0b5'
+ARCHIVE_REPORT = CANDIDATE / 'bounds.json.gz'
+ARCHIVE_REPORT_SHA = AFTER_SHA
+CURRENT_REPORT = ROOT / 'evidence/s05/denial-bounds-a5d659c3/bounds.json.gz'
+CURRENT_REPORT_SHA = 'ceb9ba83839af9d44d492cc64d6e8cf47242ec7d75c14bb981fa852d4f734ec5'
+CURRENT_CAPTURE = 'a5d659c3a8c472005ff78ebc1a44d038d279ea2b'
+CURRENT_BUILD = ROOT / 'evidence/s05/denial-corpus-00567608/build.json'
+CURRENT_BUILD_SHA = 'fd59754cd1966c8880170bf5fa578089157f58d9750b00b872a62d5a1a32d636'
 PRE_DESCRIPTORS_SHA = '136631d2fa3135da99f0e55a09df8645b872f11f254328e8a1e030ec803a91d5'
 ADMISSION_DOCS_SHA = '19f2c8ebf31e63e4449733746cc291522408acc017e4b8ad02455d9145bf516e'
 POOL_DOCS_SHA = 'da84e72f90091bc9e98bde40e481ec5a848c626c82cd6c55971a11574454a2b2'
@@ -152,7 +159,9 @@ def check_chains(group):
 
 def validate(record, *, before, require_current=True):
     inputs = [p for p in INPUTS if not before or p != 'tools/reference/native_stock_build.py']
-    build = check_capture(record, inputs, require_current, baseline=BASELINE if before else None)
+    build = check_capture(record, inputs, require_current, baseline=BASELINE if before else None,
+                          current_capture=CURRENT_CAPTURE,
+                          current_build=(CURRENT_BUILD, CURRENT_BUILD_SHA))
     require(same_record(record['build'], build), 'bound daemon differs')
     if before:
         validate_build(dict(build=build, source_commit=build['source_commit'],
@@ -178,7 +187,8 @@ def validate(record, *, before, require_current=True):
                 require(row['anchor'] not in anchors, 'reused trust anchor')
             anchors.add(row['anchor'])
             check_fixture(row, profile)
-            check_trial(row, profile, index, before, indexed=record['source_commit'] == CAPTURE)
+            check_trial(row, profile, index, before,
+                        indexed=record['source_commit'] in (CAPTURE, CURRENT_CAPTURE))
             replies += len(row['replies'])
             peers += sum(len(r['peer']) for r in row['replies'])
         check_chains(group)
@@ -200,7 +210,8 @@ def verify(*, require_current=True):
     validate(pinned(PRE_INDEXED_CACHE / 'bounds.json.gz', PRE_INDEXED_CACHE_SHA), before=False, require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'bounds.json.gz', PRE_DESCRIPTORS_SHA), before=False, require_current=False)
     validate(pinned(ADMISSION_DOCS / 'bounds.json.gz', ADMISSION_DOCS_SHA), before=False, require_current=False)
-    after = validate(pinned(CANDIDATE / 'bounds.json.gz', AFTER_SHA), before=False, require_current=require_current)
+    validate(pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA), before=False, require_current=False)
+    after = validate(pinned(CURRENT_REPORT, CURRENT_REPORT_SHA), before=False, require_current=require_current)
     before = validate(pinned(FOLDER / 'bounds-before.json.gz', BEFORE_SHA), before=True, require_current=False)
     return dict(before=before, after=after)
 

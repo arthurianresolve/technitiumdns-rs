@@ -5,17 +5,19 @@ import unittest
 
 from runtime_test_fixture import check_replay
 from denial_bound_cases import schedule
-from denial_corpus_cases import CANDIDATE, FOLDER, cases
+from denial_corpus_cases import FOLDER, cases
 from denial_replay import pinned
 from validation_lifetime_cases import schedule as ds_schedule
-from verify_denial_bounds import AFTER_SHA, BEFORE_SHA, SECOND, validate, verify
+from verify_denial_bounds import (ARCHIVE_REPORT, ARCHIVE_REPORT_SHA, BEFORE_SHA, CURRENT_REPORT,
+                                  CURRENT_REPORT_SHA, SECOND, validate, verify)
 
 
 class DenialBoundsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.before = pinned(FOLDER / 'bounds-before.json.gz', BEFORE_SHA)
-        cls.after = pinned(CANDIDATE / 'bounds.json.gz', AFTER_SHA)
+        cls.after = pinned(CURRENT_REPORT, CURRENT_REPORT_SHA)
+        cls.archive = pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA)
 
     def test_schedules_have_distinct_corpus_ids_and_pinned_counts(self):
         ordinary = {case['case_id'] for case, _ in cases()}
@@ -25,6 +27,12 @@ class DenialBoundsTests(unittest.TestCase):
         common = dict(processes=72, replies=192, anchors=66)
         expected = dict(before=dict(common, peers=576), after=dict(common, peers=584))
         self.assertEqual(check_replay(self, verify, self.after), expected)
+
+    def test_archived_report_is_only_valid_for_historical_replay(self):
+        self.assertEqual(validate(self.archive, before=False, require_current=False),
+                         dict(processes=72, replies=192, peers=584, anchors=66))
+        with self.assertRaisesRegex(ValueError, 'denial capture identity differs'):
+            validate(self.archive, before=False, require_current=True)
 
     def rejected(self, index, change, *, before=False):
         report = copy.deepcopy(self.before if before else self.after)

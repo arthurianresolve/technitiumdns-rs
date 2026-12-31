@@ -532,7 +532,10 @@ Three signed schedules exercised 71 of 97 Q040 denial cases. The
 current-source [ordinary denial replay](s05/denial-corpus-00567608/README.md)
 repeats 77 frozen profiles in both orders with 154 fresh processes, 322
 replies and 878 physical upstream queries. It adds no accepted corpus IDs;
-Q040 review and scope gaps remain open. The
+Q040 review and scope gaps remain open. The current-source
+[signed denial-bounds replay](s05/denial-bounds-a5d659c3/README.md) covers 36
+profiles twice with 72 processes, 192 replies and 584 physical upstream
+queries; independent Q040 review and remaining scope remain open. The
 [stale TTL and outage checks](s05/stale-ttl-d465cf5e/README.md) extend
 the exact-expiration case and record 36 differences in 108 paired replies.
 The current-source [signed stale TTL replay](s05/stale-ttl-f4326c09/README.md)
