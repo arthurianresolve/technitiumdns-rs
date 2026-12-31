@@ -218,6 +218,18 @@ The [quiescence replay](../evidence/s03/current-refresh-b142287c/quiescence-copi
 | [`S03-LISTENER-SOCKET-001`](../evidence/s03/current-refresh-b142287c/listener-socket.json) in [`socket_matches`](../crates/tdns-policy/src/selector.rs#L96-L106) | 4 | Twelve reconstructed profiles and twelve ordinary controls cover the port wildcard, port mismatch, IPv6 address and scope comparisons. Count this occurrence once across S03 and S04. The [two-interface comparison](../evidence/s03/Q045-REVIEW-HANDOFF.md) is separate. Q045's deviation disposition is recorded; its measured release coverage remains open. |
 | [`S03-HTTP-PHYSICAL-001`](../evidence/s03/current-refresh-b142287c/http-physical.json) in [`validate_dns_size`](../crates/tdns-transport/src/doh.rs#L237-L244) | 3 | Across HTTP/2 and HTTP/3, 36 profiles and 36 ordinary controls reconstruct separately against the two physical copies. Both copies show the lower bound. Only the header/URI copy shows the upper rejection. A streamed 413 occurs before the completed-body check. |
 
+The release, UDP receive and listener TLS harnesses were recaptured against
+runtime source `035e6622` after `dns.rs` and `main.rs` changed. The [release
+harness](../evidence/s03/release-harness-current-035e6622/README.md) records
+four candidate pairs across eight executions; the [receive
+harness](../evidence/s03/receive-harness-035e6622/README.md) records two pairs
+across twelve executions; and the [listener TLS
+harness](../evidence/s03/listener-tls-current-035e6622/README.md) records four
+pairs across twenty executions. Each audit replay passed, all accepted-pair
+counts remain zero, and independent review remains pending. The prior
+`63a2c9c9` reports remain archived. These harnesses do not supply a release
+denominator or overall S03 coverage percentage.
+
 **Accepted pairs from these three campaigns remain zero.** Review the mappings, observed outcomes and proposed values of skipped operands independently. Ordinary controls supply application observations only. Runtime admission, connection ownership, cancellation and draining still require measured pairs. The critical denominator remains open.
 
 ### DNS policy and resolver decisions
