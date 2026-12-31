@@ -1,0 +1,17 @@
+{
+  "schema": "technitiumdns-rs.q046-forwarder-shutdown-replay.v1",
+  "report": "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-a1be0a80.json",
+  "report_sha256": "55755a636b61277fa2608a6dced9bce9e9f4be8198f38f644dc8e35f9c19749d",
+  "binary_sha256": "f6cf858ca4181c739f9cf86021880d20b9298d74870784a1ed87c42fdf87f9c2",
+  "result": {
+    "status": "passed",
+    "source_commit": "a1be0a80a3e35a36c78b8ee30447f6bbd7de8a99",
+    "observations": 2,
+    "forwarder_false_count": 2,
+    "forwarder_true_count": 73430,
+    "deadline_true_count": 73428,
+    "deadline_false_count": 2,
+    "independent_review": "pending",
+    "mcdc_credit": "none"
+  }
+}

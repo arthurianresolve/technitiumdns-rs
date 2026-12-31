@@ -1,23 +1,27 @@
 {
   "schema": "technitiumdns-rs.q046-native-quiescence-shutdown-replay.v2",
-  "source_commit": "9ba533849339a7be4c8f4e6725ab7b8a09709a49",
+  "source_commit": "a1be0a80a3e35a36c78b8ee30447f6bbd7de8a99",
   "report": "evidence/material-improvements/q046-native-quiescence-shutdown-live.json",
-  "report_sha256": "3de6550222e669c2c2c9172facc6dc07cdef8e043de2229d8d6dcca74c74d4ff",
-  "binary_sha256": "57fa4a00f75c945d979a98f830fed3c8ee4d05784756e368267e4fcfce7e2867",
-  "collector_sha256": "c8092a89e75e4daf148192fa72efbc12f5ac055fe659dd6af744d371ddfa16c6",
-  "build_receipt_sha256": "77bbf10c37bd0e203fe4338a7f3db931a05df9eb292e4b51208122b99e36be0b",
+  "report_sha256": "95ae3f18fad936fc1e19ae3d0c1d8916928466b7b7573fb9095af38850c63ff1",
+  "binary_sha256": "f6cf858ca4181c739f9cf86021880d20b9298d74870784a1ed87c42fdf87f9c2",
+  "collector_sha256": "0d8091220ec30e0756bc53fa593eb4277e541fe2a0ac2ab6abc96196c1eb25b0",
+  "build_receipt_sha256": "af4ddf857506803d4882c0b83b9874eeacc17f45b4b5b17d4bd0488f4cd9ff9b",
   "raw_profiles": {
-    "shutdown_tcp_connecting": "ec8289ec085c94c95542d590634f7f3cff44d4cfb90556f1355653536e29649f"
+    "shutdown_tcp_connecting": "e56f484ed03234d459ae3bb68788bb6eb419c9e06ec359f1bd6701be308c3903"
   },
   "llvm_exports": {
-    "shutdown_tcp_connecting": "844526ec0cdca5df75ce08a02a02e2e88170948e953589fcf83d294e48043223"
+    "shutdown_tcp_connecting": "7e51daf677952beca508b7a4a9028f8fa17fe013a023b92f7a7063dc054094de"
   },
   "replay_result": {
     "status": "passed",
-    "shutdown_sites": 5,
+    "shutdown_sites": 6,
     "resource_pending_true_count": 1,
+    "resource_pending_false_count": 2,
+    "upstream_socket_pending_true_count": 1,
+    "upstream_socket_pending_false_count": 2,
     "settling_deadline_true_count": 1,
+    "settling_deadline_false_count": 0,
     "independent_review": "pending"
   },
-  "scope": "matching optimized default-feature Linux x86_64 Rust 1.99.1 daemon-only condition-instrumented tdnsd binary, build receipt and ignored raw profile; NativeSocketSnapshot is outside this compiled map"
+  "scope": "matching optimized default-feature Linux x86_64 Rust 1.99.1 daemon-only condition-instrumented tdnsd binary, build receipt and ignored raw profile; the internal NativeSocketSnapshot conjunction remains outside this compiled map"
 }

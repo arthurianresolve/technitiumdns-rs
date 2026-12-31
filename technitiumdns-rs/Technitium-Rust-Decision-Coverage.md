@@ -50,8 +50,9 @@ The first two areas below require classification. The remaining three are critic
 ### Q046 native quiescence compiled map
 
 The [historical release capture](../evidence/material-improvements/q046-native-quiescence-release.json)
-at `1e97e134` remains archived. The [current-source capture](../evidence/material-improvements/q046-native-quiescence-release-b98191ba.json)
-replays the same four owner-state profiles against `b98191ba`. It maps the
+at `1e97e134` remains archived. The [later native-owner capture](../evidence/material-improvements/q046-native-quiescence-release-b98191ba.json)
+replays the same four owner-state profiles against `b98191ba`, but its runtime
+source is no longer current. It maps the
 ordered conditions in `NativeSocketSnapshot::quiescent` at
 `crates/tdns-resolver/src/native_sockets.rs:41` to compiled occurrence
 `_RNvMNtCs6qcjVi07Aoj_13tdns_resolver14native_socketsNtB2_20NativeSocketSnapshot9quiescent`.
@@ -68,19 +69,41 @@ separately profile the all-zero owner state and each single-owner state:
 The three zero-to-single-owner comparisons are candidate
 unique-cause-compatible pairs because the other two owner fields stay zero.
 LLVM emitted no native MC/DC records. Independent review has not accepted
-these pairs, so they receive no coverage credit. The current report also maps
-shutdown branches in `tdnsd::run`; the observed branch counts are false-only
-where evaluated, with one unevaluated condition. Other compiled occurrences,
-feature configurations and targets remain open. The stable case IDs and
-remaining S01/Q046 work stay under the owning behaviour question.
+these pairs, so they receive no coverage credit.
 
-To replay the current release map, retain the hashed raw profiles outside Git
-and run the command documented in
-[`Q046-NATIVE-SOCKETS.md`](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#current-source-release-map-at-b98191ba).
-The replay checks binary, runtime source, collector, profile and compiled
-occurrence digests. The [replay manifest](../evidence/material-improvements/q046-native-quiescence-replay-b98191ba.json)
-records the four profile and LLVM export hashes. It does not grant independent
-review or acceptance.
+The [current-source shutdown map](../evidence/material-improvements/q046-native-quiescence-shutdown-live.json)
+and [raw-profile replay](../evidence/material-improvements/q046-native-quiescence-shutdown-replay.json)
+bind to `a1be0a80`. Six compiled sites in `settle_monitored_resources` now
+include both true and false outcomes for general resolver work (`1/2`) and the
+upstream-socket predicate (`1/2`). The combined native-work term records
+`1/2`; the forwarder term is false-only in this native probe (`0/2`), and the
+settling deadline is true-only (`1/0`). Counts are true/false evaluations.
+
+The [supplemental forwarder capture](../evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-a1be0a80.json)
+and [replay](../evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-replay-a1be0a80.json)
+use separate idle and held-request daemon processes. They observe the
+forwarder-monitor condition false and true and the deadline true and false
+with held work. The monitor candidate pair and deadline outcomes remain pending
+independent review, receive no MC/DC credit, and the final held-request sample
+is non-quiescent. Other compiled occurrences, feature configurations and
+targets remain open. The stable case IDs and remaining S01/Q046 work stay under
+the owning behaviour question.
+
+To replay the current shutdown map, retain its raw profile outside Git and run:
+
+```sh
+export CARGO_TARGET_DIR=/tmp/tdns-q046-shutdown-current-7941
+python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
+  --binary "$CARGO_TARGET_DIR/release/tdnsd" \
+  --profile-dir .reference/q046-native-quiescence-shutdown-a1be0a80/profiles \
+  --shutdown-replay evidence/material-improvements/q046-native-quiescence-shutdown-live.json \
+  --output evidence/material-improvements/q046-native-quiescence-shutdown-replay.json
+```
+
+This replay checks the binary, runtime source, collector, raw profile and
+compiled occurrences. It does not grant MC/DC or independent-review credit.
+The archived `b98191ba` native snapshot map has a separate replay command in
+[`Q046-NATIVE-SOCKETS.md`](../evidence/material-improvements/Q046-NATIVE-SOCKETS.md#archived-release-map-at-b98191ba).
 
 ### Project-owned vendored changes
 

@@ -28,8 +28,8 @@ import q046_forwarder_shutdown as forwarder_shutdown  # noqa: E402
 HISTORICAL_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-release.json"
 RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-release-b98191ba.json"
 REPLAY_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-replay-b98191ba.json"
-FORWARDER_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-c4995bf6.json"
-FORWARDER_REPLAY_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-replay-c4995bf6.json"
+FORWARDER_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-a1be0a80.json"
+FORWARDER_REPLAY_RECORD = ROOT / "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-replay-a1be0a80.json"
 COLLECTOR_PATH = "tools/decision-coverage/q046_native_quiescence_release.py"
 # Historical release capture predates the collector's first repository commit.
 # Pin its exact recorded bytes while allowing later captures to use the current

@@ -1,22 +1,23 @@
 # Q046 native socket ownership
 
 MI-073 / S01-RESOURCE-001. The [selected schema-7 comparison](candidate-resource-comparison.json)
-covers native UDP/TCP owners, managed reservations, two Hickory cache owner
-classes and direct explicit-peer sockets. The [source policy](../../tools/reference/q046_source_scope.py)
-binds the paired observations to the runtime and observer inputs. The
-[offline verifier](../../tools/reference/verify_q046_current.py) also checks
-the current comparison rules against the retained original observations.
-The daemon also emits a separate [`dnscrypt_state_ownership version=2` record](../../crates/tdns-dnscrypt/src/server.rs)
-when DNSCrypt is enabled. It reports active decrypted reply owners, retained
-certificate entries, and logical payload bytes for certificate entries,
-shared-key objects and replay-set/FIFO values. Shared-key bytes remain counted
-while an active reply retains an evicted or rotated key. The report excludes
-spare collection capacity, allocator metadata, Arc headers and request/reply
-buffers. `dnscrypt_socket_owners=0` is scoped to the protocol server object,
-which owns no listener socket; daemon transport sockets are not attributed by
-this monitor. The default-feature schema-7 pair below has a separate scope
-from the feature-enabled lifecycle pair, which measures basic payload and
-listener ownership. Broader residency and pressure qualification remain open.
+covers native UDP and TCP owners, managed reservations, two Hickory cache-owner
+classes, and direct explicit-peer sockets. The [source policy](../../tools/reference/q046_source_scope.py)
+binds both observations to the runtime and observer inputs. The
+[offline verifier](../../tools/reference/verify_q046_current.py) checks the
+comparison rules against retained original observations.
+
+When DNSCrypt is enabled, the daemon also emits a separate
+[`dnscrypt_state_ownership version=2` record](../../crates/tdns-dnscrypt/src/server.rs).
+It reports active decrypted-reply owners, retained certificate entries, and
+logical payload bytes for certificate entries, shared-key objects, and
+replay-set/FIFO values. Shared-key bytes remain counted while an active reply
+retains an evicted or rotated key. The report excludes spare collection
+capacity, allocator metadata, `Arc` headers, and request/reply buffers.
+`dnscrypt_socket_owners=0` describes the protocol server object, which owns no
+listener socket; this monitor does not attribute daemon transport sockets.
+The default-feature schema-7 pair and the feature-enabled lifecycle pair have
+separate scopes. Broader residency and pressure qualification remain open.
 
 <a name="current-schema-7-pair"></a>
 ## Selected schema-7 pair
@@ -436,9 +437,9 @@ and `.profraw` files are not retained. The candidate pairs remain unreviewed
 and receive no MC/DC credit; shutdown outcomes and other compiled
 configurations remain incomplete.
 
-## Current-source release map at `b98191ba`
+## Archived release map at `b98191ba`
 
-The [current-source capture](q046-native-quiescence-release-b98191ba.json)
+The [capture](q046-native-quiescence-release-b98191ba.json)
 repeats the four owner-state profiles against runtime commit
 `b98191ba72bf2453b83151f00a2beba480e647f9`. The compiled
 `NativeSocketSnapshot::quiescent` occurrence is mapped at
@@ -450,9 +451,11 @@ The producer replay passed with the matching instrumented binary and four raw
 profiles in ignored `.reference/q046-current-b98191ba` storage. Those files
 remain outside Git. The [replay manifest](q046-native-quiescence-replay-b98191ba.json)
 binds all four profile hashes, regenerated LLVM export hashes, report digest,
-collector and executable. The repository verifier checks this current record
-and the archived `1e97e134` record separately. LLVM still emitted zero native
-MC/DC records, and no independent review has accepted the candidate pairs.
+collector and executable. The repository verifier checks this record against
+its capture source and the archived `1e97e134` record separately. Runtime-source
+freshness is now false for `b98191ba`; this is not current-source qualification.
+LLVM emitted zero native MC/DC records, and no independent review has accepted
+the candidate pairs.
 
 Replay the current record with the matching ignored binary and profiles:
 
@@ -474,36 +477,69 @@ resource comparison, or accept S01.
 The [historical shutdown map](q046-native-quiescence-shutdown-live-504c6fe1.json)
 and [its replay manifest](q046-native-quiescence-shutdown-replay-504c6fe1.json)
 capture source commit `504c6fe11e6fabbdf046a91eec3d0bac64819ce5`. It observes a
-native TCP connection attempt before SIGTERM and a true live deadline outcome.
-That source records active-resource true and false outcomes; the upstream
-socket predicate and forwarder-monitor condition are false-only. It does not
+native TCP connection attempt before SIGTERM and a true live-deadline outcome.
+That historical map records active-resource true and false outcomes, but its
+upstream-socket and forwarder-monitor conditions are false-only. It does not
 cover the later post-join settling pass and is not evidence for the current
 source.
 
-The current-source shutdown map and replay manifest are recorded in
-[q046-native-quiescence-shutdown-live.json](q046-native-quiescence-shutdown-live.json)
-and [q046-native-quiescence-shutdown-replay.json](q046-native-quiescence-shutdown-replay.json).
-They bind source commit `9ba533849339a7be4c8f4e6725ab7b8a09709a49` to a
-Rust 1.99.1 optimized daemon-only condition-instrumented binary. The probe
-observes `tcp_connecting=1` before SIGTERM and requires the final native socket
-sample to be all zero after both settling passes.
+The [current-source shutdown map](q046-native-quiescence-shutdown-live.json)
+and [raw-profile replay](q046-native-quiescence-shutdown-replay.json) bind to
+source commit `a1be0a80a3e35a36c78b8ee30447f6bbd7de8a99` and one optimized,
+Rust 1.99.1, daemon-only condition-instrumented binary. The probe observes
+`tcp_connecting=1` before SIGTERM and zero native owners in the final report.
 
-LLVM maps five compiled source sites in `settle_monitored_resources`: the
-resource monitor condition has `1 true / 2 false`; `!sample.quiescent()` has
-`1 / 2`; the upstream-socket predicate has `0 / 2`; the forwarder monitor has
-`0 / 2`; and the live deadline has `1 / 0`. Counts cover the pre-join and
-post-join pass together. The deadline false outcome and expiry with an active
-owner remain unobserved. These are branch observations, not accepted MC/DC
-pairs or an overall coverage percentage.
+LLVM maps six condition sites in `settle_monitored_resources`. The general
+resolver-work and upstream-socket checks each record `1 true / 2 false`; the
+combined native-work term records `1 / 2`. The forwarder term is false-only in
+this native-socket probe (`0 / 2`), and the settling deadline records `1 / 0`.
+The upstream-socket true outcome is observed while the connection attempt is
+active. These are branch observations; they do not earn MC/DC credit or
+establish an overall coverage percentage.
 
-The build receipt binds the release binary to the committed runtime source,
-Cargo lockfile, compiler, command, target and compiler artifacts. Raw replay
-re-exports LLVM counters from the retained `.profraw` against that binary and
-checks the exact mapped source occurrences. The offline record verifier checks
-the committed manifest and explicitly does not claim to execute ignored raw
-profiles. Independent review and S01 acceptance remain open;
-`NativeSocketSnapshot::quiescent` and other resource owners remain in their
-separate coverage scopes.
+The build receipt binds the release binary to the source, lockfile, compiler,
+command, target, and compiler artifacts. Raw-profile replay regenerates LLVM
+counters from the retained ignored `.profraw` file and checks the mapped
+occurrences. The offline record verifier checks the committed manifest but
+does not access that raw profile. Independent review and S01 acceptance remain
+open; the internal conditions of `NativeSocketSnapshot::quiescent` remain in
+their separate coverage scope.
+
+## Explicit-forwarder shutdown and deadline expiry
+
+The [supplemental release capture](q046-native-quiescence-forwarder-shutdown-a1be0a80.json)
+and [raw-profile replay](q046-native-quiescence-forwarder-shutdown-replay-a1be0a80.json)
+use two separate daemon processes with the same isolated explicit UDP-forwarder
+configuration. With no request, the compiled forwarder condition is false in
+both settling passes. With one synthetic query held by a loopback peer, it is
+true for 73,430 evaluations of the same compiled occurrence. The held request
+also records 73,428 true and two false deadline outcomes. The final forwarder
+sample remains non-quiescent after the bounded wait, so this capture records
+active work at shutdown without claiming that the work drained.
+
+The idle and held cases form a candidate branch pair for the forwarder
+condition. The deadline capture supplies its false outcome while forwarder
+work is active. Both remain pending independent review and receive no MC/DC
+credit. The report and replay use source commit
+`a1be0a80a3e35a36c78b8ee30447f6bbd7de8a99`, the same optimized binary, and
+distinct daemon processes. The [offline Q046 verifier](../../tools/reference/verify_q046_quiescence_record.py)
+checks provenance and evidence limits; raw-profile replay regenerates LLVM
+exports from ignored profiles.
+
+```sh
+outer_namespace=$(readlink /proc/self/ns/net)
+unshare -Urn python3 -B tools/decision-coverage/q046_forwarder_shutdown.py \
+  --binary "$CARGO_TARGET_DIR/release/tdnsd" \
+  --profile-dir .reference/q046-forwarder-shutdown-a1be0a80/profiles \
+  --output evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-a1be0a80.json \
+  --build-receipt .reference/q046-native-quiescence-shutdown-a1be0a80/build-receipt.json \
+  --outer-namespace "$outer_namespace"
+python3 -B tools/decision-coverage/q046_forwarder_shutdown.py \
+  --binary "$CARGO_TARGET_DIR/release/tdnsd" \
+  --profile-dir .reference/q046-forwarder-shutdown-a1be0a80/profiles \
+  --output evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-replay-a1be0a80.json \
+  --replay evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-a1be0a80.json
+```
 
 The prior configured-route pair at `7a4cb808` and DNSCrypt pair at `9849ac02`
 are historical because `crates/tdnsd/src/main.rs` changed in shutdown-drain

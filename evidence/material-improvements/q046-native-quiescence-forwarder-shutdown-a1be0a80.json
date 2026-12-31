@@ -1,0 +1,171 @@
+{
+  "schema": "technitiumdns-rs.q046-forwarder-shutdown.v1",
+  "case": "S01-RESOURCE-001-Q046-SHUTDOWN-FORWARDER",
+  "source_commit": "a1be0a80a3e35a36c78b8ee30447f6bbd7de8a99",
+  "source_snapshot": {
+    "schema": 1,
+    "objects": {
+      "crates": "dd29111387088e1c55f3d2ddc0aee099e75f9b81",
+      "vendor": "d07ac8776954fa474d9a7ebd2a910440d2250a9e",
+      "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
+      "Cargo.lock": "e12d94df32bcfaa18b193ceb3f7be45cb8536936",
+      "rust-toolchain.toml": "57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
+      ".cargo": null,
+      "tools/reference/runtime_source.py": "7e0d68c35e8bb7cd6c388a71336b5803ce92d267"
+    }
+  },
+  "runtime_tree": "dd29111387088e1c55f3d2ddc0aee099e75f9b81",
+  "configuration": "Linux x86_64; default features; optimized tdnsd; explicit UDP forwarder",
+  "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "binary_sha256": "f6cf858ca4181c739f9cf86021880d20b9298d74870784a1ed87c42fdf87f9c2",
+  "collector_sha256": "293e0fabc3bdd7c043e84e0113049a3e672ca2c232c3ec9245b2f4e0814442ac",
+  "build_receipt": {
+    "path": ".reference/q046-native-quiescence-shutdown-a1be0a80/build-receipt.json",
+    "sha256": "af4ddf857506803d4882c0b83b9874eeacc17f45b4b5b17d4bd0488f4cd9ff9b"
+  },
+  "source_sha256": {
+    "crates/tdnsd/src/main.rs": "eb17060e23873335466df3b85df968e48e320afed27322c082cdfcc2cb1683c3",
+    "Cargo.lock": "19b4c7b6ad4af1e6b47c3e390b157665ae61ccd81b9cd46a20e9b8300f46a2ec"
+  },
+  "outer_namespace": "net:[4026531840]",
+  "namespace": "net:[4026532658]",
+  "observations": [
+    {
+      "case_id": "S01-RESOURCE-001-Q046-SHUTDOWN-FORWARDER-FORWARDER_IDLE",
+      "process_id": 264507,
+      "held_query": false,
+      "peer_request_count": 0,
+      "peer_query_sha256": null,
+      "peer_request_withheld": false,
+      "config_sha256": "139396bf563ba08d74c40af3795c7d111ecfaabba3c24188f2a0755c3cba55e6",
+      "profile": "forwarder_idle-264507-16326525138796358307_0.profraw",
+      "profile_sha256": "b2d6470dc81489444faa1479a963ee006576add9da1be86ce4ff75fc0698256e",
+      "llvm_export_sha256": "7141fd5c40186549342e4382adc106b2b33ecdeaa1d20915aac014bb2379c695",
+      "shutdown": [
+        {
+          "compiled_occurrence": "_RNCNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources00B5_",
+          "line": 1205,
+          "column": 20,
+          "true_count": 0,
+          "false_count": 0
+        },
+        {
+          "compiled_occurrence": "_RNCNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources00B5_",
+          "line": 1208,
+          "column": 20,
+          "true_count": 0,
+          "false_count": 0
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources0B3_",
+          "line": 1201,
+          "column": 15,
+          "true_count": 0,
+          "false_count": 2
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources0B3_",
+          "line": 1215,
+          "column": 13,
+          "true_count": 0,
+          "false_count": 2
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources0B3_",
+          "line": 1215,
+          "column": 41,
+          "true_count": 0,
+          "false_count": 2
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources0B3_",
+          "line": 1216,
+          "column": 14,
+          "true_count": 0,
+          "false_count": 0
+        }
+      ],
+      "forwarder_status": [
+        "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=true active_limit=64 active_in_use=0 queue_limit=3200 queued_in_use=0 waiter_limit=256 waiters_in_use=0 single_flights=0 multi_flights=0 cache_entry_limit=4096 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=1024 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=0 managed_upstream_connection_limit=0 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0"
+      ],
+      "elapsed_ms": 62
+    },
+    {
+      "case_id": "S01-RESOURCE-001-Q046-SHUTDOWN-FORWARDER-FORWARDER_HELD",
+      "process_id": 264525,
+      "held_query": true,
+      "peer_request_count": 1,
+      "peer_query_sha256": "b3166e4e158260f63c72cce75de27f3aa779317f1f6e79438733da0d19d2591c",
+      "peer_request_withheld": true,
+      "config_sha256": "139396bf563ba08d74c40af3795c7d111ecfaabba3c24188f2a0755c3cba55e6",
+      "profile": "forwarder_held-264525-16326525138796358307_0.profraw",
+      "profile_sha256": "1bf943e21a0533ccecd7287745eb013bc4d5d992c61ede923ad60816a4e330f1",
+      "llvm_export_sha256": "096d113be7c978a2cdfae19db42ec785ebc12b507415cbdf31ae95845034808c",
+      "shutdown": [
+        {
+          "compiled_occurrence": "_RNCNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources00B5_",
+          "line": 1205,
+          "column": 20,
+          "true_count": 0,
+          "false_count": 0
+        },
+        {
+          "compiled_occurrence": "_RNCNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources00B5_",
+          "line": 1208,
+          "column": 20,
+          "true_count": 0,
+          "false_count": 0
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources0B3_",
+          "line": 1201,
+          "column": 15,
+          "true_count": 73430,
+          "false_count": 0
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources0B3_",
+          "line": 1215,
+          "column": 13,
+          "true_count": 0,
+          "false_count": 73430
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources0B3_",
+          "line": 1215,
+          "column": 41,
+          "true_count": 73430,
+          "false_count": 0
+        },
+        {
+          "compiled_occurrence": "_RNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources0B3_",
+          "line": 1216,
+          "column": 14,
+          "true_count": 73428,
+          "false_count": 2
+        }
+      ],
+      "forwarder_status": [
+        "forwarder_resource_budget version=3 sampling=best_effort socket_scope=project_managed quiescent=false active_limit=64 active_in_use=1 queue_limit=3200 queued_in_use=0 waiter_limit=256 waiters_in_use=0 single_flights=1 multi_flights=0 cache_entry_limit=4096 cache_entries=0 cache_byte_limit=16777216 cache_reserved_bytes=0 failure_entry_limit=1024 failure_entries=0 failure_expiry_records=0 failure_byte_limit=1048576 failure_reserved_bytes=0 failure_ttl_seconds=10 response_diagnostics_omitted=0 other_upstream_connections=unavailable managed_connection_limit=256 managed_connections_reserved=0 managed_connections_claimed=0 managed_connection_waiters=0 managed_quic_retiring_reservations=0 managed_upstream_limit=256 managed_upstreams_registered=0 managed_upstream_connection_limit=0 managed_upstream_connections_reserved=0 managed_upstream_connections_claimed=0 managed_upstream_waiters=0 managed_upstream_quic_retiring_reservations=0"
+      ],
+      "elapsed_ms": 275
+    }
+  ],
+  "candidate_pair": {
+    "compiled_occurrence": "_RNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources0B3_",
+    "line": 1215,
+    "column": 41,
+    "condition": "forwarder_pending",
+    "false_case": "S01-RESOURCE-001-Q046-SHUTDOWN-FORWARDER-FORWARDER_IDLE",
+    "true_case": "S01-RESOURCE-001-Q046-SHUTDOWN-FORWARDER-FORWARDER_HELD",
+    "verdict": "candidate branch pair; independent review pending; no MC/DC credit"
+  },
+  "deadline": {
+    "compiled_occurrence": "_RNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources0B3_",
+    "true_count": 73428,
+    "false_count": 2,
+    "verdict": "both outcomes observed with held forwarder work; independent review pending"
+  },
+  "review_status": "pending independent review",
+  "coverage_status": "supplemental forwarder and deadline branches observed; no accepted MC/DC credit"
+}
