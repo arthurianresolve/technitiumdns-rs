@@ -145,11 +145,11 @@ def validate_native(record, *, require_current=True):
 
 def validate_build(record, *, require_current=True):
     validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
-    revision = 'ee75756' if require_current else '68700e9'
+    revision = '846eb95' if require_current else '68700e9'
     path = ROOT / f'evidence/s05/pq-dnssec-policy-{revision}.json'
     if require_current:
         require(hashlib.sha256(path.read_bytes()).hexdigest() ==
-                '71e42cfef8b77cf15ddd4791d24d20b369d03616970f30a51bf9c8434041dbf5',
+                'f718c4ed9e7adb9bd156fc74a3056e15422ea7f54d993e9840c56359eba99aa4',
                 'signed replay build reference changed')
         require(all(hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
                     for path, digest in record['source_sha256'].items()), 'signed replay inputs changed')
@@ -238,9 +238,9 @@ def verify(folder=FOLDER, *, require_current=True):
     require(hashlib.sha256((ROOT / 'evidence/s05/pq-dnssec-policy-b142287.json').read_bytes()).hexdigest() ==
             '77032bca0de3e4c525c6141f50820ee7c384afe0ab36188d231c9b33b1f22bdb',
             'signed replay build reference at b142287c changed')
-    suffix = '-ee75756b' if require_current else ''
+    suffix = '-846eb95d' if require_current else ''
     if require_current:
-        verify_group(ROOT, paths(suffix), '31a6d819d8d35ac91c1bdc54ae1c6dc9931d4ab64dc54ae8a9ac0d285ac89fe8',
+        verify_group(ROOT, paths(suffix), 'c5bd6ffaf646435b03d8faa2882fcc6be50437aad915ff8c809f78bffe36d674',
                      'current signed-route comparison')
     original = json.loads((folder / 'original.json').read_bytes())
     ids = validate_original(original)
