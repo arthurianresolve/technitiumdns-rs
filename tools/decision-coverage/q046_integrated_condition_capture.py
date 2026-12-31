@@ -240,6 +240,7 @@ def capture(binary: Path, profile_dir: Path, output: Path, target_dir: Path) -> 
         "compiler_environment": {
             "CARGO_TARGET_DIR": target_dir.relative_to(ROOT).as_posix(),
             "RUSTFLAGS": FLAGS,
+            "TMPDIR": tempfile.gettempdir(),
             "cargo_config_sha256": cargo_config_digest(),
         },
         "profile_directory": profile_dir.relative_to(ROOT).as_posix(),
@@ -306,6 +307,7 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
     recorded_target = environment.get("CARGO_TARGET_DIR") if type(environment) is dict else None
     target_dir = (ROOT / recorded_target).resolve() if type(recorded_target) is str else Path("/")
     require(type(environment) is dict and environment.get("RUSTFLAGS") == FLAGS
+            and environment.get("TMPDIR") == tempfile.gettempdir()
             and target_dir == binary.resolve().parents[1]
             and target_dir.is_relative_to((ROOT / ".reference").resolve())
             and environment.get("cargo_config_sha256") == cargo_config_digest(),
