@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 from compare_q046_resource_reporting import EvidenceError, validate_sample
@@ -1109,14 +1110,45 @@ fn write_dnscrypt_resource_report(
                 with self.assertRaisesRegex(ValueError, r"explicit-peer socket ownership \(schema v7\)"):
                     verify(root=root)
 
-    def test_committed_pair_replays_against_original_with_source_freshness(self):
-        result = verify()
-        self.assertEqual(result["field_mappings"], 13)
-        self.assertEqual(result["candidate_only_field_mappings"], 25)
-        self.assertEqual(result["candidate_captures"], 2)
-        self.assertEqual(result["candidate_controls_rejected"], 63)
-        self.assertEqual(result["original_controls_rejected"], 14)
-        self.assertEqual(result["independent_review"], "pending")
+    def test_committed_pair_is_historical_after_shutdown_source_changes(self):
+        comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())
+        with self.assertRaisesRegex(
+            SourceScopeError,
+            r"changed after capture: crates/tdnsd/src/main\.rs",
+        ):
+            verify()
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            command = [
+                sys.executable,
+                "-B",
+                str(ROOT / "tools/reference/compare_q046_resource_reporting.py"),
+                str(FOLDER / "candidate-resource-report-a.json"),
+                str(FOLDER / "candidate-resource-report-b.json"),
+                "--original",
+                str(FOLDER / "original-resource-reporting/observations.json"),
+                "--original-comparison",
+                str(FOLDER / "original-resource-reporting/comparison.json"),
+                "--output-dir",
+                str(output),
+                "--controls",
+            ]
+            result = subprocess.run(
+                command, cwd=ROOT, text=True, capture_output=True, check=True
+            )
+            replay = json.loads((output / "candidate-resource-comparison.json").read_bytes())
+            summary = json.loads(result.stdout)
+
+        self.assertEqual(replay, comparison)
+        self.assertEqual(summary["field_mappings"], 13)
+        self.assertEqual(summary["candidate_only_field_mappings"], 25)
+        self.assertEqual(summary["candidate_captures"], 2)
+        self.assertEqual(summary["negative_controls_rejected"], 63)
+        original = json.loads(
+            (FOLDER / "original-resource-reporting/comparison.json").read_bytes()
+        )
+        self.assertEqual(len(original["negative_controls_rejected"]), 14)
 
     def test_equal_but_false_lockfile_digests_are_rejected(self):
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())

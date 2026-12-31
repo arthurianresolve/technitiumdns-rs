@@ -475,23 +475,39 @@ socket predicate and forwarder-monitor condition are false-only. It does not
 cover the later post-join settling pass and is not evidence for the current
 source.
 
-The current implementation samples monitored owners while services drain,
-joins every service, then performs a second bounded 100 ms settling pass to
-catch owners released by the final service. The build-receipt, live-capture,
-and raw-replay flow is implemented, but no current-source instrumented binary
-or profile has been captured. The attempted Rust 1.99.1 release build stopped
-before linking because the temporary target filesystem ran out of space while
-building `regex-syntax` and `aws-lc-sys`. The source type-check passed; current
-branch counters and live shutdown state remain unverified.
+The current-source shutdown map and replay manifest are recorded in
+[q046-native-quiescence-shutdown-live.json](q046-native-quiescence-shutdown-live.json)
+and [q046-native-quiescence-shutdown-replay.json](q046-native-quiescence-shutdown-replay.json).
+They bind source commit `9ba533849339a7be4c8f4e6725ab7b8a09709a49` to a
+Rust 1.99.1 optimized daemon-only condition-instrumented binary. The probe
+observes `tcp_connecting=1` before SIGTERM and requires the final native socket
+sample to be all zero after both settling passes.
 
-The final-source build receipt is designed to bind the release binary to the
-committed runtime source, Cargo lockfile, compiler, command, target and
-compiler artifacts. Raw replay re-exports LLVM counters from the recorded
-`.profraw` against that binary and checks exact mapped source occurrences. The
-offline record verifier reports a pending capture without promoting the
-historical profile. No current-source MC/DC evidence, independent review or
-S01 acceptance is claimed. `NativeSocketSnapshot::quiescent` remains in its
-separate map.
+LLVM maps five compiled source sites in `settle_monitored_resources`: the
+resource monitor condition has `1 true / 2 false`; `!sample.quiescent()` has
+`1 / 2`; the upstream-socket predicate has `0 / 2`; the forwarder monitor has
+`0 / 2`; and the live deadline has `1 / 0`. Counts cover the pre-join and
+post-join pass together. The deadline false outcome and expiry with an active
+owner remain unobserved. These are branch observations, not accepted MC/DC
+pairs or an overall coverage percentage.
+
+The build receipt binds the release binary to the committed runtime source,
+Cargo lockfile, compiler, command, target and compiler artifacts. Raw replay
+re-exports LLVM counters from the retained `.profraw` against that binary and
+checks the exact mapped source occurrences. The offline record verifier checks
+the committed manifest and explicitly does not claim to execute ignored raw
+profiles. Independent review and S01 acceptance remain open;
+`NativeSocketSnapshot::quiescent` and other resource owners remain in their
+separate coverage scopes.
+
+The configured-route schema-7 pair captured at `7a4cb808` and the DNSCrypt
+lifecycle pair captured at `9849ac02` are now historical. Their only changed
+runtime input is `crates/tdnsd/src/main.rs`, which changed in the shutdown
+drain commits `504c6fe1` and `43505a77`. The current-source Q046 verifier and
+the default DNSCrypt verifier correctly reject those bindings. The
+DNSCrypt `--archive` check still validates its recorded historical source;
+the new shutdown profile does not requalify either lifecycle capture. Fresh
+current-source route and DNSCrypt captures remain open.
 
 Existing shutdown regressions separately exercise native DoT and DoH/2 stream
 ownership, managed DoT/DoH/2/DoQ pool shutdown, and an unfinished shared
@@ -499,8 +515,7 @@ forwarder worker. They remain functional lifecycle checks; they do not earn
 MC/DC credit for this daemon-only compiled map.
 
 To reproduce the build, capture and actual raw-profile replay on a clean
-committed runtime with enough space for the release target, use an isolated
-temporary target directory:
+committed runtime, use an isolated target directory with sufficient storage:
 
 ```sh
 export CARGO_TARGET_DIR="$XDG_RUNTIME_DIR/q046-shutdown-live-target"

@@ -18,7 +18,9 @@ class NativeQuiescenceReleaseTests(unittest.TestCase):
             coverage.mapped_shutdown({"data": [{"functions": []}]})
 
     def test_shutdown_mapping_tracks_the_live_source_condition_span(self):
-        start, end = coverage.shutdown_span()
+        spans = coverage.shutdown_spans()
+        self.assertEqual(len(spans), 1)
+        start, end = spans[0]
         occurrence = "_RNCNvCs2rjIUAVAENJ_5tdnsd3run0B3_"
         source = str((ROOT / coverage.DAEMON_SOURCE).resolve())
         export = {

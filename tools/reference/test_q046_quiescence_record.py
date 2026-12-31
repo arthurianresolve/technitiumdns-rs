@@ -23,15 +23,16 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
     def test_committed_record_and_rejection_controls(self):
         summary = record_check.verify()
 
-        self.assertEqual(summary["record_consistency"], "pending capture")
+        self.assertEqual(summary["record_consistency"], "verified")
         self.assertEqual(summary["previous_native_quiescence_record_consistency"], "verified")
-        self.assertEqual(
-            summary["capture_status"],
-            "pending final-source build and live capture",
-        )
-        self.assertFalse(summary["runtime_source_current"])
+        self.assertTrue(summary["runtime_source_current"])
+        self.assertEqual(summary["shutdown_sites"], 5)
+        self.assertEqual(summary["resource_pending_true_count"], 1)
+        self.assertEqual(summary["resource_pending_false_count"], 2)
+        self.assertEqual(summary["settling_deadline_true_count"], 1)
+        self.assertEqual(summary["settling_deadline_false_count"], 0)
         self.assertEqual(summary["raw_profile_replay"],
-                         "not available; no current-source profile was captured")
+                         "not executed by the offline manifest checker")
         self.assertEqual(
             summary["previous_native_quiescence_source_commit"],
             "b98191ba72bf2453b83151f00a2beba480e647f9",
@@ -47,7 +48,10 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
             "condition mapping", "candidate target", "unsupported coverage claim",
             "shutdown mapping",
         ])
-        self.assertEqual(summary["shutdown_negative_controls_rejected"], [])
+        self.assertEqual(summary["shutdown_negative_controls_rejected"], [
+            "owner state", "boolean counter", "sample ambiguity", "compiled occurrence",
+            "live deadline", "coverage status",
+        ])
 
     def test_tampered_collector_binding_is_rejected(self):
         altered = copy.deepcopy(self.record)
@@ -113,15 +117,26 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
         self.assertIn("NativeSocketSnapshot9quiescent", summary["compiled_occurrence"])
         self.assertFalse(summary["runtime_source_current"])
 
-    def test_current_shutdown_record_does_not_promote_historical_capture(self):
+    def test_current_shutdown_record_has_live_owner_and_deadline_observations(self):
         summary = shutdown_check.verify()
 
-        self.assertFalse(summary["runtime_source_current"])
-        self.assertEqual(summary["record_consistency"], "pending capture")
+        self.assertTrue(summary["runtime_source_current"])
+        self.assertEqual(summary["shutdown_sites"], 5)
+        self.assertEqual(summary["resource_pending_true_count"], 1)
+        self.assertEqual(summary["resource_pending_false_count"], 2)
+        self.assertEqual(summary["settling_deadline_true_count"], 1)
+        self.assertEqual(summary["settling_deadline_false_count"], 0)
+        self.assertEqual(summary["independent_review"], "pending independent review")
         self.assertEqual(
             summary["raw_profile_replay"],
-            "not available; no current-source profile was captured",
+            "not executed by the offline manifest checker",
         )
+        self.assertEqual(shutdown_check.rejection_controls(
+            json.loads(shutdown_check.REPORT.read_bytes()),
+        ), [
+            "owner state", "boolean counter", "sample ambiguity", "compiled occurrence",
+            "live deadline", "coverage status",
+        ])
 
     def test_shutdown_verifier_rejects_boolean_counters_and_ambiguous_samples(self):
         with self.assertRaisesRegex(ValueError, "integer"):
@@ -136,6 +151,18 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
                 False,
                 "test sample",
             )
+
+    def test_shutdown_report_binds_pre_signal_and_final_owner_states(self):
+        current = json.loads(shutdown_check.REPORT.read_bytes())
+        summary = shutdown_check.validate_report(current)
+
+        self.assertTrue(summary["runtime_source_current"])
+        self.assertEqual(current["case_observation"]["owner_state"], {
+            "udp_sockets": 0, "tcp_streams": 0, "tcp_connecting": 1,
+        })
+        self.assertEqual(current["case_observation"]["shutdown_state"], {
+            "udp_sockets": 0, "tcp_streams": 0, "tcp_connecting": 0,
+        })
 
     def test_shutdown_mapper_follows_the_extracted_settling_helper(self):
         source = (ROOT / collector.DAEMON_SOURCE).read_text().splitlines()
