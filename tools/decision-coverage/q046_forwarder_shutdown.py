@@ -247,6 +247,7 @@ def capture(binary: Path, profile_dir: Path, output: Path, build_receipt_path: P
 
 def replay(report_path: Path, binary: Path, profile_dir: Path) -> dict:
     report = json.loads(report_path.read_bytes())
+    profile_dir = profile_dir.resolve()
     require(report.get("schema") == SCHEMA and report.get("case") == CASE,
             "forwarder shutdown report identity differs")
     commit = report.get("source_commit")
