@@ -2101,7 +2101,12 @@
         "evidence/s05/cache-maintenance-266af6cb/report.json",
         "evidence/s05/cache-maintenance-eca66a1b/inputs.json",
         "evidence/s05/cache-maintenance-eca66a1b/report.json",
-        "evidence/s05/waiter-deadlines-63a2c9c9/report.json"
+        "evidence/s05/cache-maintenance-4cf49abc/inputs.json",
+        "evidence/s05/cache-maintenance-4cf49abc/report.json",
+        "evidence/s05/cache-maintenance-4cf49abc/README.md",
+        "evidence/s05/waiter-deadlines-63a2c9c9/report.json",
+        "evidence/s05/waiter-deadlines-b941cd4b/report.json",
+        "evidence/s05/native-waiter-lifecycle-94451ca0/report.json"
       ],
       "checker": "tools/reference/cache_maintenance_evidence.py",
       "exclude_inputs": [
