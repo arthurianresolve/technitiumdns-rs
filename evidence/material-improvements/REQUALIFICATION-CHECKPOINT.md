@@ -48,6 +48,20 @@ The [deployment plan](../performance/q042-qualification-plan.json) lists six
 outstanding inputs. The shared-host replay remains diagnostic. No independent
 review, MC/DC credit or slice acceptance follows from a campaign pass.
 
+## S05 follow-up refresh at `72b2ad10`
+
+The serial [43-check follow-up run](../s05/followup-refresh-72b2ad10.json)
+recorded 13 current passes, 30 checks requiring requalification and no
+failures. Every stale check passed its archive validation; those archived
+results do not qualify the current candidate. The current [default cache and
+UDP replay](../s05/cache-default-72b2ad10/README.md) passed 13 schedules and
+four source-port reuse captures across 80 unique daemons. The current
+[encrypted-padding regression](../s05/encrypted-padding/README.md#current-source-release-regression)
+passed twice. The combined cache verifier still stops on the separate signed
+authority pair, whose captured daemon and peer remain bound to an older runtime.
+That pair and the other 29 stale follow-ups still need their own current-source
+replays.
+
 ## Indexed cache requalification at `df06f986`
 
 The two UDP checks and all 43 S05 follow-ups passed on a clean checkout.

@@ -9,6 +9,7 @@ from contextlib import ExitStack, contextmanager
 from functools import cache
 from importlib import import_module
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,7 @@ REQUALIFIED_EVIDENCE_FIXTURE = 'a668dfba91c8dda5f47dc69ad4215e4973161ecc'
 SIGNED_EVIDENCE_FIXTURE = '8475bd9efe10c773a0aaae8e72f3b03ef7057293'
 S03_COHORT_FIXTURE = '7778424261582ee16d837b58ffbc061315510df6'
 S05_FORWARDER_FIXTURE = 'b7f62450612e7d8e1a16efa62d804364ac4005f9'
+CURRENT_S05_EVIDENCE_FIXTURE = '72b2ad105c48faf73a24567872c77e587c8e57b4'
 
 
 @cache
@@ -64,11 +66,19 @@ def _populate(root, commit):
                         'tools/perf', 'evidence/s00', 'evidence/s03', 'evidence/s04', 'evidence/s06',
                         'evidence/material-improvements', 'evidence/s05/encrypted-options', *captures],
                        cwd=root, check=True, capture_output=True)
+    elif commit == CURRENT_S05_EVIDENCE_FIXTURE:
+        subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
+                        'tools/reference', 'evidence/s05/cache-default-72b2ad10',
+                        'evidence/s05/encrypted-padding', 'evidence/s05/cache-state',
+                        'evidence/s05/forwarder-trials-056dcffc'], cwd=root, check=True, capture_output=True)
     elif commit != REPLAY_FIXTURE:
         # Historical expiry tests read committed fixtures through Git.
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference'], cwd=root, check=True, capture_output=True)
     subprocess.run(['git', 'reset', '--quiet', '--hard', commit], cwd=root, check=True, capture_output=True)
+    if commit == CURRENT_S05_EVIDENCE_FIXTURE:
+        for relative in ('evidence/s05/cache-default-72b2ad10', 'evidence/s05/encrypted-padding'):
+            shutil.copytree(ROOT / relative, root / relative, dirs_exist_ok=True)
     if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() != commit:
         raise ValueError('test checkout differs from the pinned revision')
 

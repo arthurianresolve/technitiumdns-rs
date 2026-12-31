@@ -76,3 +76,13 @@ The [offline checker](../../../tools/reference/verify_encrypted_padding.py)
 and rejection tests verify the original and the Rust reports without .NET. The listed functional
 gap is closed. Query-padding opt-in policy, structural coverage and independent
 compatibility approval remain separate decisions and acceptance work.
+
+## Current-source release regression
+
+At `72b2ad10`, the release regression passed twice in distinct loopback
+namespaces. Both runs verified eight replies across DoT and HTTP/2, keeping
+peer padding off client replies and producing no warm peer traffic. The daemon
+digest matches the current [default-feature cache build](../cache-default-72b2ad10/build.json).
+The [source-bound report](rust-regression-72b2ad10.json) records the current
+test, lockfile, build-message and isolated-run identities. The original
+Technitium observations and their pinned runner are unchanged.
