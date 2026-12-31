@@ -180,10 +180,15 @@ the compiler, lockfile, build-log and executable digests, arguments and
 runtime objects. The [prior stock](stock.json) and [prior observer](observer.json)
 records bind their respective historical builds.
 
-The capture uses dnspython 2.9.2, cryptography 51.0.1 and h2 4.3.0. Reports
-bind the collector and fixture source, each process, its synthetic anchor
-and network isolation. Raw daemon logs, generated keys, certificates and
-configuration remain outside Git. The offline verifier checks the frozen input and both report sets.
+New captures use schema 2 and the pinned [DoH reuse reference requirements](../../../tools/reference/requirements-doh-reuse.txt):
+dnspython 2.9.2, cryptography 51.0.1, h2 4.3.0, hpack 4.2.0 and hyperframe
+6.2.1. Each report binds both requirement manifests (including the referenced
+verification manifest), the five observed package versions, collector and
+fixture source, each process, its synthetic anchor and network isolation.
+Existing schema 1 captures remain historical archive evidence and are not
+backfilled with dependency provenance. Raw daemon logs, generated keys,
+certificates and configuration remain outside Git. The offline verifier checks
+the frozen input and both report sets.
 
 The first offline check assumed the captured OPT contained only ECS. It
 rejected the valid algorithm-understood option on validating requests. The
@@ -199,8 +204,11 @@ packet, original observation or Rust behavior was changed to satisfy it.
 Use the collector's `capture` command with the qualified executable,
 `--role stock` or `--role observer`, an immutable `--build-info` record and a
 fresh `--output` directory. The observer also requires its disposable checkout
-through `--observer-source`. It launches every profile in its own namespace.
-The optional Python packages belong to reference capture only.
+through `--observer-source`. Install the optional profile with
+`python3 -m pip install --only-binary=:all: -r tools/reference/requirements-doh-reuse.txt`.
+The collector requires committed source and requirement files, resolves all
+paths before launching workers, then runs every profile in its own namespace.
+These Python packages stay in reference tooling and outside required CI.
 
 Run the dependency-free offline checks from the repository root:
 
@@ -209,7 +217,7 @@ python3 -B tools/reference/verify_zero_coexistence.py
 python3 -B -m unittest discover -s tools/reference -p test_zero_coexistence.py
 ```
 
-Eighteen rejection controls cover missing profiles, reused processes or
+Twenty-two rejection controls cover missing profiles, reused processes or
 namespaces, missing authority controls, wrong binaries, altered answers,
 ECS disclosure, AD, signatures, peer work, wrong cache partitions, expired
 selection and accounting. The full evidence verifier includes these checks.

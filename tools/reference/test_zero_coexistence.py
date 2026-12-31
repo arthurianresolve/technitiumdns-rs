@@ -1,11 +1,19 @@
 """Reject altered coexistence, lifetime, partition and provenance observations."""
 
 import copy
+import hashlib
 import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 from runtime_test_fixture import verify_routes
-from verify_zero_coexistence import FOLDER, load_spec, validate, validate_cache, validate_replies, verify
+from verify_zero_coexistence import (FOLDER, ROOT, load_spec, validate,
+                                    rust_reports, validate_cache, validate_capture_environment,
+                                    validate_replies, verify)
+from zero_coexist_case import ENVIRONMENT_REQUIREMENTS, resolve_capture_path
 
 
 class ZeroCoexistenceEvidenceTests(unittest.TestCase):
@@ -18,6 +26,44 @@ class ZeroCoexistenceEvidenceTests(unittest.TestCase):
     def test_complete_paired_matrix(self):
         self.assertEqual(verify(require_current=False), 128)
         self.assertEqual(verify_routes(verify), 128)
+
+    def test_capture_paths_are_absolute_before_child_workers_change_directory(self):
+        relative = Path('.reference') / 'zero-coexist' / 'daemon'
+        self.assertEqual(resolve_capture_path(relative), relative.resolve())
+        self.assertTrue(resolve_capture_path(relative).is_absolute())
+
+    def test_current_capture_binds_its_pinned_dependency_profile(self):
+        commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        digests = {
+            path: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)).hexdigest()
+            for path in ENVIRONMENT_REQUIREMENTS
+        }
+        record = dict(schema=2, source_commit=commit, environment_requirements_sha256=digests)
+        validate_capture_environment(record, require_current=False)
+        validate_capture_environment(record, require_current=True)
+        with self.assertRaisesRegex(ValueError, 'dependency manifests differ'):
+            validate_capture_environment({**record, 'environment_requirements_sha256': {}}, require_current=False)
+        with self.assertRaisesRegex(ValueError, 'dependency manifests differ'):
+            validate_capture_environment({key: value for key, value in record.items()
+                                          if key != 'environment_requirements_sha256'}, require_current=False)
+        legacy = dict(schema=1, source_commit=commit)
+        validate_capture_environment(legacy, require_current=False)
+        with self.assertRaisesRegex(ValueError, 'legacy zero-cap capture'):
+            validate_capture_environment(legacy, require_current=True)
+
+    def test_original_comparison_loader_checks_native_archive_digest(self):
+        scratch = ROOT / '.reference'
+        scratch.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='zero-coexist-test-', dir=scratch) as temporary:
+            folder = Path(temporary)
+            for name in ('inputs.json', 'stock.json', 'observer.json'):
+                shutil.copyfile(FOLDER / name, folder / name)
+            stock_path = folder / 'stock.json'
+            stock = json.loads(stock_path.read_bytes())
+            stock['results'][0]['anchor_sha256'] = '0' * 64
+            stock_path.write_text(json.dumps(stock))
+            with self.assertRaisesRegex(ValueError, 'native zero-cap coexistence observations changed'):
+                rust_reports(folder, require_current=False)
 
     def test_profile_and_control_coverage(self):
         def missing_repeat(record):

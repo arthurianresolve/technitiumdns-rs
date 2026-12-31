@@ -19,7 +19,7 @@ from replay_resolver_service import require
 from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source as validate_runtime_source
 from runtime_source import same_runtime_source
-from zero_coexist_case import INPUT, ROOT, SOURCES, load_spec, profiles
+from zero_coexist_case import ENVIRONMENT_REQUIREMENTS, INPUT, ROOT, SOURCES, load_spec, profiles
 
 
 FOLDER = ROOT / 'evidence/s05/native-zero-coexistence'
@@ -31,6 +31,22 @@ CHAIN = [('lab.example.com.', 'DNSKEY'), ('lab.example.com.', 'DS'),
 
 def historical(commit, path):
     return subprocess.check_output(['git', 'show', commit + ':' + str(path)], cwd=ROOT)
+
+
+def validate_capture_environment(record, *, require_current):
+    schema = record.get('schema')
+    if type(schema) is int and schema == 1:
+        require(not require_current, 'legacy zero-cap capture has no bound dependency profile')
+        return
+    require(type(schema) is int and schema == 2, 'zero-cap capture schema differs')
+    digests = record.get('environment_requirements_sha256')
+    expected = {path: hashlib.sha256(historical(record['source_commit'], path)).hexdigest()
+                for path in ENVIRONMENT_REQUIREMENTS}
+    require(digests == expected, 'zero-cap capture dependency manifests differ from their source commit')
+    if require_current:
+        current = {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+                   for path in ENVIRONMENT_REQUIREMENTS}
+        require(digests == current, 'zero-cap capture dependencies differ from current requirements')
 
 
 def expected_reads(row, spec):
@@ -210,13 +226,17 @@ def validate_cache(row, spec):
 
 def validate(record, role, *, require_current=True):
     spec = load_spec()
-    require(record['schema'] == 1 and record['case'] == spec['case'] and
+    require(type(record['schema']) is int and record['schema'] in (1, 2) and record['case'] == spec['case'] and
             record['schedule'] == spec['schedule'] and record['role'] == role, 'zero-cap case identity differs')
     validate_runtime_source(record['runtime_source'], ROOT, record['source_commit'], require_current=require_current)
+    validate_capture_environment(record, require_current=require_current)
     require(record['source_sha256'] == source_digests(ROOT, record['source_commit'], SOURCES) and
             record['source_sha256'][INPUT] == hashlib.sha256((ROOT / INPUT).read_bytes()).hexdigest(),
             'zero-cap capture source or independent input differs')
-    require(record['tools'] == dict(dnspython='2.9.2', cryptography='51.0.1', h2='4.3.0'),
+    expected_tools = dict(dnspython='2.9.2', cryptography='51.0.1', h2='4.3.0')
+    if record['schema'] == 2:
+        expected_tools.update(hpack='4.2.0', hyperframe='6.2.1')
+    require(record['tools'] == expected_tools,
             'zero-cap independent observer tools differ')
     validate_build(record, role, require_current=require_current)
     rows = record['results']
@@ -243,6 +263,9 @@ def validate(record, role, *, require_current=True):
 
 
 def rust_reports(folder, *, require_current):
+    verify_group(ROOT, [folder / name for name in ('inputs.json', 'stock.json', 'observer.json')],
+                 '7b234b3568e5ebd5514fe5f5de46f33ac4cb8a8e634d3b8362a8fee8691305c1',
+                 'native zero-cap coexistence observations')
     return candidates(folder, {
         '608c18b5': '0e4fc70144796e4960fa5ed2ae2272d2bef1a9f2a3e469dcb3d762d512421efd',
         'd91aae8d': 'c724917e318728a415a9ae5578ca29d255edb2b3faadf7ac32c9d63324b57188',
@@ -290,9 +313,6 @@ def repeat_reports(folder):
 
 
 def verify(folder=FOLDER, *, require_current=True):
-    verify_group(ROOT, [folder / name for name in ('inputs.json', 'stock.json', 'observer.json')],
-                 '7b234b3568e5ebd5514fe5f5de46f33ac4cb8a8e634d3b8362a8fee8691305c1',
-                 'native zero-cap coexistence observations')
     rust = rust_reports(folder, require_current=require_current)
     size = validate_pair(rust, require_current=require_current)
     if require_current:

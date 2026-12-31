@@ -22,6 +22,8 @@ import dns.message
 import dns.rdatatype
 from dns.rdatatype import A, DNSKEY, RRSIG, to_text
 import h2
+import hpack
+import hyperframe
 
 from check_bind_ipv6_forwarding import service
 from independent_dnssec import LEAF, chain, generate, verify as verify_signature
@@ -31,7 +33,8 @@ from replay_daemon_dnssec import certificates
 from replay_resolver_service import ROOT, require
 from replay_signed_ecs_overlap import Peer as SignedPeer
 from runtime_source import capture_runtime_source, same_runtime_source
-from zero_coexist_case import INPUT, SOURCES, profiles
+from zero_coexist_case import (ENVIRONMENT_REQUIREMENTS, INPUT, SOURCES, profiles,
+                               resolve_capture_path)
 
 
 SOURCE = '2001:db8::22'
@@ -255,16 +258,31 @@ async def trial(args):
 
 
 def capture(args):
-    args.output.mkdir(parents=True)
+    args.daemon = resolve_capture_path(args.daemon)
+    args.output = resolve_capture_path(args.output)
+    args.build_info = resolve_capture_path(args.build_info)
+    if args.observer_source is not None:
+        args.observer_source = resolve_capture_path(args.observer_source)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    require(not subprocess.check_output(['git', 'status', '--porcelain', '--', *SOURCES], cwd=ROOT),
+    capture_inputs = (*SOURCES, *ENVIRONMENT_REQUIREMENTS)
+    require(not subprocess.check_output(['git', 'status', '--porcelain', '--', *capture_inputs], cwd=ROOT),
             'commit zero-cap coexistence sources before capture')
+    requirement_digests = {path: sha(ROOT / path) for path in ENVIRONMENT_REQUIREMENTS}
+    committed_requirement_digests = {
+        path: hashlib.sha256(subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)).hexdigest()
+        for path in ENVIRONMENT_REQUIREMENTS
+    }
+    require(requirement_digests == committed_requirement_digests,
+            'zero-cap dependency requirements differ from the committed capture profile')
+    args.output.mkdir(parents=True)
     spec = json.loads((ROOT / INPUT).read_bytes())
-    record = dict(schema=1, case=spec['case'], schedule=spec['schedule'], source_commit=commit,
+    record = dict(schema=2, case=spec['case'], schedule=spec['schedule'], source_commit=commit,
                   runtime_source=capture_runtime_source(ROOT, commit),
                   source_sha256={path: sha(ROOT / path) for path in SOURCES},
+                  environment_requirements_sha256=requirement_digests,
                   daemon_sha256=sha(args.daemon), role=args.role,
-                  tools=dict(dnspython=dns.__version__, cryptography=cryptography.__version__, h2=h2.__version__),
+                  tools=dict(dnspython=dns.__version__, cryptography=cryptography.__version__, h2=h2.__version__,
+                             hpack=hpack.__version__, hyperframe=hyperframe.__version__),
                   results=[])
     build = json.loads(args.build_info.read_bytes())
     require(build['binary_sha256'] == record['daemon_sha256'] and
