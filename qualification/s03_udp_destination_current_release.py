@@ -21,7 +21,7 @@ import runtime_source as runtime_source_policy
 
 SOURCE = Path('crates/tdns-transport/src/udp_destination.rs')
 LOCKFILE = Path('Cargo.lock')
-RECORD_SCHEMA = 'technitiumdns-rs.s03-udp-destination-current-release.v2'
+RECORD_SCHEMA = 'technitiumdns-rs.s03-udp-destination-current-release.v3'
 RUNTIME_SOURCE_PATHS = (
     'crates', 'vendor', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml',
     '.cargo', 'tools/reference/runtime_source.py',
@@ -29,6 +29,10 @@ RUNTIME_SOURCE_PATHS = (
 NON_PRODUCTION_TARGET_DIRS = frozenset({'tests', 'benches', 'examples'})
 TOOLCHAIN = 'nightly-2026-11-09'
 FLAGS = '-C instrument-coverage -Z coverage-options=condition'
+BUILD_ENVIRONMENT = {
+    'CARGO_INCREMENTAL': '0',
+    'CARGO_PROFILE_RELEASE_DEBUG': '0',
+}
 CONFIGURATION = (
     'Linux x86_64; default features; optimized release; '
     'isolated nightly condition instrumentation'
@@ -314,6 +318,7 @@ def validate_record(record, record_path):
     require_clean_runtime_source()
     require(record.get('configuration') == CONFIGURATION
             and record.get('flags') == FLAGS
+            and record.get('build_environment') == BUILD_ENVIRONMENT
             and record.get('build_command') == list(BUILD_COMMAND),
             'release configuration or command differs')
     toolchain = subprocess.check_output(
@@ -396,7 +401,8 @@ def capture(args):
     target.mkdir(parents=True, exist_ok=True)
     temporary = run_dir / 'tmp'
     temporary.mkdir(exist_ok=True)
-    env = dict(os.environ, RUSTFLAGS=FLAGS, CARGO_TARGET_DIR=str(target), TMPDIR=str(temporary))
+    env = dict(os.environ, RUSTFLAGS=FLAGS, CARGO_TARGET_DIR=str(target), TMPDIR=str(temporary),
+               **BUILD_ENVIRONMENT)
     build_log = run_dir / 'build.log'
     with build_log.open('wb') as log:
         built = subprocess.run(BUILD_COMMAND, cwd=ROOT, env=env, stdout=log,
@@ -419,6 +425,7 @@ def capture(args):
         'collector_source_commit': commit,
         'runtime_source': runtime_source,
         'configuration': CONFIGURATION,
+        'build_environment': BUILD_ENVIRONMENT,
         'toolchain': subprocess.check_output(
             ['rustc', f'+{TOOLCHAIN}', '-Vv'], cwd=ROOT, text=True,
         ),
