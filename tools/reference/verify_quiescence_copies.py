@@ -103,6 +103,11 @@ def validate(report, *, cohort=CURRENT, require_current=True):
     require(report['schema'] == 1 and report['case'] == 'S01-RESOURCE-001/quiescence-copies' and
             report['scope'] == 'idle path attribution only; no accepted MC/DC pairs or complete predicate coverage',
             'quiescence scope or identity differs')
+    report_fields = {'schema', 'case', 'capture_commit', 'build_source_commit', 'runtime_source',
+            'sources', 'binary_sha256', 'symbol', 'llvm_sha256', 'inventory_sha256', 'mapping_sha256',
+            'ordinary_record_sha256', 'parent_namespace', 'scope', 'rows'}
+    require(set(report) in (report_fields, report_fields | {'physical_records'}),
+            'quiescence report fields differ')
     cohort = Path(cohort)
     validate_runtime_source(report['runtime_source'], ROOT, report['capture_commit'],
                             require_current=require_current)
@@ -147,12 +152,28 @@ def validate(report, *, cohort=CURRENT, require_current=True):
             set(pinned_records.values()) == set(physical_order) and
             pinned_records == observed_records,
             'quiescence physical-record attribution is missing or ambiguous')
+    require(type(report['rows']) is list, 'quiescence process rows are not a list')
     require(len(report['rows']) == 48, 'quiescence schedule is incomplete')
     processes, paired = set(), {}
     for row, expected in zip(report['rows'], expected_schedule(), strict=True):
+        require(type(row) is dict and type(row.get('raw_sha256')) is dict,
+                'quiescence process row is malformed')
+        row_fields = {'order', 'mode', 'reporting', 'signals', 'role', 'process', 'peer_probe',
+                      'peer_queries', 'exit_code', 'observations', 'raw_sha256', 'copies'}
+        if row.get('role') == 'instrumented' and 'run.profraw.gz' in row['raw_sha256']:
+            row_fields |= {'raw_profile_sha256', 'raw_profile_archive_sha256'}
+        require(set(row) == row_fields,
+                'quiescence row fields differ')
+        require(type(row['reporting']) is bool and type(row['signals']) is int and
+                type(row['peer_probe']) is bool and type(row['peer_queries']) is int and
+                type(row['exit_code']) is int,
+                'quiescence process observation types differ')
         require(tuple(row[k] for k in ('order', 'mode', 'reporting', 'signals', 'role')) == expected,
                 'quiescence process schedule differs')
         process = row['process']
+        require(type(process) is dict and set(process) == {'pid', 'start_ticks', 'namespace'} and
+                type(process['namespace']) is str,
+                'quiescence process identity fields differ')
         identity = process['pid'], process['start_ticks'], process['namespace']
         require(all(type(process[k]) is int and process[k] > 0 for k in ('pid', 'start_ticks')) and
                 identity not in processes and process['namespace'] != report['parent_namespace'],
@@ -162,12 +183,19 @@ def validate(report, *, cohort=CURRENT, require_current=True):
                 type(row['peer_queries']) is int and row['peer_queries'] == 0,
                 'quiescence peer control or daemon outcome differs')
         observations = row['observations']
+        require(type(observations) is dict and
+                set(observations) == {'frames', 'transport_snapshots', 'counter_lines'} and
+                type(observations['frames']) is list and
+                type(observations['transport_snapshots']) is int,
+                'quiescence resource observations differ')
         require(observations['transport_snapshots'] == row['signals'] and
                 type(observations['counter_lines']) is int and
                 (observations['counter_lines'] > 0) == (row['signals'] > 0),
                 'quiescence signal observation is missing')
         expected_phases = ['running'] * row['signals'] + ['shutdown'] if row['reporting'] else []
-        require([frame['phase'] for frame in observations['frames']] == expected_phases,
+        require(all(type(frame) is dict and set(frame) == {'phase', 'native', 'explicit'}
+                    for frame in observations['frames']) and
+                [frame['phase'] for frame in observations['frames']] == expected_phases,
                 'quiescence resource frame coverage differs')
         for frame in observations['frames']:
             for mode in ('native', 'explicit'):
@@ -176,7 +204,8 @@ def validate(report, *, cohort=CURRENT, require_current=True):
                     require(value is None, 'unconfigured quiescence mode was reported as measured')
                 else:
                     version = NATIVE_RESOURCE_VERSIONS.get(build['binary_sha256'], 4) if mode == 'native' else 3
-                    require(isinstance(value, dict) and value['version'] == version and
+                    require(type(value) is dict and set(value) == {'version', 'quiescent', 'owners'} and
+                            type(value['version']) is int and value['version'] == version and
                             value['quiescent'] == 'true' and isinstance(value.get('owners'), dict) and
                             set(value['owners']) == {
                                 'managed_connections_reserved', 'managed_connections_claimed',
@@ -213,7 +242,7 @@ def validate(report, *, cohort=CURRENT, require_current=True):
                     'compressed quiescence profile identity differs')
         require(type(row['copies']) is list and
                 all(type(block) is dict and set(block) == {'physical_record', 'counters', 'branches'}
-                    for block in row['copies']) and
+                    and type(block['physical_record']) is int for block in row['copies']) and
                 [block['physical_record'] for block in row['copies']] == physical_order,
                 'physical quiescence counter copy was omitted or swapped')
         # SIGUSR1 reports, source-bound idle settle passes and the final report
@@ -251,7 +280,11 @@ def audit(report, cohort, work):
     require(sha(llvm) == report['llvm_sha256'] == build['llvm_sha256']['llvm-profdata'],
             'quiescence raw audit LLVM identity differs')
     work = Path(work)
-    require((work / 'report.json').is_file(), 'quiescence raw audit report is missing')
+    require((work / 'report.json').is_file() and
+            json.loads((work / 'report.json').read_bytes()) == report,
+            'quiescence raw audit report differs from the submitted report')
+    require({path.name for path in work.iterdir() if path.is_dir()} == {str(index) for index in range(48)},
+            'quiescence raw audit process folder set differs')
     for index, row in enumerate(report['rows']):
         folder = work / str(index)
         require(folder.is_dir(), 'quiescence raw audit process folder is missing')
@@ -265,9 +298,11 @@ def audit(report, cohort, work):
             require(not (folder / 'run.profraw').exists() and not (folder / 'run.profraw.gz').exists(),
                     'ordinary quiescence process emitted a profile')
             continue
-        archive = folder / 'run.profraw.gz'
-        require(archive.is_file(), 'instrumented quiescence archive is missing')
-        raw = gzip.decompress(archive.read_bytes())
+        raw_archive = folder / 'run.profraw'
+        compressed_archive = folder / 'run.profraw.gz'
+        require(raw_archive.is_file() != compressed_archive.is_file(),
+                'instrumented quiescence profile archive is missing or ambiguous')
+        raw = gzip.decompress(compressed_archive.read_bytes()) if compressed_archive.is_file() else raw_archive.read_bytes()
         require(sha256(raw).hexdigest() == row['raw_profile_sha256'],
                 'quiescence reconstructed raw profile digest differs')
         with tempfile.TemporaryDirectory() as temporary:
