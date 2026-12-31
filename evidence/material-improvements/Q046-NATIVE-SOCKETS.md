@@ -35,8 +35,8 @@ The configured-route pair was recaptured at `b28217e9` after the shutdown
 settling code changed. The earlier route pair is preserved in
 [the `98f5bf63` archive](q046-configured-98f5bf63/README.md). The DNSCrypt
 pair was recaptured at `eed03bdb`. Both current-source verifiers pass. The
-registered replay still predates these artifacts; no full 36-campaign replay
-has been published.
+targeted registered `q046-dnscrypt-ownership` campaign passed at `113eb7ed`
+with unchanged inputs. No full 36-campaign replay has been published.
 
 The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
 passed the prior selected pair. The schema-3 capture passed its current-source
