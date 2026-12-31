@@ -44,6 +44,16 @@ class CampaignReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unexpected checker'):
             campaigns.command(dict(item, checker='qualification/other.py'))
 
+    def test_q042_udp_turn_campaign_runs_its_registered_offline_suite(self):
+        item = row(campaigns.UDP_TURN)
+        self.assertEqual(item['checker'], campaigns.UDP_TURN_CHECKER)
+        self.assertEqual(
+            campaigns.command(item),
+            [sys.executable, '-B', campaigns.UDP_TURN_CHECKER],
+        )
+        with self.assertRaisesRegex(ValueError, 'unexpected checker'):
+            campaigns.command(dict(item, checker='tools/perf/other.py'))
+
     def test_s03_snapshot_copies_only_recorded_local_artifacts(self):
         with tempfile.TemporaryDirectory() as work:
             source = Path(work) / 'source'

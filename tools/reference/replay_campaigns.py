@@ -17,7 +17,9 @@ from evidence_freshness import REGISTRY, ROOT, assess, git, revision
 
 HISTORY = 'q042-shared-host-performance-history'
 DEPLOYMENT = 'q042-target-host-qualification'
+UDP_TURN = 'q042-udp-turn-diagnostic'
 PERFORMANCE = 'tools/perf/verify_performance_campaign.py'
+UDP_TURN_CHECKER = 'tools/perf/test_q042_turn.py'
 S03_DESTINATION = 's03-udp-destination-current-release'
 S03_DESTINATION_CHECKER = 'qualification/s03_udp_destination_current_release.py'
 S03_DESTINATION_RECORD = 'evidence/s03/udp-destination-daemon-current.json'
@@ -29,6 +31,7 @@ COMMANDS = {
     's05-adaptive-health-regressions': 'tools/reference/verify_adaptive_health_regressions.py',
     HISTORY: PERFORMANCE,
     DEPLOYMENT: PERFORMANCE,
+    UDP_TURN: UDP_TURN_CHECKER,
     S03_DESTINATION: S03_DESTINATION_CHECKER,
 }
 
