@@ -56,8 +56,9 @@ ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-b142287c'] = '1ac376e
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-25274e1f'] = '1c8765940859003bd749e0ddc27544837cbbb04f3b54e82903202740a6181612'
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-7a893706'] = '082557f15603cbb3c5dae10451d2adab49fb0ed88bf63edd23a05b6b2a198048'
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-06311073'] = '6d9c188bc3455a2f4f173b829e0d6c0979f0038c38467ea4e497e09e334febf3'
-FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-dff63aee'
-GROUP_SHA = '5a3b7ff5a2af2737e2ecc1aef7d3f1adb9a54979fffd7649880b83db4d522a06'
+ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-dff63aee'] = '5a3b7ff5a2af2737e2ecc1aef7d3f1adb9a54979fffd7649880b83db4d522a06'
+FOLDER = case.ROOT / 'evidence/s05/native-waiter-lifecycle-94451ca0'
+GROUP_SHA = '98b614396f1055b97e9cd1d8e7cdc3d10411afc09de0fa570788f2d98c0c7513'
 ADDITIONAL_CURRENT = {}
 ARCHIVES[case.ROOT / 'evidence/s05/native-waiter-lifecycle-admission-refresh'] = '7b097e7ce4839bd470dce6557436e2d5e65931b67ff2d6844c7a44f0cbb7e261'
 
