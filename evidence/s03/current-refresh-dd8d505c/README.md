@@ -60,36 +60,51 @@ remains an input for candidate relocation, not a current release result.
 
 | Scope | Candidate compiled spans | Branch occurrences | Candidate source decision facts |
 | --- | ---: | ---: | ---: |
-| S03-RECURSE | 56 | 86 | 35 |
-| S03-UDP | 151 | 296 | 123 |
+| S03-RECURSE | 121 | 189 | 79 |
+| S03-UDP | 167 | 323 | 132 |
 | S03-UDP-DEST | 22 | 32 | 12 |
-| S03-EGRESS | 401 | 621 | 267 |
-| S03-EARLY | 146 | 267 | 135 |
+| S03-EGRESS | 593 | 881 | 400 |
+| S03-EARLY | 197 | 356 | 169 |
 | S03-TLS-POLICY | 206 | 210 | 158 |
 
 These are overlapping candidate memberships, not a critical denominator.
-The map includes 670 unique compiled spans across 982 scope memberships and
-276 distinct symbols; 38 candidate symbols have no linked counter record.
+The map includes 896 unique S03 candidate spans across 1,306 scope memberships
+and 349 distinct symbols; 53 candidate symbols have no linked counter record.
 Thirty current source files have proposed S03 ownership, while 58 files remain
 proposed as shared between S03 and S05 with their scope assignment open. The
-mapper records 39 current function-owner proposals in addition to legacy
-anchors and file-owner proposals; 132 candidate spans enter through those
-function proposals alone. File-level proposals are deliberately broad and can
-include unrelated decisions within a file. Two matched resolver functions,
-`resolve_inner` and `resolve_shared`, remain explicitly unassigned because
-their S03/S05 ownership is unresolved. The map also retains three candidate
-helper relocations, two duplicate `udp_destination` function names for
-cfg-specific implementations, 509 compiled sites in S03-relevant source files
-outside mapped scope candidates, and compiled transport functions in 19 files
-without a current function anchor. Shared-file records report source review
-facts and source decision facts separately. The startup-only profile supplies
-no case outcomes or pairs. Full source classification, exact
-condition-to-occurrence review, pair evidence and the release denominator
-remain open. Accepted pair credit is zero and the coverage percentage is
-unset.
+mapper records 64 single-scope function-owner proposals plus 19 candidate
+memberships across 15 shared functions, in addition to legacy anchors and
+file-owner proposals. Shared functions retain candidate spans in the S03
+scopes named in the report while their primary ownership across S03 and S05
+remains open.
+File-level proposals are deliberately broad and can include unrelated
+decisions within a file. Three candidate helper relocations and two duplicate
+`udp_destination` function names for cfg-specific implementations remain
+unreviewed. The map accounts for all 2,790 compiled source spans in the release
+inventory. It has 283 explicit other-slice candidate spans across 62 functions
+and 452 scope memberships. A further 1,027 sites in the shared S03/S05 files
+await function-level owner review. The selected S03 review set covers 2,206
+sites across 91 files. The remaining 584 sites in 131 files are outside those
+paths: 571 are in files marked owner-review-required and 13 are in S04 feed
+files. They remain visible and are not excluded from S03. Nineteen transport
+files also have compiled functions without a current function anchor.
+
+The release-wide source-site crosswalk links all 2,790 spans to source-fact
+candidates. Of these, 1,347 have an exact condition-fact span, 827 have an
+exact decision-fact span, 1,442 have only enclosing or nested condition-fact
+candidates, and 60 have multiple exact condition-fact matches. One site has
+only a macro source fact. Each site also carries compact syntax-context kind
+summaries for surrounding facts that do not directly identify its source
+control site. These links do not establish condition-to-branch identity or
+critical ownership.
+Shared-file records report source review facts and source decision facts
+separately. The startup-only profile supplies no case outcomes or pairs. Full
+source classification, exact condition-to-occurrence review, pair evidence
+and the release denominator remain open. Accepted pair credit is zero and the
+coverage percentage is unset.
 
 Replay the candidate map from the retained executable and profile and run its
-ten rejection controls:
+sixteen rejection controls:
 
 ```sh
 python3 -B tools/decision-coverage/s03_current_release_scopes.py \
