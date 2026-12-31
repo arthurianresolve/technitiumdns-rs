@@ -511,20 +511,27 @@ replays four all-crate release profiles from `2de1382`. Between that capture
 and candidate `1af5c938`, the sole runtime change is `crates/tdnsd/src/main.rs`;
 all other runtime inputs, including the resolver implementation, are identical.
 All three conditions map to one compiled `NativeSocketSnapshot::quiescent`
-occurrence with the expected short-circuit counts. These three unique-cause
-candidate pairs remain unreviewed and receive no MC/DC credit. The retained
-`2de1382` capture records instrumentation flags as metadata but omits their
-Cargo environment, so raw-profile replay verifies the binary and compiled map
-without proving a fully reproducible build invocation. This source-scope
-qualification also does not claim that the integrated daemon binary was rebuilt
-at `1af5c938`. The new
-[integrated condition capture tool](../../tools/decision-coverage/q046_integrated_condition_capture.py)
-records `RUSTFLAGS`, the exact Cargo command and compiler identity for a fresh
-all-crate build. Run it with
-`python3 -B tools/decision-coverage/q046_integrated_condition_capture.py`;
-replay a retained capture with `--replay`. Running a fresh build still requires
-enough build storage. Remaining resource owners, independent review and S01
-acceptance remain open. The
+occurrence with the expected short-circuit counts. These three historical
+source-scoped candidate pairs remain unreviewed and receive no MC/DC credit.
+The retained `2de1382` capture records instrumentation flags as metadata but
+omits their Cargo environment, so its replay verifies the binary and compiled
+map without proving a reproducible build invocation.
+
+The current [integrated condition record](q046-native-quiescence-integrated.json)
+was captured at `3b22f1c9` from a default-feature Linux x86-64 optimized daemon
+build with LLVM condition instrumentation applied to every compiled Rust
+crate. Five isolated profiles (four owner states and one held TCP-connect
+shutdown probe) map one `NativeSocketSnapshot::quiescent` occurrence. Each of
+the three candidate pairs varies one owner field while the other two remain
+zero. The build record binds the exact Cargo command, Rust and Cargo versions,
+`RUSTFLAGS`, `CARGO_TARGET_DIR`, effective `TMPDIR`, lockfile and binary digest.
+Raw profiles and the instrumented binary remain under ignored `.reference/`.
+Replay them with
+`TMPDIR=/tmp python3 -B tools/decision-coverage/q046_integrated_condition_capture.py --replay`;
+the replay rejects six negative controls. LLVM emitted no MC/DC records, so
+the three pairs remain unreviewed candidates without coverage credit. Other
+resource owners, configurations, independent review and S01 acceptance remain
+open. The
 [source-scope verifier](../../tools/reference/verify_q046_native_snapshot_scope.py)
 replays the retained raw profiles and checks the current method source.
 

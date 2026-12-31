@@ -91,10 +91,22 @@ the owning behaviour question.
 
 The [native method source-scope record](../evidence/material-improvements/q046-native-quiescence-native-scope.json)
 replays all four owner-state profiles against one compiled
-`NativeSocketSnapshot::quiescent` occurrence. The capture binary is from
-`2de1382`; the only runtime change through candidate `1af5c938` is
-`tdnsd/src/main.rs`, while the resolver implementation and other build inputs
-are identical. The condition counts are:
+`NativeSocketSnapshot::quiescent` occurrence. Its historical binary and
+raw-profile replay do not establish a current integrated daemon build, and
+the capture did not retain its Cargo flag environment. The current
+[integrated release record](../evidence/material-improvements/q046-native-quiescence-integrated.json)
+was captured at `3b22f1c9` with LLVM condition instrumentation on every
+compiled Rust crate in a default-feature Linux x86-64 `tdnsd` release. Five
+profiles (four owner states and one held TCP-connect shutdown probe) map to
+one resolver occurrence. Three candidate pairs observe each owner predicate
+both ways while holding the other owner fields constant. LLVM emitted no
+MC/DC records. The pairs remain pending independent review and receive no
+coverage credit. Reproduce the local raw-profile replay with
+`TMPDIR=/tmp python3 -B tools/decision-coverage/q046_integrated_condition_capture.py --replay`.
+It rejects six negative controls. Other resource owners, targets, feature
+configurations, the S01 denominator and independent review remain open.
+
+The historical condition counts from the source-scoped capture are:
 
 | Owner state | UDP condition true/false | TCP stream true/false | TCP connecting true/false |
 | --- | ---: | ---: | ---: |
@@ -103,18 +115,14 @@ are identical. The condition counts are:
 | TCP stream | 3/0 | 2/1 | 2/0 |
 | TCP connecting | 3/0 | 3/0 | 2/1 |
 
-These supply three source-scoped candidate pairs, with no tool-generated
-MC/DC records. They remain pending independent review and receive no credit.
-The scope record does not claim a current integrated daemon build or close the
-other Q046 owner and configuration obligations. The historical capture stores
-its instrumentation flags separately from the Cargo command and does not retain
-the flag environment; the raw-profile replay checks the binary and mapping but
-does not recreate that build invocation. The new
-`tools/decision-coverage/q046_integrated_condition_capture.py` records the
-environment and command for a fresh integrated capture. Reproduce the raw
-replay with `python3 -B tools/reference/verify_q046_native_snapshot_scope.py --replay`; the
-registered `q046-native-snapshot-source-scope` campaign runs the offline source
-and claim checks. Four mutation checks are in
+These supply three historical source-scoped candidate pairs. They remain
+pending independent review and receive no credit. The current integrated
+capture above records the toolchain, command, instrumentation flags, effective
+temporary directory and build configuration. Reproduce the historical
+source-scope replay with
+`python3 -B tools/reference/verify_q046_native_snapshot_scope.py --replay`;
+the registered `q046-native-snapshot-source-scope` campaign runs the offline
+source and claim checks. Four mutation checks are in
 `tools/reference/test_verify_q046_native_snapshot_scope.py`.
 
 To replay the current shutdown map, retain its raw profile outside Git and run:
@@ -132,10 +140,10 @@ This replay checks the binary, runtime source, collector, raw profile and
 compiled occurrences. It does not grant MC/DC or independent-review credit.
 The daemon-only binary does not instrument the three conditions inside the
 `tdns-resolver` dependency's `NativeSocketSnapshot::quiescent`; those branch
-entries are missing, not measured zero. The source-scoped replay above maps the
-unchanged resolver method against the current source, but the integrated daemon
-has not been rebuilt at the candidate. The archived `b98191ba` owner map remains
-source-stale for that integrated daemon scope.
+entries are missing, not measured zero. The current integrated record above
+supplies branch observations for that occurrence, but the candidate pairs
+remain unreviewed and receive no MC/DC credit. The archived `b98191ba` owner
+map remains source-stale for its integrated-daemon scope.
 
 ### Project-owned vendored changes
 
