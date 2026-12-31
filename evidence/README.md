@@ -54,13 +54,13 @@ before reusing them. The table below follows the verifiers' selections.
 
 <!-- selected reports -->
 
-The [registry](campaign-inputs.json) lists **35 campaigns**.
+The [registry](campaign-inputs.json) lists **36 campaigns**.
 The configured-route Q046 check runs separately.
 
 | Selected report | Producer |
 | --- | --- |
 | [Q046 configured routes](material-improvements/candidate-resource-comparison.json) | `b28217e9` |
-| [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-98f5bf63/manifest.json) | `98f5bf63` |
+| [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-current/manifest.json) | `eed03bdb` |
 | [S03 transport inventory](s03/current-refresh-dd8d505c/summary.json) | `dd8d505c` |
 | [S04 policy feed](s04/feed-status/decisions-44e29645.json) | `44e29645` |
 | [S05 integrated forwarding](s05/integrated-forwarder-0ef9624d/build.json) | `0ef9624d` |
@@ -612,7 +612,7 @@ describe earlier builds.
 | Scope | Entry point | Review status |
 | --- | --- | --- |
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S01 | [Workspace review](s01/REVIEW.md), [Q046 ownership](material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair), [live shutdown map](material-improvements/Q046-NATIVE-SOCKETS.md#live-shutdown-drain) | Reopened for Q046. The configured-route pair was recaptured at `b28217e9`; the selected DNSCrypt pair at `98f5bf63` still needs a current-source recapture. The shutdown profile records pre-signal active ownership and final zero native owners. Six compiled shutdown sites now include true and false observations for both general resolver work and native upstream sockets. A supplemental isolated profile observes forwarder-monitor false and true branches and both deadline outcomes with active work. A separate [source-scoped native-method replay](material-improvements/q046-native-quiescence-native-scope.json) maps three internal conditions against current resolver source; its historical capture omits the Cargo environment that applied the recorded flags, so replay proves the binary and mapping but not a reproducible build invocation. The new integrated capture tool records that environment, but the current integrated build and enough storage to run it remain open. Candidate pairs await independent review, receive no MC/DC credit, and S01 acceptance remains open. |
+| S01 | [Workspace review](s01/REVIEW.md), [Q046 ownership](material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair), [live shutdown map](material-improvements/Q046-NATIVE-SOCKETS.md#live-shutdown-drain) | Reopened for Q046. The configured-route pair was recaptured at `b28217e9`, and the DNSCrypt lifecycle pair at `eed03bdb`; both current-source verifiers pass. The shutdown profile records pre-signal active ownership and final zero native owners. Six compiled shutdown sites now include true and false observations for both general resolver work and native upstream sockets. A supplemental isolated profile observes forwarder-monitor false and true branches and both deadline outcomes with active work. A separate [source-scoped native-method replay](material-improvements/q046-native-quiescence-native-scope.json) maps three internal conditions against current resolver source; its historical capture omits the Cargo environment that applied the recorded flags, so replay proves the binary and mapping but not a reproducible build invocation. The new integrated capture tool records that environment, but the current integrated build and enough storage to run it remain open. Candidate pairs await independent review, receive no MC/DC credit, and S01 acceptance remains open. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](#selected-reports) | Open. Q045, independent pair review and the release MC/DC denominator remain unresolved. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |
