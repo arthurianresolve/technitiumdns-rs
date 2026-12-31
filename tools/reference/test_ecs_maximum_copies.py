@@ -41,6 +41,12 @@ class EcsMaximumPhysicalCopies(unittest.TestCase):
             ((5259, 5977), [1288, 12, 1288, 29]),
         )
 
+    def test_b882_build_has_its_own_physical_record_layout(self):
+        self.assertEqual(
+            evidence.layout('be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14'),
+            ((5259, 5977), [1288, 12, 1288, 29]),
+        )
+
     def test_boolean_zero_cannot_replace_a_measured_counter(self):
         def mutate(report):
             row = next(item for item in report['observations'] if item['role'] == 'instrumented')

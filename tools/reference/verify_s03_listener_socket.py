@@ -21,7 +21,7 @@ from runtime_source import same_runtime_source
 cases = capture.cases
 from s03_cohort import CURRENT
 REPORT = CURRENT/'listener-socket.json'
-REPORT_SHA256 = '88f8f9febdbb17d0ef36eea791e650841f30791d0123796460d842af25305ccf'
+REPORT_SHA256 = 'fd3066a97096b7d53b897662efea057dd255c6dcd0dc051ddf94b963b920b69c'
 
 
 def require(value, message):

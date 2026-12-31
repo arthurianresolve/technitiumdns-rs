@@ -74,6 +74,12 @@ class QuiescenceCopiesTests(unittest.TestCase):
             6,
         )
 
+    def test_b882_build_uses_native_schema_six(self):
+        self.assertEqual(
+            NATIVE_RESOURCE_VERSIONS['be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14'],
+            6,
+        )
+
     def test_duplicated_physical_record(self):
         self.reject(lambda r: r['rows'][1]['copies'].extend(r['rows'][1]['copies'][:]))
 
