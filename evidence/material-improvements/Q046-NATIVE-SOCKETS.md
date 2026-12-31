@@ -24,15 +24,18 @@ separate scopes. Broader residency and pressure qualification remain open.
 
 <!-- replay status -->
 
-- Selected [Q046 configured routes](candidate-resource-comparison.json) from `98f5bf63`.
+- Selected [Q046 configured routes](candidate-resource-comparison.json) from `b28217e9`.
 - Selected [Q046 DNSCrypt](dnscrypt-ownership-98f5bf63/manifest.json) from `98f5bf63`.
 - [Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded `q046-dnscrypt-ownership` as **passed**.
 
 <!-- end replay status -->
 
-The registered full-campaign replay predates the `98f5bf63` captures. Both
-current-source Q046 verifiers passed directly after those captures; a new
-full 35-campaign replay has not been published.
+The configured-route pair was recaptured at `b28217e9` after the shutdown
+settling code changed. The earlier route pair is preserved in
+[the `98f5bf63` archive](q046-configured-98f5bf63/README.md). The DNSCrypt
+pair still needs a current-source capture; its runtime-source verifier now
+rejects the selected `98f5bf63` build. A new full 35-campaign replay has not
+been published.
 
 The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
 passed the prior selected pair. The schema-3 capture passed its current-source
@@ -43,16 +46,14 @@ against the older baseline; the campaign baseline now points to tested commit
 After the baseline update, the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f15f9.json)
 passed again with `unchanged_inputs`.
 
-The two isolated configured-route runs at `98f5bf63` bind to daemon source
-`98f5bf639208d4ad7c681895a9f94d5e618101e0`. The current-source verifier
+The two isolated configured-route runs at `b28217e9` bind to daemon source
+`b28217e97e80087245a6e4859298edaa04632723`. The current-source verifier
 reproduces 13 original field mappings, 25 candidate-only fields, and all 63
-candidate plus 14 original rejection controls. The separate
-[feature-enabled lifecycle pair](dnscrypt-ownership-98f5bf63/manifest.json)
-binds its daemon and compiled observer to the same source and measures 14
-samples, four peer requests, four client replies, and 24 listener observations
-across two daemons. Schema 3 binds the observer source and capture helpers and
-retains clean and compiler logs by digest. Original DNSCrypt counters remain
-unmeasured, and independent review and S01 acceptance remain open.
+candidate plus 14 original rejection controls. The feature-enabled lifecycle
+pair is being recaptured at the current source; its prior artifact remains in
+the [`98f5bf63` DNSCrypt archive](dnscrypt-ownership-98f5bf63/manifest.json).
+Original DNSCrypt counters remain unmeasured, and independent review and S01
+acceptance remain open.
 
 The published replay at `d5534219` used the earlier
 [configured-route comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/d5534219/evidence/material-improvements/candidate-resource-comparison.json)
@@ -562,8 +563,8 @@ python3 -B tools/decision-coverage/q046_forwarder_shutdown.py \
 
 The prior configured-route pair at `7a4cb808` and DNSCrypt pair at `9849ac02`
 are historical because `crates/tdnsd/src/main.rs` changed in shutdown-drain
-commits `504c6fe1` and `43505a77`. Fresh route and DNSCrypt pairs now bind to
-`98f5bf63`, and both current-source verifiers pass. This refresh does not
+commits `504c6fe1` and `43505a77`. The route pair was refreshed at `b28217e9`.
+The DNSCrypt pair at `98f5bf63` is stale and is being recaptured. These refreshes do not
 requalify the separate native-socket condition map, complete critical
 decision coverage, or close independent review and S01 acceptance.
 

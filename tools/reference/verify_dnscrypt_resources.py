@@ -12,7 +12,7 @@ from runtime_qualification import qualify_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDER = ROOT / 'evidence/material-improvements/dnscrypt-ownership-98f5bf63'
+FOLDER = ROOT / 'evidence/material-improvements/dnscrypt-ownership-current'
 CASE = 'S01-RESOURCE-DNSCRYPT-LIFECYCLE'
 SOURCES = ('crates/tdnsd/tests/dnscrypt_resources.rs',)
 REPORTS = ('candidate-a.json', 'candidate-b.json')
