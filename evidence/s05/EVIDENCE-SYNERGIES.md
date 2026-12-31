@@ -79,8 +79,8 @@ The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
 tracks the S05 follow-ups. The [latest source-bound follow-up report](followup-refresh-17377ef5.json)
 records 18 current passes, 28 archive-validated stale checks and no hard
 failures across 46 registered checks. The [current-scope aggregate](../../tools/reference/verify_s05_current_scope_aggregate.py)
-checks 240 distinct daemon identities across cache/UDP, signed ECS, signed
-authority and denial evidence. The [route and cache replay](ROUTE-REPLAY-0FFDC971.md)
+checks 960 distinct daemon identities across cache/UDP, signed ECS, signed
+authority, denial and private ECS route evidence. The [route and cache replay](ROUTE-REPLAY-0FFDC971.md)
 records the last complete route comparison before forwarding reload.
 Use the same locked stock and observer builds only where the feature set,
 runtime and instrumentation match. Keep the view captures serial.

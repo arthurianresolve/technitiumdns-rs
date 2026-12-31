@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import verify_s05_current_scope_aggregate as aggregate
 import verify_s05_gap_evidence as cache_gate
+import s05_cache_builds as signed_cache
 from verify_s05_current_scope_aggregate import validate_scope_pids
 
 
@@ -17,11 +18,12 @@ class CurrentScopeAggregateTests(unittest.TestCase):
             'authority': list(range(81, 175)),
             'signed_ecs': list(range(175, 239)),
             'denial': [239, 240],
+            'private_ecs_routes': list(range(241, 961)),
         }
 
     def test_disjoint_current_scope_processes_pass(self):
         result = validate_scope_pids(self.scopes)
-        self.assertEqual(result['daemons'], 240)
+        self.assertEqual(result['daemons'], 960)
 
     def test_process_reuse_across_scopes_is_rejected(self):
         self.scopes['denial'][0] = self.scopes['authority'][0]
@@ -36,6 +38,11 @@ class CurrentScopeAggregateTests(unittest.TestCase):
     def test_missing_scope_is_rejected(self):
         del self.scopes['denial']
         with self.assertRaisesRegex(ValueError, 'scope inventory'):
+            validate_scope_pids(self.scopes)
+
+    def test_private_route_process_reuse_is_rejected(self):
+        self.scopes['private_ecs_routes'][0] = self.scopes['signed_ecs'][0]
+        with self.assertRaisesRegex(ValueError, 'reused across signed_ecs and private_ecs_routes'):
             validate_scope_pids(self.scopes)
 
     def test_udp_process_ids_are_digest_bound_before_aggregation(self):
@@ -53,6 +60,17 @@ class CurrentScopeAggregateTests(unittest.TestCase):
         with patch.object(Path, 'read_bytes', altered), \
                 self.assertRaisesRegex(ValueError, 'current default cache and UDP reuse changed'):
             aggregate.cache_and_udp_pids()
+
+    def test_archive_mode_aggregates_the_pinned_current_private_route_cohort(self):
+        self.assertEqual(len(aggregate.private_ecs_pids(require_current=False)), 720)
+        self.assertEqual(len(aggregate.private_ecs_pids(require_current=True)), 720)
+
+    def test_private_route_process_ids_are_package_digest_bound(self):
+        digests = dict(signed_cache.CURRENT_PRIVATE_ROUTE_DIGESTS)
+        digests['private-routes'] = '0' * 64
+        with patch.object(signed_cache, 'CURRENT_PRIVATE_ROUTE_DIGESTS', digests), \
+                self.assertRaisesRegex(ValueError, 'signed cache input changed'):
+            aggregate.private_ecs_pids(require_current=False)
 
 
 if __name__ == '__main__':

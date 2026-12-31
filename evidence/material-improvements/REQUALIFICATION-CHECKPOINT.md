@@ -3128,3 +3128,20 @@ The [clean snapshot](replay-479c868a.json) passed 32 of 33 campaigns.
 remains unqualified with six missing inputs. Its baseline stays in place.
 The S05 follow-up check covers this checkpoint. The separate
 [baseline update](#baseline-update-at-d5534219) records the completed retry.
+
+## Private-route and verifier reconciliation at `9aad8c5d`
+
+The current private ECS route packages at
+[`e9f2c737`](../s05/cache-signed-e9f2c737/README.md) replace the stale
+`c76eb208` route cohort for current qualification. Standard, TCP and additional
+route matrices contribute 720 distinct process IDs. The source-bound current
+S05 aggregate now checks 960 distinct daemon IDs across cache/UDP, signed ECS,
+authority, denial and private-route evidence. The `c76eb208` package remains
+pinned as an archive.
+
+The iterative verifier now validates runtime freshness before the new
+admission-build schema, so its retained `c76eb208` capture reports runtime
+staleness instead of a misleading schema mismatch. Current qualification of
+the signed UDP cache schedule and iterative boundary remains open pending new
+isolated captures. This host rejected `unshare --net`; no archived run was
+relabelled as current.

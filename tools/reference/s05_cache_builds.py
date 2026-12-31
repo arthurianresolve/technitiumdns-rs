@@ -110,14 +110,31 @@ PRE_INDEXED_CACHE_DIGESTS = {
     'udp-checked-ecs-cache': 'e81ca344d867cfea16e9c0798343c78559070e80d09fa69ead2272b20d10d40b',
     'iterative-cache-boundary': 'f933a1d2de1aefb0d244c6289842bbce3446d3fe1e10d11689593e7733b689d0',
 }
-CURRENT = S05 / 'cache-signed-c76eb208'
-DIGESTS = {
+PRE_CURRENT = S05 / 'cache-signed-c76eb208'
+PRE_CURRENT_DIGESTS = {
     'private-routes': 'c4863edb4adc8189140a2eecd4a05a004afc443a0da5a8ba327204d2a17f64d2',
     'private-tcp-routes': 'd8bd473a42e696187984ba8120cdd9024af8c06c9e0bc2185ed15407c9fc0e55',
     'private-additional-routes': 'f324b78af2d88a0a897a8e332bb2c5e1d8fc55be6efd52d72e8834ca4eff44f3',
     'udp-checked-ecs-cache': '42b1aaf9904849eaf6f861abfdb825d7a33cb7639a2defdeefa456390ad3ff59',
     'iterative-cache-boundary': '95115c3096bf1435282998872ed4a3fdfcac0c474391f6003cea940210370df7',
 }
+
+# The c76 cohort stays available for archive-mode checks. New private-route
+# captures bind the current integrated-authority daemon and peer to the
+# independently qualified S05 cache observer build.
+CURRENT = PRE_CURRENT
+DIGESTS = PRE_CURRENT_DIGESTS
+CURRENT_PRIVATE_ROUTES = S05 / 'cache-signed-e9f2c737'
+CURRENT_PRIVATE_ROUTE_DIGESTS = {
+    'private-routes': '309e7a4ae374884642b9311c4793821427ec24479fcd7e392bdd9789f6d0bcd6',
+    'private-tcp-routes': '4253ec2153eaa040aaa12f4dd65fe81e31f3ff48a26cdaf2d7fd760be575770e',
+    'private-additional-routes': '8f653897c950c8a5c97230ccee0e1d46860c7ee691ef2f7159564621cf5c4f66',
+}
+CURRENT_SOURCE_COMMIT = 'e9f2c737cbf198569c15945f2f19ea7e67d2c62d'
+CURRENT_AUTHORITY_BUILD = S05 / 'integrated-current-e9f2c737/build.json'
+CURRENT_AUTHORITY_BUILD_SHA256 = 'bbdc39fb946b8acc7c97388de23dc003f945a55a467528a809c695c2367b4be9'
+CURRENT_CACHE_REPORT = S05 / 'cache-state-7d1aba8e/report.json'
+CURRENT_CACHE_REPORT_SHA256 = 'ef26fa6f33e87bc15f47d556b33527b674b35a190cd242563830cddd2d02ec8a'
 
 
 def pinned(path, digest):
@@ -128,6 +145,11 @@ def pinned(path, digest):
 
 def verify_archive(name):
     """Pin each historical capture to its original forwarder and cache observer."""
+    pinned(PRE_CURRENT / (name + '.json.gz'), PRE_CURRENT_DIGESTS[name])
+    pinned(S05 / 'integrated-forwarder-c76eb208/build.json',
+           '153fee5e171cf901fdb0f84a90b2103ee3018816646fb0c6302f4ad4f359f88d')
+    pinned(S05 / 'cache-state-eca66a1b/report.json',
+           '517eba4f97797caa14652bbb878aa1d33c3cb15eb902ef6e17d01dfd63ff7db0')
     pinned(PRE_DOH_BODY / (name + '.json.gz'), PRE_DOH_BODY_DIGESTS[name])
     pinned(S05 / 'integrated-forwarder-bc8be5d9/build.json',
            '1be100c94206864a584abde6832009baffaf01bd4453ac7db503d99be7787d9a')
@@ -195,11 +217,19 @@ def reports(folder, *, current):
     if current:
         require(folder.parent == S05 and folder.name in DIGESTS, 'unknown signed cache schedule')
         verify_archive(folder.name)
-        raw = pinned(CURRENT / (folder.name + '.json.gz'), DIGESTS[folder.name])
+        package_root, digest = current_package(folder.name)
+        raw = pinned(package_root / (folder.name + '.json.gz'), digest)
         records = json.loads(gzip.decompress(raw))
         require(set(records) == set(keys(folder.name)), 'signed cache capture missing or repeated')
         return records
     return {path.stem: json.loads(path.read_bytes()) for path in folder.glob('*.json')}
+
+
+def current_package(name):
+    """Select the latest reviewed capture available for a signed-cache schedule."""
+    if name in CURRENT_PRIVATE_ROUTE_DIGESTS:
+        return CURRENT_PRIVATE_ROUTES, CURRENT_PRIVATE_ROUTE_DIGESTS[name]
+    return CURRENT, DIGESTS[name]
 
 
 def validate_build(record, variant, *, current):
@@ -226,10 +256,17 @@ def validate_build(record, variant, *, current):
 
 def check_binding(record, variant):
     """Compare pinned capture identities without granting current-runtime credit."""
-    forward = json.loads(pinned(S05 / 'integrated-forwarder-c76eb208/build.json',
-                                '153fee5e171cf901fdb0f84a90b2103ee3018816646fb0c6302f4ad4f359f88d'))
-    cache = json.loads(pinned(S05 / 'cache-state-eca66a1b/report.json',
-                              '517eba4f97797caa14652bbb878aa1d33c3cb15eb902ef6e17d01dfd63ff7db0'))['build']
+    if record.get('source_commit') == CURRENT_SOURCE_COMMIT:
+        forward = json.loads(pinned(CURRENT_AUTHORITY_BUILD, CURRENT_AUTHORITY_BUILD_SHA256))
+        cache = json.loads(pinned(CURRENT_CACHE_REPORT, CURRENT_CACHE_REPORT_SHA256))['build']
+        require(forward['source_commit'] == CURRENT_SOURCE_COMMIT,
+                'current signed ECS authority source differs')
+        forward = dict(forward, peer_commit=forward['source_commit'], signed=forward['daemon'])
+    else:
+        forward = json.loads(pinned(S05 / 'integrated-forwarder-c76eb208/build.json',
+                                    '153fee5e171cf901fdb0f84a90b2103ee3018816646fb0c6302f4ad4f359f88d'))
+        cache = json.loads(pinned(S05 / 'cache-state-eca66a1b/report.json',
+                                  '517eba4f97797caa14652bbb878aa1d33c3cb15eb902ef6e17d01dfd63ff7db0'))['build']
     binary = forward['signed'] if variant == 'stock' else cache['observer']
     require(record['source_commit'] == forward['peer_commit'] and
             same_runtime_source(ROOT, record['source_commit'], forward['peer_commit']) and
@@ -270,5 +307,6 @@ if __name__ == '__main__':
         if args.output:
             (args.output / file).write_bytes(data)
         else:
-            require(data == pinned(CURRENT / file, DIGESTS[name]), f'{file} differs from retained inputs')
+            package_root, digest = current_package(name)
+            require(data == pinned(package_root / file, digest), f'{file} differs from retained inputs')
         print(name, hashlib.sha256(data).hexdigest())

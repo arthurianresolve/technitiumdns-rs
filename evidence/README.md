@@ -564,9 +564,11 @@ adds eight isolated stock/observer processes and direct cache snapshots for
 both client DO settings. The [current signed ECS matrix](s05/signed-ecs-current-d38f800a/README.md)
 adds 512 replies and 256 observer snapshots, and the [current integrated authority pair](s05/integrated-current-e9f2c737/README.md)
 adds two runs with 94 local-authority controls. The [current denial pair](s05/denial-current-22c13e01/README.md)
-adds two current-source daemons. The aggregate verifies 240 distinct daemons
-across these scopes. The combined cache and denial gate passes; remaining stale
-follow-ups, independent review and S05 acceptance remain open.
+adds two current-source daemons. The [current private ECS route packages](s05/cache-signed-e9f2c737/README.md)
+add 720 process identities across standard, TCP and additional routes. The
+aggregate verifies 960 distinct daemons across these scopes. The signed UDP
+cache schedule and iterative boundary still require current-source captures;
+independent review and S05 acceptance remain open.
 The [current-source signed comparison cohort](s05/signed-original-f2f1054b/README.md)
 requalifies the original-reference, shape and reporting-off integrated Q027/Q040
 schedules with 334 total processes, 890 replies and 192 local-authority controls.

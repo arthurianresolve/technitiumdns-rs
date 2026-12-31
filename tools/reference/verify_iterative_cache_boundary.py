@@ -6,6 +6,7 @@ import subprocess
 
 from check_iterative_ecs_candidate import validate_profile
 from observe_s05_cache import POOL, PROBE, overlay, validate_snapshots
+import native_admission_build
 from replay_iterative_cache_boundary import ROOT, SOURCES
 from replay_resolver_service import require
 from s05_cache_builds import reports, validate_build
@@ -94,10 +95,13 @@ def validate(record, variant, *, require_current=True):
 def verify(folder=FOLDER, *, require_current=True):
     runs = reports(folder, current=require_current)
     build = runs['admission-build']
-    validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
-    require(build['schema'] == 1 and build['isolated_target'] is True and
-            build['features'] == ['dnscrypt', 'tdns-resolver/fixture-roots'] and
-            build['rustc'].startswith('rustc 1.99.1 '), 'isolated admission build differs')
+    if require_current:
+        native_admission_build.validate(build)
+    else:
+        validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=False)
+        require(build['schema'] == 1 and build['isolated_target'] is True and
+                build['features'] == ['dnscrypt', 'tdns-resolver/fixture-roots'] and
+                build['rustc'].startswith('rustc 1.99.1 '), 'isolated admission build differs')
     pids, binaries, baseline = set(), {}, None
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):

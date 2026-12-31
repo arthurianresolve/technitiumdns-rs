@@ -9,8 +9,10 @@ import verify_s05_gap_evidence as cache_gate
 import verify_s05_integrated_authority_current as authority
 import verify_s05_signed_ecs_current as signed_ecs
 import verify_integrated_forwarder as integrated
+import verify_private_ecs_routes as private_ecs
 from reviewed_evidence import verify_group
 from runtime_qualification import qualify_runtime_source
+from s05_cache_builds import reports as signed_cache_reports
 
 
 EXPECTED_COUNTS = {
@@ -18,6 +20,7 @@ EXPECTED_COUNTS = {
     'authority': 94,
     'signed_ecs': 64,
     'denial': 2,
+    'private_ecs_routes': 720,
 }
 
 
@@ -62,6 +65,24 @@ def signed_ecs_pids():
             for name in signed_ecs.RECORDS
             for role in ('stock', 'observer')
             for trial in read(signed_ecs.FOLDER / name)[role]['trials']]
+
+
+def private_ecs_pids(*, require_current):
+    folders = (private_ecs.FOLDER,
+               private_ecs.FOLDER.parent / 'private-tcp-routes',
+               private_ecs.FOLDER.parent / 'private-additional-routes')
+    pids = []
+    for folder in folders:
+        private_ecs.verify(folder, require_current=require_current)
+        # The aggregate measures the current pinned process cohort even while
+        # also validating the older top-level route archive in archive mode.
+        if not require_current:
+            private_ecs.verify(folder, require_current=True)
+        records = signed_cache_reports(folder, current=True)
+        for variant in ('stock', 'observer'):
+            for repeat in ('a', 'b'):
+                pids.extend(row['pid'] for row in records[f'{variant}-{repeat}']['results'])
+    return pids
 
 
 def denial_pids(*, require_current):
@@ -114,6 +135,7 @@ def verify(*, require_current=True):
         'authority': authority_pids(),
         'signed_ecs': signed_ecs_pids(),
         'denial': denial_pids(require_current=require_current),
+        'private_ecs_routes': private_ecs_pids(require_current=require_current),
     })
 
 
