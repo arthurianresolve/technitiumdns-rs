@@ -1,0 +1,222 @@
+{
+  "schema": 1,
+  "candidate": "dd38c73051d6b33f4926ef9a827e346955beccbd",
+  "verifier": {
+    "base_commit": "dd38c73051d6b33f4926ef9a827e346955beccbd",
+    "source_scope": "tools/reference/**/*.py",
+    "source_files": 813,
+    "source_sha256": "666f51a2f5316812e5ddafb649ed2d85b513baaea80ad82f787053670cca8056"
+  },
+  "command": "python3 -B tools/reference/verify_s05_followups.py --jobs 1",
+  "exit_status": 3,
+  "counts": {
+    "registered_checks": 43,
+    "current_passed": 14,
+    "requalification_required": 29,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "verify_authority_handoff",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_s05_gap_evidence",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_private_ecs_routes",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_private_ecs_routes (private-tcp-routes)",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_private_ecs_routes (private-additional-routes)",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_iterative_cache_boundary",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_udp_checked_ecs_cache",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_vm108_cache",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_denial_corpus",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_denial_handoff",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_insecure_child",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_validation_lifetimes",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_denial_bounds",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_encrypted_padding",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_do_signature",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_plain_retry",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_zero_coexistence",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_original_zero_coexistence",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "observe_multi_ede_cache",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_signed_zero_denial",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_encrypted_zero_denial",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_checked_ecs_routes",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_short_source_ecs",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_expired_short_source",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_expired_inside",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_short_source_views",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_absent_peer_ecs_views",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_pinned_pq_positive",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_source_zero_routes",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_broad_expiry_routes",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_special_source_cap",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_exact_overlap",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_broad_first",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_overlap_views",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_ipv6_encrypted_zero_denial",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_source_zero_views",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    },
+    {
+      "name": "verify_original_waiter_lifecycle",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_stale_ttl",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_signed_stale_ttl",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_signed_original",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_signed_shapes",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_integrated_bounds",
+      "status": "current_pass"
+    },
+    {
+      "name": "verify_background",
+      "status": "requalification_required",
+      "archive_status": "passed"
+    }
+  ],
+  "interpretation": "All archive checks passed. Stale source bindings are not product failures and do not supply current-candidate evidence."
+}

@@ -553,6 +553,9 @@ The current-source [default cache replay](s05/cache-default-72b2ad10/README.md)
 adds 13 schedules and four literal UDP reuse captures across 80 daemons. The
 [encrypted-padding regression](s05/encrypted-padding/README.md#current-source-release-regression)
 passes twice against the new release stock build and verifies 16 replies. The
+[current plain-retry comparison](s05/plain-retry-cache/README.md#current-source-replay-at-dd38c730)
+adds eight isolated stock/observer processes and direct cache snapshots for
+both client DO settings. The
 signed-authority integrated pair remains stale and requires its own current-source replay.
 The [current-source signed comparison cohort](s05/signed-original-f2f1054b/README.md)
 requalifies the original-reference, shape and reporting-off integrated Q027/Q040

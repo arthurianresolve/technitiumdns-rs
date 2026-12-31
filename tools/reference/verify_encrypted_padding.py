@@ -145,6 +145,9 @@ def verify(folder=FOLDER, *, require_current=True):
     verify_group(ROOT, [folder / 'rust-regression-b142287c.json'],
                  '4f26154c50bb8fa62ab88b012e63903f0636150714c19a368d779b29c9806410',
                  'encrypted padding regression at b142287c')
+    verify_group(ROOT, [folder / 'rust-regression-c76eb208.json'],
+                 '9eb94f4b6ba13f9f935b76bd806667f2db7a166595c29f722df6ef5c2bad0a90',
+                 'encrypted padding regression at c76eb208')
     if require_current:
         path = folder / CURRENT_REPORT
         verify_group(ROOT, [path], '535fa701a4ca62c2c3b302cee80acc545e206b98febaa6c2739a41c4dcb98706',

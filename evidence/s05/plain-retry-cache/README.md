@@ -13,7 +13,8 @@ involved; the peer returns an unsigned A record.
 | 0 | 0 | 0 | 2 / 0 | 2 / 0 |
 | 1 | 0 | 1 | 2 / 0 | 2 / 2 |
 
-All 24 client replies carry the same A, AD clear and no RRSIG or EDE.
+In the original and Rust cohorts summarized above, all 24 client replies carry
+the same A, AD clear and no RRSIG or EDE.
 The original clears upstream DO. Rust sets DO on the first attempt and
 omits OPT on the retry. Client IDs and upstream correlation are checked.
 The DO=1 warm peer-work and response-DO differences require their own
@@ -59,6 +60,16 @@ refetching and never selects the weak entry as a signature-capable hit.
 Each snapshot reconciles reservations, scope count, released flights and
 zero retained failures. These are state observations on the production
 cache path with a development-only overlay, not heap measurements.
+
+## Current-source replay at `dd38c730`
+
+The current [stock](stock-dd38c730.json) and
+[observer](observer-dd38c730.json) use the freshly verified
+[default-feature cache builds](../cache-default-72b2ad10/README.md). Four
+isolated processes per build repeated the DO=0 and DO=1 profiles. All eight
+candidate processes matched the expected client answers and peer work; the
+observer recorded eight direct cache snapshots. The original Technitium
+captures and their pinned runner are unchanged.
 
 The [collector](../../../tools/reference/capture_plain_retry.py) exposes
 `original` and `candidate` commands. Supply the pinned .NET runtime and

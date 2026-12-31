@@ -48,6 +48,20 @@ The [deployment plan](../performance/q042-qualification-plan.json) lists six
 outstanding inputs. The shared-host replay remains diagnostic. No independent
 review, MC/DC credit or slice acceptance follows from a campaign pass.
 
+## S05 follow-up refresh at `dd38c730`
+
+The serial [43-check follow-up run](../s05/followup-refresh-dd38c730.json)
+recorded 14 current passes, 29 checks requiring requalification and no
+failures. Its verifier source fingerprint covers all 813 Python files under
+`tools/reference`. The current-source [default cache and UDP replay](../s05/cache-default-72b2ad10/README.md)
+and [encrypted-padding regression](../s05/encrypted-padding/README.md#current-source-release-regression)
+passed. The [plain-retry comparison](../s05/plain-retry-cache/README.md#current-source-replay-at-dd38c730)
+also passed with eight isolated candidate processes and direct cache snapshots.
+The archive checks retain content pins for the earlier c76eb208 cache, retry
+and padding reports and the 4d5426ec and c76eb208 integrated-forwarder bundles.
+The signed-authority integrated pair remains stale, along with the other 28
+stale follow-ups; each requires its own current-source replay.
+
 ## S05 follow-up refresh at `72b2ad10`
 
 The serial [43-check follow-up run](../s05/followup-refresh-72b2ad10.json)

@@ -70,14 +70,16 @@ def _populate(root, commit):
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'evidence/s05/cache-default-72b2ad10',
                         'evidence/s05/encrypted-padding', 'evidence/s05/cache-state',
-                        'evidence/s05/forwarder-trials-056dcffc'], cwd=root, check=True, capture_output=True)
+                        'evidence/s05/forwarder-trials-056dcffc', 'evidence/s05/plain-retry-cache'],
+                       cwd=root, check=True, capture_output=True)
     elif commit != REPLAY_FIXTURE:
         # Historical expiry tests read committed fixtures through Git.
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference'], cwd=root, check=True, capture_output=True)
     subprocess.run(['git', 'reset', '--quiet', '--hard', commit], cwd=root, check=True, capture_output=True)
     if commit == CURRENT_S05_EVIDENCE_FIXTURE:
-        for relative in ('evidence/s05/cache-default-72b2ad10', 'evidence/s05/encrypted-padding'):
+        for relative in ('evidence/s05/cache-default-72b2ad10', 'evidence/s05/encrypted-padding',
+                         'evidence/s05/plain-retry-cache'):
             shutil.copytree(ROOT / relative, root / relative, dirs_exist_ok=True)
     if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() != commit:
         raise ValueError('test checkout differs from the pinned revision')

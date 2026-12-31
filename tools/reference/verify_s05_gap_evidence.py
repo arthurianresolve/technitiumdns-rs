@@ -38,6 +38,7 @@ PRE_DNSCRYPT_OWNERSHIP = ROOT / 'evidence/s05/cache-default-6e772bdb'
 PRE_PERSISTENCE = ROOT / 'evidence/s05/cache-default-97b09ef5'
 PRE_NATIVE_QUIC = ROOT / 'evidence/s05/cache-default-83de0832'
 PRE_INDEXED_CACHE = ROOT / 'evidence/s05/cache-default-b142287c'
+PRE_C76_CACHE = ROOT / 'evidence/s05/cache-default-c76eb208'
 CURRENT = ROOT / 'evidence/s05/cache-default-72b2ad10'
 ARCHIVE_SHA = '61a47d0c9e137e6dcbe6f6a0d0c8bab98b7ea9961d55e017afe9fa538eacc2f4'
 PRE_RESOURCE_SHA = 'af63c0750bc373cc53d398ce2d7f51447c03b97a7d3741816dd89bbaef47419c'
@@ -48,6 +49,7 @@ PRE_DNSCRYPT_OWNERSHIP_SHA = '7d6e6798c080c6c97075ea83b1291634b39f95125575dfc337
 PRE_PERSISTENCE_SHA = '27e409bb63f2e62c5835ce4b54dcad3a7c5c017e4b1e5cafd89c9e597822a323'
 PRE_NATIVE_QUIC_SHA = '8df15e50f432f25dba725d76fa34e704a01e8233e6c4fb45c1a7f86ed9992626'
 PRE_INDEXED_CACHE_SHA = '4d8034229480542eb8a905ddc83474f626c474807679b2e41834f1d161b67294'
+PRE_C76_CACHE_SHA = '0a026e46d4e99979e81602b3e76d26f339d82d5bb09b312b868ea5212ef49bcf'
 CURRENT_SHA = '18d6bf1a70a3f892ef4a167c0d18849d262ba6734823c26809ec0311993fa662'
 PRE_RELOAD_SHA = '37884c4f65627f480f351db440425f8a3364bccce416403f133c951dc897474b'
 PRE_REFRESH_SHA = 'eba9b79dc993e343afac93f1e44e1461ff7ca68482df69e73d3e8984d07143f3'
@@ -357,6 +359,7 @@ def verify(*, require_current=True):
     verify_group(ROOT, sorted(PRE_PERSISTENCE.glob('*.json*')), PRE_PERSISTENCE_SHA, 'default cache at 97b09ef5')
     verify_group(ROOT, sorted(PRE_NATIVE_QUIC.glob('*.json*')), PRE_NATIVE_QUIC_SHA, 'default cache at 83de0832')
     verify_group(ROOT, sorted(PRE_INDEXED_CACHE.glob('*.json*')), PRE_INDEXED_CACHE_SHA, 'default cache at b142287c')
+    verify_group(ROOT, sorted(PRE_C76_CACHE.glob('*.json*')), PRE_C76_CACHE_SHA, 'default cache at c76eb208')
     validate_tc_regression(json.loads((FOLDER / 'incomplete-tc-regression.json').read_bytes()))
     validate_regression(json.loads((FOLDER / 'malformed-regression.json').read_bytes()))
     folder = CURRENT if require_current else FOLDER

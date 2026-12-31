@@ -59,6 +59,8 @@ PRE_PERSISTENCE_FOLDER = S05 / 'integrated-forwarder-4e0864be'
 PRE_NATIVE_QUIC_FOLDER = S05 / 'integrated-forwarder-83de0832'
 PRE_REPORT_TEST_FOLDER = S05 / 'integrated-forwarder-6dff0228'
 PRE_INDEXED_FIFO_FOLDER = S05 / 'integrated-forwarder-b142287c'
+PRE_4D5426_FOLDER = S05 / 'integrated-forwarder-4d5426ec'
+PRE_C76_FOLDER = S05 / 'integrated-forwarder-c76eb208'
 FOLDER = S05 / 'integrated-forwarder-0ef9624d'
 CURRENT_SOURCE_REQUALIFICATION = S05 / 'integrated-forwarder-current-source-requalification.json'
 CURRENT_SOURCE_REQUALIFICATION_SHA = 'e0673d2416721070b7550742793b34df79933725db1eb847ece4787741529579'
@@ -86,6 +88,8 @@ PRE_PERSISTENCE_SHA = 'ef12a384c2ccc4af19464c6d0a1a63b38240aad73c5a01ca721c3d76b
 PRE_NATIVE_QUIC_SHA = 'c1e36bcdbb21d1d159031209df9bdd128b662ca1d37a00deafd07462fc0a0ab1'
 PRE_REPORT_TEST_SHA = '0bc53b2f91ae4af7b5f0010a17d5ad77be9652681bed0c930367c9446429cdb2'
 PRE_INDEXED_FIFO_SHA = '217d3115adac941b7a93cd63349b19cebf4617b784c4433d882141354c070ee4'
+PRE_4D5426_SHA = '66c63e407e5ef483ec0860b5aacb03d305a5248b7b170ffc1c2b23c9754c1954'
+PRE_C76_SHA = '077d86bf43843831652dc87666483b191cc17e198620c14717bacb903cc5fcb2'
 INTEGRATED_SHA = 'eba79435b4798b5129ad324090a161b471aba67393cc92cdd7e2470d5e165b27'
 PRE_ROUTE_SHARING_SHA = '870f96a7d2627395a1ec3ea35eacbe67e4cc778a4a576fac233ca35b9f583fa5'
 POOL_DOCS_SHA = '5e868a7be9077f427bf691aba9784a77089c06715d6e0940f2dd1b14db79af5a'
@@ -368,7 +372,9 @@ def verify():
                            (PRE_PERSISTENCE_FOLDER, PRE_PERSISTENCE_SHA),
                            (PRE_NATIVE_QUIC_FOLDER, PRE_NATIVE_QUIC_SHA),
                            (PRE_REPORT_TEST_FOLDER, PRE_REPORT_TEST_SHA),
-                           (PRE_INDEXED_FIFO_FOLDER, PRE_INDEXED_FIFO_SHA)):
+                           (PRE_INDEXED_FIFO_FOLDER, PRE_INDEXED_FIFO_SHA),
+                           (PRE_4D5426_FOLDER, PRE_4D5426_SHA),
+                           (PRE_C76_FOLDER, PRE_C76_SHA)):
         verify_group(ROOT, sorted(folder.glob('*.json')), digest, 'archived integrated forwarder trials')
         archived = json.loads((folder/'build.json').read_bytes())
         for key in ('source_commit', 'capture_commit', 'peer_commit', 'denial_capture_commit'):
