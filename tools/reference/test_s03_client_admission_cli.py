@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import INDEXED_CACHE_FIXTURE, recorded_runtime
+from runtime_test_fixture import S03_COHORT_FIXTURE, recorded_runtime
 import runtime_source
 import verify_s03_client_admission_cli as verifier
 
@@ -60,7 +60,7 @@ class AdmissionConditionSites(unittest.TestCase):
 class AdmissionOptionEvidence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(INDEXED_CACHE_FIXTURE, 'verify_s03_client_admission_cli'))
+        cls.enterClassContext(recorded_runtime(S03_COHORT_FIXTURE, 'verify_s03_client_admission_cli'))
         cls.report = json.loads(verifier.REPORT.read_bytes())
 
     def test_submitted_record_and_rejection_controls(self):

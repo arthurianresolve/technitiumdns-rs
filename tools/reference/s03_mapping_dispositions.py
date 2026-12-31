@@ -43,8 +43,9 @@ def hexadecimal(value):
     return bytes.fromhex(value)
 
 
-def inventory():
-    data = json.loads(gzip.decompress(INVENTORY.read_bytes()))
+def inventory(path=None):
+    selected = INVENTORY if path is None else Path(path)
+    data = json.loads(gzip.decompress(selected.read_bytes()))
     validate_runtime_source(data['build']['runtime_source'], ROOT, data['build']['source_commit'])
     return data
 
@@ -117,7 +118,7 @@ def derive(base, tables, records):
     return functions, totals
 
 
-def validate(report):
+def validate(report, inventory_path=None):
     fields = {'schema', 'case', 'scope', 'review_status', 'inventory_sha256', 'binary_sha256',
               'runtime_source', 'tool_sha256', 'format_sources', 'filename_tables', 'mapping_records',
               'functions', 'totals', 'accepted_pair_credit', 'release_critical_denominator', 'release_coverage_percent'}
@@ -127,8 +128,9 @@ def validate(report):
             type(report['accepted_pair_credit']) is int and report['accepted_pair_credit'] == 0 and
             report['release_critical_denominator'] is report['release_coverage_percent'] is None,
             'mapping disposition scope or credit differs')
-    base = inventory()
-    require(report['inventory_sha256'] == sha(INVENTORY) and
+    selected_inventory = INVENTORY if inventory_path is None else Path(inventory_path)
+    base = inventory(selected_inventory)
+    require(report['inventory_sha256'] == sha(selected_inventory) and
             report['binary_sha256'] == base['build']['binary_sha256'] and
             same(report['runtime_source'], base['build']['runtime_source']) and
             report['tool_sha256'] == {p: sha(ROOT/p) for p in TOOLS} and report['format_sources'] == UPSTREAM,
@@ -139,8 +141,9 @@ def validate(report):
     return totals
 
 
-def collect(work):
-    base = inventory()
+def collect(work, inventory_path=None):
+    selected_inventory = INVENTORY if inventory_path is None else Path(inventory_path)
+    base = inventory(selected_inventory)
     binary = work/'target/release/tdnsd'
     require(sha(binary) == base['build']['binary_sha256'], 'mapping executable differs')
     llvm = Path(subprocess.check_output(['rustc', '+nightly-2026-11-09', '--print', 'sysroot'], text=True).strip())/'lib/rustlib/x86_64-unknown-linux-gnu/bin'
@@ -186,15 +189,15 @@ def collect(work):
     functions, totals = derive(base, tables, records)
     return dict(schema=1, case='S03-MAPPING-DISPOSITION-001', scope=SCOPE,
                 review_status='pending independent format, source and mapping review',
-                inventory_sha256=sha(INVENTORY), binary_sha256=base['build']['binary_sha256'],
+                inventory_sha256=sha(selected_inventory), binary_sha256=base['build']['binary_sha256'],
                 runtime_source=base['build']['runtime_source'], tool_sha256={p: sha(ROOT/p) for p in TOOLS},
                 format_sources=UPSTREAM, filename_tables=tables, mapping_records=records,
                 functions=functions, totals=totals, accepted_pair_credit=0,
                 release_critical_denominator=None, release_coverage_percent=None)
 
 
-def controls(report):
-    validate(report)
+def controls(report, inventory_path=None):
+    validate(report, inventory_path)
     name = next(iter(report['mapping_records']))
     mutations = [lambda r: r['mapping_records'].pop(name),
                  lambda r: r['mapping_records'][name].pop(),
@@ -213,30 +216,39 @@ def controls(report):
         altered = copy.deepcopy(report)
         mutation(altered)
         try:
-            validate(altered)
+            validate(altered, inventory_path)
         except ValueError:
             continue
         raise ValueError('mapping disposition mutation was credited')
     return len(mutations)
 
 
-def verify():
-    return validate(json.loads(REPORT.read_bytes()))
+def verify(inventory_path=None, report_path=None):
+    selected_report = REPORT if report_path is None else Path(report_path)
+    return validate(json.loads(selected_report.read_bytes()), inventory_path)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--work', type=Path)
+    parser.add_argument('--inventory', type=Path, default=INVENTORY,
+                        help='compressed inventory used by the selected mapping record')
+    parser.add_argument('--output', type=Path, default=REPORT,
+                        help='mapping record to write or verify')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
+    selected_inventory = args.inventory.resolve()
+    selected_report = args.output.resolve()
     if args.write:
         require(args.work is not None, 'write requires the retained raw build')
-        report = collect(args.work.resolve())
-        validate(report)
-        REPORT.write_text(json.dumps(report, indent=2)+'\n')
+        report = collect(args.work.resolve(), selected_inventory)
+        validate(report, selected_inventory)
+        selected_report.write_text(json.dumps(report, indent=2)+'\n')
     else:
-        report = json.loads(REPORT.read_bytes())
-        print(validate(report), controls(report), 'rejection controls passed; no pair or denominator credit')
+        report = json.loads(selected_report.read_bytes())
+        print(validate(report, selected_inventory), controls(report, selected_inventory),
+              'rejection controls passed; no pair or denominator credit')
         if args.work:
-            require(same(collect(args.work.resolve()), report), 'raw ELF reconstruction differs')
+            require(same(collect(args.work.resolve(), selected_inventory), report),
+                    'raw ELF reconstruction differs')
             print('Raw ELF mapping and filename-table reconstruction matches; independent review remains open')

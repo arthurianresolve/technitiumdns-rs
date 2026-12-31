@@ -1399,9 +1399,59 @@
         "evidence/s03/current-refresh-b142287c",
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
-        "evidence/s03/current-refresh-4d5426ec"
+        "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/s03_mapping_dispositions.py",
+      "exclude_inputs": [
+        "tools/decision-coverage/s03_udp_destination_current_release.py",
+        "tools/reference/evidence_freshness.py",
+        "tools/reference/test_evidence_freshness.py",
+        "tools/reference/capture_ds_cut_original.py",
+        "tools/reference/verify_q040_ds_cut_original.py"
+      ]
+    },
+    {
+      "id": "transport-ecs-maximum",
+      "slice": "S03",
+      "cases": [
+        "S03-ECS-MAXIMUM-PHYSICAL-001"
+      ],
+      "baseline": "5dc3725bb916cc5c357f24defdb3ef349477375b",
+      "inputs": [
+        "crates",
+        "vendor",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "tools/reference/runtime_source.py",
+        "tools/reference",
+        "tools/decision-coverage",
+        "evidence/s03/current-refresh-68dc24e0",
+        "evidence/s03/current-refresh-0ffdc971",
+        "evidence/s03/current-refresh-1029825c",
+        "evidence/s03/current-refresh-7212323b",
+        "evidence/s03/current-refresh-2cb17e64",
+        "evidence/s03/current-refresh-c1ee97d7",
+        "evidence/s03/current-refresh-d6f56980",
+        "evidence/s03/current-refresh-0679be00",
+        "evidence/s03/current-refresh-bc8be5d9",
+        "evidence/s03/current-refresh-10f2e50c",
+        "evidence/s03/current-refresh-dab34453",
+        "evidence/s03/current-refresh-989de08f",
+        "evidence/s03/current-refresh-7664bbfc",
+        "evidence/s03/current-refresh-6e772bdb",
+        "evidence/s03/current-refresh-97b09ef5",
+        "evidence/s03/current-refresh-83de0832",
+        "evidence/s03/current-refresh-6dff0228",
+        "evidence/s03/current-refresh-b142287c",
+        "evidence/s03/current-refresh-44e29645",
+        "evidence/s03/current-cohort.json",
+        "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-dd8d505c"
+      ],
+      "checker": "tools/reference/ecs_maximum_copies.py",
       "exclude_inputs": [
         "tools/decision-coverage/s03_udp_destination_current_release.py",
         "tools/reference/evidence_freshness.py",
@@ -1448,7 +1498,8 @@
         "evidence/s03/current-refresh-b142287c",
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
-        "evidence/s03/current-refresh-4d5426ec"
+        "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_s03_client_admission_cli.py",
       "exclude_inputs": [
@@ -1497,7 +1548,8 @@
         "evidence/s03/current-refresh-b142287c",
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
-        "evidence/s03/current-refresh-4d5426ec"
+        "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_s03_listener_socket.py",
       "exclude_inputs": [
@@ -1547,7 +1599,8 @@
         "evidence/s03/current-refresh-b142287c",
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
-        "evidence/s03/current-refresh-4d5426ec"
+        "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_s03_http_physical.py",
       "exclude_inputs": [
@@ -2657,7 +2710,8 @@
         "evidence/s03/current-refresh-b142287c",
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
-        "evidence/s03/current-refresh-4d5426ec"
+        "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_quiescence_copies.py",
       "exclude_inputs": [
@@ -2749,7 +2803,8 @@
         "evidence/s03/current-refresh-b142287c",
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
-        "evidence/s03/current-refresh-4d5426ec"
+        "evidence/s03/current-refresh-4d5426ec",
+        "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_current_policy.py",
       "exclude_inputs": [

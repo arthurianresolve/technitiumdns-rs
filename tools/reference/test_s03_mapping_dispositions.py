@@ -2,11 +2,13 @@
 
 import copy
 import json
+from pathlib import Path
+import tempfile
 import unittest
 import zlib
 from unittest.mock import patch
 
-from runtime_test_fixture import INDEXED_CACHE_FIXTURE, recorded_runtime
+from runtime_test_fixture import S03_COHORT_FIXTURE, recorded_runtime
 import runtime_source
 import s03_mapping_dispositions as evidence
 from s03_mapping_payload import (
@@ -153,7 +155,7 @@ class MappingPayloadControls(unittest.TestCase):
 class MappingDispositionControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(INDEXED_CACHE_FIXTURE, 's03_mapping_dispositions'))
+        cls.enterClassContext(recorded_runtime(S03_COHORT_FIXTURE, 's03_mapping_dispositions'))
         cls.report = json.loads(evidence.REPORT.read_bytes())
 
     def test_all_six_names_reconcile_without_physical_copy_or_coverage_transfer(self):
@@ -162,11 +164,23 @@ class MappingDispositionControls(unittest.TestCase):
             unique_physical_symbols=2, duplicate_physical_symbols=4, counterless_functions_retained=127))
         self.assertEqual(evidence.controls(self.report), 13)
 
+    def test_explicit_inventory_and_report_paths_match_selected_defaults(self):
+        expected = evidence.verify()
+        inventory = evidence.INVENTORY
+        with tempfile.TemporaryDirectory() as temporary:
+            report = Path(temporary) / 'mapping-dispositions.json'
+            report.write_text(json.dumps(self.report))
+            missing = Path(temporary) / 'missing.json'
+            with patch.object(evidence, 'REPORT', missing):
+                self.assertEqual(evidence.verify(inventory, report), expected)
+            with patch.object(evidence, 'INVENTORY', missing), patch.object(evidence, 'REPORT', report):
+                self.assertEqual(evidence.verify(inventory, report), expected)
+
     def test_connection_budget_quiescence_has_no_observation_credit(self):
         row, = [row for name, row in self.report['functions'].items()
                 if name.endswith('ConnectionBudgetSnapshot9quiescent')]
         self.assertEqual([block['physical_record'] for block in row['physical_counter_records']],
-                         [15105, 18282])
+                         [15107, 18284])
         self.assertIn('per-copy evaluation attribution remains open', row['physical_attribution'])
         self.assertEqual(self.report['accepted_pair_credit'], 0)
 

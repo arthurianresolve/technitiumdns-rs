@@ -54,7 +54,7 @@ before reusing them. The table below follows the verifiers' selections.
 
 <!-- selected reports -->
 
-The [registry](campaign-inputs.json) lists **36 campaigns**.
+The [registry](campaign-inputs.json) lists **37 campaigns**.
 The configured-route Q046 check runs separately.
 
 | Selected report | Producer |

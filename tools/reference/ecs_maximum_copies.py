@@ -369,6 +369,11 @@ def audit(report, work):
     return 4
 
 
+def verify(report_path=None):
+    selected = CURRENT / 'ecs-maximum-copies.json' if report_path is None else Path(report_path)
+    return validate(json.loads(selected.read_bytes()))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path, nargs='?')

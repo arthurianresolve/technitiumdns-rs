@@ -5,14 +5,14 @@ import json
 from pathlib import Path
 import unittest
 
-from runtime_test_fixture import INDEXED_CACHE_FIXTURE, recorded_runtime
+from runtime_test_fixture import S03_COHORT_FIXTURE, recorded_runtime
 import ecs_maximum_copies as evidence
 
 
 class EcsMaximumPhysicalCopies(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.enterClassContext(recorded_runtime(INDEXED_CACHE_FIXTURE, 'ecs_maximum_copies'))
+        cls.enterClassContext(recorded_runtime(S03_COHORT_FIXTURE, 'ecs_maximum_copies'))
         cls.report = json.loads(evidence.REPORT.read_bytes())
 
     def reject(self, mutate):
@@ -29,6 +29,7 @@ class EcsMaximumPhysicalCopies(unittest.TestCase):
         self.assertEqual(result['zero_in_observed_profiles'], 5977)
         self.assertEqual(result['pair_credit'], 0)
         self.assertFalse(result['global_exclusion'])
+        self.assertEqual(evidence.verify(), result)
 
     def test_unknown_executable_cannot_borrow_a_counter_layout(self):
         with self.assertRaisesRegex(ValueError, 'unregistered ECS maximum counter layout'):

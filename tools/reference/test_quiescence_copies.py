@@ -4,12 +4,14 @@ import copy
 import json
 import unittest
 
+from runtime_test_fixture import S03_COHORT_FIXTURE, recorded_runtime
 from verify_quiescence_copies import NATIVE_RESOURCE_VERSIONS, REPORT, validate, verify
 
 
 class QuiescenceCopiesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(recorded_runtime(S03_COHORT_FIXTURE, 'verify_quiescence_copies'))
         cls.report = json.loads(REPORT.read_bytes())
 
     def reject(self, mutate):

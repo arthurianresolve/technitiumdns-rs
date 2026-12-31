@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import INDEXED_CACHE_FIXTURE, recorded_runtime
+from runtime_test_fixture import S03_COHORT_FIXTURE, recorded_runtime
 import runtime_source
 
 import s03_physical_profile as physical
@@ -16,7 +16,7 @@ class PhysicalCounterTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.enterClassContext(recorded_runtime(
-            INDEXED_CACHE_FIXTURE, 's03_mapping_dispositions', 's03_listener_socket',
+            S03_COHORT_FIXTURE, 's03_mapping_dispositions', 's03_listener_socket',
             's03_http_physical', 'verify_s03_http_physical'))
         cls.report = json.loads(verifier.REPORT.read_bytes())
         cls.metadata, disposition, _ = verifier.capture.bindings()
@@ -28,7 +28,7 @@ class PhysicalCounterTests(unittest.TestCase):
 
     def test_dd8d_build_has_its_own_physical_record_layout(self):
         binary_sha = '50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5'
-        self.assertEqual(verifier.record_ids(binary_sha), (5319, 11463))
+        self.assertEqual(verifier.capture.record_ids(binary_sha), (5319, 11463))
         self.assertEqual(physical.LAYOUTS[binary_sha], physical.Layout(
             records=52731,
             counters=105554,

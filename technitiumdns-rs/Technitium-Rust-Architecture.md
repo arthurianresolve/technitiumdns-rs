@@ -2,7 +2,7 @@
 
 **Revision 0.43** · 30 December 2026 · [Slice gates](#5-implementation-slices-and-release-gates) · [Resolver verification](#s05-verification-and-s06-handoff)
 
-**S01 and S03–S06 remain open.** The [published replay](../evidence/README.md#current-runtime-qualification) passed 32 of 33 campaigns at `df06f986`. Q042 still needs target-host qualification. The [S03 review](../evidence/s03/EXIT.md) covers the original transport scope. Complete the [resolver and authority handoff](#s05-verification-and-s06-handoff) and [S06 integration review](../evidence/s06/EXIT.md#reproduction-and-handoff) before advancing to S07.
+**S01 and S03–S06 remain open.** The [published replay](../evidence/README.md#current-runtime-qualification) recorded 5 of 35 campaigns passing at `c0a58dcd`; the current registry lists 37 campaigns. Q042 still needs target-host qualification. The [S03 review](../evidence/s03/EXIT.md) covers the original transport scope. Complete the [resolver and authority handoff](#s05-verification-and-s06-handoff) and [S06 integration review](../evidence/s06/EXIT.md#reproduction-and-handoff) before advancing to S07.
 
 [Behaviour questions](Technitium-Rust-Behaviour-Questions.tsv) · [Verification protocol](#6-behavioural-verification) · [Decision coverage](Technitium-Rust-Decision-Coverage.md)
 

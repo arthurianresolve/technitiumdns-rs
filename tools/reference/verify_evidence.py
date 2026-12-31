@@ -14,7 +14,7 @@ def verify():
     )
     from verify_s05_followups import verify as verify_s05_followups
 
-    current.verify()
+    requalification_required = current.verify() == 3
     foundation.verify()
     core, blocking_assemblies, forwarding_report = policy.verify()
     cache_denials.verify()
@@ -31,6 +31,7 @@ def verify():
     # Run independent S06 and S07 comparisons even when S05 needs new captures.
     # Stale follow-ups still fail the combined evidence check.
     verify_s05_followups()
+    return 3 if requalification_required else 0
 
 
 def main(argv=None):
@@ -41,8 +42,7 @@ def main(argv=None):
         return verify_in_phases(Path(__file__))
     if args != ['--comparisons-only']:
         raise SystemExit('usage: verify_evidence.py [--comparisons-only]')
-    verify()
-    return 0
+    return verify()
 
 
 if __name__ == '__main__':

@@ -326,6 +326,20 @@ class CampaignManifestInputs(unittest.TestCase):
                                                 'tools/reference/policy_report_wire.py'])
         self.check_inputs('s05-adaptive-health-regressions', ['tools/reference/compare_policy_lists.py'])
 
+    def test_every_s03_selector_consumer_tracks_the_selected_cohort(self):
+        selector_path = 'evidence/s03/current-cohort.json'
+        selector = json.loads((evidence_freshness.ROOT / selector_path).read_bytes())
+        expected = {
+            'transport-inventory', 'transport-mapping', 'transport-admission-options',
+            'transport-ecs-maximum', 'transport-listener', 'transport-http',
+            'quiescence-copies', 's04-policy-feed',
+        }
+        consumers = {row['id'] for row in self.campaigns if selector_path in row['inputs']}
+        self.assertEqual(consumers, expected)
+        for campaign in self.campaigns:
+            if campaign['id'] in expected:
+                self.assertIn(selector['folder'], campaign['inputs'], campaign['id'])
+
     def test_dnscrypt_ownership_registers_runtime_observer_archives_and_workflow(self):
         from runtime_source import SOURCE_PATHS
         from verify_dnscrypt_resources import FOLDER, ROOT, SOURCES

@@ -1,5 +1,7 @@
 """The aggregate driver preserves phase order, provenance handoffs and failures."""
 
+from contextlib import ExitStack, redirect_stdout
+from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 import subprocess
@@ -8,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import verify_evidence
+import evidence_checks.current as current_checks
 
 
 SECTIONS = (
@@ -47,6 +50,53 @@ class VerifyEvidenceTests(unittest.TestCase):
             'validation': (expected,),
             'signed_stale': (validation,),
         }
+
+    def test_deferred_requalification_is_returned_after_all_comparisons(self):
+        calls = []
+        core, blocking, forwarding = object(), object(), object()
+        expected, reply, validation = object(), object(), object()
+        results = {
+            'current': 3,
+            'policy': (core, blocking, forwarding),
+            'sharing': (expected, reply),
+            'validation': validation,
+        }
+
+        def section(name):
+            def verify(*args):
+                calls.append(name)
+                return results.get(name)
+            return SimpleNamespace(verify=verify)
+
+        package = SimpleNamespace(**{name: section(name) for name in SECTIONS[:-1]})
+        modules = {'evidence_checks': package, 'verify_s05_followups': section('followups')}
+        with patch.dict(sys.modules, modules):
+            self.assertEqual(verify_evidence.main(['--comparisons-only']), 3)
+        self.assertEqual(calls, list(SECTIONS))
+
+    def test_current_section_withholds_pass_until_the_full_integrated_matrix_is_replayed(self):
+        checkers = (
+            'verify_q046_current', 'verify_q046_quiescence_record', 'verify_s03_refresh_inventory',
+            'verify_s03_mapping_dispositions', 'verify_ecs_maximum_copies',
+            'verify_s03_client_admission_cli', 'verify_s03_listener_socket',
+            'verify_quiescence_copies', 'verify_s03_http_physical', 'verify_s03_release_harness',
+            'verify_s03_receive_harness', 'verify_s03_listener_tls_harness',
+            'verify_waiter_retry_deadlines', 'verify_native_waiter_lifecycle',
+            'verify_waiter_deadlines', 'verify_doq_views_lifecycle',
+            'verify_cache_maintenance_lifecycle', 'verify_native_integration_lifecycle',
+            'verify_forwarding_index', 'verify_admission_cache_refresh', 'verify_cache_state_refresh',
+        )
+        for complete, expected in ((False, 3), (True, 0)):
+            integrated = {'source_requalification': {'full_process_matrix_replayed': complete}}
+            with self.subTest(complete=complete), ExitStack() as stack:
+                for checker in checkers:
+                    stack.enter_context(patch.object(current_checks, checker, return_value={}))
+                stack.enter_context(patch.object(current_checks, 'verify_integrated_forwarder',
+                                                 return_value=integrated))
+                run = stack.enter_context(patch.object(current_checks.subprocess, 'run'))
+                with redirect_stdout(StringIO()):
+                    self.assertEqual(current_checks.verify(), expected)
+                self.assertEqual(run.call_count, 6)
 
     def test_all_comparisons_keep_order_and_pass_checked_provenance(self):
         calls, arguments = self.replay()
