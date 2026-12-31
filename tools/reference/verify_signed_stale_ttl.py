@@ -42,6 +42,15 @@ PRE_INDEXED_CACHE = ROOT / 'evidence/s05/stale-ttl-adc2d99c/signed.json.gz'
 PRE_INDEXED_CACHE_SHA = '1de27bcf7aa00d4f5d154f305dc87a75bfae8b73d9b5b77b8083f4ad3efa1177'
 REPORT = ROOT / 'evidence/s05/stale-ttl-bc39de29/signed.json.gz'
 REPORT_SHA = '4401c5b3ce4a4b4a8c4db513fea62e41516dc80e96cb4d760df6048c78a9453e'
+ARCHIVE_REPORT = REPORT
+ARCHIVE_REPORT_SHA = REPORT_SHA
+CURRENT_REPORT = ROOT / 'evidence/s05/stale-ttl-f4326c09/signed.json.gz'
+CURRENT_REPORT_SHA = 'def2ebc37000552e4db42f5abeb6580001a4049291cd99b453bb92ee50d0cc08'
+CURRENT_CAPTURE = 'f4326c095fdaac34a860478bf3ecb820a867094a'
+CURRENT_CANDIDATE = ROOT / 'evidence/s05/denial-corpus-00567608'
+CURRENT_BUILD_SHA = 'fd59754cd1966c8880170bf5fa578089157f58d9750b00b872a62d5a1a32d636'
+REPORT = CURRENT_REPORT
+REPORT_SHA = CURRENT_REPORT_SHA
 
 
 def check_fixture(row, profile):
@@ -148,13 +157,17 @@ def check_trial(row, profile, index):
 
 
 def validate(record, *, require_current=True):
-    require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
+    current = record['source_commit'] == CURRENT_CAPTURE
+    capture = CURRENT_CAPTURE if current else CAPTURE
+    candidate = CURRENT_CANDIDATE if current else CANDIDATE
+    build_digest = CURRENT_BUILD_SHA if current else BUILD_SHA
+    require(same_record(record['schema'], 1) and record['source_commit'] == capture and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'), 'signed stale capture differs')
-    build = pinned(CANDIDATE / 'build.json', BUILD_SHA)
+    build = pinned(candidate / 'build.json', build_digest)
     require(same_record(record['build'], build), 'signed stale build differs')
-    qualify_runtime_source(build['runtime_source'], ROOT, CAPTURE, require_current=require_current)
+    qualify_runtime_source(build['runtime_source'], ROOT, capture, require_current=require_current)
     validate_build(build, require_current=require_current)
-    expected = source_digests(ROOT, CAPTURE, SOURCES)
+    expected = source_digests(ROOT, capture, SOURCES)
     require(record['sources'] == expected and
             (not require_current or all(sha((ROOT / p).read_bytes()) == d for p, d in expected.items())),
             'signed stale collector differs')
@@ -188,7 +201,8 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     pinned_bytes(PRE_REPORT_TEST, PRE_REPORT_TEST_SHA)
     pinned_bytes(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA)
-    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+    validate(pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA), require_current=False)
+    return validate(pinned(CURRENT_REPORT, CURRENT_REPORT_SHA), require_current=require_current)
 
 
 if __name__ == '__main__':

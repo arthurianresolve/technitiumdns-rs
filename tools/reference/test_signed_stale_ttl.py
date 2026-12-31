@@ -5,7 +5,8 @@ import unittest
 
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
-from verify_signed_stale_ttl import REPORT, REPORT_SHA, SECOND, check_trial, validate, verify
+from verify_signed_stale_ttl import (ARCHIVE_REPORT, ARCHIVE_REPORT_SHA, REPORT, REPORT_SHA, SECOND,
+                                     check_trial, validate, verify)
 
 
 class SignedStaleTtlTests(unittest.TestCase):
@@ -13,9 +14,16 @@ class SignedStaleTtlTests(unittest.TestCase):
     def setUpClass(cls):
         cls.report = pinned(REPORT, REPORT_SHA)
 
-    def test_archived_signed_stale_schedule(self):
+    def test_current_source_signed_stale_schedule(self):
         expected = dict(processes=20, replies=160, peers=196)
         self.assertEqual(check_replay(self, verify, self.report), expected)
+
+    def test_archived_report_is_only_valid_for_historical_replay(self):
+        archived = pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA)
+        self.assertEqual(validate(archived, require_current=False),
+                         dict(processes=20, replies=160, peers=196))
+        with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+            validate(archived, require_current=True)
 
     def reject(self, index, change, reason):
         row = copy.deepcopy(self.report['rows'][index])

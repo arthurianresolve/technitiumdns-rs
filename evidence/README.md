@@ -535,6 +535,10 @@ replies and 878 physical upstream queries. It adds no accepted corpus IDs;
 Q040 review and scope gaps remain open. The
 [stale TTL and outage checks](s05/stale-ttl-d465cf5e/README.md) extend
 the exact-expiration case and record 36 differences in 108 paired replies.
+The current-source [signed stale TTL replay](s05/stale-ttl-f4326c09/README.md)
+requalifies its 10 frozen profiles in both orders with 20 processes, 160
+replies and 196 physical upstream queries. The other Q027 routes and review
+remain open.
 
 The [zero-cap](s05/native-zero-coexistence/README.md) and
 [signed UDP denial](s05/signed-zero-denial/README.md) schedules also have
