@@ -225,8 +225,8 @@ def verify(expected, reply_provenance):
              '169b26df766d48a24ec064622b0dd301e4b86a85f859c2e9626d0d5297d67b45', False),
             ('36bf831', '95fb764fc0af67de033158f1ee14adce55405f3f516dc1355ba450492dfd5de3',
              '7048606b3aead18dfd0719a87f7e961ad85c77b9dcca3de09770bf0fce1c8b15', False),
-            ('a668dfb', '89aa91f97e8df2b45e1b9c477f496a7d0ad24463a227b7048aa9f7c7d4a8e5a7',
-             'a1e0f8dc41faef92088bda108056d44c23cf0229ddaf183d42f817c675392ba8', True)):
+            ('a668dfb', 'b74949402f85d3401966c6d0c9df8f9908937867830ea0054ffa3d973f50d671',
+             '274299be5c321a2dde4656833faf607a473a00019f6f169f211958fab30cb099', True)):
         stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                        for run in ('a', 'b')]
         compare_native_stale_referral(*stock_paths, require_current=current)
