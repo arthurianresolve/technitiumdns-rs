@@ -30,9 +30,9 @@ BUILD_COMMAND = [
 EXPECTED_SITES = (
     ("!sample.quiescent()", "closure"),
     ("!sample.upstream_sockets.quiescent()", "closure"),
-    ("resources.as_ref().is_some_and(|monitor| {", "run"),
-    ("current_forwarder_monitor(&forwarder_resources)", "run"),
-    ("tokio::time::Instant::now() < until", "run"),
+    ("resources.as_ref().is_some_and(|monitor| {", "settle"),
+    ("current_forwarder_monitor(forwarder_resources)", "settle"),
+    ("tokio::time::Instant::now() < until", "settle"),
 )
 LIMITATIONS = [
     "This run instruments the tdnsd crate only; NativeSocketSnapshot condition coverage remains in its separate record.",
@@ -200,7 +200,7 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
     require(type(rows) is list and len(rows) == len(expected_sites),
             "Q046 live-shutdown compiled site inventory differs")
     actual = {}
-    group_symbols = {"closure": set(), "run": set()}
+    group_symbols = {"closure": set(), "settle": set()}
     for row in rows:
         require(type(row) is dict, "Q046 live-shutdown compiled site is malformed")
         line = _strict_int(row.get("line"), "Q046 compiled line", 1)
@@ -217,8 +217,8 @@ def validate_report(report: object, root: Path = ROOT) -> dict:
         actual[location] = (row, true_count, false_count)
     require(set(actual) == set(expected_sites), "Q046 live-shutdown compiled map is incomplete")
     require(all(len(symbols) == 1 for symbols in group_symbols.values())
-            and group_symbols["closure"].isdisjoint(group_symbols["run"]),
-            "Q046 live-shutdown compiled closure and run occurrences differ")
+            and group_symbols["closure"].isdisjoint(group_symbols["settle"]),
+            "Q046 live-shutdown compiled closure and settle occurrences differ")
 
     def counts_for(expression: str) -> tuple[int, int]:
         location = next(location for location, (candidate, _) in expected_sites.items()

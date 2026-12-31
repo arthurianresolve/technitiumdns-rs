@@ -8,9 +8,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/reference"))
+sys.path.insert(0, str(ROOT / "tools/decision-coverage"))
 
 import verify_q046_quiescence_record as record_check
 import verify_q046_shutdown_live as shutdown_check
+import q046_native_quiescence_release as collector
 
 
 class Q046QuiescenceRecordTests(unittest.TestCase):
@@ -134,6 +136,35 @@ class Q046QuiescenceRecordTests(unittest.TestCase):
                 False,
                 "test sample",
             )
+
+    def test_shutdown_mapper_follows_the_extracted_settling_helper(self):
+        source = (ROOT / collector.DAEMON_SOURCE).read_text().splitlines()
+        start, end = collector.shutdown_spans()[0]
+        branches = []
+        for expression, _group in shutdown_check.EXPECTED_SITES:
+            matches = [
+                (line_number, source[line_number - 1].find(expression) + 1)
+                for line_number in range(start, end + 1)
+                if expression in source[line_number - 1]
+            ]
+            self.assertEqual(len(matches), 1, expression)
+            line_number, column = matches[0]
+            branches.append([
+                line_number, column, line_number, column + len(expression),
+                1, 1, 0,
+            ])
+
+        mapped = collector.mapped_shutdown({"data": [{"functions": [{
+            "name": "settle_monitored_resources",
+            "filenames": [str((ROOT / collector.DAEMON_SOURCE).resolve())],
+            "branches": branches,
+        }]}]})
+
+        self.assertEqual(len(mapped), len(shutdown_check.EXPECTED_SITES))
+        self.assertEqual(
+            {row["compiled_occurrence"] for row in mapped},
+            {"settle_monitored_resources"},
+        )
 
     def test_compiled_symbol_is_not_free_form_metadata(self):
         altered = copy.deepcopy(self.record)

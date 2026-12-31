@@ -394,8 +394,6 @@ def mapped_shutdown(export: dict) -> list[dict]:
     rows = []
     for unit in export["data"]:
         for function in unit["functions"]:
-            if "tdnsd3run" not in function["name"]:
-                continue
             for branch in function["branches"]:
                 filename = Path(function["filenames"][branch[6]]).resolve()
                 if filename == (ROOT / DAEMON_SOURCE).resolve() and any(
