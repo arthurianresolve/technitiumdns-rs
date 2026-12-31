@@ -222,9 +222,11 @@ def verify(expected, reply_provenance):
             ('9aa0d62', '58b523fba0cc9e92a64d29cf5137a282ee518511fd8c6900327cd74d1a35835e',
              'd0721032b91ae1105c770c9ccd83652544c490b02c0a4a18246fcd90c9c602c1', False),
             ('3972c64', '9aae10fe98e6bcb715b27cef0ddbd8d5b1edbd3f1dde7c265db3895751afa53c',
-             '169b26df766d48a24ec064622b0dd301e4b86a85f859c2e9626d0d5297d67b45', True),
+             '169b26df766d48a24ec064622b0dd301e4b86a85f859c2e9626d0d5297d67b45', False),
             ('36bf831', '95fb764fc0af67de033158f1ee14adce55405f3f516dc1355ba450492dfd5de3',
-             '7048606b3aead18dfd0719a87f7e961ad85c77b9dcca3de09770bf0fce1c8b15', True)):
+             '7048606b3aead18dfd0719a87f7e961ad85c77b9dcca3de09770bf0fce1c8b15', False),
+            ('a668dfb', '89aa91f97e8df2b45e1b9c477f496a7d0ad24463a227b7048aa9f7c7d4a8e5a7',
+             'a1e0f8dc41faef92088bda108056d44c23cf0229ddaf183d42f817c675392ba8', True)):
         stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                        for run in ('a', 'b')]
         compare_native_stale_referral(*stock_paths, require_current=current)
