@@ -5,7 +5,7 @@ import json
 from compare_policy_lists import require
 from denial_replay import CAPTURE, PRE_INDEXED_CACHE, PRE_REPORT_TEST, PRE_NATIVE_QUIC, PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_Q046_CORPUS, PRE_RELOAD, PREVIOUS, PRIOR_CORPUS, check_capture, pinned
 from compare_resolver_validation import same_record
-from denial_corpus_cases import CANDIDATE, PLAN, PLAN_SHA, sha
+from denial_corpus_cases import CANDIDATE, PLAN, PLAN_SHA, ROOT, sha
 from validation_lifetime_cases import (ABSENT, APEX, BEFORE, CUT, FAMILY, FULL,
                                        INPUTS, REPORT, REFERENCE_BEFORE, question, schedule)
 from verify_denial_corpus import digest, request_digest
@@ -21,6 +21,13 @@ PRE_NATIVE_QUIC_SHA = '3dfa88329feebeb0d26ac3d0fdef45a490c992a93c869e030b95f5cb5
 PRE_REPORT_TEST_SHA = '544592c3fde3098908f3434ea2984b6673c0dc61379a642447620e3dfbed07f1'
 PRE_INDEXED_CACHE_SHA = '1ff713558783a4581f6d5d3909549cfa7c90dcbbbda1ca151fabca9b33426a06'
 REPORT_SHA = '3d5b7915f69b26edc1d91133d32abbfadacc6f3b9b68bbcd98a16098f04bc85c'
+ARCHIVE_REPORT = CANDIDATE / 'lifetimes.json.gz'
+ARCHIVE_REPORT_SHA = REPORT_SHA
+CURRENT_REPORT = ROOT / 'evidence/s05/denial-lifetimes-f2f1054b/lifetimes.json.gz'
+CURRENT_REPORT_SHA = '3b036bc3eba96839d27d1bf903cfafc7a05ce34b5f96f93722b92d3cd8f8ebc5'
+CURRENT_CAPTURE = 'f2f1054b1dcc8cbd496f703cf04d5d6637013d17'
+CURRENT_CANDIDATE = ROOT / 'evidence/s05/denial-corpus-00567608'
+CURRENT_BUILD_SHA = 'fd59754cd1966c8880170bf5fa578089157f58d9750b00b872a62d5a1a32d636'
 PRE_DESCRIPTORS_SHA = '83335c14a5cba0391dbfb803c553149e9a08a41966bf0ee5b7d32c1ebe19d1b8'
 ADMISSION_DOCS_SHA = '356a943a94c3f3840d37934524ca51d84ff2cb357824ede142929554892bfbfa'
 POOL_DOCS_SHA = '7634060312aa1b2a78d36b08d52ed73ece5e4682414cead946def3b7ee19cfa8'
@@ -183,7 +190,8 @@ def validate_before_rebuild(build):
 
 
 def validate(record, *, require_current=True):
-    build = check_capture(record, INPUTS, require_current)
+    build = check_capture(record, INPUTS, require_current, current_capture=CURRENT_CAPTURE,
+                          current_build=(CURRENT_CANDIDATE / 'build.json', CURRENT_BUILD_SHA))
     # The first two comparisons predate the audited rebuild of the before-fix daemon.
     historical = record['source_commit'] in (PRE_Q046_CORPUS, PRIOR_CORPUS)
     previous = (pinned(REFERENCE_BEFORE, REFERENCE_BEFORE_SHA) if historical
@@ -212,7 +220,7 @@ def validate(record, *, require_current=True):
         for run in row['runs']:
             require(digest(run['process']) and run['process'] not in processes, 'duplicate process')
             processes.add(run['process'])
-            indexed = record['source_commit'] == CAPTURE and run['role'] == 'after'
+            indexed = record['source_commit'] in (CAPTURE, CURRENT_CAPTURE) and run['role'] == 'after'
             work[run['role']] += check_run(row, profile, run, checks, indexed=indexed)
             replies += len(run['replies'])
         pair = [[r['supplied'] for r in run['replies']] for run in row['runs']]
@@ -236,7 +244,8 @@ def verify(*, require_current=True):
     validate(pinned(PRE_INDEXED_CACHE / 'lifetimes.json.gz', PRE_INDEXED_CACHE_SHA), require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'lifetimes.json.gz', PRE_DESCRIPTORS_SHA), require_current=False)
     validate(pinned(ADMISSION_DOCS / 'lifetimes.json.gz', ADMISSION_DOCS_SHA), require_current=False)
-    return validate(pinned(CANDIDATE / 'lifetimes.json.gz', REPORT_SHA), require_current=require_current)
+    validate(pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA), require_current=False)
+    return validate(pinned(CURRENT_REPORT, CURRENT_REPORT_SHA), require_current=require_current)
 
 
 if __name__ == '__main__':

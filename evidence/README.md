@@ -536,12 +536,19 @@ Q040 review and scope gaps remain open. The current-source
 [signed denial-bounds replay](s05/denial-bounds-a5d659c3/README.md) covers 36
 profiles twice with 72 processes, 192 replies and 584 physical upstream
 queries; independent Q040 review and remaining scope remain open. The
+[paired signed-lifetime replay](s05/denial-lifetimes-f2f1054b/README.md)
+requalifies all six profiles against the pinned baseline and current daemon
+with 104 processes and 392 replies. Q040 review and scope remain open. The
 [stale TTL and outage checks](s05/stale-ttl-d465cf5e/README.md) extend
 the exact-expiration case and record 36 differences in 108 paired replies.
 The current-source [signed stale TTL replay](s05/stale-ttl-f4326c09/README.md)
 requalifies its 10 frozen profiles in both orders with 20 processes, 160
 replies and 196 physical upstream queries. The other Q027 routes and review
 remain open.
+The [current-source signed comparison cohort](s05/signed-original-f2f1054b/README.md)
+requalifies the original-reference, shape and reporting-off integrated Q027/Q040
+schedules with 334 total processes, 890 replies and 192 local-authority controls.
+Historical archives remain separate, and independent review and scope gaps stay open.
 
 The [zero-cap](s05/native-zero-coexistence/README.md) and
 [signed UDP denial](s05/signed-zero-denial/README.md) schedules also have

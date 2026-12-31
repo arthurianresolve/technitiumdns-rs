@@ -12,6 +12,7 @@ from runtime_qualification import qualify_runtime_source
 from signed_original_cases import PHASES, REFERENCE, REFERENCE_SHA, sources
 from verify_denial_bounds import SECOND
 from verify_denial_corpus import digest, request_digest
+import verify_signed_original
 from verify_signed_original import DRIVER_SHA, check_read
 from verify_validation_lifetimes import CHAIN, check_pair
 
@@ -42,6 +43,15 @@ PRE_INDEXED_CACHE = ROOT / 'evidence/s05/signed-original-adc2d99c/shapes.json.gz
 PRE_INDEXED_CACHE_SHA = '76611b197f4f131599150896b763d6597280506bf6d6de891b6b3fd71f786a8a'
 REPORT = ROOT / 'evidence/s05/signed-original-bc39de29/shapes.json.gz'
 REPORT_SHA = '5bd06c130fa7437d821a6d7327a0c9cd5ae338f688b30f2e218958d5989b7ea9'
+ARCHIVE_REPORT = REPORT
+ARCHIVE_REPORT_SHA = REPORT_SHA
+CURRENT_REPORT = ROOT / 'evidence/s05/signed-original-f2f1054b/shapes.json.gz'
+CURRENT_REPORT_SHA = 'ad2f05a1ed00c6b081eeeac92f2d21fad676395427ca7d5a5a001b8ba004580e'
+CURRENT_CAPTURE = 'f2f1054b1dcc8cbd496f703cf04d5d6637013d17'
+CURRENT_CANDIDATE = ROOT / 'evidence/s05/denial-corpus-00567608'
+CURRENT_BUILD_SHA = 'fd59754cd1966c8880170bf5fa578089157f58d9750b00b872a62d5a1a32d636'
+REPORT = CURRENT_REPORT
+REPORT_SHA = CURRENT_REPORT_SHA
 SOURCE = 'tools/reference/capture_signed_shapes.py'
 
 
@@ -107,14 +117,19 @@ def candidate(row, index, offset, question, reply):
 
 
 def validate(record, *, require_current=True):
-    require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
+    current = record['source_commit'] == CURRENT_CAPTURE
+    capture = CURRENT_CAPTURE if current else CAPTURE
+    build_path, build_sha = ((CURRENT_CANDIDATE / 'build.json', CURRENT_BUILD_SHA) if current
+                             else (CANDIDATE / 'build.json', BUILD_SHA))
+    driver = verify_signed_original.CURRENT_DRIVER_SHA if current else verify_signed_original.ARCHIVE_DRIVER_SHA
+    require(same_record(record['schema'], 1) and record['source_commit'] == capture and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1')
-            and record['driver_sha256'] == DRIVER_SHA, 'shape collector differs')
-    build = pinned(CANDIDATE / 'build.json', BUILD_SHA)
+            and record['driver_sha256'] == driver, 'shape collector differs')
+    build = pinned(build_path, build_sha)
     require(same_record(record['build'], build), 'shape daemon build differs')
-    qualify_runtime_source(build['runtime_source'], ROOT, CAPTURE, require_current=require_current)
+    qualify_runtime_source(build['runtime_source'], ROOT, capture, require_current=require_current)
     validate_build(build, require_current=require_current)
-    require(record['sources'] == sources(CAPTURE, require_current, extra=(SOURCE,)), 'shape inputs differ')
+    require(record['sources'] == sources(capture, require_current, extra=(SOURCE,)), 'shape inputs differ')
     assemblies = pinned(ROOT / REFERENCE, REFERENCE_SHA)['provenance']['assemblies']
     pids, anchors = set(), set()
     replies = peers = 0
@@ -155,7 +170,8 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     pinned_bytes(PRE_REPORT_TEST, PRE_REPORT_TEST_SHA)
     pinned_bytes(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA)
-    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+    validate(pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA), require_current=False)
+    return validate(pinned(CURRENT_REPORT, CURRENT_REPORT_SHA), require_current=require_current)
 
 
 if __name__ == '__main__':

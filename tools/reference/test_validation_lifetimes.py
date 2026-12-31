@@ -6,16 +6,17 @@ import json
 import unittest
 
 from runtime_test_fixture import check_replay
-from denial_corpus_cases import CANDIDATE
-from denial_replay import ADMISSION_DOCS, POOL_DOCS, PRE_ACCOUNTING, PRE_DESCRIPTORS, PRE_RELOAD
+from denial_replay import ADMISSION_DOCS, POOL_DOCS, PRE_ACCOUNTING, PRE_DESCRIPTORS, PRE_RELOAD, pinned
 from validation_lifetime_cases import BEFORE
-from verify_validation_lifetimes import validate, validate_before_rebuild, verify
+from verify_validation_lifetimes import (ARCHIVE_REPORT, ARCHIVE_REPORT_SHA, CURRENT_REPORT,
+                                         CURRENT_REPORT_SHA, validate, validate_before_rebuild, verify)
 
 
 class ValidationLifetimeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.report = json.loads(gzip.decompress((CANDIDATE / 'lifetimes.json.gz').read_bytes()))
+        cls.report = pinned(CURRENT_REPORT, CURRENT_REPORT_SHA)
+        cls.archive = pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA)
 
     def test_rebuilt_before_image_requires_the_frozen_source_and_compile_profile(self):
         build = json.loads(BEFORE.read_bytes())
@@ -43,6 +44,13 @@ class ValidationLifetimeTests(unittest.TestCase):
     def test_paired_results(self):
         expected = dict(processes=104, replies=392, peers=dict(before=446, after=448), anchors=52)
         self.assertEqual(check_replay(self, verify, self.report), expected)
+
+    def test_archive_report_is_only_valid_for_historical_replay(self):
+        self.assertEqual(validate(self.archive, require_current=False),
+                         dict(processes=104, replies=392,
+                              peers=dict(before=446, after=448), anchors=52))
+        with self.assertRaisesRegex(ValueError, 'denial capture identity differs'):
+            validate(self.archive, require_current=True)
 
     def rejected(self, index, change):
         report = copy.deepcopy(self.report)

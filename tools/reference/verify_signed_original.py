@@ -39,7 +39,16 @@ PRE_INDEXED_CACHE = ROOT / 'evidence/s05/signed-original-adc2d99c/report.json.gz
 PRE_INDEXED_CACHE_SHA = '695df522ba886adc1dae29b0b8a1aae49f7e6adef9f3c02c40003d1ff77ca470'
 REPORT = ROOT / 'evidence/s05/signed-original-bc39de29/report.json.gz'
 REPORT_SHA = 'e23cc387601c14b966a34020b4b1546c3aa329e90da11b90239d06c21c416851'
-DRIVER_SHA = '05fb9b81a7aa4648205f1098c7f896d96ad5b1d6ae67e41d8baefcdc065f91bd'
+ARCHIVE_REPORT = REPORT
+ARCHIVE_REPORT_SHA = REPORT_SHA
+CURRENT_REPORT = ROOT / 'evidence/s05/signed-original-f2f1054b/report.json.gz'
+CURRENT_REPORT_SHA = '858c11dff1ac929bcae9d6da17d48c59f81e319a0712bb5fbade34de855d2327'
+CURRENT_CAPTURE = 'f2f1054b1dcc8cbd496f703cf04d5d6637013d17'
+ARCHIVE_DRIVER_SHA = '05fb9b81a7aa4648205f1098c7f896d96ad5b1d6ae67e41d8baefcdc065f91bd'
+CURRENT_DRIVER_SHA = '16b948880301beba8475bb9a307488f8d56c1498419f0a1fe6ac96da88fe28e8'
+DRIVER_SHA = CURRENT_DRIVER_SHA
+REPORT = CURRENT_REPORT
+REPORT_SHA = CURRENT_REPORT_SHA
 
 # Observations on the pinned original. The independent RFC verdicts for
 # ordinary validation remain in RFC8198-REVIEW-CORPUS.json.
@@ -199,11 +208,14 @@ def compare_corpus(rows):
 
 
 def validate(record, *, require_current=True):
-    require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
+    current = record['source_commit'] == CURRENT_CAPTURE
+    capture = CURRENT_CAPTURE if current else CAPTURE
+    driver = CURRENT_DRIVER_SHA if current else ARCHIVE_DRIVER_SHA
+    require(same_record(record['schema'], 1) and record['source_commit'] == capture and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1')
-            and record['driver_sha256'] == DRIVER_SHA, 'reference collector differs')
-    qualify_runtime_source(record['runtime_source'], ROOT, CAPTURE, require_current=require_current)
-    require(record['sources'] == sources(CAPTURE, require_current), 'signed reference inputs differ')
+            and record['driver_sha256'] == driver, 'reference collector differs')
+    qualify_runtime_source(record['runtime_source'], ROOT, capture, require_current=require_current)
+    require(record['sources'] == sources(capture, require_current), 'signed reference inputs differ')
     plan = pinned(PLAN, PLAN_SHA)
     assemblies = pinned(ROOT / REFERENCE, REFERENCE_SHA)['provenance']['assemblies']
     profiles = list(schedule())
@@ -274,7 +286,8 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     pinned_bytes(PRE_REPORT_TEST, PRE_REPORT_TEST_SHA)
     pinned_bytes(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA)
-    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+    validate(pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA), require_current=False)
+    return validate(pinned(CURRENT_REPORT, CURRENT_REPORT_SHA), require_current=require_current)
 
 
 if __name__ == '__main__':

@@ -4,7 +4,7 @@ from committed_sources import source_digests
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
 from denial_bound_cases import INPUTS, ROOT, schedule, sha
-from denial_corpus_cases import BUILD_SHA, CANDIDATE
+from denial_corpus_cases import BUILD_SHA, CANDIDATE, ROOT
 from denial_replay import CAPTURE, pinned, pinned_bytes
 from native_stock_build import validate as validate_build
 from runtime_qualification import qualify_runtime_source
@@ -39,6 +39,17 @@ PRE_INDEXED_CACHE = ROOT / 'evidence/s05/signed-original-adc2d99c/integrated.jso
 PRE_INDEXED_CACHE_SHA = 'ef0b8dc491afffaaade5a9284f4580604f00cc646c330c3c3f5328a752f28a58'
 REPORT = ROOT / 'evidence/s05/signed-original-bc39de29/integrated.json.gz'
 REPORT_SHA = '87d8e89fc13b3da9467a42efe075c5b120d6ba2f3cedf7d38f33fc588940bc68'
+ARCHIVE_REPORT = REPORT
+ARCHIVE_REPORT_SHA = REPORT_SHA
+CURRENT_REPORT = ROOT / 'evidence/s05/signed-original-f2f1054b/integrated.json.gz'
+CURRENT_REPORT_SHA = '8278d4a4a2b14997861c703f5e6fd5a6d52814a7975a2c8eea19c9cb5cc35910'
+CURRENT_CAPTURE = 'f2f1054b1dcc8cbd496f703cf04d5d6637013d17'
+CURRENT_CANDIDATE = ROOT / 'evidence/s05/denial-corpus-00567608'
+CURRENT_BUILD_SHA = 'fd59754cd1966c8880170bf5fa578089157f58d9750b00b872a62d5a1a32d636'
+CURRENT_DENIAL_BOUNDS = ROOT / 'evidence/s05/denial-bounds-a5d659c3/bounds.json.gz'
+CURRENT_DENIAL_BOUNDS_SHA = 'ceb9ba83839af9d44d492cc64d6e8cf47242ec7d75c14bb981fa852d4f734ec5'
+REPORT = CURRENT_REPORT
+REPORT_SHA = CURRENT_REPORT_SHA
 PATHS = (*INPUTS, 'tools/reference/capture_integrated_bounds.py', 'tools/reference/background_cases.py',
          'tools/reference/signed_reference_window.py', 'tools/reference/committed_sources.py',
          'tools/reference/stale_ttl_cases.py', 'tools/reference/compare_resolver_sharing.py',
@@ -73,17 +84,22 @@ def check_visible(row, baseline, profile, index):
 
 
 def validate(record, *, require_current=True):
-    require(same_record(record['schema'], 1) and record['source_commit'] == CAPTURE and
+    current = record['source_commit'] == CURRENT_CAPTURE
+    capture = CURRENT_CAPTURE if current else CAPTURE
+    candidate, build_sha = ((CURRENT_CANDIDATE, CURRENT_BUILD_SHA) if current else (CANDIDATE, BUILD_SHA))
+    bounds_path, bounds_sha = ((CURRENT_DENIAL_BOUNDS, CURRENT_DENIAL_BOUNDS_SHA) if current
+                               else (CANDIDATE / 'bounds.json.gz', AFTER_SHA))
+    require(same_record(record['schema'], 1) and record['source_commit'] == capture and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'), 'integrated capture differs')
-    build = pinned(CANDIDATE / 'build.json', BUILD_SHA)
+    build = pinned(candidate / 'build.json', build_sha)
     require(same_record(record['build'], build), 'integrated daemon build differs')
-    qualify_runtime_source(build['runtime_source'], ROOT, CAPTURE, require_current=require_current)
+    qualify_runtime_source(build['runtime_source'], ROOT, capture, require_current=require_current)
     validate_build(build, require_current=require_current)
-    inputs = source_digests(ROOT, CAPTURE, PATHS)
+    inputs = source_digests(ROOT, capture, PATHS)
     require(record['sources'] == inputs and
             (not require_current or all(sha((ROOT / p).read_bytes()) == d for p, d in inputs.items())),
             'integrated source differs')
-    baseline = pinned(CANDIDATE / 'bounds.json.gz', AFTER_SHA)
+    baseline = pinned(bounds_path, bounds_sha)
     profiles = list(schedule())
     require(len(record['rows']) == 2 * len(profiles) == 72 and same_record(baseline['build'], build),
             'integrated schedule or baseline differs')
@@ -124,7 +140,8 @@ def verify(*, require_current=True):
     pinned_bytes(PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA)
     pinned_bytes(PRE_REPORT_TEST, PRE_REPORT_TEST_SHA)
     pinned_bytes(PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA)
-    return validate(pinned(REPORT, REPORT_SHA), require_current=require_current)
+    validate(pinned(ARCHIVE_REPORT, ARCHIVE_REPORT_SHA), require_current=False)
+    return validate(pinned(CURRENT_REPORT, CURRENT_REPORT_SHA), require_current=require_current)
 
 
 if __name__ == '__main__':
