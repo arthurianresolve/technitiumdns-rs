@@ -7,7 +7,7 @@ from denial_replay import CAPTURE, pinned, pinned_bytes
 from runtime_qualification import qualify_runtime_source
 from signed_original_cases import PHASES, REFERENCE, REFERENCE_SHA, reads, schedule, sources
 from verify_denial_bounds import SECOND, check_fixture as check_bounds
-from verify_denial_corpus import (REPORT_SHA as CORPUS_SHA, WRONG_DS, check_fixture as check_corpus,
+from verify_denial_corpus import (ARCHIVE_REPORT_SHA as CORPUS_SHA, WRONG_DS, check_fixture as check_corpus,
                                   digest, request_digest)
 from verify_signed_stale_ttl import check_fixture as check_outage
 from verify_validation_lifetimes import APEX, CHAIN, fixture as check_positive

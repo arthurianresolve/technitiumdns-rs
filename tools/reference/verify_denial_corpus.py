@@ -8,7 +8,7 @@ import struct
 from compare_policy_lists import require
 from denial_replay import PRE_INDEXED_CACHE, PRE_REPORT_TEST, PRE_NATIVE_QUIC, PRE_PERSISTENCE, PRE_DNSCRYPT_OWNERSHIP, PRE_DOH_BODY, PRE_ACCOUNTING, POOL_DOCS, ADMISSION_DOCS, PRE_DESCRIPTORS, PRE_RELOAD, PREVIOUS, check_capture, pinned
 from compare_resolver_validation import same_record
-from denial_corpus_cases import (CANDIDATE, CASE, FOLDER, PLAN, PLAN_SHA, SOURCES,
+from denial_corpus_cases import (CANDIDATE, CASE, FOLDER, PLAN, PLAN_SHA, ROOT, SOURCES,
                                  cases, expected, identity, sha, steps)
 
 
@@ -22,7 +22,11 @@ PRE_PERSISTENCE_SHA = 'c7e297894f50d5e2b924df9cefdd723b683f4055ea99a0d53013dd4cd
 PRE_NATIVE_QUIC_SHA = '7efc0de388493c398971e8343ef12dead560bdeefb20fa015c9175c239d0c461'
 PRE_REPORT_TEST_SHA = '701c2842226240a10be80d2396a04beef3d398b2a852ddcc873bac01154bdb86'
 PRE_INDEXED_CACHE_SHA = '02d98d8bd97dd46e1a71122532ff89d77396d12430fa8c78df42f240a1855ca8'
-REPORT_SHA = '89693b9c69c2fe5ee633ad94d511abfd7e76a9124dfd3769c8933c8ccda562ac'
+ARCHIVE_REPORT_SHA = '89693b9c69c2fe5ee633ad94d511abfd7e76a9124dfd3769c8933c8ccda562ac'
+CURRENT_CANDIDATE = ROOT / 'evidence/s05/denial-corpus-00567608'
+CURRENT_CAPTURE = '0504957bab479cb7a7a80eded6a9d0e522f7a698'
+CURRENT_BUILD_SHA = 'fd59754cd1966c8880170bf5fa578089157f58d9750b00b872a62d5a1a32d636'
+REPORT_SHA = '75a5e1acf05cec6e1c3c9828520cd95812f5511f3d413c65d312b4ffb8e444c0'
 PRE_DESCRIPTORS_SHA = 'c0ee9db2aada12a95ecb7cb8f59daca0f35a52de9f8c906d2dd20f994ae64bd6'
 ADMISSION_DOCS_SHA = 'b66b7a7c6c98fda9e010e3ebbcb124bc101a9cd27050c04335925f90c398fc82'
 POOL_DOCS_SHA = '4b3e3a1abb320a4cc18bac0044367177a29a03dba6372c63f8d3ab84abfe054c'
@@ -209,7 +213,8 @@ def check_exchange(row, case, variant, phase, query, ident, result):
 
 
 def validate(record, *, require_current=True):
-    build = check_capture(record, SOURCES, require_current)
+    build = check_capture(record, SOURCES, require_current, current_capture=CURRENT_CAPTURE,
+                          current_build=(CURRENT_CANDIDATE / 'build.json', CURRENT_BUILD_SHA))
     require(record['case'] == CASE and same_record(record['build'], build) and
             same_record(record['runtime_source'], build['runtime_source']) and
             record['daemon_sha256'] == build['binary_sha256'], 'denial daemon build differs')
@@ -256,6 +261,7 @@ def validate(record, *, require_current=True):
 
 def verify(*, require_current=True):
     pinned(PREVIOUS / 'report.json.gz', ARCHIVE_SHA)
+    validate(pinned(CANDIDATE / 'report.json.gz', ARCHIVE_REPORT_SHA), require_current=False)
     validate(pinned(PRE_Q046, PRE_Q046_SHA), require_current=False)
     validate(pinned(FOLDER / 'report.json.gz', PRIOR_SHA), require_current=False)
     validate(pinned(PRE_RELOAD / 'report.json.gz', PRE_RELOAD_SHA), require_current=False)
@@ -269,7 +275,7 @@ def verify(*, require_current=True):
     validate(pinned(PRE_INDEXED_CACHE / 'report.json.gz', PRE_INDEXED_CACHE_SHA), require_current=False)
     validate(pinned(PRE_DESCRIPTORS / 'report.json.gz', PRE_DESCRIPTORS_SHA), require_current=False)
     validate(pinned(ADMISSION_DOCS / 'report.json.gz', ADMISSION_DOCS_SHA), require_current=False)
-    return validate(pinned(CANDIDATE / 'report.json.gz', REPORT_SHA), require_current=require_current)
+    return validate(pinned(CURRENT_CANDIDATE / 'report.json.gz', REPORT_SHA), require_current=require_current)
 
 
 if __name__ == '__main__':

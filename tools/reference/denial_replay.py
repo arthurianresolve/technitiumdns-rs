@@ -48,6 +48,9 @@ ARCHIVED_CAPTURES = {
         POOL_DOCS / 'build.json', 'd808c3aac0e2620460b1dd2e23e92f333e488b3392a750412a62ee2253781700'),
     'ad6263d41cdb154d25613daa16d7ff14de238541': (
         ADMISSION_DOCS / 'build.json', 'cdc0e3ff7cfdd72555d7dbd8b52ee6c4f0990bdf2a48ecba45849799d0609fc0'),
+    # The bc39de29 report is retained as an archive after the current corpus moved.
+    'bc39de29586cf8c406f455963725f5260c8aaeb6': (
+        CANDIDATE / 'build.json', BUILD_SHA),
     '444c2cfe9d8ffc4e7ddbf43df2d42a2a633f1daa': (
         PRE_DESCRIPTORS / 'build.json', '7418b43eb7d5fb6370ad86af6deb48030b4292115000975216bd467a5aeaf9eb'),
     PRE_RELOAD_CORPUS: PRE_RELOAD_BUILD,
@@ -75,7 +78,8 @@ def pinned(path, digest):
     return json.loads(gzip.decompress(raw) if path.suffix == '.gz' else raw)
 
 
-def check_capture(record, inputs, require_current, *, baseline=None):
+def check_capture(record, inputs, require_current, *, baseline=None, current_capture=None,
+                  current_build=None):
     """Bind the schedule to its producer and the exact daemon used for that run.
 
     Only historical replay may use an archived build. The lifetime baseline
@@ -85,7 +89,7 @@ def check_capture(record, inputs, require_current, *, baseline=None):
     # Only explicitly pinned producers can supply historical comparisons.
     archived = (ARCHIVED_CAPTURES.get(record['source_commit'])
                 if not require_current and baseline is None else None)
-    commit = record['source_commit'] if archived else baseline or CAPTURE
+    commit = record['source_commit'] if archived else baseline or current_capture or CAPTURE
     require(record['source_commit'] == commit and same_record(record['schema'], 1) and
             record['versions'] == dict(dnspython='2.9.2', cryptography='51.0.1'),
             'denial capture identity differs')
@@ -95,7 +99,8 @@ def check_capture(record, inputs, require_current, *, baseline=None):
         build = pinned(*archived)
         validate_stock(build, require_current=False)
     else:
-        build = pinned(CANDIDATE / 'build.json', BUILD_SHA)
+        build_path, build_digest = current_build or (CANDIDATE / 'build.json', BUILD_SHA)
+        build = pinned(build_path, build_digest)
         validate_stock(build, require_current=require_current)
     require(same_runtime_source(ROOT, build['source_commit'], commit),
             'denial capture and daemon runtime differ')

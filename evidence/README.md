@@ -529,6 +529,10 @@ verified 557,056 replies and avoided 512 hot refetches.
 These checks include recorded differences. The [S05 queue](s05/COMPATIBILITY-ADJUDICATION.md)
 keeps the remaining case-specific evidence and independent decisions open.
 Three signed schedules exercised 71 of 97 Q040 denial cases. The
+current-source [ordinary denial replay](s05/denial-corpus-00567608/README.md)
+repeats 77 frozen profiles in both orders with 154 fresh processes, 322
+replies and 878 physical upstream queries. It adds no accepted corpus IDs;
+Q040 review and scope gaps remain open. The
 [stale TTL and outage checks](s05/stale-ttl-d465cf5e/README.md) extend
 the exact-expiration case and record 36 differences in 108 paired replies.
 

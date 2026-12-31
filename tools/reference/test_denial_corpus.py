@@ -6,16 +6,23 @@ import json
 import unittest
 
 from runtime_test_fixture import check_replay
-from denial_corpus_cases import CANDIDATE, PLAN, cases, corpus_data, identity, steps
-from verify_denial_corpus import check_exchange, check_fixture, validate, verify
+from denial_corpus_cases import CANDIDATE as ARCHIVED_CANDIDATE, PLAN, cases, corpus_data, identity, steps
+from verify_denial_corpus import (ARCHIVE_REPORT_SHA, CURRENT_CANDIDATE, check_exchange,
+                                  check_fixture, pinned, validate, verify)
 
 
 class DenialCorpusTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.report = json.loads(gzip.decompress((CANDIDATE / 'report.json.gz').read_bytes()))
+        cls.report = json.loads(gzip.decompress((CURRENT_CANDIDATE / 'report.json.gz').read_bytes()))
         cls.plan = json.loads(PLAN.read_bytes())
         cls.order = list(cases())
+
+    def test_archived_report_is_only_valid_for_historical_replay(self):
+        archived = pinned(ARCHIVED_CANDIDATE / 'report.json.gz', ARCHIVE_REPORT_SHA)
+        validate(archived, require_current=False)
+        with self.assertRaisesRegex(ValueError, 'denial capture identity differs'):
+            validate(archived, require_current=True)
 
     def row(self, suffix, variant='base'):
         for index, (case, name) in enumerate(self.order):
