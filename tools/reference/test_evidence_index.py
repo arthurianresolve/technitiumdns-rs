@@ -48,6 +48,16 @@ class EvidenceIndexTests(unittest.TestCase):
                 {'id': 'b', 'inputs': 'requalification_required', 'result': 'passed'}]
         report = {'schema': 1, 'candidate': 'a' * 40, 'campaigns': rows}
         self.assertEqual(index.replay_results(report, ['a', 'b']), {'a': 'failed', 'b': 'passed'})
+        self.assertEqual(index.replay_label('failed', 'requalification_required'),
+                         'failed (inputs require requalification)')
+        self.assertEqual(index.replay_label('requalification_required', 'requalification_required'),
+                         'requalification required')
+
+    def test_unknown_input_status_is_rejected(self):
+        report = {'schema': 1, 'candidate': 'a' * 40,
+                  'campaigns': [{'id': 'a', 'inputs': 'maybe', 'result': 'passed'}]}
+        with self.assertRaisesRegex(ValueError, 'input status'):
+            index.replay_results(report, ['a'])
 
     def test_incomplete_duplicate_or_unknown_results_are_rejected(self):
         first = {'id': 'a', 'result': 'passed'}

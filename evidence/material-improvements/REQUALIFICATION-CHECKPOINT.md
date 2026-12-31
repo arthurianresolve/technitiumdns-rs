@@ -1,13 +1,48 @@
 # Requalification checkpoint
 
-<!-- published replay: replay-df06f986.json -->
+<!-- published replay: replay-c0a58dcd.json -->
 <!-- replay status -->
 
-[Replay at `df06f986`](replay-df06f986.json) recorded **32 of 33 campaigns passing**.
+[Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded **5 of 35 campaigns passing**.
 
-- `q042-target-host-qualification` — **unqualified**
+- `native-lifecycle` — **failed (inputs require requalification)**
+- `native-admission` — **failed (inputs require requalification)**
+- `authority-routing` — **failed (inputs require requalification)**
+- `caller-deadlines` — **failed (inputs require requalification)**
+- `forwarding-index` — **failed (inputs require requalification)**
+- `integrated-forwarder` — **failed (inputs require requalification)**
+- `transport-inventory` — **failed (inputs require requalification)**
+- `transport-mapping` — **failed (inputs require requalification)**
+- `transport-admission-options` — **failed (inputs require requalification)**
+- `transport-listener` — **failed (inputs require requalification)**
+- `transport-http` — **failed (inputs require requalification)**
+- `waiter-retry` — **failed (inputs require requalification)**
+- `doq-views` — **failed (inputs require requalification)**
+- `cache-maintenance` — **failed (inputs require requalification)**
+- `cache-state` — **failed (inputs require requalification)**
+- `transport-release-harness` — **failed (inputs require requalification)**
+- `transport-receive-harness` — **failed (inputs require requalification)**
+- `transport-listener-tls-current` — **failed (inputs require requalification)**
+- `authority-handoff` — **failed (inputs require requalification)**
+- `denial-handoff` — **failed (inputs require requalification)**
+- `insecure-child` — **failed (inputs require requalification)**
+- `quiescence-copies` — **failed (inputs require requalification)**
+- `s05-followups` — **requalification required**
+- `s04-policy-feed` — **failed (inputs require requalification)**
+- `q042-target-host-qualification` — **unqualified (inputs require requalification)**
+- `s03-udp-wire-limits` — **failed (inputs require requalification)**
+- `s05-adaptive-health-regressions` — **failed (inputs require requalification)**
+- `s05-native-route-pairs` — **failed (inputs require requalification)**
+- `s05-doh-fin-explicit-comparison` — **failed (inputs require requalification)**
+- `s05-doh-fin-native-comparison` — **failed (inputs require requalification)**
 
 <!-- end replay status -->
+
+The 28 failed campaign checks all report `inputs=requalification_required`;
+their earlier source-bound evidence cannot qualify the current candidate.
+Requalify those inputs before treating a checker failure as a product result.
+Five checks passed, the S05 follow-up check still requires requalification,
+and the Q042 target-host result remains unqualified.
 
 The [deployment plan](../performance/q042-qualification-plan.json) lists six
 outstanding inputs. The shared-host replay remains diagnostic. No independent

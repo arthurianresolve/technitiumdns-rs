@@ -25,7 +25,7 @@ listener ownership. Broader residency and pressure qualification remain open.
 
 - Selected [Q046 configured routes](candidate-resource-comparison.json) from `98f5bf63`.
 - Selected [Q046 DNSCrypt](dnscrypt-ownership-98f5bf63/manifest.json) from `98f5bf63`.
-- [Replay at `df06f986`](replay-df06f986.json) recorded `q046-dnscrypt-ownership` as **passed**.
+- [Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded `q046-dnscrypt-ownership` as **passed**.
 
 <!-- end replay status -->
 

@@ -32,6 +32,7 @@ SLICE_REPORTS = {
     's06/EXIT.md': (('S06 routing and referrals',), ('authority-routing',)),
 }
 RESULTS = {'passed', 'failed', 'missing_inputs', 'requalification_required', 'unqualified'}
+INPUT_STATES = {'unchanged_inputs', 'requalification_required', 'missing_inputs'}
 
 
 def selected_reports():
@@ -85,7 +86,18 @@ def replay_results(report, campaign_ids):
         raise ValueError('Expected exactly one replay result per registered campaign')
     if not set(results.values()) <= RESULTS:
         raise ValueError('Unknown campaign result')
+    inputs = {row['id']: row.get('inputs') for row in rows}
+    if not set(inputs.values()) <= INPUT_STATES:
+        raise ValueError('Unknown campaign input status')
     return results
+
+
+def replay_label(result, input_status):
+    """Keep stale-input qualification visible beside the checker outcome."""
+    label = result.replace('_', ' ')
+    if input_status == 'requalification_required' and result != 'requalification_required':
+        label += ' (inputs require requalification)'
+    return label
 
 
 def documents():
@@ -102,6 +114,7 @@ def documents():
     report = json.loads(source.read_bytes())
     registry = json.loads(REGISTRY.read_bytes())['campaigns']
     results = replay_results(report, [row['id'] for row in registry])
+    input_states = {row['id']: row['inputs'] for row in report['campaigns']}
     candidate = report['candidate'][:8]
     if source.name != f'replay-{candidate}.json':
         raise ValueError('Published replay filename differs from its candidate')
@@ -115,7 +128,7 @@ def documents():
             lines = [f'{link} recorded **{passed} of {len(results)} campaigns passing**.']
             if passed != len(results):
                 lines.append('')
-                lines.extend(f'- `{name}` — **{result.replace("_", " ")}**'
+                lines.extend(f'- `{name}` — **{replay_label(result, input_states[name])}**'
                              for name, result in results.items() if result != 'passed')
             if page == INDEX:
                 text = replace_block(text, 'selected reports', render(len(registry), selections))
