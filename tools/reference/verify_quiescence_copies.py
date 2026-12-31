@@ -9,6 +9,7 @@ ownership exercises only the true path and grants no accepted MC/DC pairs.
 import json
 from pathlib import Path
 import argparse
+import re
 
 from compare_policy_lists import require
 from quiescence_copies import CURRENT, ROOT, bindings, sha, sources
@@ -156,6 +157,12 @@ def validate(report, *, cohort=CURRENT, require_current=True):
         if row['role'] == 'ordinary':
             require(row['copies'] is None, 'ordinary quiescence run claimed physical counters')
             continue
+        profile_names = {name for name in row['raw_sha256'] if name in ('run.profraw', 'run.profraw.gz')}
+        require(len(profile_names) == 1, 'instrumented quiescence raw profile identity is missing')
+        if 'run.profraw.gz' in profile_names:
+            require(re.fullmatch(r'[a-f0-9]{64}', row.get('raw_profile_sha256', '')) and
+                    row['raw_sha256']['run.profraw.gz'] == row.get('raw_profile_archive_sha256'),
+                    'compressed quiescence profile identity differs')
         require([block['physical_record'] for block in row['copies']] == physical_order,
                 'physical quiescence counter copy was omitted or swapped')
         # Idle shutdown checks quiescence once, then formats its final report.

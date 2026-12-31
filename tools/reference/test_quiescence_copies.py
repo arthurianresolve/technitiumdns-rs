@@ -1,10 +1,15 @@
 """Reject attribution changes that could transfer coverage between copies."""
 
 import copy
+import gzip
+import hashlib
 import json
+from pathlib import Path
+import tempfile
 import unittest
 
 from runtime_test_fixture import S03_COHORT_FIXTURE, recorded_runtime
+from quiescence_copies import archive_profile
 from verify_quiescence_copies import NATIVE_RESOURCE_VERSIONS, REPORT, validate, verify
 
 
@@ -13,6 +18,19 @@ class QuiescenceCopiesTests(unittest.TestCase):
     def setUpClass(cls):
         cls.enterClassContext(recorded_runtime(S03_COHORT_FIXTURE, 'verify_quiescence_copies'))
         cls.report = json.loads(REPORT.read_bytes())
+
+    def test_raw_profiles_are_archived_losslessly_and_compactly(self):
+        data = bytes(range(256)) * 4096
+        with tempfile.TemporaryDirectory() as temporary:
+            raw = Path(temporary) / 'run.profraw'
+            raw.write_bytes(data)
+            raw_digest, archive_digest = archive_profile(raw)
+            archive = Path(str(raw) + '.gz')
+            self.assertFalse(raw.exists())
+            self.assertEqual(gzip.decompress(archive.read_bytes()), data)
+            self.assertEqual(raw_digest, hashlib.sha256(data).hexdigest())
+            self.assertEqual(archive_digest, hashlib.sha256(archive.read_bytes()).hexdigest())
+            self.assertLess(archive.stat().st_size, len(data))
 
     def reject(self, mutate):
         """Apply one evidence corruption without changing the pinned original."""

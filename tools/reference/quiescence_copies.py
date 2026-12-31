@@ -7,6 +7,7 @@ These observations establish path attribution, not complete predicate coverage.
 """
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -127,6 +128,20 @@ def profile(raw, mapping, symbol, llvm, output):
     return copies
 
 
+def archive_profile(raw):
+    """Store the exact raw profile losslessly without retaining its expanded copy."""
+    data = raw.read_bytes()
+    archive = raw.with_name(raw.name + '.gz')
+    temporary = archive.with_name('.' + archive.name + '.tmp')
+    encoded = gzip.compress(data, compresslevel=6, mtime=0)
+    temporary.write_bytes(encoded)
+    require(gzip.decompress(temporary.read_bytes()) == data,
+            'compressed quiescence profile does not reconstruct the raw bytes')
+    os.replace(temporary, archive)
+    raw.unlink()
+    return hashlib.sha256(data).hexdigest(), sha(archive)
+
+
 def trial(folder, binary, case, mapping, symbol, llvm):
     """Sample a fresh idle daemon and positively control the upstream observer."""
     order, mode, reporting, signals, role = case
@@ -185,7 +200,10 @@ def trial(folder, binary, case, mapping, symbol, llvm):
     if role == 'instrumented':
         require(raw.is_file(), 'instrumented quiescence profile missing')
         row['copies'] = profile(raw, mapping, symbol, llvm, folder / 'llvm.txt')
-        files += ['run.profraw', 'llvm.txt']
+        raw_digest, archive_digest = archive_profile(raw)
+        row['raw_profile_sha256'] = raw_digest
+        row['raw_profile_archive_sha256'] = archive_digest
+        files += ['run.profraw.gz', 'llvm.txt']
     else:
         require(not raw.exists(), 'ordinary daemon unexpectedly emitted a coverage profile')
         row['copies'] = None
