@@ -54,8 +54,9 @@ ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-83de0832'] = 'af90e9d48a5a1b
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-f0aedd8d'] = '5d393e96035a3339e9afe178131661371ba74923658cb7b58500fbaf677c3c15'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-6dff0228'] = '9f79f30baf0d5abe917d9f7a26884d8857ea90416c41180f4127a8afbff81f12'
 ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-b142287c'] = '43c0f1bcb61eef5140f4703588741f2df2d45d679a6320646f158ace6b4a4183'
-FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-63a2c9c9'
-GROUP_SHA = 'ac5edc2a788b383db4b3a2042a61642e23c666e184762e25632ab91a1debc2c0'
+ARCHIVES[case.ROOT / 'evidence/s05/waiter-deadlines-63a2c9c9'] = 'ac5edc2a788b383db4b3a2042a61642e23c666e184762e25632ab91a1debc2c0'
+FOLDER = case.ROOT / 'evidence/s05/waiter-deadlines-b941cd4b'
+GROUP_SHA = '3d10adabc30f5a737ec8d1f149b29d87e380297564d2777ba0c05f943c8a8678'
 MARKER = 'synthetic-deadline-state '
 
 

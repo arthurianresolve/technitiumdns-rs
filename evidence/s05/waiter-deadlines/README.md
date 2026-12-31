@@ -6,6 +6,14 @@ historical record at its recorded source and requires current-source identity
 for the refresh. Audit this report's private raw captures from its frozen recipe
 checkout; the raw auditor retains its default current-runtime check.
 
+## Current-source requalification
+
+The [current caller-deadline report](../waiter-deadlines-b941cd4b/report.json)
+was captured against source `b941cd4b`. All 32 isolated processes passed,
+including the original controls and the stock and instrumented Rust matrices.
+The 32 paired replies have no measured differences. The earlier `63a2c9c9`
+report remains archived; independent review and acceptance are still open.
+
 `S05-WAITER-CAP`, admission/shared-work cases under Q025/Q026. Recipe source
 **`30c21bae`**. All **32 qualified processes** passed on the designated VM108
 host, each in a fresh loopback-only namespace. The matrix has eight common
