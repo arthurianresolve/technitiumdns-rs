@@ -44,7 +44,7 @@ def site(shutdown: list[dict], expression: str) -> dict:
     matches = []
     for number, line in enumerate(lines, 1):
         if expression == FORWARDER_EXPRESSION:
-            if "upstream_sockets_pending || native_resources_pending || forwarder_pending" in line:
+            if "native_resources_pending || forwarder_pending" in line:
                 matches.append((number, line.rfind(expression) + 1))
         elif expression in line:
             matches.append((number, line.find(expression) + 1))

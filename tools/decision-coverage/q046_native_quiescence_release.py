@@ -421,20 +421,27 @@ def export_shutdown_profile(binary: Path, profile: Path, work: Path) -> dict:
 def shutdown_probe_locations(shutdown: list[dict]) -> tuple[dict, dict, dict, dict]:
     lines = (ROOT / DAEMON_SOURCE).read_text().splitlines()
     locations = {(row["line"], row["column"]): row for row in shutdown}
+    resource_pending = next(
+        (number, text.find("!sample.quiescent()") + 1)
+        for number, text in enumerate(lines, 1) if "!sample.quiescent()" in text
+    )
+    socket_pending = next(
+        (number, text.find("!sample.upstream_sockets.quiescent()") + 1)
+        for number, text in enumerate(lines, 1)
+        if "!sample.upstream_sockets.quiescent()" in text
+    )
     decision_line = next(
         (number, text) for number, text in enumerate(lines, 1)
-        if "upstream_sockets_pending || native_resources_pending || forwarder_pending" in text
+        if "native_resources_pending || forwarder_pending" in text
     )
-    socket_pending = (decision_line[0], decision_line[1].find("upstream_sockets_pending") + 1)
-    resource_pending = (decision_line[0], decision_line[1].find("native_resources_pending") + 1)
-    forwarder_pending = (decision_line[0], decision_line[1].find("forwarder_pending") + 1)
+    forwarder_pending = (decision_line[0], decision_line[1].rfind("forwarder_pending") + 1)
     deadline = next(
         (number, text.find("tokio::time::Instant::now() < until") + 1)
         for number, text in enumerate(lines, 1)
         if "tokio::time::Instant::now() < until" in text
     )
-    require(socket_pending in locations, "shutdown upstream-socket condition is unmapped")
     require(resource_pending in locations, "shutdown resource condition is unmapped")
+    require(socket_pending in locations, "shutdown upstream-socket condition is unmapped")
     require(forwarder_pending in locations, "shutdown forwarder condition is unmapped")
     require(deadline in locations, "shutdown settling deadline is unmapped")
     return (locations[socket_pending], locations[resource_pending],
@@ -585,6 +592,8 @@ def capture_shutdown(binary: Path, output: Path, profile_dir: Path,
     exported = export_shutdown_profile(binary, profile, scratch)
     shutdown = mapped_shutdown(exported)
     socket_pending, resource_pending, forwarder_pending, deadline = shutdown_probe_locations(shutdown)
+    require(resource_pending["true_count"] > 0 and resource_pending["false_count"] > 0,
+            "shutdown probe did not observe both resolver-work outcomes")
     require(socket_pending["true_count"] > 0 and socket_pending["false_count"] > 0,
             "shutdown probe did not observe both upstream-socket outcomes")
     require(deadline["true_count"] > 0,
@@ -700,7 +709,8 @@ def verify_shutdown(report_path: Path, binary: Path, profile_dir: Path) -> dict:
     shutdown = mapped_shutdown(exported)
     require(shutdown == report.get("shutdown"), "Q046 shutdown compiled occurrences differ")
     socket_pending, resource_pending, forwarder_pending, deadline = shutdown_probe_locations(shutdown)
-    require(socket_pending["true_count"] > 0 and socket_pending["false_count"] > 0
+    require(resource_pending["true_count"] > 0 and resource_pending["false_count"] > 0
+            and socket_pending["true_count"] > 0 and socket_pending["false_count"] > 0
             and deadline["true_count"] > 0,
             "Q046 shutdown live branches were not replayed")
     require(report.get("review_status") == "pending independent review"
