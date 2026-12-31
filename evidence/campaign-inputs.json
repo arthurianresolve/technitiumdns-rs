@@ -289,6 +289,8 @@
         "evidence/s06/native-integration-222b621d/report.json",
         "evidence/s06/native-integration-266af6cb/report.json",
         "evidence/s06/native-integration-eca66a1b/report.json",
+        "evidence/s06/native-integration-5751d66b/report.json",
+        "evidence/s06/native-integration-5751d66b/README.md",
         "evidence/s05/waiter-deadlines-63a2c9c9/report.json"
       ],
       "checker": "tools/reference/native_integration_evidence.py",
