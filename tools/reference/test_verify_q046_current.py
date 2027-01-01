@@ -1165,19 +1165,21 @@ fn write_dnscrypt_resource_report(
             )
             self.assertEqual(result["independent_review"], "pending")
 
-    def test_supplemental_original_binding_requires_the_complete_observer_inventory(self):
-        observations_path = (
-            FOLDER / "original-resource-reporting/q046-repeat-20270101/observations.json"
+    def test_original_bindings_require_the_complete_observer_inventory(self):
+        observations_paths = (
+            FOLDER / "original-resource-reporting/observations.json",
+            FOLDER / "original-resource-reporting/q046-repeat-20270101/observations.json",
         )
-        observations = json.loads(observations_path.read_bytes())
-        self.assertEqual(
-            set(observations["source_digests"]["observer_sources"]),
-            ORIGINAL_OBSERVER_SOURCE_PATHS,
-        )
-        self.assertEqual(
-            verify_original_source_bindings(ROOT, observations),
-            observations["source_commit"],
-        )
+        observations_by_cohort = [json.loads(path.read_bytes()) for path in observations_paths]
+        for observations in observations_by_cohort:
+            self.assertEqual(
+                set(observations["source_digests"]["observer_sources"]),
+                ORIGINAL_OBSERVER_SOURCE_PATHS,
+            )
+            self.assertEqual(
+                verify_original_source_bindings(ROOT, observations),
+                observations["source_commit"],
+            )
         capture_recipe = (ROOT / "tools/reference/capture_original_resource_reporting.sh").read_text()
         source_block = re.search(r"source_paths=\(\n(.*?)\n\)", capture_recipe, re.DOTALL)
         self.assertIsNotNone(source_block)
@@ -1186,18 +1188,19 @@ fn write_dnscrypt_resource_report(
             ORIGINAL_OBSERVER_SOURCE_PATHS,
         )
 
-        incomplete = json.loads(json.dumps(observations))
-        incomplete["source_digests"]["observer_sources"] = {
-            "evidence/material-improvements/original-resource-input.json": "0" * 64
-        }
-        unexpected = json.loads(json.dumps(observations))
-        unexpected["source_digests"]["observer_sources"][
-            "tools/reference/unreviewed-observer.py"
-        ] = "0" * 64
-        for changed in (incomplete, unexpected):
-            with self.subTest(paths=sorted(changed["source_digests"]["observer_sources"])), \
-                    self.assertRaisesRegex(ValueError, "observer source inventory differs"):
-                verify_original_source_bindings(ROOT, changed)
+        for cohort, observations in enumerate(observations_by_cohort):
+            for inventory in (
+                {"evidence/material-improvements/original-resource-input.json": "0" * 64},
+                {
+                    **observations["source_digests"]["observer_sources"],
+                    "tools/reference/unreviewed-observer.py": "0" * 64,
+                },
+            ):
+                changed = json.loads(json.dumps(observations))
+                changed["source_digests"]["observer_sources"] = inventory
+                with self.subTest(cohort=cohort, paths=sorted(inventory)), \
+                        self.assertRaisesRegex(ValueError, "observer source inventory differs"):
+                    verify_original_source_bindings(ROOT, changed)
 
     def test_capture_recipe_refreshes_the_supplemental_comparison(self):
         recipe = (ROOT / "tools/reference/capture_q046_candidate_resource.sh").read_text()

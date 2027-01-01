@@ -67,10 +67,10 @@ def verify_candidate_lockfile_bindings(
 
 
 def verify_original_source_bindings(root: Path, observations: dict) -> str:
-    """Bind supplemental original observer inputs to their captured Git revision."""
+    """Bind the complete original observer inventory to its captured revision."""
     source_commit = observations["source_commit"]
     require(len(source_commit) == 40 and all(c in "0123456789abcdef" for c in source_commit),
-            "Q046 supplemental original source commit is malformed")
+            "Q046 original source commit is malformed")
     subprocess.run(
         ["git", "merge-base", "--is-ancestor", source_commit, "HEAD"],
         cwd=root,
@@ -79,17 +79,17 @@ def verify_original_source_bindings(root: Path, observations: dict) -> str:
     )
     sources = observations["source_digests"].get("observer_sources")
     require(type(sources) is dict and bool(sources),
-            "Q046 supplemental original observer source inventory is missing")
+            "Q046 original observer source inventory is missing")
     require(set(sources) == ORIGINAL_OBSERVER_SOURCE_PATHS,
-            "Q046 supplemental original observer source inventory differs")
+            "Q046 original observer source inventory differs")
     for path, expected in sources.items():
         require(
             isinstance(path, str) and not Path(path).is_absolute() and ".." not in Path(path).parts,
-            "Q046 supplemental original source path is unsafe",
+            "Q046 original source path is unsafe",
         )
         require(isinstance(expected, str) and len(expected) == 64
                 and all(c in "0123456789abcdef" for c in expected),
-                f"Q046 supplemental original source digest is malformed: {path}")
+                f"Q046 original source digest is malformed: {path}")
         result = subprocess.run(
             ["git", "show", f"{source_commit}:{path}"],
             cwd=root,
@@ -97,7 +97,7 @@ def verify_original_source_bindings(root: Path, observations: dict) -> str:
             check=True,
         )
         require(hashlib.sha256(result.stdout).hexdigest() == expected,
-                f"Q046 supplemental original source binding differs: {path}")
+                f"Q046 original source binding differs: {path}")
     return source_commit
 
 
@@ -174,6 +174,9 @@ def verify(root: Path = ROOT) -> dict:
             "Q046 current comparison requires Recursor, ordinary Resolver, and explicit-peer socket ownership (schema v7)")
     original_expected = json.loads(original_comparison.read_bytes())
     original_observations = json.loads(original.read_bytes())
+    original_source_commit = verify_original_source_bindings(root, original_observations)
+    require(original_expected.get("source_commit") == original_source_commit,
+            "Q046 original comparison names a different source commit")
     source_commit = expected["candidate_source_commit"]
     require(len(source_commit) == 40 and all(c in "0123456789abcdef" for c in source_commit),
             "Q046 candidate source commit is malformed")
