@@ -1374,7 +1374,8 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-b882dd79",
-        "evidence/s03/current-refresh-dd8d505c"
+        "evidence/s03/current-refresh-dd8d505c",
+        ".github/actions/reference-python/action.yml"
       ],
       "checker": "tools/reference/verify_s03_refresh_inventory.py",
       "exclude_inputs": [
@@ -1426,7 +1427,8 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-b882dd79",
-        "evidence/s03/current-refresh-dd8d505c"
+        "evidence/s03/current-refresh-dd8d505c",
+        ".github/actions/reference-python/action.yml"
       ],
       "checker": "tools/reference/s03_mapping_dispositions.py",
       "exclude_inputs": [
@@ -1476,7 +1478,9 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-b882dd79",
-        "evidence/s03/current-refresh-dd8d505c"
+        "evidence/s03/current-refresh-dd8d505c",
+        ".github/workflows/s03-inventory-capture.yml",
+        ".github/actions/reference-python/action.yml"
       ],
       "checker": "tools/reference/ecs_maximum_copies.py",
       "exclude_inputs": [
@@ -1527,7 +1531,9 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-b882dd79",
-        "evidence/s03/current-refresh-dd8d505c"
+        "evidence/s03/current-refresh-dd8d505c",
+        ".github/workflows/s03-inventory-capture.yml",
+        ".github/actions/reference-python/action.yml"
       ],
       "checker": "tools/reference/verify_s03_client_admission_cli.py",
       "exclude_inputs": [
@@ -1578,7 +1584,9 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-b882dd79",
-        "evidence/s03/current-refresh-dd8d505c"
+        "evidence/s03/current-refresh-dd8d505c",
+        ".github/workflows/s03-inventory-capture.yml",
+        ".github/actions/reference-python/action.yml"
       ],
       "checker": "tools/reference/verify_s03_listener_socket.py",
       "exclude_inputs": [
@@ -1630,7 +1638,9 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-b882dd79",
-        "evidence/s03/current-refresh-dd8d505c"
+        "evidence/s03/current-refresh-dd8d505c",
+        ".github/workflows/s03-inventory-capture.yml",
+        ".github/actions/reference-python/action.yml"
       ],
       "checker": "tools/reference/verify_s03_http_physical.py",
       "exclude_inputs": [
@@ -2767,7 +2777,9 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-b882dd79",
-        "evidence/s03/current-refresh-dd8d505c"
+        "evidence/s03/current-refresh-dd8d505c",
+        ".github/workflows/s03-inventory-capture.yml",
+        ".github/actions/reference-python/action.yml"
       ],
       "checker": "tools/reference/verify_quiescence_copies.py",
       "exclude_inputs": [

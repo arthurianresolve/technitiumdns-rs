@@ -77,6 +77,8 @@ LAYOUTS = {
         (PHYSICAL_RECORDS, [939, 12, 939, 29]),
     '708e4528f7d450af890b1feebe7b56a8dcda741d894a3aa6d33e2adbe4741636':
         ((5019, 5725), [944, 12, 944, 29]),
+    '27b73280a6e31d1c26c7f178e86de25ba395ef8f67283427b707d037e0e281c5':
+        ((5259, 5977), [1331, 12, 1331, 29]),
 }
 PEER = ('127.0.0.11', 53011)
 SPEC = dict(name='ecs-cap-zero-explicit.lab.example.com', answer='192.0.2.83', ttl=60,
