@@ -614,14 +614,19 @@ digest to the capture commit and compares each recorded compiled-function
 count with the mapped LLVM count. LLVM emitted zero MC/DC records, so the three
 pairs remain unreviewed candidates without coverage credit. The previous `0b2292b4`
 record is [archived](q046-native-quiescence-integrated-0b2292b4.md). The clean
-snapshot replay at `e525d833` passed against the previous verifier inputs. The audited-input replay at `03c358bb` passed with
-`inputs=requalification_required`; its [replay record](replay-q046-native-snapshot-03c358bb.json)
-identifies the changed capture and verifier inputs. The campaign baseline
-advanced to `03c358bb`. A second clean snapshot replay at `17e4b2ae` passed with `unchanged_inputs`; the [confirmation record](replay-q046-native-snapshot-17e4b2ae.json)
-reports no changed, uncommitted or missing inputs. After the final narrative
-and link correction, replay at `445ea220` also passed with unchanged inputs;
-its [record](replay-q046-native-snapshot-445ea220.json) confirms no campaign
-input drift. Earlier path-mapping failures remain preserved in the [first](replay-q046-native-snapshot-406853dd.json),
+snapshot replay at `e525d833` passed against the previous verifier inputs. The
+audited-input replay at `03c358bb` passed with `inputs=requalification_required`;
+its [replay record](replay-q046-native-snapshot-03c358bb.json) identifies the
+changed capture and verifier inputs. The campaign baseline advanced to
+`03c358bb`. The clean snapshot replay at `17e4b2ae` and the later replay at
+`445ea220` passed with `unchanged_inputs`; their [records](replay-q046-native-snapshot-17e4b2ae.json)
+and [confirmation](replay-q046-native-snapshot-445ea220.json) report no
+changed, uncommitted or missing inputs. After the current-source refresh, the
+clean snapshot replay at `49a22dd5` passed with
+`inputs=requalification_required`; its [record](replay-q046-native-snapshot-49a22dd5.json)
+identifies the changed daemon source and integrated profile. The campaign
+baseline has advanced to `49a22dd5`. Earlier path-mapping failures remain
+preserved in the [first](replay-q046-native-snapshot-406853dd.json),
 [second](replay-q046-native-snapshot-912ee5c3.json) and
 [third](replay-q046-native-snapshot-462cbe79.json) records. Other resource
 owners, configurations, independent review and S01 acceptance remain open.

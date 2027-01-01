@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "candidate": "49a22dd5b762742f0c1a460924c3800bb4246385",
+  "campaigns": [
+    {
+      "id": "q046-native-snapshot-source-scope",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ],
+  "freshness": {
+    "changed": [
+      "crates/tdnsd/src/main.rs",
+      "evidence/material-improvements/q046-native-quiescence-integrated.json"
+    ],
+    "uncommitted": [],
+    "missing_inputs": []
+  }
+}
