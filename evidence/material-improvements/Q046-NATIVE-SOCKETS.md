@@ -597,7 +597,7 @@ historical source-scoped candidate pairs remain unreviewed and receive no
 MC/DC credit.
 
 The current [integrated condition record](q046-native-quiescence-integrated.json)
-was recaptured at `0b2292b4` from a default-feature Linux x86-64 optimized
+was captured at `43b2986d` from a default-feature Linux x86-64 optimized
 daemon build with schema-v2 LLVM condition instrumentation applied to every
 compiled Rust crate. Five isolated profiles (four owner states and one held
 TCP-connect shutdown probe) map to one `NativeSocketSnapshot::quiescent`
@@ -606,17 +606,18 @@ remain zero. The build record binds the exact Cargo command, Rust and Cargo
 versions, `RUSTFLAGS`, `CARGO_TARGET_DIR`, effective `TMPDIR`, lockfile, binary
 digest and build source root. Raw profiles and instrumented binary remain
 under ignored `.reference/`. Capture and raw-profile replay passed, rejecting
-all seven negative controls. LLVM emitted zero MC/DC records, so the three
-pairs remain unreviewed candidates without coverage credit. Source selection,
-export fingerprinting and branch mapping now account for capture and replay
-roots. The clean snapshot failures at `406853dd`, `912ee5c3` and `462cbe79`
-are preserved in their [first](replay-q046-native-snapshot-406853dd.json),
+all nine negative controls. The verifier now binds the condition-mapper digest
+to the capture commit and compares the recorded compiled-function count with
+the mapped LLVM count. LLVM emitted zero MC/DC records, so the three pairs
+remain unreviewed candidates without coverage credit. The previous `0b2292b4`
+record is [archived](q046-native-quiescence-integrated-0b2292b4.md). The clean
+snapshot replay at `e525d833` passed against the previous verifier inputs; the
+final audit changes require a fresh campaign replay. Earlier path-mapping
+failures remain preserved in the [first](replay-q046-native-snapshot-406853dd.json),
 [second](replay-q046-native-snapshot-912ee5c3.json) and
-[third](replay-q046-native-snapshot-462cbe79.json) records. The replaced
-`3274589a`, `f26e39a7` and `097914ab` captures remain in their
-[archives](q046-native-quiescence-integrated-3274589a.md),
-[archives](q046-native-quiescence-integrated-f26e39a7.md) and
-[archives](q046-native-quiescence-integrated-097914ab.md). A preliminary verifier audit found that the recorded compiled-function count was not compared during replay and that the condition-mapper digest was not bound to the capture commit. It also found a broken link to the second clean replay record; that link is now corrected. The verifier now checks the function count and mapper commit digest and adds mutation controls for both. The `0b2292b4` capture predates these fixes; a new capture and clean replay are pending. Its earlier snapshot replay at `e525d833` passed with `unchanged_inputs`; the [confirmation record](replay-q046-native-snapshot-e525d833.json) reports no changed, uncommitted or missing inputs. Other resource owners, configurations, independent review and S01 acceptance remain open.
+[third](replay-q046-native-snapshot-462cbe79.json) records. A clean replay of
+the final audited capture remains pending. Other resource owners,
+configurations, independent review and S01 acceptance remain open.
 ## Explicit-forwarder shutdown and deadline expiry
 
 The [supplemental release capture](q046-native-quiescence-forwarder-shutdown-a1be0a80.json)

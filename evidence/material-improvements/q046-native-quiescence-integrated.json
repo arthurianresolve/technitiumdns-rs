@@ -1,7 +1,7 @@
 {
   "schema": "technitiumdns-rs.q046-integrated-condition-capture.v2",
   "case": "S01-RESOURCE-001-Q046-INTEGRATED-NATIVE-QUIESCENCE",
-  "source_commit": "0b2292b477e544c6ea36fc9c6ee2ffa3cdd9695f",
+  "source_commit": "43b2986d04b6612022e4ce232bbbe52a1d3b0f93",
   "source_snapshot": {
     "schema": 1,
     "objects": {
@@ -41,8 +41,8 @@
   "profile_directory": ".reference/q046-native-quiescence-integrated/profiles",
   "binary_sha256": "3b7bdae29c378fa2846bf8a5ebb6e94ba6783b60be7ad592fa8dc02f095bd172",
   "build_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "build_stderr_sha256": "0b5fe2277fd2b29cc111b76604c482f8ec516047dbc0954657203c5614f4e4db",
-  "collector_sha256": "a27dd01423a48d33076ab0f4810f30ffecd5ba09093267a87fa687abc64a9f98",
+  "build_stderr_sha256": "2d5694fb348541fae3d68a033b004800c9c79f8f6edb468d5763b1d8f389597a",
+  "collector_sha256": "3b32cb55a9875126e00d36be4b90a0abcfb97788ee6e810d0934bc3ccfb94c9a",
   "condition_mapper_sha256": "336da62eb3303272ec5e6406b2001deeca73f1713e5ab3b5b52165e326ea8d59",
   "source_sha256": {
     "crates/tdns-resolver/src/native_sockets.rs": "9eaf92b9f288579f282bbe3d6caf412ccac6609862ac3d812b05c725bfa5dfcb",
@@ -59,9 +59,9 @@
         "tcp_connecting": 0
       },
       "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true other_transports=unavailable",
-      "profile": "zero-935760-16430678542981324499_0.profraw",
-      "profile_sha256": "0a889c826b5615430de5a5576bc5e2976824f25cbff36d2519a06b00a7ee11e5",
-      "llvm_export_sha256": "3a20bdf76984bdd36dba07542079260ec210132f41e251c07c0a3660dc860600"
+      "profile": "zero-939808-16430678542981324499_0.profraw",
+      "profile_sha256": "b0bbfc2e4b3906b39ad0558a1f7d08e3ce23ac6a332765852b7f1f577203ca4c",
+      "llvm_export_sha256": "eaa2308a9ec276658baaeb4ed2d46ed4680bb50e1425bf9003b3ef2b7d6923ca"
     },
     "udp_owner": {
       "case_id": "S01-RESOURCE-001-Q046-QUIESCENCE-UDP_OWNER",
@@ -71,9 +71,9 @@
         "tcp_connecting": 0
       },
       "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=1 tcp_streams=0 tcp_connecting=0 quiescent=false other_transports=unavailable",
-      "profile": "udp_owner-935769-16430678542981324499_0.profraw",
-      "profile_sha256": "54afec4e7c47843c5622f66363c48b91ccd9bace2da9b3cd71792181b007a738",
-      "llvm_export_sha256": "269b278d8963dc3ad1651615343e9d7e978feff9670ab73d59cee0ad4b7d5c46"
+      "profile": "udp_owner-939817-16430678542981324499_0.profraw",
+      "profile_sha256": "4a29722e7180f834610d43a3272778eca7b686176329a8c8f51e19ca0a6e7379",
+      "llvm_export_sha256": "6a789a22013adaf4de6de635b84bf0f4337cb1af08c012f66de94de6b1b2d618"
     },
     "tcp_stream": {
       "case_id": "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_STREAM",
@@ -83,9 +83,9 @@
         "tcp_connecting": 0
       },
       "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=1 tcp_connecting=0 quiescent=false other_transports=unavailable",
-      "profile": "tcp_stream-935778-16430678542981324499_0.profraw",
-      "profile_sha256": "ef8b088aabc998c2b1ad71f68358d1df7603705cbee54e69cecca16f9bc2dc97",
-      "llvm_export_sha256": "b3cfd42828ef41ae70007019ba314fac1dcac8e0a1f70b7868cfa2779d6445d2"
+      "profile": "tcp_stream-939827-16430678542981324499_0.profraw",
+      "profile_sha256": "93e21c73d3b583fc8b0a69db16d8537322128b3bbe3b1311d6c086b24e45d043",
+      "llvm_export_sha256": "c0dbbecf2cab8ce6a6210eb541b91ada25a84dc6546455a7633055f368a9fd1d"
     },
     "tcp_connecting": {
       "case_id": "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING",
@@ -95,9 +95,9 @@
         "tcp_connecting": 1
       },
       "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=1 quiescent=false other_transports=unavailable",
-      "profile": "tcp_connecting-935788-16430678542981324499_0.profraw",
-      "profile_sha256": "973ed9cceddb2c7e0a379c7eabb64362c0dd293054da8d3448a9450607b633c5",
-      "llvm_export_sha256": "b5ba505e5b8b60f4293550bb6184741e2444eb57d3a096a1dfc7572f112a9402"
+      "profile": "tcp_connecting-939836-16430678542981324499_0.profraw",
+      "profile_sha256": "969f783b396452f11f9252ed5226872d1aa3b41374689ef68df8158fb42b13ee",
+      "llvm_export_sha256": "6f8c065ddea27b3edc3261464f82d07a99691ad2e75f71c11f1bada9b7a74cc8"
     },
     "shutdown_tcp_connecting": {
       "case_id": "S01-RESOURCE-001-Q046-QUIESCENCE-SHUTDOWN_TCP_CONNECTING",
@@ -107,9 +107,9 @@
         "tcp_connecting": 1
       },
       "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=1 quiescent=false other_transports=unavailable",
-      "profile": "shutdown_tcp_connecting-935797-16430678542981324499_0.profraw",
-      "profile_sha256": "9ddb862e39c71e9ed76a1c16a981d43ad728f719b30b0bf4d6f7cebec0ea0c00",
-      "llvm_export_sha256": "bbf5e79e246a82b95d6cdc0eddf3d60c043e8c46644014ef1ae988e7eaaa31b8"
+      "profile": "shutdown_tcp_connecting-939845-16430678542981324499_0.profraw",
+      "profile_sha256": "dce1733949182141faa2a5a095ea4e2eb2b843f3a73cc6d947ea5bd5a940c3de",
+      "llvm_export_sha256": "6de1dc11f512662aacf9401784d7b9b939d286f01eb1ab0bdc3527bb0e251b7c"
     }
   },
   "profiles": {

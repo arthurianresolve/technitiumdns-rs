@@ -96,24 +96,25 @@ instrumented binary is no longer retained, so raw-profile replay is not
 available. Its build also omitted the Cargo flag environment and it does not
 qualify the current integrated daemon. The current
 [integrated release record](../evidence/material-improvements/q046-native-quiescence-integrated.json)
-was recaptured at `0b2292b4` with the schema-v2 integrated verifier and LLVM
+was captured at `43b2986d` with the schema-v2 integrated verifier and LLVM
 condition instrumentation on every compiled Rust crate in a default-feature
 Linux x86-64 `tdnsd` release. Five profiles (four owner states and one held
 TCP-connect shutdown probe) map to one resolver occurrence. Three candidate
 pairs observe each owner predicate both ways while holding the other owner
 fields constant. LLVM emitted zero MC/DC records. The pairs remain pending
 independent review and receive no coverage credit. Capture and raw-profile
-replay passed, rejecting all seven negative controls. The record binds the
-build source root; source selection, export fingerprinting and condition
-mapping now account for capture and replay roots. The clean snapshot failures
-at `406853dd`, `912ee5c3` and `462cbe79` are preserved in their [first](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json),
+replay passed, rejecting all nine negative controls. The verifier binds the
+condition-mapper digest to the capture commit and compares the recorded
+compiled-function count with LLVM's mapped count. The preceding `0b2292b4`
+record is [archived](../evidence/material-improvements/q046-native-quiescence-integrated-0b2292b4.md).
+The earlier clean snapshot replay at `e525d833` passed against the former
+verifier inputs; final audit changes require a fresh campaign replay. The
+first replay with the updated inputs remains pending. Earlier path-mapping
+failures remain preserved in the [replay records](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json),
 [second](../evidence/material-improvements/replay-q046-native-snapshot-912ee5c3.json)
-and [third](../evidence/material-improvements/replay-q046-native-snapshot-462cbe79.json)
-records. The replaced `3274589a`, `f26e39a7` and `097914ab` captures are
-[archived](../evidence/material-improvements/q046-native-quiescence-integrated-3274589a.md),
-[archived](../evidence/material-improvements/q046-native-quiescence-integrated-f26e39a7.md)
-and [archived](../evidence/material-improvements/q046-native-quiescence-integrated-097914ab.md).
-A preliminary verifier audit found that the recorded compiled-function count was not compared during replay and that the condition-mapper digest was not bound to the capture commit. It also found a broken link to the second clean replay record; that link is now corrected. The verifier now checks the function count and mapper commit digest and adds mutation controls for both. The `0b2292b4` capture predates these fixes; a new capture and clean replay are pending. Its earlier snapshot replay at `e525d833` passed with `unchanged_inputs`; the [confirmation record](../evidence/material-improvements/replay-q046-native-snapshot-e525d833.json) reports no changed, uncommitted or missing inputs. Other resource owners, targets, feature configurations, the S01 denominator and independent review remain open.
+and [third](../evidence/material-improvements/replay-q046-native-snapshot-462cbe79.json).
+Other resource owners, targets, feature configurations, the S01 denominator
+and independent review remain open.
 
 The historical condition counts from the source-scoped capture are:
 
