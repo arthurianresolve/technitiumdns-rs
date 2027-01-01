@@ -194,7 +194,7 @@ def capture(binary: Path, profile_dir: Path, output: Path, target_dir: Path) -> 
         row = q046.capture_case(name, binary, profile_dir, scratch)
         profile = profile_dir / row["profile"]
         exported = q046.export_profile(binary, llvm, profile, scratch)
-        mapped = q046.mapped_quiescent(exported, Path(build_source_root))
+        mapped = q046.mapped_quiescent(exported)
         require(mapped.get("mcdc_records") == 0,
                 f"{name}: coverage tooling emitted unexpected native MC/DC records")
         if name in CASE_CONDITION_OUTCOMES:
@@ -373,7 +373,7 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
         )
         require(exported["export_sha256"] == row["llvm_export_sha256"],
                 f"{name}: integrated Q046 LLVM export changed")
-        mapped = q046.mapped_quiescent(exported)
+        mapped = q046.mapped_quiescent(exported, Path(build_source_root))
         require(mapped["compiled_occurrence"] == expected_map["compiled_occurrence"]
                 and mapped["conditions"] == expected_map["conditions"]
                 and mapped["mcdc_records"] == 0
