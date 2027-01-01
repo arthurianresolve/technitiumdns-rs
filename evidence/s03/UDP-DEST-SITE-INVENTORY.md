@@ -1,5 +1,13 @@
 # S03-UDP-DEST · Linux decision-site inventory in progress
 
+> **Evidence boundary:** The table below describes the pinned `ba968930…`
+> test-build inventory. It is not a current-source release inventory. The
+> supplemental `current/faults.json` and `current/pktinfo.json` observations
+> were collected with binary `493e7061…` and map `1e174e14…`; they cannot be
+> combined with the older `2a8b119e…` follow-up release mapping or the newer
+> current-source record `udp-destination-daemon-current.json` (binary
+> `caff4a41…`). D04, D07 and D10 remain open for the current-source release.
+
 This inventory covers the project-owned Linux `tdns-transport` destination
 adapter at crate tree `ba968930c81b0bd774746b319a18fdaa49c6ce12`.
 It is a source-to-branch-map seed for the default-feature, nightly
@@ -10,7 +18,7 @@ It is **not** a release denominator. The two cases use distinct passing socket
 tests, one wildcard IPv6 and one concrete IPv4, from the same binary. Counts
 below are LLVM true/false branch counts for those two individual profiles.
 
-| Site | Rust occurrence | Wildcard | Concrete | Current evidence state |
+| Site | Rust occurrence | Wildcard | Concrete | Evidence state for the pinned test build |
 | --- | --- | --- | --- | --- |
 | `S03-UDP-DEST-D01` | `Destination::new`, `udp_destination.rs:18`, bound unspecified | 1/0 | 0/1 | Eligible test-build singleton and attributed daemon release pair; independent review pending |
 | `S03-UDP-DEST-D02` | `Destination::receive`, line 29, bound unspecified | 3/0 | 0/4 | The daemon matrix attributes the first receive and checks every poll against the immutable binding. Independent review pending. |
@@ -79,10 +87,16 @@ true, and only unicast receives a reply. D09 records one retry in each case.
 Its only false result comes from the multicast rejection. The verifier
 checks the matching invalid-data exit in `serve_datagrams` and compares
 that invocation with the sole unicast retry. D04, D07 and D10 were open
-in that build. The [current daemon trials](current/README.md#additional-boundary-cases)
-isolate D04 and D10 with synthetic syscall results. The [D07 cases](current/pktinfo.json)
-on this same build vary only the packet destination field. Both loopback and
-the simulated unspecified address are outside the IPv4 multicast range.
+in that release cohort. Historical boundary trials in
+[current/faults.json](current/faults.json) and
+[current/pktinfo.json](current/pktinfo.json) isolate D04/D10 with synthetic
+syscall results and D07 with simulated packet information. Their profiles bind
+to binary `493e7061…` and map `1e174e14…`; they do not supply coverage for the
+`2a8b119e…` release-pair evidence or the later `caff4a41…` current-source
+release record. D04, D07 and D10 therefore remain open for the current-source
+release until recaptured against that release binary and map. The old D07
+control and simulated unspecified address are both outside the IPv4 multicast
+range.
 The former compound canonical-peer slot `106.0` is now two explicit source
 decisions: an IPv6-family `let-else` and an IPv4-mapped `if let`. The former
 let-chain skipped its mapped operand on IPv4, so the family pair had no fixed
