@@ -3449,7 +3449,7 @@
       "cases": [
         "S01-RESOURCE-DNSCRYPT-LIFECYCLE"
       ],
-      "baseline": "53536b49e5cdf14f4038ea654d75e1669c7c2fc4",
+      "baseline": "f171666921797a50bf95a39ff22fe2dfc1b2f4dd",
       "inputs": [
         "crates",
         "vendor",
