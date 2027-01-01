@@ -26,6 +26,7 @@ S03_DESTINATION_RECORD = 'evidence/s03/udp-destination-daemon-current.json'
 S05_NATIVE_ROUTE = 's05-native-route-pairs'
 S05_NATIVE_ROUTE_CHECKER = 'tools/reference/verify_native_route_pairs.py'
 INTEGRATED_FORWARDER = 'integrated-forwarder'
+RUNTIME_SOURCE_STALE = 'runtime source differs from current committed source'
 SNAPSHOT_ARTIFACT_ROOTS = frozenset({'.reference', 'target'})
 # These command-line entry points perform additional work beyond verify().
 COMMANDS = {
@@ -90,6 +91,11 @@ def summarize(pending):
         status = 'failed' if result.returncode else 'passed'
         # S05 reserves exit 3 for stale captures with passing archive checks.
         if name in ('s05-followups', INTEGRATED_FORWARDER, S05_NATIVE_ROUTE) and result.returncode == 3:
+            status = 'requalification_required'
+        # Other checkers use the shared runtime-source validator, which raises
+        # on stale evidence. Preserve ordinary failures while classifying only
+        # that exact source-drift diagnostic as requalification work.
+        if status == 'failed' and RUNTIME_SOURCE_STALE in (result.stdout + result.stderr):
             status = 'requalification_required'
         if status == 'passed' and name == DEPLOYMENT:
             plan = json.loads(result.stdout)

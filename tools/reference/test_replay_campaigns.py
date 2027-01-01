@@ -114,6 +114,15 @@ class CampaignReplayTests(unittest.TestCase):
         self.assertTrue(all(r['inputs'] == 'requalification_required' for r in results))
         self.assertEqual(run.call_count, 3)
 
+    def test_runtime_source_drift_is_requalification_but_other_errors_still_fail(self):
+        stale = subprocess.CompletedProcess(
+            [], 1, '', f'ValueError: {campaigns.RUNTIME_SOURCE_STALE}')
+        broken = subprocess.CompletedProcess([], 1, '', 'ValueError: route pair digest differs')
+        results = campaigns.replay([row('stale'), row('broken')],
+                                   Mock(side_effect=[stale, broken]))
+        self.assertEqual([result['result'] for result in results],
+                         ['requalification_required', 'failed'])
+
     def test_scoped_exit_is_specific_to_requalification_checks(self):
         run = Mock(side_effect=[subprocess.CompletedProcess([], code, '', '') for code in (3, 3, 3, 1)])
         results = campaigns.replay([row('s05-followups'), row(campaigns.INTEGRATED_FORWARDER),
