@@ -13,7 +13,7 @@ import sys
 from capture_process import collect_profiles
 from compare_resolver_validation import same_record
 from ecs_capture_slot import ecs_slot, wait_for_memory
-from ecs_route_reports import POSITIONS
+from ecs_route_reports import POSITIONS, build_matches_capture_runtime
 from replay_resolver_service import require
 
 
@@ -64,7 +64,7 @@ def audit_records(campaign, raw_root, executables):
             found = verifier.validate(report, role, position)
             require(ids.isdisjoint(found), 'ECS route capture reused a process')
             ids.update(found)
-            require(report['source_commit'] == report['build']['source_commit'], 'ECS build producer differs')
+            build_matches_capture_runtime(report)
             sources.add(report['source_commit'])
             require(binary_digest == report['daemon_sha256'], 'ECS route executable differs')
             if build is None:

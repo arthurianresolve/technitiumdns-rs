@@ -3,9 +3,14 @@
 from functools import lru_cache
 import ipaddress
 import json
+from pathlib import Path
 
-from paired_rust_reports import candidates, pinned_replay
+from paired_rust_reports import CURRENT, candidates, pinned_replay
 from replay_resolver_service import require
+from runtime_source import same_runtime_source
+
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 POSITIONS = ('default', 'conditional', 'native')
@@ -24,8 +29,8 @@ def retained_network(scope):
     return str(ipaddress.ip_network(scope))
 
 
-def _rust_routes(folder, digests, require_current):
-    rust = candidates(folder, digests, require_current=require_current, positions=POSITIONS)
+def _rust_routes(folder, digests, require_current, current=CURRENT):
+    rust = candidates(folder, digests, require_current=require_current, positions=POSITIONS, current=current)
     return {(role, position): rust[f'{role}-{position}']
             for role in ('stock', 'observer') for position in POSITIONS}
 
@@ -36,8 +41,18 @@ def _original_routes(folder, legacy):
             for position in positions}
 
 
-def route_reports(folder, digests, *, require_current=True, legacy=True):
-    rust = _rust_routes(folder, digests, require_current)
+def build_matches_capture_runtime(record, root=ROOT):
+    """Allow a separately built daemon only when its production inputs match."""
+    capture = record['source_commit']
+    build = record['build']['source_commit']
+    require(type(capture) is str and type(build) is str and len(capture) == len(build) == 40 and
+            all(character in '0123456789abcdef' for character in capture + build) and
+            (capture == build or same_runtime_source(root, capture, build)),
+            'ECS build producer differs')
+
+
+def route_reports(folder, digests, *, require_current=True, legacy=True, current=CURRENT):
+    rust = _rust_routes(folder, digests, require_current, current=current)
     return _original_routes(folder, legacy) | rust
 
 
@@ -69,7 +84,7 @@ def paired_comparison(folder, digests, *, require_current):
     return pinned_replay(folder, 'comparison', digests, 'comparison')
 
 
-def validated_routes(folder, digests, validate, *, require_current, legacy=True, controls=()):
+def validated_routes(folder, digests, validate, *, require_current, legacy=True, controls=(), current=CURRENT):
     """Check current producers first and return records in witness order.
 
     PIDs can recur when a new run is paired with frozen controls. Reject
@@ -88,19 +103,18 @@ def validated_routes(folder, digests, validate, *, require_current, legacy=True,
                 owners[pid] = label
 
     if not require_current:
-        records = route_reports(folder, digests, require_current=require_current, legacy=legacy)
+        records = route_reports(folder, digests, require_current=require_current, legacy=legacy, current=current)
         check(records)
         return records, set(owners)
 
     # A stale producer triggers a separate archive replay. Defer the large
     # original reports so that only that replay decodes and validates them.
-    rust = _rust_routes(folder, digests, require_current)
+    rust = _rust_routes(folder, digests, require_current, current=current)
     check(rust)
-    sources = set()
+    sources = {record['source_commit'] for record in rust.values()}
+    require(len(sources) == 1, 'ECS capture producer differs')
     for record in rust.values():
-        sources.add(record['source_commit'])
-        require(record['source_commit'] == record['build']['source_commit'], 'ECS build producer differs')
-    require(len(sources) == 1, 'ECS route capture mixed producer commits')
+        build_matches_capture_runtime(record)
     require(rust['stock', 'default']['daemon_sha256'] != rust['observer', 'default']['daemon_sha256'],
             'ECS route observer substituted for stock')
     originals = _original_routes(folder, legacy)

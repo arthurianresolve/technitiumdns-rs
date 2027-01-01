@@ -12,13 +12,12 @@ from source_zero_routes_case import ROOT, INPUT, load_spec, profiles, runner_sou
 from compare_resolver_validation import same_record
 from encrypted_zero_denial_case import route_index
 from observe_s05_cache import validate_snapshots
-from reviewed_evidence import verify_group
 from verify_checked_ecs_routes import CHAIN, connections
 from verify_short_source_ecs import (query_wire, validate_controls, validate_identity, validate_row_identity)
 from verify_signed_zero_denial import digest
 
 
-FOLDER = ROOT / 'evidence/s05/source-zero-routes'
+FOLDER = ROOT / 'evidence/s05/source-zero-routes-58463a79'
 
 POSITIONS = ('default', 'conditional', 'native')
 RUST_SHA = {
@@ -28,8 +27,10 @@ RUST_SHA = {
     '0ffdc971': 'ede06f99cd564ed0ed436a9d1c5ecd5156e2aca1b2837021e4909a59df11cfeb',
     'b142287c': 'c6e7d5a260d659788ce3b13c9f74071a3dab6183a4bad60480721893b617b59a',
     'ee75756b': '4542d027d87b232fb5f610241ac9ac14e5b9beb64f1ca9d75a781754a06f3b09',
+    '58463a79': '8c260f1f290ab8899b37c9c1eb0ebd71b5d8df3a73df5d7c2c78822b6139f7e3',
 }
-GROUP_SHA = '912c413305fba303da05ea3272429b495e4959c03e0b55c76cb43a32d02a3a68'
+RUST_CURRENT = '58463a79'
+GROUP_SHA = 'd774f2c8c9396b7f2011c11d2219cbc75705768d55d7ac3f0bb2e6be39d41eb3'
 
 
 def compare_parent(record):
@@ -239,8 +240,21 @@ def evidence_paths(folder=FOLDER):
 
 
 def verify(folder=FOLDER, *, require_current=True):
-    verify_group(ROOT, evidence_paths(folder), GROUP_SHA, 'source-zero ECS route chronology')
-    records, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current)
+    paths = evidence_paths(folder)
+    digest = hashlib.sha256()
+    for path in paths:
+        checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+        digest.update(f'{checksum}  {path.relative_to(ROOT).as_posix()}\n'.encode())
+    require(digest.hexdigest() == GROUP_SHA,
+            'source-zero ECS route chronology changed. Review the evidence before updating its digest.')
+    records, ids = validated_routes(folder, RUST_SHA, validate, require_current=require_current,
+                                    current=RUST_CURRENT)
+    if require_current:
+        for role in ('stock', 'observer'):
+            for position in POSITIONS:
+                direct = json.loads((folder / f'{role}-{position}.json').read_bytes())
+                require(records[role, position] == direct,
+                        'source-zero direct and compressed current reports differ')
     require(compare_parent(records['original', 'legacy']) == json.loads((folder / 'parent-comparison.json').read_bytes()),
             'source-zero common original comparison differs')
     require(comparison(records) == json.loads((folder / 'comparison.json').read_bytes()), 'source-zero comparison differs')

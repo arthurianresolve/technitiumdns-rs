@@ -16,7 +16,7 @@ tracks the remaining differences and independent decisions.
 | [Covered client after expiry](expired-inside-source/README.md) | 192 | 288 | [Reports](expired-inside-source/rust-a7330b6f.json.gz) · [Comparison](expired-inside-source/comparison.json) |
 | [Shorter source across views](short-source-views/README.md) | 384 | 960 | [Reports](short-source-views/rust-a7330b6f.json.gz) · [Comparison](short-source-views/comparison-a7330b6f.json) |
 | [Peer omitted ECS](absent-peer-ecs-views/README.md) | 384 | 960 | [Reports](absent-peer-ecs-views/rust-a7330b6f.json.gz) · [Comparison](absent-peer-ecs-views/comparison-a7330b6f.json) |
-| [Source zero](source-zero-routes/README.md) | 192 | 384 | [Reports](source-zero-routes/rust-a7330b6f.json.gz) · [Comparison](source-zero-routes/comparison.json) |
+| [Source zero](source-zero-routes-58463a79/README.md) | 192 | 384 | [Current reports](source-zero-routes-58463a79/rust-58463a79.json.gz) · [Comparison](source-zero-routes-58463a79/comparison.json) |
 | [Expired broad scope](broad-expiry-routes/README.md) | 192 | 384 | [Reports](broad-expiry-routes/rust-a7330b6f.json.gz) · [Comparison](broad-expiry-routes/comparison.json) |
 | [Special sources and caps](special-source-cap-routes/README.md) | 2,688 | 4,032 | [Reports](special-source-cap-routes/rust-a7330b6f.json.gz) · [Comparison](special-source-cap-routes/comparison.json) |
 | [Exact and overlapping sources](exact-overlap-routes/README.md) | 768 | 2,112 | [Reports](exact-overlap-routes/rust-a7330b6f.json.gz) · [Comparison](exact-overlap-routes/comparison.json) |

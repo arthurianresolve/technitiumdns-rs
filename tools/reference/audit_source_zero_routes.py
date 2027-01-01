@@ -18,7 +18,7 @@ from independent_dnssec import ROOT as DNS_ROOT, ZONES, verify as verify_signatu
 from replay_resolver_service import require
 from source_zero_routes_case import load_spec, workload
 from ecs_route_reports import route_reports
-from verify_source_zero_routes import FOLDER, RUST_SHA, query_wire, validate
+from verify_source_zero_routes import FOLDER, RUST_CURRENT, RUST_SHA, query_wire, validate
 
 
 def audit_trial(row, folder, role, position):
@@ -171,11 +171,11 @@ def audit_trial(row, folder, role, position):
 
 
 def audit(raw_root, folder=FOLDER):
-    reports = route_reports(folder, RUST_SHA)
+    reports = route_reports(folder, RUST_SHA, current=RUST_CURRENT)
     count = 0
     for (role, position), record in reports.items():
         validate(record, role, position)
-        count += audit_capture(record, raw_root / f'sourcezero-{role}-{position}', audit_trial)
+        count += audit_capture(record, raw_root / f'source_zero_routes-{role}-{position}', audit_trial)
     return count
 
 

@@ -13,7 +13,11 @@ CURRENT = 'ee75756b'
 ACCOUNTING_REPLAYS = {'pinned-pq-positive', 'native-zero-coexistence', 'signed-zero-denial'}
 # These schedules were repeated with nonblocking daemon shutdown.
 VIEW_REPLAYS = {'overlap-views': '946a9264', 'source-zero-views': '946a9264'}
-PREVIOUS_CURRENTS = {'native-zero-coexistence': ('ee75756b',)}
+PREVIOUS_CURRENTS = {
+    'native-zero-coexistence': ('ee75756b',),
+    'source-zero-routes': ('ee75756b',),
+    'source-zero-routes-58463a79': ('ee75756b',),
+}
 
 
 def pinned_replay(folder, stem, digests, label, *, current=CURRENT):

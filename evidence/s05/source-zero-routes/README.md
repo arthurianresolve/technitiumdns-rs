@@ -1,5 +1,9 @@
 # Source-zero ECS route chronology
 
+The current-source refresh at [`58463a79`](../source-zero-routes-58463a79/README.md)
+preserves this group and reruns the same 12-position matrix with Python 3.13.5
+captures. This directory remains the earlier digest-pinned history.
+
 The [`0ffdc971` reports](rust-0ffdc971.json.gz) are part of the
 [route and cache replay](../ROUTE-REPLAY-0FFDC971.md) before forwarding reload.
 See the [checkpoint](../../material-improvements/REQUALIFICATION-CHECKPOINT.md)

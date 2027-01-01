@@ -27,6 +27,13 @@ SIGNED_EVIDENCE_FIXTURE = '8475bd9efe10c773a0aaae8e72f3b03ef7057293'
 S03_COHORT_FIXTURE = '7778424261582ee16d837b58ffbc061315510df6'
 S05_FORWARDER_FIXTURE = '22c13e01dc336ea75a16a4d84a96a908d3acb51b'
 CURRENT_S05_EVIDENCE_FIXTURE = '72b2ad105c48faf73a24567872c77e587c8e57b4'
+ZERO_COEXISTENCE_FIXTURE = '32e5d868b858eebb6b5d8d6f07a2203d4eb51c13'
+SOURCE_ZERO_FIXTURE = '58463a7958621d7ae9fcf99a701f577da650caa3'
+ROUTE_FIXTURES = {
+    'verify_zero_coexistence': ZERO_COEXISTENCE_FIXTURE,
+    'verify_original_zero_coexistence': ZERO_COEXISTENCE_FIXTURE,
+    'verify_source_zero_routes': SOURCE_ZERO_FIXTURE,
+}
 
 
 @cache
@@ -73,6 +80,18 @@ def _populate(root, commit):
                         'evidence/s05/encrypted-padding', 'evidence/s05/cache-state',
                         'evidence/s05/forwarder-trials-056dcffc', 'evidence/s05/plain-retry-cache'],
                        cwd=root, check=True, capture_output=True)
+    elif commit == ZERO_COEXISTENCE_FIXTURE:
+        subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
+                        'tools/reference', 'evidence/s05/native-zero-coexistence',
+                        'evidence/s05/resolver-validation-ecs-reference.json'],
+                       cwd=root, check=True, capture_output=True)
+    elif commit == SOURCE_ZERO_FIXTURE:
+        subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
+                        'tools/reference', 'evidence/s05/source-zero-routes',
+                        'evidence/s05/resolver-ecs-chronological-inputs.json',
+                        'evidence/s05/resolver-ecs-chronological-reference.json',
+                        'evidence/s05/resolver-validation-ecs-reference.json'],
+                       cwd=root, check=True, capture_output=True)
     elif commit != REPLAY_FIXTURE:
         # Historical expiry tests read committed fixtures through Git.
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
@@ -82,6 +101,9 @@ def _populate(root, commit):
         for relative in ('evidence/s05/cache-default-72b2ad10', 'evidence/s05/encrypted-padding',
                          'evidence/s05/plain-retry-cache'):
             shutil.copytree(ROOT / relative, root / relative, dirs_exist_ok=True)
+    if commit == SOURCE_ZERO_FIXTURE:
+        shutil.copytree(ROOT / 'evidence/s05/source-zero-routes-58463a79',
+                         root / 'evidence/s05/source-zero-routes-58463a79', dirs_exist_ok=True)
     if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() != commit:
         raise ValueError('test checkout differs from the pinned revision')
 
@@ -117,7 +139,8 @@ def verify_routes(verify):
     # their own modules. Pass the folder explicitly as defaults bind at import.
     modules = (verify.__module__, 'verify_short_source_ecs', 'verify_zero_coexistence',
                'verify_encrypted_zero_denial', 'native_stock_build')
-    with recorded_runtime(REPLAY_FIXTURE, *modules):
+    fixture = ROUTE_FIXTURES.get(verify.__module__, REPLAY_FIXTURE)
+    with recorded_runtime(fixture, *modules):
         return verify(import_module(verify.__module__).FOLDER)
 
 

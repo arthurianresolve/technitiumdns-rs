@@ -1,0 +1,1 @@
+{"schema":1,"case":"S05-ECS-001","schedule":"source-zero-route-chronology-v1","compared_profiles":96,"compared_replies":384,"differences":{"address":96,"do":192,"ecs":96,"peer_queries":144},"original_peer_queries":528,"rust_peer_queries":864,"approval":"pending independent review"}

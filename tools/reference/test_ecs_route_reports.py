@@ -8,7 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from ecs_route_reports import POSITIONS, network, paired_comparison, paired_witnesses, retained_network, validated_routes
+from ecs_route_reports import (POSITIONS, build_matches_capture_runtime, network, paired_comparison,
+                               paired_witnesses, retained_network, validated_routes)
 from export_ecs_route_replay import audit_records, export, validate_export_fields
 
 
@@ -50,6 +51,16 @@ class RouteReplayTests(unittest.TestCase):
 
     def write(self, rows):
         return self.write_pair(self.rust_path, gzip.compress(json.dumps(rows).encode(), mtime=0))
+
+    def test_build_from_another_revision_requires_matching_runtime_inputs(self):
+        compatible = {
+            'source_commit': '58463a7958621d7ae9fcf99a701f577da650caa3',
+            'build': {'source_commit': 'b941cd4b49d803d7fb03f820bbb4bcc6eb4776d7'},
+        }
+        build_matches_capture_runtime(compatible)
+        incompatible = dict(compatible, build={'source_commit': 'de162a205507e4ef7831d9bea08c4b2fa227363e'})
+        with self.assertRaisesRegex(ValueError, 'producer differs'):
+            build_matches_capture_runtime(incompatible)
 
     def test_only_rust_witnesses_are_replaced(self):
         self.assertEqual(paired_witnesses(self.path, 'orders', '', require_current=False)['orders'], self.rows)
@@ -97,8 +108,9 @@ class RouteReplayTests(unittest.TestCase):
     def test_current_reports_cannot_reuse_parent_process_or_mix_producers(self):
         for index, position in enumerate(POSITIONS):
             (self.folder / f'original-{position}.json').write_text(json.dumps({'pid': index + 1}))
-        reports = {f'{role}-{pos}': dict(pid=start + index, daemon_sha256=role, source_commit='new',
-                                         build={'source_commit': 'new'})
+        capture_commit = 'a' * 40
+        reports = {f'{role}-{pos}': dict(pid=start + index, daemon_sha256=role, source_commit=capture_commit,
+                                         build={'source_commit': capture_commit})
                    for role, start in [('stock', 4), ('observer', 7)] for index, pos in enumerate(POSITIONS)}
 
         def load(controls=()):
@@ -117,7 +129,7 @@ class RouteReplayTests(unittest.TestCase):
         reports['observer-native']['pid'] = 1
         with self.assertRaisesRegex(ValueError, 'process reused.*PID 1 in observer-native and original-default'):
             load()
-        reports['observer-native'].update(pid=9, source_commit='old')
+        reports['observer-native'].update(pid=9, source_commit='b' * 40)
         with self.assertRaisesRegex(ValueError, 'producer differs'):
             load()
 
