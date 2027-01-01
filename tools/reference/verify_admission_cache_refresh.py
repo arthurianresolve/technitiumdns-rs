@@ -149,7 +149,7 @@ if __name__ == '__main__':
             from runtime_source import same_runtime_source
 
             report = json.loads((FOLDER / 'report.json').read_bytes())
-            current = same_runtime_source(ROOT, report['build']['producer_commit'], 'HEAD')
+            current = same_runtime_source(case.ROOT, report['build']['producer_commit'], 'HEAD')
         print(verify(current=current), 'native admission daemon runs verified; broader integration remains open.')
         if args.replay and not current:
             raise SystemExit(3)
