@@ -214,7 +214,7 @@ def audit(report, work, binary):
         require(capture.sha(archive) == row['raw_archive_sha256'] and sha256(raw).hexdigest() == row['raw_sha256'] and
                 capture.sha(export_archive) == row['export_archive_sha256'] and sha256(retained).hexdigest() == row['export_sha256'],
                 'listener retained profile/export identity differs')
-        block, = s03_physical_profile.read(raw, disposition)[report['compiled_occurrence']]
+        block, = s03_physical_profile.read(raw, disposition, binary=binary)[report['compiled_occurrence']]
         require(block['physical_record'] == report['physical_counter']['physical_record'] and
                 block['counters'][0] == 1 and block['branches'] == row['counts'],
                 'listener physical block differs from the submitted observations')

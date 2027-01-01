@@ -278,7 +278,7 @@ def verify(*, require_current=True):
     return validate(json.loads(REPORT.read_bytes()), require_current=require_current)
 
 
-def audit(report, cohort, work):
+def audit(report, cohort, work, binary):
     """Reconstruct retained process logs and each compressed profile from the capture directory."""
     mapping, build, _, symbol = bindings(cohort)
     sysroot = Path(subprocess.check_output(
@@ -317,18 +317,21 @@ def audit(report, cohort, work):
             raw_path = temporary / 'run.profraw'
             llvm_output = temporary / 'llvm.txt'
             raw_path.write_bytes(raw)
-            copies = profile(raw_path, mapping, symbol, llvm, llvm_output)
+            copies = profile(raw_path, mapping, symbol, llvm, llvm_output, binary)
             require(copies == row['copies'] and llvm_output.read_bytes() == (folder / 'llvm.txt').read_bytes(),
                     'quiescence raw LLVM physical counters differ')
     return dict(processes=len(report['rows']), instrumented_profiles=sum(
         row['role'] == 'instrumented' for row in report['rows']), raw_profiles_reconstructed=True)
 
 
-def verify_report(report_path, cohort, *, work=None, require_current=True):
+def verify_report(report_path, cohort, *, work=None, binary=None, require_current=True):
     """Verify a separately refreshed cohort without weakening the pinned archive check."""
     report = json.loads(Path(report_path).read_bytes())
     result = validate(report, cohort=cohort, require_current=require_current)
-    return (result, audit(report, cohort, work)) if work is not None else result
+    if work is not None:
+        require(binary is not None, 'raw quiescence audit requires the instrumented executable')
+        return result, audit(report, cohort, work, binary)
+    return result
 
 
 if __name__ == '__main__':
@@ -336,12 +339,15 @@ if __name__ == '__main__':
     parser.add_argument('--report', type=Path)
     parser.add_argument('--cohort', type=Path, default=CURRENT)
     parser.add_argument('--work', type=Path, help='retained raw capture directory for independent reconstruction')
+    parser.add_argument('--binary', type=Path, help='instrumented daemon for raw profile binding')
     args = parser.parse_args()
     if args.report:
-        print(verify_report(args.report, args.cohort, work=args.work))
+        print(verify_report(args.report, args.cohort, work=args.work, binary=args.binary))
     else:
         result = verify()
         if args.work:
-            print(result, audit(json.loads(REPORT.read_bytes()), args.cohort, args.work))
+            require(args.binary is not None, 'raw quiescence audit requires the instrumented executable')
+            print(result, audit(json.loads(REPORT.read_bytes()), args.cohort,
+                                args.work, args.binary.resolve()))
         else:
             print(result)

@@ -205,13 +205,17 @@ jobs:
           python3 -B tools/reference/verify_s03_client_admission_cli.py \
             "$GITHUB_WORKSPACE/$cohort/client-admission-cli.json"
           python3 -B tools/reference/verify_s03_listener_socket.py \
-            "$GITHUB_WORKSPACE/$cohort/listener-socket.json"
+            "$GITHUB_WORKSPACE/$cohort/listener-socket.json" \
+            --work "$work/listener" --binary "$instrumented"
           python3 -B tools/reference/verify_s03_http_physical.py \
-            --report "$GITHUB_WORKSPACE/$cohort/http-physical.json"
+            --report "$GITHUB_WORKSPACE/$cohort/http-physical.json" \
+            --work "$work/http" --binary "$instrumented"
           python3 -B tools/reference/ecs_maximum_copies.py --verify \
-            "$GITHUB_WORKSPACE/$cohort/ecs-maximum-copies.json"
+            "$GITHUB_WORKSPACE/$cohort/ecs-maximum-copies.json" \
+            --work "$work/ecs" --instrumented "$instrumented"
           python3 -B tools/reference/verify_quiescence_copies.py \
-            --report "$GITHUB_WORKSPACE/$cohort/quiescence-copies.json" --cohort "$cohort"
+            --report "$GITHUB_WORKSPACE/$cohort/quiescence-copies.json" --cohort "$cohort" \
+            --work "$work/quiescence" --binary "$instrumented"
           python3 -B - "$cohort" <<'PY'
           import json
           import sys

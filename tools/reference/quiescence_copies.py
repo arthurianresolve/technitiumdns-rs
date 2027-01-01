@@ -110,9 +110,9 @@ def observations(stderr):
                 counter_lines=counter_lines)
 
 
-def profile(raw, mapping, symbol, llvm, output):
+def profile(raw, mapping, symbol, llvm, output, binary):
     """Cross-check each raw block with LLVM before interpreting its branches."""
-    copies = read(raw.read_bytes(), mapping)[symbol]
+    copies = read(raw.read_bytes(), mapping, binary=binary)[symbol]
     result = subprocess.run([str(llvm), 'show', '--counts', '--function=' + symbol, str(raw)],
                             capture_output=True, check=True, text=True, timeout=30)
     output.write_text(result.stdout)
@@ -199,7 +199,7 @@ def trial(folder, binary, case, mapping, symbol, llvm):
         files.append('resolver.json')
     if role == 'instrumented':
         require(raw.is_file(), 'instrumented quiescence profile missing')
-        row['copies'] = profile(raw, mapping, symbol, llvm, folder / 'llvm.txt')
+        row['copies'] = profile(raw, mapping, symbol, llvm, folder / 'llvm.txt', binary)
         raw_digest, archive_digest = archive_profile(raw)
         row['raw_profile_sha256'] = raw_digest
         row['raw_profile_archive_sha256'] = archive_digest

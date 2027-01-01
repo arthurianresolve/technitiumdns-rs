@@ -63,13 +63,21 @@ PHYSICAL_RECORDS = {
     'b8d7a14217985e72d5cefdeed9aadcc6a171dde37da1a55265abb417648c3fae': (4937, 10144),
     '05f4df737ba9c9f996afbb5dd18473a289791ab07666d24dc8905c79e3a86992': (4937, 10144),
     '27b73280a6e31d1c26c7f178e86de25ba395ef8f67283427b707d037e0e281c5': (5319, 14518),
-    'c0a110755a70e44f66a94126a1623b768c3eb0e03e31dcf3c3dacd2f200222ac': (5319, 14518),
 }
 
 
 def record_ids(binary_sha256):
     require(binary_sha256 in PHYSICAL_RECORDS, 'unregistered HTTP counter layout')
     return PHYSICAL_RECORDS[binary_sha256]
+
+
+def bound_record_ids(disposition, symbol):
+    function = disposition['functions'][symbol]
+    records = tuple(row['physical_record'] for row in function['physical_counter_records'])
+    require(len(records) == 2 and len(set(records)) == 2 and
+            all(type(record) is int and record >= 0 for record in records),
+            'HTTP physical copies are missing or ambiguous')
+    return records
 
 
 def pair_proposals(streamed, header):
@@ -84,7 +92,7 @@ def bindings():
     inventory, disposition, ordinary, *_ = listener.binding()
     name, = [name for name in disposition['functions'] if name.endswith('17validate_dns_size')]
     row = disposition['functions'][name]
-    streamed, header = record_ids(inventory['build']['binary_sha256'])
+    streamed, header = bound_record_ids(disposition, name)
     require([b['physical_record'] for b in row['physical_counter_records']] == [streamed, header] and
             [r['span'] for r in row['live_mapping']['regions'] if r['kind'] == 4] ==
             [[238, 8, 238, 25], [241, 8, 241, 22]], 'HTTP size mapping differs')
@@ -162,7 +170,7 @@ def collect(work, binaries, parent):
             require(row['process']['binary_sha256'] == metadata['binary_sha256'][role], 'HTTP executed image differs')
             if role == 'instrumented':
                 data = raw.read_bytes()
-                blocks = physical.read(data, disposition)[symbol]
+                blocks = physical.read(data, disposition, binary=binaries['instrumented'])[symbol]
                 crosscheck(raw, llvm, symbol, blocks, cfg, inventory['linked_totals']['profile_records'])
                 archive = work/(stem+'.profraw.gz')
                 archive.write_bytes(gzip.compress(data, compresslevel=5, mtime=0))

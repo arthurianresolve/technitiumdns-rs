@@ -79,8 +79,6 @@ LAYOUTS = {
         ((5019, 5725), [944, 12, 944, 29]),
     '27b73280a6e31d1c26c7f178e86de25ba395ef8f67283427b707d037e0e281c5':
         ((5259, 5977), [1331, 12, 1331, 29]),
-    'c0a110755a70e44f66a94126a1623b768c3eb0e03e31dcf3c3dacd2f200222ac':
-        ((5259, 5977), [1331, 12, 1331, 29]),
 }
 PEER = ('127.0.0.11', 53011)
 SPEC = dict(name='ecs-cap-zero-explicit.lab.example.com', answer='192.0.2.83', ttl=60,
@@ -101,6 +99,17 @@ def sha(path):
 def layout(image):
     require(image in LAYOUTS, 'unregistered ECS maximum counter layout')
     return LAYOUTS[image]
+
+
+def bound_layout(disposition, symbol):
+    function = disposition['functions'][symbol]
+    records = tuple(row['physical_record'] for row in function['physical_counter_records'])
+    spans = [row['span'] for row in function['live_mapping']['regions'] if row['kind'] == 4]
+    require(len(records) == 2 and len(set(records)) == 2 and
+            all(type(record) is int and record >= 0 for record in records) and
+            spans == [[1331, 12, 1331, 29]],
+            'ECS maximum mapping or physical records differ')
+    return records, spans[0]
 
 
 def zero_scope(records):
@@ -129,10 +138,7 @@ def bindings():
             'ECS physical source cohort differs')
     symbol, = [name for name in disposition['functions'] if name.endswith(SYMBOL_SUFFIX)]
     function = disposition['functions'][symbol]
-    records, span = layout(build['binary_sha256'])
-    require([row['physical_record'] for row in function['physical_counter_records']] == list(records) and
-            [row['span'] for row in function['live_mapping']['regions'] if row['kind'] == 4] ==
-            [span], 'ECS maximum mapping or physical records differ')
+    records, span = bound_layout(disposition, symbol)
     require(len(function['live_mapping']['counter_ids']) == 2 and
             sum(region['kind'] == 4 for region in function['live_mapping']['regions']) == 1,
             'ECS maximum counter expression differs')
@@ -201,7 +207,7 @@ def collect(work, instrumented, ordinary):
                    check=True, capture_output=True)
     inventory, disposition, ordinary_record, symbol = bindings()
     build = inventory['build']
-    records, _ = layout(build['binary_sha256'])
+    records, _ = bound_layout(disposition, symbol)
     require(sha(instrumented) == build['binary_sha256'] and
             sha(ordinary) == ordinary_record['binary_sha256'], 'ECS physical executable identity differs')
     capture_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
@@ -262,7 +268,7 @@ def collect(work, instrumented, ordinary):
                 if role == 'instrumented':
                     require(raw.is_file(), 'instrumented ECS physical profile is missing')
                     data = raw.read_bytes()
-                    blocks = read_physical(data, disposition)[symbol]
+                    blocks = read_physical(data, disposition, binary=instrumented)[symbol]
                     require(blocks == expected_blocks(case, records), 'ECS physical counter attribution differs')
                     profile_counts(raw, llvm, symbol, blocks, inventory['linked_totals']['profile_records'],
                                    disposition['functions'][symbol]['live_mapping']['cfg'])
@@ -295,7 +301,7 @@ def validate(report):
             'measured_zero_scope', 'review_status'}, 'ECS physical report fields differ')
     inventory, disposition, ordinary, symbol = bindings()
     build = inventory['build']
-    records, _ = layout(build['binary_sha256'])
+    records, _ = bound_layout(disposition, symbol)
     capture_commit = report['capture_commit']
     require(report['schema'] == 1 and report['case'] == 'S03-ECS-MAXIMUM-PHYSICAL-001' and
             report['build_source_commit'] == build['source_commit'] and report['symbol'] == symbol and
@@ -354,7 +360,7 @@ def validate(report):
                 global_exclusion=False, review='pending independent review')
 
 
-def audit(report, work):
+def audit(report, work, binary):
     inventory, disposition, _ordinary, symbol = bindings()
     llvm = Path(subprocess.check_output(['rustc', '+nightly-2026-11-09', '--print', 'sysroot'], text=True).strip())
     llvm /= 'lib/rustlib/x86_64-unknown-linux-gnu/bin'
@@ -367,7 +373,7 @@ def audit(report, work):
             continue
         data = gzip.decompress(archive.read_bytes())
         require(sha(archive) == row['archive_sha256'] and sha256(data).hexdigest() == row['raw_sha256'] and
-                read_physical(data, disposition)[symbol] == row['blocks'], 'ECS physical raw archive differs')
+                read_physical(data, disposition, binary=binary)[symbol] == row['blocks'], 'ECS physical raw archive differs')
         with tempfile.TemporaryDirectory(dir=work) as temporary:
             raw = Path(temporary) / 'profile.profraw'
             raw.write_bytes(data)
@@ -392,7 +398,9 @@ if __name__ == '__main__':
         record = json.loads(args.verify.read_bytes())
         print(validate(record))
         if args.work:
-            print(audit(record, args.work.resolve()), 'physical profiles reconstructed and checked')
+            require(args.instrumented is not None, 'raw ECS audit requires the instrumented executable')
+            print(audit(record, args.work.resolve(), args.instrumented.resolve()),
+                  'physical profiles reconstructed and checked')
     else:
         require(args.work is not None and args.instrumented is not None and args.ordinary is not None,
                 'capture requires work, instrumented and ordinary daemon paths')

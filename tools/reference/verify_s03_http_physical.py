@@ -44,11 +44,13 @@ def expected_blocks(case, records):
     return blocks
 
 
-def record_ids(metadata):
+def record_ids(metadata, disposition=None):
+    if disposition is not None:
+        return capture.bound_record_ids(disposition, metadata['symbol'])
     return capture.record_ids(metadata['binary_sha256']['instrumented'])
 
 
-def validate(record, metadata):
+def validate(record, metadata, disposition=None):
     dynamic = {'namespace', 'parent_namespace', 'certificate_sha256', 'observations'}
     require(same({k: v for k, v in record.items() if k not in dynamic}, metadata)
             and dynamic <= record.keys() and digest(record['certificate_sha256'])
@@ -71,11 +73,12 @@ def validate(record, metadata):
         seen.add(key)
         if role == 'instrumented':
             require(digest(row['raw_sha256']) and digest(row['archive_sha256'])
-                    and same(row['blocks'], expected_blocks(case, record_ids(metadata))), 'HTTP physical counter attribution differs')
+                    and same(row['blocks'], expected_blocks(case, record_ids(metadata, disposition))),
+                    'HTTP physical counter attribution differs')
     return len(metadata['pairs'])
 
 
-def audit(record, work, disposition, inventory):
+def audit(record, work, disposition, inventory, binary):
     llvm = capture.listener.llvm_tools(inventory)
     symbol = record['symbol']
     cfg = disposition['functions'][symbol]['live_mapping']['cfg']
@@ -93,7 +96,7 @@ def audit(record, work, disposition, inventory):
             require(capture.listener.sha(archive) == row['archive_sha256'], 'HTTP archive differs')
             data = gzip.decompress(archive.read_bytes())
             require(sha256(data).hexdigest() == row['raw_sha256'], 'HTTP raw digest differs')
-            blocks = capture.physical.read(data, disposition)[symbol]
+            blocks = capture.physical.read(data, disposition, binary=binary)[symbol]
             require(same(blocks, row['blocks']), 'HTTP raw counter blocks differ')
             raw.write_bytes(data)
             capture.crosscheck(raw, llvm, symbol, blocks, cfg, inventory['linked_totals']['profile_records'])
@@ -101,8 +104,8 @@ def audit(record, work, disposition, inventory):
     return count
 
 
-def controls(record, metadata):
-    records = record_ids(metadata)
+def controls(record, metadata, disposition=None):
+    records = record_ids(metadata, disposition)
 
     def instrumented(r, kind):
         return next(row for row in r['observations'] if row['role'] == 'instrumented' and row['case'] == 'h2/'+kind)
@@ -120,7 +123,7 @@ def controls(record, metadata):
         altered = copy.deepcopy(record)
         change(altered)
         try:
-            validate(altered, metadata)
+            validate(altered, metadata, disposition)
         except ValueError:
             continue
         raise ValueError('invalid HTTP physical observations credited')
@@ -157,14 +160,14 @@ def archived_bindings(record):
             'archived HTTP image, source or physical records differ')
     metadata = {k: v for k, v in record.items()
                 if k not in ('namespace', 'parent_namespace', 'certificate_sha256', 'observations')}
-    streamed, header = record_ids(metadata)
+    streamed, header = capture.bound_record_ids(disposition, record['symbol'])
     archived_pairs = capture.pair_proposals(streamed, header)
     require(same(metadata['pairs'], archived_pairs) and same(metadata['accepted_pair_credit'], 0),
             'archived pair proposal differs')
     return metadata, disposition, inventory
 
 
-def verify(work=None, *, require_current=True, report_path=None):
+def verify(work=None, *, require_current=True, report_path=None, binary=None):
     require(type(require_current) is bool, 'qualification mode must be boolean')
     selected_report = report_path is not None
     if selected_report:
@@ -178,19 +181,22 @@ def verify(work=None, *, require_current=True, report_path=None):
         require(sha256(data).hexdigest() == digest, 'HTTP physical report changed')
     record = json.loads(data)
     metadata, disposition, inventory = capture.bindings() if require_current else archived_bindings(record)
-    pairs = validate(record, metadata)
-    controls(record, metadata)
+    pairs = validate(record, metadata, disposition)
+    controls(record, metadata, disposition)
     if work:
-        print(audit(record, work, disposition, inventory), 'HTTP raw profiles reconstructed and checked against LLVM')
+        require(binary is not None, 'raw HTTP audit requires the instrumented executable')
+        print(audit(record, work, disposition, inventory, binary),
+              'HTTP raw profiles reconstructed and checked against LLVM')
     return pairs
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--work', type=Path)
+    parser.add_argument('--binary', type=Path, help='instrumented daemon for raw profile binding')
     parser.add_argument('--report', type=Path, help='validate a staged current-source report')
     parser.add_argument('--archived', action='store_true', help='check only the pinned 1773846f cohort')
     args = parser.parse_args()
-    print(verify(args.work, require_current=not args.archived, report_path=args.report),
+    print(verify(args.work, require_current=not args.archived, report_path=args.report, binary=args.binary),
           'HTTP physical candidates and 12 rejection controls passed',
           '(archived only)' if args.archived else '(current runtime)')

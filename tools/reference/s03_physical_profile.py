@@ -1,11 +1,13 @@
 """Audit individual LLVM 23 raw counter blocks before merging profiles.
 
-Limited to explicitly pinned Linux x86_64 images. No
-projection of a merged function count onto a physical copy is permitted.
+Historical images use pinned layouts. Current images derive their layout from
+the retained profile and require its ELF build ID and binary hash to match the
+exact executable. No merged count is projected onto a physical copy.
 """
 
 from dataclasses import dataclass
 from hashlib import sha256
+from pathlib import Path
 import struct
 
 from compare_policy_lists import require
@@ -15,6 +17,9 @@ from s03_linked_counters import PROFILE
 # Raw v11 header, one padded GNU build ID, and the linked data and name
 # sections. Only the two relocated address fields vary across processes.
 HEADER = struct.Struct('<19Q')
+ELF_HEADER = struct.Struct('<16sHHIQQQIHHHHHH')
+ELF_PROGRAM_HEADER = struct.Struct('<IIQQQQQQ')
+NOTE_HEADER = struct.Struct('<III')
 UINT64 = 2**64
 
 
@@ -26,8 +31,8 @@ class Layout:
     counter_delta: int
     address_delta: int
     build_id: bytes
-    data_sha: str
-    names_sha: str
+    data_sha: str | None
+    names_sha: str | None
 
 
 LAYOUTS = {
@@ -155,16 +160,81 @@ LAYOUTS = {
         50783, 101650, 1207025, 0xc6890, 0x12ea950, bytes.fromhex('60860583797520680e7528ba649cbe32ddea0646'),
         '9e804bc362117468b091e70ffb0b8335b9a77e9f1f015bb7e2fac56a493a14da',
         '86765cbaa01c38a2c35d1d6c0183a0943b8e58e48c51756dd982c598636bc8b3'),
-    'c0a110755a70e44f66a94126a1623b768c3eb0e03e31dcf3c3dacd2f200222ac': Layout(
-        52717, 105569, 1244744, 844552, 20592208, bytes.fromhex('3baf46548edde900ee545706704f9fe049e1add5'),
-        '9f2e8bf064bd3693579f23e9a7828c3b7ddedf4747b7dfed4b731549c78d8f5e',
-        '70c508b7c1d064098d97a86b842a7c4528855316bb4710d1b5228856e3649dd2'),
 }
 
 
-def sections(raw, binary_sha):
-    require(binary_sha in LAYOUTS, 'wrong physical profile executable')
-    layout = LAYOUTS[binary_sha]
+def _elf_build_id(data):
+    """Read the GNU build ID from Linux x86_64 ELF bytes."""
+    require(len(data) >= ELF_HEADER.size, 'truncated physical profile executable')
+    header = ELF_HEADER.unpack_from(data)
+    ident = header[0]
+    require(ident[:4] == b'\x7fELF' and ident[4:6] == b'\x02\x01'
+            and header[2] == 62, 'unsupported physical profile executable format')
+    offset, entry_size, count = header[5], header[9], header[10]
+    require(entry_size >= ELF_PROGRAM_HEADER.size and
+            offset + entry_size * count <= len(data), 'ELF program header table differs')
+    for index in range(count):
+        row = ELF_PROGRAM_HEADER.unpack_from(data, offset + index * entry_size)
+        if row[0] != 4:
+            continue
+        start, size = row[2], row[5]
+        require(start + size <= len(data), 'ELF note segment exceeds executable')
+        cursor, end = start, start + size
+        while cursor + NOTE_HEADER.size <= end:
+            name_size, desc_size, kind = NOTE_HEADER.unpack_from(data, cursor)
+            cursor += NOTE_HEADER.size
+            name_end = cursor + name_size
+            desc_start = (name_end + 3) & ~3
+            desc_end = desc_start + desc_size
+            next_note = (desc_end + 3) & ~3
+            require(next_note <= end, 'truncated ELF note record')
+            name = data[cursor:name_end].rstrip(b'\0')
+            if name == b'GNU' and kind == 3:
+                return data[desc_start:desc_end]
+            cursor = next_note
+    raise ValueError('GNU build ID is missing from physical profile executable')
+
+
+def executable_identity(binary):
+    """Hash and identify the same executable bytes."""
+    image = Path(binary).read_bytes()
+    return sha256(image).hexdigest(), _elf_build_id(image)
+
+
+def binary_build_id(binary):
+    return executable_identity(binary)[1]
+
+
+def profile_layout(raw, binary, *, executable_build_id=None):
+    """Derive a current profile layout and bind it to its exact executable."""
+    require(len(raw) >= HEADER.size, 'truncated physical profile header')
+    h = HEADER.unpack_from(raw)
+    require(h[0] == 0xff6c70726f667281 and h[1] == 11 and h[2] == 32
+            and h[4] == 0 and not any(h[6:12]) and h[16:] == (0, 0, 2),
+            'unsupported physical profile header')
+    start = HEADER.size + h[2]
+    require(start <= len(raw), 'physical profile build ID exceeds input')
+    build_id_size, build_id = struct.unpack_from('<Q20s4x', raw, HEADER.size)
+    selected_build_id = binary_build_id(binary) if executable_build_id is None else executable_build_id
+    require(0 < build_id_size <= len(build_id) and build_id[:build_id_size] == selected_build_id,
+            'physical profile build ID differs from executable')
+    counters = start + h[3] * PROFILE.size
+    names = counters + h[5] * 8
+    end = names + h[12]
+    require(end <= len(raw), 'physical profile sections exceed input')
+    return Layout(h[3], h[5], h[12], UINT64 - h[13],
+                  UINT64 - (h[14] + h[15]) % UINT64, build_id[:build_id_size],
+                  None, None)
+
+
+def sections(raw, binary_sha, binary=None):
+    if binary is None:
+        require(binary_sha in LAYOUTS, 'wrong physical profile executable')
+        layout = LAYOUTS[binary_sha]
+    else:
+        executable_sha, build_id = executable_identity(binary)
+        require(executable_sha == binary_sha, 'physical profile executable hash differs')
+        layout = profile_layout(raw, binary, executable_build_id=build_id)
     require(len(raw) >= HEADER.size, 'truncated physical profile header')
     h = HEADER.unpack_from(raw)
     require(h[:14] == (0xff6c70726f667281, 11, 32, layout.records, 0, layout.counters,
@@ -180,8 +250,11 @@ def sections(raw, binary_sha):
     end = names+h[12]
     require(len(raw) == end+(-end % 8) and not any(raw[end:]), 'physical profile length or padding differs')
     data = memoryview(raw)[start:counters]
-    require(sha256(data).hexdigest() == layout.data_sha and sha256(raw[names:end]).hexdigest() == layout.names_sha,
-            'physical profile records or names differ from the executable')
+    if layout.data_sha is not None or layout.names_sha is not None:
+        require(layout.data_sha is not None and layout.names_sha is not None and
+                sha256(data).hexdigest() == layout.data_sha and
+                sha256(raw[names:end]).hexdigest() == layout.names_sha,
+                'pinned physical profile records or names differ from the executable')
     return data, memoryview(raw)[counters:names], h[13]-UINT64
 
 
@@ -211,9 +284,14 @@ def branches(mapping, values):
     return pairs
 
 
-def read(raw, disposition):
-    """Use only symbols from a validated mapping disposition."""
-    data, counters, delta = sections(raw, disposition['binary_sha256'])
+def read(raw, disposition, *, binary=None):
+    """Use only physical records from a validated mapping disposition.
+
+    Pinned layouts also verify whole-section digests. For current images, the
+    executable identity is checked above and each selected physical record is
+    checked against the current mapping below.
+    """
+    data, counters, delta = sections(raw, disposition['binary_sha256'], binary)
     results = {}
     for symbol, row in disposition['functions'].items():
         mapping = row['live_mapping']
