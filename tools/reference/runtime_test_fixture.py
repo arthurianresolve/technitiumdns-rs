@@ -37,9 +37,16 @@ ROUTE_FIXTURES = {
 }
 
 
-@cache
 def checkout(commit, profile=None):
     """Share one test checkout per revision and discard partial checkouts immediately."""
+    # Normalize omitted and explicit None before entering the cached function.
+    # functools.cache otherwise treats checkout(commit) and checkout(commit,
+    # None) as different keys, even though both select the default profile.
+    return _checkout(commit, profile)
+
+
+@cache
+def _checkout(commit, profile):
     folder = ROOT / '.reference'
     folder.mkdir(exist_ok=True)
     with ExitStack() as cleanup:

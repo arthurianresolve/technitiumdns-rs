@@ -12,7 +12,7 @@ from unittest.mock import patch
 import runtime_source
 import reply_expiry_requalification
 from runtime_qualification import qualify_runtime_source
-from runtime_test_fixture import CACHE, REPLAY_FIXTURE, checkout, recorded_runtime
+from runtime_test_fixture import CACHE, REPLAY_FIXTURE, recorded_runtime
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,15 +52,16 @@ class ArchiveQualificationTests(unittest.TestCase):
 
         folder = checker.FOLDER
         self.assertEqual(checker.ROOT, ROOT)
+        reports = checker.rust_reports(folder, require_current=True)
         with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
             with recorded_runtime(CACHE, checker.__name__) as root:
                 self.assertNotEqual(root, ROOT)
                 self.assertEqual(checker.ROOT, root)
                 self.assertEqual(checker.FOLDER, root / folder.relative_to(ROOT))
-                checker.validate_pair(checker.rust_reports(folder, require_current=True), require_current=True)
+                checker.validate_pair(reports, require_current=True)
         self.assertEqual((checker.ROOT, checker.FOLDER), (ROOT, folder))
-        self.assertNotEqual(runtime_source.objects(checkout(REPLAY_FIXTURE), 'HEAD'),
-                            runtime_source.objects(checkout(CACHE), 'HEAD'))
+        self.assertNotEqual(runtime_source.objects(ROOT, REPLAY_FIXTURE),
+                            runtime_source.objects(ROOT, CACHE))
 
     def test_default_verification_rejects_a_changed_current_runtime(self):
         actual = runtime_source.runtime_objects

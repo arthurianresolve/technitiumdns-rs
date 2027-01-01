@@ -76,10 +76,12 @@ cover the archived schedules, paired manifests, shared references and
 checker sources. The repair left all campaign baselines unchanged.
 
 The [checkpoint](../material-improvements/REQUALIFICATION-CHECKPOINT.md)
-tracks the S05 follow-ups. The [latest source-bound follow-up report](followup-refresh-509ca8c7.json)
+tracks the S05 follow-ups. The [latest recorded source-bound follow-up report](followup-refresh-509ca8c7.json)
 records 26 current passes, 20 archive-validated stale checks and no hard
-failures across 46 registered checks. Native zero-coexistence and pinned-original
-checks now pass against the current source. The [current-scope aggregate](../../tools/reference/verify_s05_current_scope_aggregate.py)
+failures across 46 registered checks at `509ca8c7`. The receipt predates the
+checkout-isolation fixes; refresh the 46-check replay before relying on its
+verifier inventory. Native zero-coexistence and pinned-original checks passed
+against the source at that revision. The [current-scope aggregate](../../tools/reference/verify_s05_current_scope_aggregate.py)
 checks 1,016 distinct daemon identities across cache/UDP, signed ECS, signed
 authority, denial, private routes, signed UDP and iterative cache evidence. The [route and cache replay](ROUTE-REPLAY-0FFDC971.md)
 records the last complete route comparison before forwarding reload.
