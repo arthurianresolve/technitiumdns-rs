@@ -1,6 +1,7 @@
 """Select a complete S03 cohort without changing the source-bound collectors."""
 
 import json
+import os
 from pathlib import Path
 import re
 
@@ -14,9 +15,14 @@ COHORT_FILES = (
 )
 
 
-def current_cohort(root=ROOT):
-    """Reject an incomplete selection; the owning verifiers check its contents."""
-    record = json.loads((root / SELECTOR).read_bytes())
+def current_cohort(root=ROOT, candidate=None):
+    """Select a complete published or staged cohort without changing the selector."""
+    if candidate is None:
+        candidate = os.environ.get('TDNS_S03_COHORT')
+    if candidate is None:
+        record = json.loads((root / SELECTOR).read_bytes())
+    else:
+        record = {'schema': 1, 'folder': candidate}
     if (not isinstance(record, dict) or set(record) != {'schema', 'folder'}
             or type(record['schema']) is not int
             or record['schema'] != 1 or not isinstance(record['folder'], str)

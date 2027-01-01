@@ -164,11 +164,18 @@ def archived_bindings(record):
     return metadata, disposition, inventory
 
 
-def verify(work=None, *, require_current=True):
+def verify(work=None, *, require_current=True, report_path=None):
     require(type(require_current) is bool, 'qualification mode must be boolean')
-    path, digest = (REPORT, REPORT_HASH) if require_current else (ARCHIVE, ARCHIVE_HASH)
+    selected_report = report_path is not None
+    if selected_report:
+        require(require_current, 'candidate report must use current-source qualification')
+        path = Path(report_path)
+        digest = None
+    else:
+        path, digest = (REPORT, REPORT_HASH) if require_current else (ARCHIVE, ARCHIVE_HASH)
     data = path.read_bytes()
-    require(sha256(data).hexdigest() == digest, 'HTTP physical report changed')
+    if digest is not None:
+        require(sha256(data).hexdigest() == digest, 'HTTP physical report changed')
     record = json.loads(data)
     metadata, disposition, inventory = capture.bindings() if require_current else archived_bindings(record)
     pairs = validate(record, metadata)
@@ -181,7 +188,9 @@ def verify(work=None, *, require_current=True):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--work', type=Path)
+    parser.add_argument('--report', type=Path, help='validate a staged current-source report')
     parser.add_argument('--archived', action='store_true', help='check only the pinned 1773846f cohort')
     args = parser.parse_args()
-    print(verify(args.work, require_current=not args.archived), 'HTTP physical candidates and 12 rejection controls passed',
+    print(verify(args.work, require_current=not args.archived, report_path=args.report),
+          'HTTP physical candidates and 12 rejection controls passed',
           '(archived only)' if args.archived else '(current runtime)')

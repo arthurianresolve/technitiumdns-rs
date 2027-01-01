@@ -3,6 +3,8 @@
 import copy
 from hashlib import sha256
 import json
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -22,6 +24,12 @@ class ListenerSocketEvidence(unittest.TestCase):
     def test_submitted_observations_and_controls(self):
         self.assertEqual(verifier.verify(), 4)
         self.assertEqual(verifier.controls(self.report), 26)
+
+    def test_explicit_staged_report_uses_candidate_validation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'listener-socket.json'
+            path.write_text(json.dumps(self.report))
+            self.assertEqual(verifier.verify(path), 4)
 
     def test_stale_runtime(self):
         objects = runtime_source.runtime_objects

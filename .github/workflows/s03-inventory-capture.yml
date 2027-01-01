@@ -135,17 +135,16 @@ jobs:
           for name in build.json inventory.json.gz summary.json mapping-dispositions.json; do
             cp "$work/$name" "$GITHUB_WORKSPACE/$cohort/$name"
           done
+          export TDNS_S03_COHORT="$cohort"
 
-          python3 -B tools/transport/multi_interface_udp.py capture "$work/udp"
+          if ! python3 -B tools/transport/multi_interface_udp.py capture "$work/udp"; then
+            while IFS= read -r -d '' log; do
+              printf '\n--- %s ---\n' "$log"
+              cat "$log"
+            done < <(find "$work/udp" -type f -name '*.log' -print0)
+            exit 1
+          fi
           cp "$work/udp/report.json" "$GITHUB_WORKSPACE/$cohort/multi-interface-udp.json"
-          python3 -B - "$cohort" <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-
-          Path('evidence/s03/current-cohort.json').write_text(
-              json.dumps({'schema': 1, 'folder': sys.argv[1]}, indent=2) + '\n')
-          PY
 
           instrumented="$work/target/release/tdnsd"
           ordinary="$work/udp/target/debug/tdnsd"
@@ -191,9 +190,24 @@ jobs:
             "$GITHUB_WORKSPACE/$cohort/multi-interface-udp.json"
           python3 -B tools/reference/verify_s03_client_admission_cli.py \
             "$GITHUB_WORKSPACE/$cohort/client-admission-cli.json"
+          python3 -B tools/reference/verify_s03_listener_socket.py \
+            "$GITHUB_WORKSPACE/$cohort/listener-socket.json"
+          python3 -B tools/reference/verify_s03_http_physical.py \
+            --report "$GITHUB_WORKSPACE/$cohort/http-physical.json"
           python3 -B tools/reference/ecs_maximum_copies.py --verify \
             "$GITHUB_WORKSPACE/$cohort/ecs-maximum-copies.json"
-          python3 -B tools/reference/verify_quiescence_copies.py
+          python3 -B tools/reference/verify_quiescence_copies.py \
+            --report "$GITHUB_WORKSPACE/$cohort/quiescence-copies.json" --cohort "$cohort"
+          python3 -B - "$cohort" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          selector = Path('evidence/s03/current-cohort.json')
+          staged = selector.with_suffix('.json.tmp')
+          staged.write_text(json.dumps({'schema': 1, 'folder': sys.argv[1]}, indent=2) + '\n')
+          staged.replace(selector)
+          PY
 
       - name: Retain current-source inventory and raw build
         if: always()

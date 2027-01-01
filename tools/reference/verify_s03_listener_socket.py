@@ -232,20 +232,22 @@ def audit(report, work, binary):
     return profiles
 
 
-def read_report(path):
+def read_report(path=None):
+    pinned_selection = path is None
+    path = REPORT if path is None else Path(path)
     data = path.read_bytes()
-    if path.resolve() == REPORT.resolve():
+    if pinned_selection:
         require(sha256(data).hexdigest() == REPORT_SHA256, 'submitted listener report digest differs')
     return json.loads(data)
 
 
-def verify():
-    return validate(read_report(REPORT))
+def verify(report_path=None):
+    return validate(read_report(report_path))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('report', type=Path, nargs='?', default=REPORT)
+    parser.add_argument('report', type=Path, nargs='?')
     parser.add_argument('--work', type=Path)
     parser.add_argument('--binary', type=Path)
     args = parser.parse_args()

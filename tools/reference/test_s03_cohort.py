@@ -1,9 +1,11 @@
 """Keep publication selection separate from source-bound capture inputs."""
 
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from s03_cohort import COHORT_FILES, CURRENT, SELECTOR, current_cohort
 
@@ -27,6 +29,23 @@ class CohortSelectionTests(unittest.TestCase):
 
     def test_committed_selection_is_complete(self):
         self.assertEqual(current_cohort(), CURRENT)
+
+    def test_candidate_selection_does_not_change_published_selector(self):
+        candidate = self.root / 'evidence/s03/current-refresh-5678efab'
+        candidate.mkdir()
+        for name in COHORT_FILES:
+            (candidate / name).touch()
+        before = self.selector.read_bytes()
+        relative = candidate.relative_to(self.root).as_posix()
+        with patch.dict(os.environ, {'TDNS_S03_COHORT': relative}):
+            self.assertEqual(current_cohort(self.root), candidate)
+        self.assertEqual(self.selector.read_bytes(), before)
+
+    def test_candidate_selection_rejects_escaping_or_incomplete_paths(self):
+        with self.assertRaisesRegex(ValueError, 'invalid S03 cohort selector'):
+            current_cohort(self.root, '../outside')
+        with self.assertRaisesRegex(ValueError, 'incomplete S03 cohort'):
+            current_cohort(self.root, 'evidence/s03/current-refresh-5678efab')
 
     def test_selection_rejects_each_missing_owning_report(self):
         self.assertEqual(current_cohort(self.root), self.folder)

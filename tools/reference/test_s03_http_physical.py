@@ -2,6 +2,8 @@
 
 import copy
 import json
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -25,6 +27,12 @@ class PhysicalCounterTests(unittest.TestCase):
     def test_submitted_report_and_mutations(self):
         self.assertEqual(verifier.verify(), 3)
         self.assertEqual(verifier.verify(require_current=False), 3)
+
+    def test_explicit_staged_report_uses_candidate_validation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'http-physical.json'
+            path.write_text(json.dumps(self.report))
+            self.assertEqual(verifier.verify(report_path=path), 3)
 
     def test_dd8d_build_has_its_own_physical_record_layout(self):
         binary_sha = '50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5'
