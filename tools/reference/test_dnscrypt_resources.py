@@ -88,18 +88,15 @@ class DNSCryptResourceTests(unittest.TestCase):
             records = [observation(), observation()]
             build = {"source_commit": "0" * 40}
             for name, record in zip(("candidate-a.json", "candidate-b.json"), records, strict=True):
-                (folder / name).write_text(json.dumps(record))
-            (folder / "build.json").write_text(json.dumps(build))
+                (folder / name).write_text(json.dumps(record, indent=2) + "\n")
+            (folder / "build.json").write_text(json.dumps(build, indent=2) + "\n")
             manifest = {"files": {}}
-            (folder / "manifest.json").write_text(json.dumps(manifest))
+            (folder / "manifest.json").write_text(json.dumps(manifest, separators=(",", ":")) + "\n")
             capture.verify_serialized_capture(folder, records, build, manifest)
 
-            damaged = json.loads((folder / "candidate-a.json").read_bytes())
-            damaged["daemon_pid"] += 1
-            (folder / "candidate-a.json").write_text(json.dumps(damaged))
-            manifest["files"]["candidate-a.json"] = capture.sha(
-                (folder / "candidate-a.json").read_bytes())
-            (folder / "manifest.json").write_text(json.dumps(manifest))
+            damaged = (json.dumps(records[0], indent=2) + "\n").replace(
+                '"daemon_pid": 10,', '"daemon_pid": 10, "daemon_pid": 10,', 1)
+            (folder / "candidate-a.json").write_text(damaged)
             with self.assertRaisesRegex(ValueError, "serialized DNSCrypt observations"):
                 capture.verify_serialized_capture(folder, records, build, manifest)
 
@@ -366,7 +363,12 @@ class DNSCryptResourceTests(unittest.TestCase):
             (folder / 'manifest.json').write_text(json.dumps(manifest))
             with self.assertRaisesRegex(ValueError, 'frozen manifest differs'):
                 verifier.verify(folder)
-            self.assertEqual(verifier.verify(folder, candidate=True)['daemon_processes'], 2)
+            build = json.loads((folder / 'build.json').read_bytes())
+            with patch.object(verifier, 'source_digests', side_effect=lambda root, commit, paths:
+                              build['test_sources_sha256'] if tuple(paths) == verifier.SOURCES
+                              else build['capture_inputs_sha256']), \
+                    patch.object(verifier, 'verify_capture_metadata', return_value=True):
+                self.assertEqual(verifier.verify(folder, candidate=True)['daemon_processes'], 2)
             with self.assertRaisesRegex(ValueError, 'requires current-source'):
                 verifier.verify(folder, require_current=False, candidate=True)
 

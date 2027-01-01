@@ -105,13 +105,15 @@ def record_from_log(log: bytes) -> dict:
 
 def verify_serialized_capture(folder: Path, records: list[dict], build: dict, manifest: dict) -> None:
     """Reject changes between captured values and the bundle written for verification."""
-    serialized_records = [json.loads((folder / name).read_bytes())
+    expected_records = [(json.dumps(record, indent=2) + "\n").encode() for record in records]
+    serialized_records = [(folder / name).read_bytes()
                           for name in ("candidate-a.json", "candidate-b.json")]
-    if serialized_records != records:
+    if serialized_records != expected_records:
         raise ValueError("serialized DNSCrypt observations differ from captured records")
-    if json.loads((folder / "build.json").read_bytes()) != build:
+    if (folder / "build.json").read_bytes() != (json.dumps(build, indent=2) + "\n").encode():
         raise ValueError("serialized DNSCrypt build differs from captured metadata")
-    if json.loads((folder / "manifest.json").read_bytes()) != manifest:
+    if ((folder / "manifest.json").read_bytes()
+            != (json.dumps(manifest, separators=(",", ":")) + "\n").encode()):
         raise ValueError("serialized DNSCrypt manifest differs from captured metadata")
 
 

@@ -22,21 +22,20 @@ separate scopes. Broader residency and pressure qualification remain open.
 <!-- replay status -->
 
 - Selected [Q046 configured routes](candidate-resource-comparison.json) from `044c1f6a`.
-- Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `f04f2270`.
+- Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `373ca3bc`.
 - [Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded `q046-dnscrypt-ownership` as **passed**.
 
 <!-- end replay status -->
 
 <a name="current-schema-7-pair"></a>
-## Current schema-7 pair at `e0ab8770`
+## Current schema-7 pair at `044c1f6a`
 
-The two isolated candidate captures were produced by the hosted
-[Q046 capture workflow](../../.github/workflows/q046-resource-capture.yml)
-at `e0ab8770beac96e28e0bd9fff3a112ffcfa15c85`. Both use Rust 1.99.1,
+The two isolated candidate captures bind to source
+`044c1f6a33109d5f31befc65e0b3089759009b54`. Both use Rust 1.99.1,
 `x86_64-unknown-linux-gnu`, the default feature set and the same daemon
 SHA-256. Their distinct network namespaces and process IDs are retained in the
-reports. The workflow replayed the current-source verifier before publishing
-artifact `18378975695`; its archive SHA-256 is
+reports. The earlier hosted workflow artifact `18378975695` at `e0ab8770` is
+historical; its archive SHA-256 was
 `3cfb31b1cfb209df82e8122884f13515ec167c564547e7f845eb36b323ab99a4`.
 
 The pair maps all 13 original configured-route fields and records 26
@@ -48,11 +47,11 @@ candidate-only. Independent review is pending; this evidence does not close
 Q046 or S01.
 
 Committed report SHA-256 values are
-`14bb18445238bf51ec133df2e13e909b0163b50c40763d63155c3e0a88ffe5a3` for
+`5d1b60b2fe8507e6553d7733ac3eb1a50c8b0c06f243bc5e0cf2439e540dc489` for
 candidate A,
-`ca2040aca0aac312204ad83151b2fcf31fdbe78408b423e8ef1ffff8f13c9096` for
+`cf54834882bd6ae66d45a566a413328fd091c21714f1b0ff76c1d03e7f92b764` for
 candidate B and
-`1a8b3a0badbbb037029e9b9856b3d563de50162cf7229e861a6f5e4960892c4b` for the
+`1377a530a7f4560a3b5daecd2417c338969ad41e3e65627aeef356d6aa50de1f` for the
 comparison.
 
 The previous configured-route pair at `b28217e9` and DNSCrypt lifecycle pair
@@ -60,7 +59,7 @@ at `eed03bdb` are historical after the native failure-cache source update.
 The earlier route pair is preserved in
 [the `98f5bf63` archive](q046-configured-98f5bf63/README.md).
 
-The feature-enabled DNSCrypt lifecycle was recaptured from `f04f2270` in two
+The feature-enabled DNSCrypt lifecycle was recaptured from `373ca3bc` in two
 isolated daemon processes. Its 14 lifecycle samples, four peer requests, four
 client replies and 24 listener observations pass the candidate and pinned
 current-source verifier. Original DNSCrypt counters remain unmeasured, and
@@ -83,11 +82,9 @@ acceptance and independent review remain open.
 The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
 passed the prior selected pair. The schema-3 capture passed its current-source
 verifier and the [registered replay at `808d3ae0`](replay-q046-dnscrypt-808d3ae0.json)
-passed the refreshed campaign. It reported `requalification_required` inputs
-against the older baseline; the campaign baseline now points to tested commit
-`808d3ae0`.
-After the baseline update, the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f15f9.json)
-passed again with `unchanged_inputs`.
+passed with `requalification_required` inputs against its then-current
+baseline. The baseline was updated before the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f15f9.json),
+which passed with `unchanged_inputs`. These runs predate the current pair.
 
 ## Historical configured-route pair at `b28217e9`
 
@@ -96,7 +93,7 @@ The two isolated configured-route runs at `b28217e9` bind to daemon source
 reproduces 13 original field mappings, 25 candidate-only fields, and all 63
 candidate plus 14 original rejection controls. The separate
 [feature-enabled lifecycle pair](dnscrypt-ownership-current/manifest.json)
-binds its daemon and compiled observer to `f04f2270`, records 14 lifecycle
+binds its daemon and compiled observer to `373ca3bc`, records 14 lifecycle
 samples, four peer requests, four client replies and 24 listener observations
 across two daemons. Schema 3 binds the observer source and capture helpers and
 retains clean and compiler logs by digest. Original DNSCrypt counters remain
