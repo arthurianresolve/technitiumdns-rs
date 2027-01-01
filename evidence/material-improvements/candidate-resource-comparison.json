@@ -2,8 +2,8 @@
   "schema": "q046-resource-comparison-v7",
   "case_id": "S01-RESOURCE-001",
   "verdict": "Configured UDP and DoT lifecycles, iterative root-to-leaf rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
-  "candidate_source_commit": "b28217e97e80087245a6e4859298edaa04632723",
-  "candidate_daemon_sha256": "063fa9c6eb16a762f6c7bb49e861f6d0fa097419e85648db4f9281f3ea6fd211",
+  "candidate_source_commit": "e0ab8770beac96e28e0bd9fff3a112ffcfa15c85",
+  "candidate_daemon_sha256": "e573ce51b065f91175521b813f0b7d13c848227a3c2ec23300ca603a8ee9a9f3",
   "lockfile_sha256": "19b4c7b6ad4af1e6b47c3e390b157665ae61ccd81b9cd46a20e9b8300f46a2ec",
   "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
   "rustc": "1.99.1",
@@ -11,12 +11,12 @@
   "features": "default",
   "candidate_captures": {
     "a": {
-      "process_id": 286950,
-      "sha256": "b1538dedd4b0a2297ddaa548d7fb68cdd868683b4d6b6dd39f0bf8d66b80971f"
+      "process_id": 6285,
+      "sha256": "14bb18445238bf51ec133df2e13e909b0163b50c40763d63155c3e0a88ffe5a3"
     },
     "b": {
-      "process_id": 287037,
-      "sha256": "86e5a490d46b4555d82bf38dccdc3027e911b3ebf6c9506cd817ccaaefa86027"
+      "process_id": 6376,
+      "sha256": "ca2040aca0aac312204ad83151b2fcf31fdbe78408b423e8ef1ffff8f13c9096"
     }
   },
   "original_source_commit": "6885743720174d169420d662dce85334cba6ae47",
@@ -369,6 +369,10 @@
     "held explicit UDP owner omitted",
     "explicit UDP owner retained after release",
     "managed DoT double counted as explicit TCP",
+    "missing native failure-cache byte limit",
+    "wrong native failure-cache byte limit",
+    "charged empty native failure cache",
+    "native failure-cache eviction without failures",
     "missing Hickory cache ownership",
     "incorrect Hickory recursor count",
     "Hickory cache entries exceed capacity",
@@ -5046,6 +5050,304 @@
         }
       },
       "result": "Candidate-only field. The original has no equivalent gauge; no parity claim is made."
+    },
+    {
+      "original": "native failure-cache byte and eviction ownership",
+      "original_value": "not exposed by the original resource report",
+      "candidate": "native_resource_budget.failure_byte_limit, failure_reserved_bytes, failure_fifo_evictions",
+      "candidate_value": {
+        "a": {
+          "native_udp": {
+            "after_both_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_first_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_peer_release": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_rejoin": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_shutdown": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_warm": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "two_callers": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            }
+          },
+          "native_dot": {
+            "after_both_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_first_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_peer_release": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_rejoin": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_reuse": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_shutdown": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_warm": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "two_callers": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            }
+          },
+          "iterative": {
+            "after_both_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_first_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_peer_release": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_rejoin": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_shutdown": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_warm": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "two_callers": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            }
+          },
+          "deadline_rejoin": {
+            "after_peer_release": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_rejoin": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_shutdown": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "survivor_waiting_after_deadline": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "two_deadline_callers": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            }
+          }
+        },
+        "b": {
+          "native_udp": {
+            "after_both_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_first_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_peer_release": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_rejoin": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_shutdown": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_warm": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "two_callers": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            }
+          },
+          "native_dot": {
+            "after_both_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_first_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_peer_release": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_rejoin": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_reuse": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_shutdown": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_warm": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "two_callers": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            }
+          },
+          "iterative": {
+            "after_both_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_first_disconnect": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_peer_release": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_rejoin": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_shutdown": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_warm": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "two_callers": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            }
+          },
+          "deadline_rejoin": {
+            "after_peer_release": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_rejoin": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "after_shutdown": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "survivor_waiting_after_deadline": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            },
+            "two_deadline_callers": {
+              "failure_byte_limit": 8192,
+              "failure_reserved_bytes": 0,
+              "failure_fifo_evictions": 0
+            }
+          }
+        }
+      },
+      "result": "Candidate-only charged-byte and FIFO telemetry. Charges estimate retained key and metadata bytes, not allocator or process RSS."
     }
   ],
   "explicit_peer_socket_ownership": {
@@ -5175,7 +5477,7 @@
     }
   },
   "candidate_network_namespaces": [
-    "net:[4026532658]",
-    "net:[4026532713]"
+    "net:[4026532306]",
+    "net:[4026532361]"
   ]
 }

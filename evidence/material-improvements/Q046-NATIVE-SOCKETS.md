@@ -20,32 +20,45 @@ The default-feature schema-7 pair and the feature-enabled lifecycle pair have
 separate scopes. Broader residency and pressure qualification remain open.
 
 <a name="current-schema-7-pair"></a>
-## Selected schema-7 pair (historical)
+## Current schema-7 pair at `e0ab8770`
 
-<!-- replay status -->
+The two isolated candidate captures were produced by the hosted
+[Q046 capture workflow](../../.github/workflows/q046-resource-capture.yml)
+at `e0ab8770beac96e28e0bd9fff3a112ffcfa15c85`. Both use Rust 1.99.1,
+`x86_64-unknown-linux-gnu`, the default feature set and the same daemon
+SHA-256. Their distinct network namespaces and process IDs are retained in the
+reports. The workflow replayed the current-source verifier before publishing
+artifact `18378975695`; its archive SHA-256 is
+`3cfb31b1cfb209df82e8122884f13515ec167c564547e7f845eb36b323ab99a4`.
 
-- Selected [Q046 configured routes](candidate-resource-comparison.json) from `b28217e9`.
-- Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `eed03bdb`.
-- [Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded `q046-dnscrypt-ownership` as **passed**.
+The pair maps all 13 original configured-route fields and records 26
+candidate-only fields. It checked 42 samples in each capture and rejected all
+67 candidate plus 14 original negative controls. Its source-bound verifier
+reproduces the comparison. The original does not expose equivalent native
+socket-owner or Hickory cache gauges, so those observations remain
+candidate-only. Independent review is pending; this evidence does not close
+Q046 or S01.
 
-<!-- end replay status -->
+Committed report SHA-256 values are
+`14bb18445238bf51ec133df2e13e909b0163b50c40763d63155c3e0a88ffe5a3` for
+candidate A,
+`ca2040aca0aac312204ad83151b2fcf31fdbe78408b423e8ef1ffff8f13c9096` for
+candidate B and
+`1a8b3a0badbbb037029e9b9856b3d563de50162cf7229e861a6f5e4960892c4b` for the
+comparison.
 
-The configured-route pair was recaptured at `b28217e9` after the shutdown
-settling code changed. The earlier route pair is preserved in
-[the `98f5bf63` archive](q046-configured-98f5bf63/README.md). The DNSCrypt
-pair was recaptured at `eed03bdb`. Both source-bound verifiers passed for
-their captured revisions. The native failure-cache update changed resolver
-inputs, so rerun the source checks and recapture any affected pair before
-calling either artifact current. The targeted registered `q046-dnscrypt-ownership` campaign passed at `113eb7ed`
-with unchanged inputs. No full 36-campaign replay has been published.
+The previous configured-route pair at `b28217e9` and DNSCrypt lifecycle pair
+at `eed03bdb` are historical after the native failure-cache source update.
+The earlier route pair is preserved in
+[the `98f5bf63` archive](q046-configured-98f5bf63/README.md). The
+feature-enabled DNSCrypt pair still needs a fresh capture and current-source
+replay. No full 36-campaign replay has been published.
 
 Native failure-cache ownership now has a charged-byte budget derived from the
 configured answer-cache byte budget and capped at 1 MiB. The native resource
 record reports retained charge and FIFO pressure separately from answer-cache
 bytes. These are estimated retained key and metadata charges, not RSS. The
-selected schema-7 pair predates this runtime change. Rerun its current-source
-check and recapture it before it can qualify the new fields; recheck the
-feature-enabled DNSCrypt pair against the changed runtime as well. S01
+current configured-route pair includes that bounded accounting. S01
 acceptance and independent review remain open.
 
 The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
@@ -56,6 +69,8 @@ against the older baseline; the campaign baseline now points to tested commit
 `808d3ae0`.
 After the baseline update, the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f15f9.json)
 passed again with `unchanged_inputs`.
+
+## Historical configured-route pair at `b28217e9`
 
 The two isolated configured-route runs at `b28217e9` bind to daemon source
 `b28217e97e80087245a6e4859298edaa04632723`. The current-source verifier
@@ -72,9 +87,7 @@ The v7 native resource report adds failure-cache byte limits, reserved charge,
 expiry records, and FIFO evictions. Current-source verification requires
 native report v7 and all 26 candidate-only mappings; the selected v6 native
 reports remain replayable only as historical evidence. The comparator rejects
-nonzero FIFO evictions for this zero-failure schedule. Recapture the configured
-route and feature-enabled pairs against the updated resolver before claiming
-current-source coverage.
+nonzero FIFO evictions for this zero-failure schedule.
 
 The published replay at `d5534219` used the earlier
 [configured-route comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/d5534219/evidence/material-improvements/candidate-resource-comparison.json)
