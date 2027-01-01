@@ -23,6 +23,7 @@ separate scopes. Broader residency and pressure qualification remain open.
 
 - Selected [Q046 configured routes](candidate-resource-comparison.json) from `49bf250a`.
 - Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `1b5115e8`.
+- The [integrated native-condition profile](q046-native-quiescence-integrated.json) was replayed from a clean snapshot at `4db76ecb`; its registered inputs were unchanged.
 - The [replay at `c0a58dcd`](replay-c0a58dcd.json) passed for its then-registered
   DNSCrypt inputs. It predates the selected pair at `1b5115e8` and does not
   qualify that pair.
