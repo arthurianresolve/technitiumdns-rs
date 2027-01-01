@@ -62,6 +62,20 @@ class PhysicalCounterTests(unittest.TestCase):
             names_sha='82ddee4e624c1ad07297b2f089499beffe9a028c4f3d0a039238c92830935b21',
         ))
 
+    def test_ce030_build_has_its_own_physical_record_layout(self):
+        binary_sha = 'c0a110755a70e44f66a94126a1623b768c3eb0e03e31dcf3c3dacd2f200222ac'
+        self.assertEqual(verifier.capture.record_ids(binary_sha), (5319, 14518))
+        self.assertEqual(physical.LAYOUTS[binary_sha], physical.Layout(
+            records=52717,
+            counters=105569,
+            names=1244744,
+            counter_delta=844552,
+            address_delta=20592208,
+            build_id=bytes.fromhex('3baf46548edde900ee545706704f9fe049e1add5'),
+            data_sha='9f2e8bf064bd3693579f23e9a7828c3b7ddedf4747b7dfed4b731549c78d8f5e',
+            names_sha='70c508b7c1d064098d97a86b842a7c4528855316bb4710d1b5228856e3649dd2',
+        ))
+
     def test_unknown_executable_cannot_reuse_a_counter_layout(self):
         metadata = copy.deepcopy(self.metadata)
         metadata['binary_sha256']['instrumented'] = '0' * 64

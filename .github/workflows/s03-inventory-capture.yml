@@ -139,6 +139,7 @@ jobs:
           PY
 
           cohort="evidence/s03/current-refresh-${GITHUB_SHA:0:8}"
+          printf 'S03_COHORT_FOLDER=%s\n' "$cohort" >> "$GITHUB_ENV"
           previous=$(python3 -B -c 'import json; print(json.load(open("evidence/s03/current-cohort.json"))["folder"])')
           mkdir -p "$GITHUB_WORKSPACE/$cohort"
           for name in multi-interface-udp.json client-admission-cli.json listener-socket.json \
@@ -230,6 +231,6 @@ jobs:
           path: |
             .reference/s03-inventory-retained/
             evidence/s03/current-cohort.json
-            evidence/s03/current-refresh-${{ github.sha }}/
+            ${{ env.S03_COHORT_FOLDER }}/
           include-hidden-files: true
           if-no-files-found: warn
