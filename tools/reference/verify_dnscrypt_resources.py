@@ -283,9 +283,13 @@ def verify_capture_metadata(manifest, build, *, committed_inputs, current_inputs
     return True
 
 
-def verify(folder=FOLDER, *, require_current=True):
+def verify(folder=FOLDER, *, require_current=True, candidate=False):
+    require(type(candidate) is bool, 'DNSCrypt candidate mode must be boolean')
+    require(not candidate or require_current,
+            'DNSCrypt candidate mode requires current-source qualification')
     raw = (folder / 'manifest.json').read_bytes()
-    require(sha(raw) in MANIFEST_SHAS, 'DNSCrypt frozen manifest differs')
+    if not candidate:
+        require(sha(raw) in MANIFEST_SHAS, 'DNSCrypt frozen manifest differs')
     manifest = json.loads(raw)
     require(type(manifest['schema']) is int and manifest['schema'] in (1, 2, MANIFEST_SCHEMA)
             and manifest['case'] == CASE
@@ -331,5 +335,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--folder', type=Path, default=FOLDER)
     parser.add_argument('--archive', action='store_true', help='Validate recorded scope without current-runtime credit')
+    parser.add_argument('--candidate', action='store_true',
+                        help='Validate a fresh current-source capture before its manifest is pinned')
     args = parser.parse_args()
-    print(json.dumps(verify(args.folder, require_current=not args.archive), indent=2))
+    if args.candidate and args.archive:
+        parser.error('--candidate cannot be combined with --archive')
+    print(json.dumps(verify(args.folder, require_current=not args.archive,
+                            candidate=args.candidate), indent=2))

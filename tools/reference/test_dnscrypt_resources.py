@@ -338,6 +338,9 @@ class DNSCryptResourceTests(unittest.TestCase):
             (folder / 'manifest.json').write_text(json.dumps(manifest))
             with self.assertRaisesRegex(ValueError, 'frozen manifest differs'):
                 verifier.verify(folder)
+            self.assertEqual(verifier.verify(folder, candidate=True)['daemon_processes'], 2)
+            with self.assertRaisesRegex(ValueError, 'requires current-source'):
+                verifier.verify(folder, require_current=False, candidate=True)
 
 
 if __name__ == '__main__':

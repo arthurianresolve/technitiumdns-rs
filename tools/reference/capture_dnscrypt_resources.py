@@ -25,6 +25,7 @@ from verify_dnscrypt_resources import (
     RUN_ARGUMENTS,
     RUN_COMMAND,
     verify_capture_sources,
+    verify as verify_candidate,
     verify_pair,
 )
 
@@ -212,11 +213,6 @@ def capture(args) -> dict:
     if any(record[key] != build[key] for record in records for key in (
         "daemon_sha256", "observer_sha256"
     )):
-        raise ValueError("daemon or observer binary changed between isolated runs")
-
-    if any(record[key] != build[key] for record in records for key in (
-        "daemon_sha256", "observer_sha256"
-    )):
         raise ValueError("executed daemon or observer differs from the fresh Cargo artifacts")
 
     args.output_dir.mkdir(parents=True)
@@ -242,6 +238,8 @@ def capture(args) -> dict:
         "review_status": "pending independent review; no S01 acceptance or performance/structural-coverage credit",
     }
     (args.output_dir / "manifest.json").write_text(json.dumps(manifest, separators=(",", ":")) + "\n")
+    if verify_candidate(args.output_dir, candidate=True) != summary:
+        raise ValueError("serialized DNSCrypt candidate differs from the captured observations")
     return {
         "source_commit": source_commit,
         "manifest_sha256": sha((args.output_dir / "manifest.json").read_bytes()),
