@@ -2,7 +2,7 @@
   "schema": "q046-resource-comparison-v7",
   "case_id": "S01-RESOURCE-001",
   "verdict": "Configured UDP and DoT lifecycles, iterative root-to-leaf rejoin, warm replies, same-stream DoT reuse and deadline outcomes matched in both trials.",
-  "candidate_source_commit": "1b5115e8d9a227a28b8bc92dcadf1fd0a6c0e3a5",
+  "candidate_source_commit": "49bf250a2eb1d0e3a545c9cffe56583a85de79c5",
   "candidate_daemon_sha256": "39a49b782f4513179339f55971d63c7a591abc8f0fd0f1fe392331e23e139a68",
   "lockfile_sha256": "19b4c7b6ad4af1e6b47c3e390b157665ae61ccd81b9cd46a20e9b8300f46a2ec",
   "input_sha256": "71d70c9e2d1dc37b5b475803de8da877ef312d3fdcf5e1c3add998acb6790ea3",
@@ -11,12 +11,12 @@
   "features": "default",
   "candidate_captures": {
     "a": {
-      "process_id": 841188,
-      "sha256": "5c509c17da669e45375f50c439a0d53b0da22af43b1988fd74131ece0092a61e"
+      "process_id": 1415072,
+      "sha256": "9055dcf46302609b2d0cf98bad38cee7706f98afe0e67e80e1ccc49048f51f55"
     },
     "b": {
-      "process_id": 847557,
-      "sha256": "5e3767a3e87de5871dfecf1dc6c158f39f9fa44deaa9ea619af2d9f9d3835282"
+      "process_id": 1415164,
+      "sha256": "b819a82ab6b4278f95bf8dec16907ced5fa27910c8a7f9307749fb846cf78f00"
     }
   },
   "original_source_commit": "219313987868119a2a1ddae6e630e54dec25df67",

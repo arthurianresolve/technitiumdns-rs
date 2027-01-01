@@ -21,7 +21,7 @@ separate scopes. Broader residency and pressure qualification remain open.
 
 <!-- replay status -->
 
-- Selected [Q046 configured routes](candidate-resource-comparison.json) from `1b5115e8`.
+- Selected [Q046 configured routes](candidate-resource-comparison.json) from `49bf250a`.
 - Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `1b5115e8`.
 - The [replay at `c0a58dcd`](replay-c0a58dcd.json) passed for its then-registered
   DNSCrypt inputs. It predates the selected pair at `1b5115e8` and does not
@@ -34,13 +34,15 @@ separate scopes. Broader residency and pressure qualification remain open.
 <!-- end replay status -->
 
 <a name="current-schema-7-pair"></a>
-## Current schema-7 pair at `1b5115e8`
+## Current schema-7 pair at `49bf250a`
 
 The two isolated candidate captures bind to source
-`1b5115e8d9a227a28b8bc92dcadf1fd0a6c0e3a5`. Both use Rust 1.99.1,
+`49bf250a2eb1d0e3a545c9cffe56583a85de79c5`. Both use Rust 1.99.1,
 `x86_64-unknown-linux-gnu`, the default feature set and daemon SHA-256
 `39a49b782f4513179339f55971d63c7a591abc8f0fd0f1fe392331e23e139a68`.
 Their distinct network namespaces and process IDs are retained in the reports.
+Each capture passed the isolated current-source lifecycle test, including the
+10-second iterative deadline and held-flight rejoin.
 The earlier hosted workflow artifact `18378975695` at `e0ab8770` is historical;
 its archive SHA-256 was
 `3cfb31b1cfb209df82e8122884f13515ec167c564547e7f845eb36b323ab99a4`.
@@ -55,12 +57,12 @@ Hickory cache gauges, so those observations remain candidate-only. Independent
 review is pending; this evidence does not close Q046 or S01.
 
 Committed candidate A and candidate B SHA-256 values are
-`645a5c1ae6611271238067e842037cedc53027eb647b9276fb85fa21feedea9e` and
-`41984c68e07cd3da716cf1f15449365456a8993d9bf731ab3b4426e0b6f0545d`. The
+`9055dcf46302609b2d0cf98bad38cee7706f98afe0e67e80e1ccc49048f51f55` and
+`b819a82ab6b4278f95bf8dec16907ced5fa27910c8a7f9307749fb846cf78f00`. The
 baseline comparison SHA-256 is
-`42d9dcdb6224cf816821b77020133c2de1129b343ed76c7d6d08e3221e70e30a`; the
+`ac88704fa583f86ef03eb3e6de06934ea86892aa6ebbbf510ace875cbb24747c`; the
 supplemental-original comparison SHA-256 is
-`8b716518e8eec003014b8efca21cba2a80d8bbdcbd663f7fcb76a23c4455698b`.
+`e73ac43744eadb48d86e8b61db922238c251da1aecb9d4cf446a9a9a6a5a1e7e`.
 
 The previous configured-route pair at `b28217e9` and DNSCrypt lifecycle pair
 at `eed03bdb` are historical after the native failure-cache source update.
@@ -73,7 +75,7 @@ in the [`044c1f6a` archive](q046-configured-044c1f6a/README.md) and
 
 The [supplemental original repeat](original-resource-reporting/q046-repeat-20270101/README.md)
 adds two fresh pinned-original processes. The selected Rust reports at
-`1b5115e8` replay against this cohort as well as the earlier pinned-original
+`49bf250a` replay against this cohort as well as the earlier pinned-original
 baseline, mapping the same 13 original fields. Both comparisons use the same
 candidate report pair. Independent review, unmeasured resource owners,
 structural coverage and S01 acceptance remain open.
