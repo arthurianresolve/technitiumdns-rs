@@ -396,6 +396,7 @@ class CampaignManifestInputs(unittest.TestCase):
     def test_archived_builds_include_shared_parents_and_schedules(self):
         """Derive prior manifests from tracked submissions independently of the registry."""
         import verify_forwarder_trials
+        import verify_forwarder_process_matrix
 
         root = evidence_freshness.ROOT
         tracked = subprocess.check_output(['git', 'ls-files', '--', 'evidence/s05', 'evidence/s06'],
@@ -427,6 +428,10 @@ class CampaignManifestInputs(unittest.TestCase):
                        for name in ('candidate-a', 'candidate-b', 'comparison'))
         forward.update(f'evidence/s05/denial-current-22c13e01/{name}.json'
                        for name in ('candidate-a', 'candidate-b', 'comparison'))
+        current_matrix = verify_forwarder_process_matrix.FOLDER
+        self.check_inputs('integrated-forwarder', [current_matrix.relative_to(root).as_posix()])
+        forward.update(path.relative_to(root).as_posix()
+                       for path in current_matrix.rglob('*') if path.is_file())
         self.check_inputs('integrated-forwarder', forward)
 
     def test_frozen_inputs_used_outside_build_manifests(self):

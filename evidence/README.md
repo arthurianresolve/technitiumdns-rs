@@ -71,6 +71,7 @@ The configured-route Q046 check runs separately.
 | [S04 policy feed](s04/feed-status/decisions-5963cd6d.json) | `5963cd6d` |
 | [S05 integrated forwarding](s05/integrated-forwarder-0ef9624d/build.json) | `0ef9624d` |
 | [S05 current-source requalification](s05/integrated-forwarder-current-source-requalification.json) | `4e8cfc50` |
+| [S05 current integrated process matrix](s05/integrated-forwarder-current-397c3926/manifest.json) | `397c3926` |
 | [S05 current signed ECS matrix](s05/signed-ecs-current-d38f800a/builds.json) | `d38f800a` |
 | [S05 current signed authority pair](s05/integrated-current-e9f2c737/build.json) | `e9f2c737` |
 

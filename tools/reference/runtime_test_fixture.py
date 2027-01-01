@@ -114,8 +114,11 @@ def _populate(root, commit, profile=None):
             shutil.copytree(ROOT / relative, root / relative, dirs_exist_ok=True)
     if commit == S05_FORWARDER_FIXTURE:
         for relative in ('evidence/s05/denial-current-fde05d41',
+                         'evidence/s05/integrated-forwarder-current-397c3926',
                          'evidence/s05/forwarder-regressions-4e8cfc50'):
             shutil.copytree(ROOT / relative, root / relative, dirs_exist_ok=True)
+        shutil.copy2(ROOT / 'evidence/material-improvements/q046-native-quiescence-integrated.json',
+                     root / 'evidence/material-improvements/q046-native-quiescence-integrated.json')
     if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() != commit:
         raise ValueError('test checkout differs from the pinned revision')
 

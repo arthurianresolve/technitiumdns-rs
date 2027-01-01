@@ -1313,6 +1313,7 @@
         "evidence/s05/forwarder-regressions-4e8cfc50/report.json",
         "evidence/s05/integrated-forwarder-current-source-requalification.json",
         "evidence/s05/integrated-forwarder-current-source-requalification.md",
+        "evidence/s05/integrated-forwarder-current-397c3926",
         "evidence/material-improvements/q046-native-quiescence-integrated.json"
       ],
       "checker": "tools/reference/verify_integrated_forwarder.py",

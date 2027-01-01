@@ -65,7 +65,7 @@ PRE_4D5426_FOLDER = S05 / 'integrated-forwarder-4d5426ec'
 PRE_C76_FOLDER = S05 / 'integrated-forwarder-c76eb208'
 FOLDER = S05 / 'integrated-forwarder-0ef9624d'
 CURRENT_SOURCE_REQUALIFICATION = S05 / 'integrated-forwarder-current-source-requalification.json'
-CURRENT_SOURCE_REQUALIFICATION_SHA = '30ecb72257e9a632ea76d912f246492e48d775e0692475bc6842308bce16ce54'
+CURRENT_SOURCE_REQUALIFICATION_SHA = 'a3eda0f4fa9d4b89d17482eb482f14413c2caaf0ea0b39e401eadfd3dc09bfcd'
 Q046_INTEGRATED_PATH = 'evidence/material-improvements/q046-native-quiescence-integrated.json'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
@@ -368,9 +368,16 @@ def validate_current_source_requalification(build, record=None):
             and len(q046_record['candidate_pairs']) == 3
             and q046['review_status'] == 'pending independent review',
             'Q046 current-source shutdown evidence binding differs')
-    require(record['full_process_matrix_replayed'] is False
-            and record['review_status'] == 'candidate source-scope requalification; independent review pending',
-            'integrated-forwarder requalification overstates its scope')
+    # Import after this module has finished loading; the specialized matrix
+    # checker also uses the source helpers above when it validates captures.
+    from verify_forwarder_process_matrix import verify as verify_process_matrix
+
+    process_matrix = verify_process_matrix(record.get('process_matrix_capture'),
+                                           expected_source=current)
+    require(record['full_process_matrix_replayed'] is True
+            and record['review_status'] ==
+            'candidate full process-matrix requalification; independent review pending',
+            'integrated-forwarder requalification understates or overstates its scope')
     return dict(
         base_source_commit=base,
         current_source_commit=current,
@@ -379,7 +386,9 @@ def validate_current_source_requalification(build, record=None):
         forwarding_tests=forwarding['test_result']['passed'],
         q046_shutdown_tests=shutdown['test_result']['passed'],
         resolver_pool_tests=pool['test_result']['passed'],
-        full_process_matrix_replayed=False,
+        full_process_matrix_replayed=True,
+        process_matrix_daemons=process_matrix['processes'],
+        process_matrix_manifest_sha256=record['process_matrix_capture']['sha256'],
         review_status=record['review_status'],
     )
 

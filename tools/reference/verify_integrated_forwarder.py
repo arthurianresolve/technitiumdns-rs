@@ -9,6 +9,7 @@ from observe_cache import verify_pair
 import replay_native_ecs_zero_denial as denial
 from reviewed_evidence import verify_group
 import verify_forwarder_trials as trials
+import verify_forwarder_process_matrix as current_matrix
 from runtime_qualification import qualify_runtime_source
 from verify_s05_gap_evidence import validate_integrated_build
 from verify_integrated_denial_supplement import verify as verify_denial_supplement
@@ -140,12 +141,19 @@ def verify():
     # supplemental pair is an independently retained historical repetition,
     # so it must remain bound to its own archived images.
     supplement = verify_denial_supplement(excluded_pids=seen)
+    requalification = json.loads(trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes())
+    process_matrix = current_matrix.verify(
+        requalification['process_matrix_capture'],
+        expected_source=source_requalification['current_source_commit'],
+        excluded_pids=seen,
+    )
     return dict(source_requalification=source_requalification,
                 authority_controls=94, signed_ecs_replies=replies, signed_ecs_snapshots=snapshots,
                 denial_publications=16, forwarding_tests=len(build['forwarding_tests']['passed']),
                 denial_refresh_daemons=denial_refresh_daemons,
                 supplemental_denial_daemons=supplement['processes'],
-                supplemental_denial_publications=supplement['cache_publications'])
+                supplemental_denial_publications=supplement['cache_publications'],
+                current_process_matrix_daemons=process_matrix['processes'])
 
 
 if __name__ == '__main__':

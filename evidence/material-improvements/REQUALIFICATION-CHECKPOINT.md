@@ -27,17 +27,16 @@ and zero-cap schedules. It verifies only this matrix. The authority pair and
 other stale follow-ups remain separate, and the full integrated process matrix
 is still unqualified.
 
-## Signed integrated authority refresh at `e9f2c737`
+## Current integrated process matrix at `397c3926`
 
-The [current-source authority pair](../s05/integrated-current-e9f2c737/README.md)
-passed independently: 94 local-authority controls across two distinct 47-case
-process runs, with 109 ordered result lines in each. Its build and source
-bindings are checked by a separate verifier. The integrated bundle remains
-pinned to its original source. The current-source requalification binds the
-resolver pool and shutdown changes to their source diffs and locked release
-regressions. A fresh denial pair covers current wire and peer-work observations.
-The 162-daemon process matrix remains unqualified; no current signed authority
-or ECS matrix is inferred from this scoped evidence.
+[The S05 process matrix](../s05/integrated-forwarder-current-397c3926/README.md)
+replayed 162 fresh daemons against the same runtime tree as the current-source
+requalification. Its two authority runs each cover 47 controls (94 total),
+alongside 512 signed ECS replies, 256 ECS cache snapshots and 16 denial cache
+publications. The verifier binds
+the reports, build roles, source inventory and distinct process IDs. The 32
+RRSIG differences and independent review remain open; no MC/DC credit or S05
+acceptance follows.
 
 ## Latest recorded 46-check follow-up replay
 

@@ -162,16 +162,16 @@
     "mcdc_records": 0,
     "review_status": "pending independent review"
   },
-  "full_process_matrix_replayed": false,
+  "full_process_matrix_replayed": true,
   "limits": [
-    "The 162-daemon integrated forwarder process matrix remains bound to its original source commit; it is not relabeled as current-source evidence.",
-    "The measured runtime delta is limited to crates/tdns-resolver/src/pool.rs and crates/tdnsd/src/main.rs, each bound by base/current Git blobs and diff hashes.",
-    "Current-source locked release forwarding, Q046 shutdown, and resolver pool test suites passed; these tests do not replace the integrated process matrix.",
-    "The prior Q046 integrated condition profile maps NativeSocketSnapshot::quiescent. Its native_sockets.rs and main.rs source files and Cargo.lock are identical at current source; only pool.rs differs. Its three pairs remain candidates with no MC/DC credit.",
-    "The current-source denial pair is captured at fde05d41 and has no direct cache-state observations.",
-    "Original comparisons, full process-matrix recapture, independent review and S05 acceptance remain separate."
+    "The 162-daemon primary integrated forwarder process matrix was freshly replayed at 397c3926, which has the same runtime tree as the current-source requalification commit.",
+    "The measured runtime delta from the original matrix source to the current process-matrix source is limited to crates/tdns-resolver/src/pool.rs and crates/tdnsd/src/main.rs, each bound by base/current Git blobs and diff hashes.",
+    "Current-source locked release forwarding, Q046 shutdown, and resolver pool test suites passed; these tests supplement the independently captured process matrix.",
+    "The prior Q046 integrated condition profile maps NativeSocketSnapshot::quiescent. Its native_sockets.rs, main.rs, and Cargo.lock inputs are unchanged between profile source 43b2986d and test requalification source 4e8cfc50; the only path under crates that changed is crates/tdnsd/tests/connection_pool.rs. There is no runtime delta in that comparison. Its three pairs remain candidates with no MC/DC credit.",
+    "The denial portion of the new matrix includes two ordinary stock runs and two independent cache observers with 16 verified cache-publication observations.",
+    "The fresh process matrix preserves the 32 pending RRSIG differences. Independent review, disposition of those differences, structural coverage, and S05 acceptance remain open."
   ],
-  "review_status": "candidate source-scope requalification; independent review pending",
+  "review_status": "candidate full process-matrix requalification; independent review pending",
   "current_denial_source_commit": "fde05d4196160915c85a027fed6e9d5ae2833e0d",
   "current_forwarding_test_inputs": {
     "source_commit": "4e8cfc5057f68801129fef313baab7bddb28d4f9",
@@ -259,5 +259,11 @@
       "crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs": "0cd34a976b1e9df8cb4b101461376a129fc0e09a4b3020fd61dc1fc477f09a46",
       "evidence/s05/resolver-multi-target-option-sharing-inputs.json": "2025852d4c6844be55e1eb70a5c4123b2f8b5388fd8531d748722d56a169a1bb"
     }
+  },
+  "process_matrix_capture": {
+    "path": "evidence/s05/integrated-forwarder-current-397c3926/manifest.json",
+    "sha256": "a7cae5584cca0d6545f0956429b5527d211d9659334d589649fc3f76060e1b6c",
+    "source_commit": "397c3926ff53bf5f7d2b96653a407d2a08191334",
+    "primary_process_count": 162
   }
 }

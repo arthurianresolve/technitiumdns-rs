@@ -19,7 +19,8 @@ class IntegratedForwarderTests(unittest.TestCase):
         cls.enterClassContext(recorded_runtime(S05_FORWARDER_FIXTURE, 'verify_forwarder_trials',
                                                'verify_s05_gap_evidence', 'check_signed_ecs_overlap',
                                                'replay_native_ecs_zero_denial', 'verify_integrated_denial_supplement',
-                                               'verify_integrated_forwarder'))
+                                               'verify_integrated_forwarder',
+                                               'verify_forwarder_process_matrix'))
         trials.CURRENT_SOURCE_REQUALIFICATION = (
             WORKSPACE_ROOT / 'evidence/s05/integrated-forwarder-current-source-requalification.json')
         cls.build = integrated.read('build.json')
@@ -40,13 +41,53 @@ class IntegratedForwarderTests(unittest.TestCase):
                                                       resolver_pool_tests=json.loads(
                                                           trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes()
                                                       )['current_pool_regression']['test_result']['passed'],
-                                                      full_process_matrix_replayed=False,
-                                                      review_status='candidate source-scope requalification; independent review pending'),
+                                                      full_process_matrix_replayed=True,
+                                                      process_matrix_daemons=162,
+                                                      process_matrix_manifest_sha256='a7cae5584cca0d6545f0956429b5527d211d9659334d589649fc3f76060e1b6c',
+                                                      review_status='candidate full process-matrix requalification; independent review pending'),
                                                   authority_controls=94, signed_ecs_replies=512,
                                                   signed_ecs_snapshots=256, denial_publications=16,
                                                   forwarding_tests=134, supplemental_denial_daemons=4,
                                                   denial_refresh_daemons=2,
-                                                  supplemental_denial_publications=16))
+                                                  supplemental_denial_publications=16,
+                                                  current_process_matrix_daemons=162))
+
+    def test_current_process_matrix_rejects_build_provenance_mutations(self):
+        matrix = integrated.current_matrix
+        original_read = matrix.read
+
+        cases = (
+            ('signed-ecs/builds.json',
+             lambda builds: builds[0].update(pool_sha256='0' * 64),
+             matrix._check_signed_ecs, 'current signed ECS build provenance differs'),
+            ('signed-ecs/builds.json',
+             lambda builds: builds[0]['project_artifacts'].append(
+                 copy.deepcopy(builds[0]['project_artifacts'][0])),
+             matrix._check_signed_ecs, 'current signed ECS build provenance differs'),
+            ('authority/build.json',
+             lambda build: build['peer'].update(tree='0' * 40),
+             matrix._check_authority,
+             'current integrated authority build roles or validation peer differ'),
+            ('authority/build.json',
+             lambda build: build['daemon'].pop('build_log_sha256'),
+             matrix._check_authority,
+             'current integrated authority build log provenance differs'),
+            ('authority/build.json',
+             lambda build: build['daemon']['project_artifacts'].append(
+                 copy.deepcopy(build['daemon']['project_artifacts'][0])),
+             matrix._check_authority, 'current integrated authority project rebuild differs'),
+        )
+        for suffix, mutate, check, message in cases:
+            def altered_read(path):
+                value = original_read(path)
+                if Path(path).as_posix().endswith(suffix):
+                    mutate(value)
+                return value
+
+            with self.subTest(suffix=suffix, message=message), \
+                    patch.object(matrix, 'read', side_effect=altered_read), \
+                    self.assertRaisesRegex(ValueError, message):
+                check(matrix.CAPTURE_COMMIT)
 
     def test_superseded_current_denial_pair_remains_archive_qualified(self):
         integrated.verify_archived_denial()
@@ -80,8 +121,10 @@ class IntegratedForwarderTests(unittest.TestCase):
              'Q046 integrated condition capture path differs'),
             (lambda item: item['q046_integrated_condition_capture'].update(sha256='0' * 64),
              'Q046 current-source shutdown evidence binding differs'),
-            (lambda item: item.update(full_process_matrix_replayed=True),
-             'integrated-forwarder requalification overstates its scope'),
+            (lambda item: item.update(full_process_matrix_replayed=False),
+             'integrated-forwarder requalification understates or overstates its scope'),
+            (lambda item: item['process_matrix_capture'].update(sha256='0' * 64),
+             'process matrix manifest digest differs'),
         )
         for mutate, message in mutations:
             with self.subTest(message=message):
