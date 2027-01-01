@@ -24,11 +24,12 @@ separate scopes. Broader residency and pressure qualification remain open.
 - Selected [Q046 configured routes](candidate-resource-comparison.json) from `1b5115e8`.
 - Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `1b5115e8`.
 - The [replay at `c0a58dcd`](replay-c0a58dcd.json) passed for its then-registered
-  DNSCrypt inputs. It predates the selected pair at `1b5115e8`; campaign
-  requalification for the selected pair remains pending.
+  DNSCrypt inputs. It predates the selected pair at `1b5115e8` and does not
+  qualify that pair.
 - The [replay at `6379fd28`](replay-q046-dnscrypt-6379fd28.json) passed with
   `requalification_required`; the registry baseline now points to `6379fd28`.
-  A fresh replay against that baseline remains pending.
+- The [replay at `bd5b4aa6`](replay-q046-dnscrypt-bd5b4aa6.json) passed with
+  `unchanged_inputs` against the updated baseline.
 
 <!-- end replay status -->
 
@@ -88,9 +89,9 @@ The selected DNSCrypt campaign
 [replay at `178feccf`](replay-q046-dnscrypt-178feccf.json) passed
 `unchanged_inputs` after the baseline advanced to the requalified capture at
 `f1716669`; the replay at `f1716669` itself recorded `requalification_required`.
-Those campaign results predate the selected pair at `1b5115e8`; its registered
-campaign requalification remains pending. These runs cover the registered
-campaign only, not the full registry.
+Those campaign results predate the selected pair at `1b5115e8`; the current
+pair's campaign replay results are recorded below. These runs cover the
+registered campaign only, not the full registry.
 
 The pinned-original DNSCrypt gap has a source audit in
 [`dnscrypt-original-support-gap.md`](dnscrypt-original-support-gap.md): the
@@ -114,8 +115,8 @@ baseline was updated before the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f
 which passed with `unchanged_inputs`. These runs predate the current pair.
 The first replay of the current pair at `6379fd28` passed while reporting
 `requalification_required` for the changed capture workflow. The campaign
-baseline now points to the tested candidate; a second replay will check that
-the inputs remain unchanged.
+baseline now points to the tested candidate. The subsequent replay at
+`bd5b4aa6` passed with `unchanged_inputs`.
 
 ## Historical configured-route pair at `b28217e9`
 

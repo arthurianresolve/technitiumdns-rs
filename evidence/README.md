@@ -75,10 +75,10 @@ The configured-route Q046 check runs separately.
 | [S05 current signed authority pair](s05/integrated-current-e9f2c737/build.json) | `e9f2c737` |
 
 The DNSCrypt capture at `1b5115e8` is the selected current-source pair. Its
-candidate verifier passes. The [replay at `6379fd28`](material-improvements/replay-q046-dnscrypt-6379fd28.json)
-passed with `requalification_required` after the capture workflow changed; the
-campaign baseline now points to that tested candidate, pending a fresh replay
-to confirm `unchanged_inputs`. Earlier DNSCrypt replay records predate the
+candidate verifier passes. The first replay at `6379fd28` passed with
+`requalification_required` after the capture workflow changed. After advancing
+the campaign baseline, the [replay at `bd5b4aa6`](material-improvements/replay-q046-dnscrypt-bd5b4aa6.json)
+passed with `unchanged_inputs`. Earlier DNSCrypt replay records predate the
 selected pair and do not qualify it.
 | [S06 routing and referrals](s06/native-integration-5751d66b/report.json) | `5751d66b` |
 | [S15 VM108 mixed TTL](s15/vm108-cache-c76eb208/report.json) | `c76eb208` |
