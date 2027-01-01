@@ -96,7 +96,7 @@ instrumented binary is no longer retained, so raw-profile replay is not
 available. Its build also omitted the Cargo flag environment and it does not
 qualify the current integrated daemon. The current
 [integrated release record](../evidence/material-improvements/q046-native-quiescence-integrated.json)
-was recaptured at `097914ab` with the schema-v2 integrated verifier and LLVM
+was recaptured at `0b2292b4` with the schema-v2 integrated verifier and LLVM
 condition instrumentation on every compiled Rust crate in a default-feature
 Linux x86-64 `tdnsd` release. Five profiles (four owner states and one held
 TCP-connect shutdown probe) map to one resolver occurrence. Three candidate
@@ -104,18 +104,18 @@ pairs observe each owner predicate both ways while holding the other owner
 fields constant. LLVM emitted zero MC/DC records. The pairs remain pending
 independent review and receive no coverage credit. Capture and raw-profile
 replay passed, rejecting all seven negative controls. The record binds the
-build source root; export fingerprints normalize capture and replay roots.
-Clean replay at `406853dd` found a source-filter mismatch; replay at `912ee5c3`
-found the capture root in the fingerprint. Both [failed runs](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json)
-and [the second](../evidence/material-improvements/replay-q046-native-snapshot-912ee5c3.json)
-are preserved. The next replay at `462cbe79` matched the export but the branch
-mapper still assumed the replay root; its [failed run](../evidence/material-improvements/replay-q046-native-snapshot-462cbe79.json)
-is preserved. The mapper now uses the recorded build source root. A fresh
-capture and clean snapshot replay remain pending. The replaced `3274589a` and
-`f26e39a7` captures are [archived](../evidence/material-improvements/q046-native-quiescence-integrated-3274589a.md)
-and [archived](../evidence/material-improvements/q046-native-quiescence-integrated-f26e39a7.md).
-Other resource owners, targets, feature configurations, the S01 denominator
-and independent review remain open.
+build source root; source selection, export fingerprinting and condition
+mapping now account for capture and replay roots. The clean snapshot failures
+at `406853dd`, `912ee5c3` and `462cbe79` are preserved in their [first](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json),
+[second](../evidence/material-improvements/replay-q046-native-snapshot-912ee5c3.json)
+and [third](../evidence/material-improvements/replay-q046-native-snapshot-462cbe79.json)
+records. The replaced `3274589a`, `f26e39a7` and `097914ab` captures are
+[archived](../evidence/material-improvements/q046-native-quiescence-integrated-3274589a.md),
+[archived](../evidence/material-improvements/q046-native-quiescence-integrated-f26e39a7.md)
+and [archived](../evidence/material-improvements/q046-native-quiescence-integrated-097914ab.md).
+The first clean snapshot replay of the current capture remains pending. Other
+resource owners, targets, feature configurations, the S01 denominator and
+independent review remain open.
 
 The historical condition counts from the source-scoped capture are:
 
