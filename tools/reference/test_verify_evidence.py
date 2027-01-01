@@ -2,8 +2,12 @@
 
 from contextlib import ExitStack, redirect_stdout
 from io import StringIO
+import gzip
+import hashlib
 import importlib
+import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import subprocess
 import sys
@@ -13,7 +17,9 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 importlib.import_module('s03_source_syntax')
 
+import s03_cohort
 import verify_evidence
+import verify_feed_decisions
 import evidence_checks.current as current_checks
 
 
@@ -34,7 +40,7 @@ class VerifyEvidenceTests(unittest.TestCase):
 
         def section(name):
             def verify(*args, **kwargs):
-                calls.append((name, args))
+                calls.append((name, args, kwargs))
                 if name == failing:
                     raise ValueError(f'{name} rejected the evidence')
                 return results.get(name)
@@ -61,7 +67,8 @@ class VerifyEvidenceTests(unittest.TestCase):
         }
 
     def test_deferred_requalification_is_returned_after_all_comparisons(self):
-        for current_status, periodic_current in ((3, True), (0, False)):
+        cases = ((3, True, True), (0, False, True), (0, True, False), (0, True, True))
+        for current_status, periodic_current, feed_current in cases:
             calls = []
             core, blocking, forwarding = object(), object(), object()
             expected, reply, validation = object(), object(), object()
@@ -83,12 +90,13 @@ class VerifyEvidenceTests(unittest.TestCase):
             followups.diagnose = lambda: followups.verify() or 0
             periodic = SimpleNamespace(
                 PERIODIC=object(), source_inputs_current=lambda folder: periodic_current)
-            feed = SimpleNamespace(current_source_matches=lambda root, report: True)
+            feed = SimpleNamespace(current_source_matches=lambda root, report: feed_current)
             modules = {'evidence_checks': package, 'verify_s05_followups': followups,
                        'verify_feed_periodic_edits': periodic, 'verify_feed_decisions': feed}
             with self.subTest(current_status=current_status, periodic_current=periodic_current), \
                     patch.dict(sys.modules, modules):
-                self.assertEqual(verify_evidence.main(['--comparisons-only']), 3)
+                expected = 0 if current_status == 0 and periodic_current and feed_current else 3
+                self.assertEqual(verify_evidence.main(['--comparisons-only']), expected)
             self.assertEqual(calls, list(SECTIONS))
 
     def test_comparison_cli_preserves_stale_followup_status(self):
@@ -151,15 +159,17 @@ class VerifyEvidenceTests(unittest.TestCase):
 
     def test_all_comparisons_keep_order_and_pass_checked_provenance(self):
         calls, arguments = self.replay()
-        self.assertEqual([name for name, _ in calls], list(SECTIONS))
-        for name, args in calls:
+        self.assertEqual([name for name, _, _ in calls], list(SECTIONS))
+        for name, args, kwargs in calls:
             self.assertEqual(args, arguments.get(name, ()), name)
+            expected_kwargs = {'require_current_feed': False} if name == 'policy' else {}
+            self.assertEqual(kwargs, expected_kwargs, name)
 
     def test_each_rejection_stops_later_comparisons_and_final_freshness_check(self):
         for index, name in enumerate(SECTIONS):
             with self.subTest(section=name):
                 calls, _ = self.replay(failing=name)
-                self.assertEqual([section for section, _ in calls], list(SECTIONS[:index + 1]))
+                self.assertEqual([section for section, _, _ in calls], list(SECTIONS[:index + 1]))
 
     def test_no_arguments_uses_the_existing_two_phase_runner(self):
         with patch('evidence_runner.verify_in_phases', return_value=7) as run, \
@@ -185,5 +195,36 @@ class VerifyEvidenceTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '', ''))
 
 
-if __name__ == '__main__':
-    unittest.main()
+class FeedInventorySelectionTests(unittest.TestCase):
+    def test_selects_current_inventory_then_digest_pinned_history(self):
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary) / 'repository'
+            current_path = root / 'evidence/s03/current-refresh/inventory.json.gz'
+            historical_path = root / 'evidence/s03/archive/inventory.json.gz'
+            current_path.parent.mkdir(parents=True)
+            historical_path.parent.mkdir(parents=True)
+
+            def inventory(binary):
+                return gzip.compress(json.dumps({'build': {'binary_sha256': binary}}).encode())
+
+            current_path.write_bytes(inventory('current-daemon'))
+            historical_bytes = inventory('historical-daemon')
+            historical_path.write_bytes(historical_bytes)
+            historical_digest = hashlib.sha256(historical_bytes).hexdigest()
+
+            with patch.object(s03_cohort, 'ROOT', root), \
+                    patch.object(s03_cohort, 'INVENTORY', current_path), \
+                    patch.object(verify_feed_decisions, 'HISTORICAL_INVENTORIES',
+                                 {'archive': historical_digest}):
+                selected_current, current = verify_feed_decisions.inventory_for_binary(
+                    root, 'current-daemon')
+                selected_historical, historical = verify_feed_decisions.inventory_for_binary(
+                    root, 'historical-daemon')
+                self.assertEqual(selected_current, current_path)
+                self.assertEqual(current['build']['binary_sha256'], 'current-daemon')
+                self.assertEqual(selected_historical, historical_path)
+                self.assertEqual(historical['build']['binary_sha256'], 'historical-daemon')
+                with self.assertRaisesRegex(ValueError, 'no pinned S03 inventory'):
+                    verify_feed_decisions.inventory_for_binary(root, 'unrecognized-daemon')
+
+                historical_path.write_bytes(inventory('ta
