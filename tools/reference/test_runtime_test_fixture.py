@@ -12,6 +12,26 @@ import runtime_test_fixture as fixture
 
 
 class FixtureIsolationTests(unittest.TestCase):
+    def test_route_verifiers_do_not_read_live_evidence(self):
+        live_evidence = fixture.ROOT / 'evidence'
+        path_open = Path.open
+
+        def guarded_open(path, *args, **kwargs):
+            if path.resolve(strict=False).is_relative_to(live_evidence):
+                raise AssertionError(f'route verifier read live evidence: {path}')
+            return path_open(path, *args, **kwargs)
+
+        checks = (
+            ('verify_source_zero_routes', 290),
+            ('verify_zero_coexistence', 128),
+            ('verify_original_zero_coexistence', 64),
+        )
+        with patch.object(Path, 'open', guarded_open):
+            for name, count in checks:
+                with self.subTest(checker=name):
+                    checker = import_module(name)
+                    self.assertEqual(fixture.verify_routes(checker.verify), count)
+
     def test_failed_checkout_releases_files_and_git_registration_before_retry(self):
         def partial_checkout(root, commit):
             (root / 'unfinished').write_text(commit)
