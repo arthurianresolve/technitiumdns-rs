@@ -7,11 +7,14 @@ from compare import ROOT
 from s03_cohort import ORDINARY as s03_ordinary
 from verify_s03_refresh_inventory import verify as verify_s03_refresh_inventory
 from verify_s03_release_scope_mapping import verify as verify_s03_release_scope_mapping
-from verify_native_waiter_lifecycle import verify as verify_native_waiter_lifecycle
-from verify_waiter_deadlines import verify as verify_waiter_deadlines
-from doq_views_evidence import verify as verify_doq_views_lifecycle
-from cache_maintenance_evidence import verify as verify_cache_maintenance_lifecycle
-from native_integration_evidence import verify as verify_native_integration_lifecycle
+import verify_native_waiter_lifecycle as native_waiter_lifecycle_evidence
+import verify_waiter_deadlines as waiter_deadlines_evidence
+import doq_views_evidence
+import cache_maintenance_evidence
+import native_integration_evidence
+import verify_forwarding_index
+import verify_admission_cache_refresh
+import verify_cache_state_refresh
 import verify_waiter_retry_deadlines
 from verify_s03_client_admission_cli import verify as verify_s03_client_admission_cli
 from verify_s03_listener_socket import verify as verify_s03_listener_socket
@@ -19,9 +22,6 @@ from verify_s03_http_physical import verify as verify_s03_http_physical
 from s03_mapping_dispositions import verify as verify_s03_mapping_dispositions
 from ecs_maximum_copies import verify as verify_ecs_maximum_copies
 from verify_quiescence_copies import verify as verify_quiescence_copies
-from verify_forwarding_index import verify as verify_forwarding_index
-from verify_admission_cache_refresh import verify as verify_admission_cache_refresh
-from verify_cache_state_refresh import verify as verify_cache_state_refresh
 from verify_integrated_forwarder import verify as verify_integrated_forwarder
 from verify_q046_current import verify as verify_q046_current
 from verify_q046_quiescence_record import verify as verify_q046_quiescence_record
@@ -44,15 +44,28 @@ def verify_s03_harness(module, label):
     return current
 
 
-def verify_waiter_retry():
-    """Keep retry evidence valid for its source while exposing stale runtime inputs."""
-    report = json.loads((verify_waiter_retry_deadlines.FOLDER / 'report.json').read_bytes())
-    commit = report['build']['source_commit']
+def verify_runtime_campaign(module, label, *, qualification='require_current'):
+    """Verify a pinned campaign and report stale runtime sources as requalification work."""
+    report = json.loads((module.FOLDER / 'report.json').read_bytes())
+    build = report['build']
+    commit = build.get('source_commit', build.get('producer_commit'))
+    if not isinstance(commit, str):
+        raise ValueError(f'{label} source revision is missing')
     current = same_runtime_source(ROOT, commit, 'HEAD')
-    result = verify_waiter_retry_deadlines.verify(require_current=current)
-    print(result, 'default-worker retry deadline candidate evidence verified; '
+    result = module.verify(**{qualification: current})
+    print(result, f'{label} candidate evidence verified; '
           f'{"current source" if current else "source requalification required"}; independent review remains open.')
     return current
+
+
+def verify_native_waiter_lifecycle():
+    return verify_runtime_campaign(native_waiter_lifecycle_evidence,
+                                   'native library waiter limits/cancellation')
+
+
+def verify_waiter_retry():
+    return verify_runtime_campaign(verify_waiter_retry_deadlines,
+                                   'default-worker retry deadline')
 
 
 def verify():
@@ -89,12 +102,19 @@ def verify():
         subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
                         'verify', str(report)], check=True)
     waiter_retry_current = verify_waiter_retry()
-    print(verify_native_waiter_lifecycle(), 'current-source native library waiter limits/cancellation and the frozen prior matrix verified.')
-    print(verify_waiter_deadlines(), 'current-source paired daemon deadlines and the frozen prior matrix verified.')
-    print(verify_doq_views_lifecycle(), 'current-source DoQ view replay verified; independent review remains open.')
-    print(verify_cache_maintenance_lifecycle(), 'current-source cache maintenance replay verified; independent review remains open.')
-    print(verify_native_integration_lifecycle(), 'current-source native routing/referral replay verified; independent review remains open.')
-    print(verify_forwarding_index(), 'current-source forwarding-index comparison verified; independent review remains open.')
-    print(verify_admission_cache_refresh(), 'current-source positive/negative cache-admission replay verified; independent review remains open.')
-    print(verify_cache_state_refresh(), 'current-source cache-state schedules verified; signed integration and independent review remain open.')
-    return 3 if requalification_required or not all(s03_harnesses_current) or not waiter_retry_current else 0
+    native_waiter_current = verify_native_waiter_lifecycle()
+    later_campaigns_current = [
+        verify_runtime_campaign(waiter_deadlines_evidence, 'paired daemon deadlines'),
+        verify_runtime_campaign(doq_views_evidence, 'DoQ view replay'),
+        verify_runtime_campaign(cache_maintenance_evidence, 'cache maintenance replay'),
+        verify_runtime_campaign(native_integration_evidence, 'native routing/referral replay'),
+        verify_runtime_campaign(verify_forwarding_index, 'forwarding-index comparison',
+                                qualification='current'),
+        verify_runtime_campaign(verify_admission_cache_refresh, 'positive/negative cache-admission replay',
+                                qualification='current'),
+        verify_runtime_campaign(verify_cache_state_refresh, 'cache-state schedule replay',
+                                qualification='current'),
+    ]
+    return 3 if (requalification_required or not all(s03_harnesses_current)
+                 or not waiter_retry_current or not native_waiter_current
+                 or not all(later_campaigns_current)) else 0

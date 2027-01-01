@@ -17,7 +17,7 @@ import verify_native_doh_fin as publication
 class DohBodyPublicationTests(unittest.TestCase):
     def test_current_cohort_requalifies_all_capture_inputs(self):
         with recorded_runtime(REPLAY_FIXTURE, 'verify_native_doh_fin', 'compare_native_doh_fin'):
-            result = publication.verify(current=False)
+            result = publication.verify(current=True)
         self.assertEqual(result['reply_differences'], [])
         publication.require_no_body_replay(result)
         # Both routes disable validation. Technitium clears upstream DO, while

@@ -20,6 +20,14 @@ def schema_six_capture() -> dict:
         for lines in capture[route]["samples"].values():
             lines[:] = [line for line in lines
                         if not line.startswith("explicit_peer_socket_ownership ")]
+            for index, line in enumerate(lines):
+                if not line.startswith("native_resource_budget "):
+                    continue
+                fields = ["version=6" if token == "version=7" else
+                          "failure_byte_limit=unconfigured" if token.startswith("failure_byte_limit=") else token
+                          for token in line.split()
+                          if not token.startswith(("failure_reserved_bytes=", "failure_fifo_evictions="))]
+                lines[index] = " ".join(fields)
     capture["schema"] = "q046-candidate-resource-capture-v6"
     return capture
 
@@ -338,6 +346,8 @@ class NativeFailureCacheReportingTests(unittest.TestCase):
         index = next(i for i, line in enumerate(lines) if line.startswith("native_resource_budget "))
         fields = []
         for token in lines[index].split():
+            if token.startswith(('failure_reserved_bytes=', 'failure_fifo_evictions=')):
+                continue
             if token == "version=6":
                 fields.append("version=7")
             elif token == "failure_byte_limit=unconfigured":

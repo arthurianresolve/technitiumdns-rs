@@ -171,21 +171,23 @@ def verify_archive(folder=ARCHIVE_FOLDER):
     return validate(json.loads((folder / 'report.json').read_bytes()), require_current=False)
 
 
-def verify_current(folder, digest):
+def verify_current(folder, digest, *, require_current=True):
     from reviewed_evidence import verify_group
     verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], digest, 'native waiter lifecycle')
     require((folder / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
             'native waiter refresh changed the frozen inputs')
-    return validate(json.loads((folder / 'report.json').read_bytes()))
+    return validate(json.loads((folder / 'report.json').read_bytes()), require_current=require_current)
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
+    require(type(require_current) is bool, 'native waiter qualification mode must be boolean')
     for archived in ARCHIVES:
         require(verify_archive(archived) == 26, 'historical native waiter matrix incomplete')
     for repeated, digest in ADDITIONAL_CURRENT.items():
-        require(verify_current(repeated, digest) == 26, 'additional current native waiter matrix incomplete')
+        require(verify_current(repeated, digest, require_current=require_current) == 26,
+                'additional current native waiter matrix incomplete')
     require(GROUP_SHA is not None, 'native waiter capture has not been reviewed')
-    return verify_current(folder, GROUP_SHA)
+    return verify_current(folder, GROUP_SHA, require_current=require_current)
 
 
 if __name__ == '__main__':

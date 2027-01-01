@@ -51,7 +51,14 @@ def common_overlap(runs, legacy):
                 scope='Common manual overlap observations; the new host keeps the one-hour setting')
 
 
-def validate_publication(folder, *, trigger):
+def source_inputs_current(folder):
+    manifest = json.loads((folder / 'manifest.json').read_bytes())
+    return all((ROOT / path).is_file() and sha((ROOT / path).read_bytes()) == digest
+               for path, digest in manifest['source_sha256'].items())
+
+
+def validate_publication(folder, *, trigger, require_current=True):
+    require(type(require_current) is bool, 'periodic-edit source qualification mode must be boolean')
     require(trigger in ('manual-control', 'periodic'), 'periodic-edit publication trigger differs')
     manifest_path = folder / 'manifest.json'
     digest = MANIFEST_SHA256 if trigger == 'manual-control' else PERIODIC_MANIFEST_SHA256
@@ -69,7 +76,8 @@ def validate_publication(folder, *, trigger):
     for path, digest in manifest['source_sha256'].items():
         raw = subprocess.check_output(['git', 'show', SOURCE + ':' + path], cwd=ROOT)
         require(sha(raw) == digest, 'periodic-edit committed capture input differs')
-        require(sha((ROOT / path).read_bytes()) == digest, 'periodic-edit capture/model input changed after publication')
+    require(not require_current or source_inputs_current(folder),
+            'periodic-edit capture/model input changed after publication')
     host_source = manifest['host_build_source_commit']
     require(host_source == '24721e78cb98f70bd11035c3278d3e3a3fa8a731',
             'periodic-edit original host build producer differs')
@@ -114,16 +122,16 @@ def validate_publication(folder, *, trigger):
     if trigger == 'manual-control':
         return dict(result, hourly_credit=False, hourly_publication='pending separate real periodic trials',
                     common_original_comparison=common_overlap(runs, json.loads(path.read_bytes())))
-    controls = periodic_controls(runs, seen)
+    controls = periodic_controls(runs, seen, require_current=require_current)
     waits = [run['periodic_wait_ms'] for _, run in runs]
     return dict(result, hourly_credit=True,
                 periodic_wait_ms=dict(minimum=min(waits), maximum=max(waits)),
                 common_manual_comparison=controls)
 
 
-def periodic_controls(runs, seen):
+def periodic_controls(runs, seen, *, require_current=False):
     """Compare common states while retaining the two different refresh triggers."""
-    verify(trigger='manual-control')
+    verify(trigger='manual-control', require_current=require_current)
     manual_pids, readbacks, waiting = set(), 0, 0
     for row, run in runs:
         manual = json.loads((MANUAL / row['output']).read_bytes())
@@ -166,10 +174,10 @@ def periodic_controls(runs, seen):
                 scope='Common states and per-source validators; repeated waiting snapshots omitted only here')
 
 
-def verify(folder=None, *, trigger):
+def verify(folder=None, *, trigger, require_current=True):
     if folder is None:
         folder = PERIODIC if trigger == 'periodic' else MANUAL
-    result = validate_publication(folder, trigger=trigger)
+    result = validate_publication(folder, trigger=trigger, require_current=require_current)
     require(result == json.loads((folder / 'comparison.json').read_bytes()),
             'periodic-edit published comparison differs')
     return result

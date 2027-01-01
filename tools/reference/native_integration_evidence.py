@@ -355,7 +355,8 @@ def collect(work, stock):
     return audit(work)
 
 
-def verify():
+def verify(*, require_current=True):
+    require(type(require_current) is bool, 'native integration qualification mode must be boolean')
     from reviewed_evidence import verify_group
     require(verify_archive() == 38, 'native integration archived matrix incomplete')
     for folder, digest in (
@@ -389,7 +390,7 @@ def verify():
                 f'archived {folder.name} matrix incomplete')
     require(GROUP_SHA is not None, 'native integration lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'native integration lifecycle replay')
-    return validate(json.loads((FOLDER / 'report.json').read_bytes()))
+    return validate(json.loads((FOLDER / 'report.json').read_bytes()), require_current=require_current)
 
 
 def verify_archive():

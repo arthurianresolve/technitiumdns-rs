@@ -360,7 +360,8 @@ def verify_archive(folder=ARCHIVE_FOLDER):
     return validate(json.loads((folder / 'report.json').read_bytes()), require_current=False)
 
 
-def verify(folder=FOLDER):
+def verify(folder=FOLDER, *, require_current=True):
+    require(type(require_current) is bool, 'deadline qualification mode must be boolean')
     from reviewed_evidence import verify_group
     for archived in ARCHIVES:
         require(verify_archive(archived) == 32, 'deadline historical matrix incomplete')
@@ -368,7 +369,7 @@ def verify(folder=FOLDER):
     verify_group(case.ROOT, [folder / 'inputs.json', folder / 'report.json'], GROUP_SHA, 'paired caller deadlines')
     require((folder / 'inputs.json').read_bytes() == (ARCHIVE_FOLDER / 'inputs.json').read_bytes(),
             'deadline refresh changed the frozen input schedule')
-    return validate(json.loads((folder / 'report.json').read_bytes()))
+    return validate(json.loads((folder / 'report.json').read_bytes()), require_current=require_current)
 
 
 if __name__ == '__main__':

@@ -2,6 +2,7 @@ import json
 import unittest
 
 from verify_udp_checked_ecs_cache import FOLDER, validate, verify
+from runtime_test_fixture import check_replay
 
 
 def record():
@@ -13,7 +14,7 @@ class UdpCheckedEcsCacheTests(unittest.TestCase):
         self.assertEqual(verify(require_current=False), 8)
 
     def test_requalified_current_paired_runs(self):
-        self.assertEqual(verify(require_current=True), 8)
+        self.assertEqual(check_replay(self, verify, record()), 8)
 
     def test_changed_peer_work(self):
         data = record()

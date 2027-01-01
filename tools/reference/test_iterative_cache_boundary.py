@@ -2,6 +2,7 @@ import json
 import unittest
 
 from verify_iterative_cache_boundary import FOLDER, validate, verify
+from runtime_test_fixture import check_replay
 
 
 def record(variant='observer'):
@@ -13,7 +14,7 @@ class IterativeCacheBoundaryTests(unittest.TestCase):
         self.assertEqual(verify(require_current=False), 48)
 
     def test_requalified_current_paired_runs(self):
-        self.assertEqual(verify(require_current=True), 48)
+        self.assertEqual(check_replay(self, verify, record()), 48)
 
     def test_unsolicited_answer_admission(self):
         data = record()

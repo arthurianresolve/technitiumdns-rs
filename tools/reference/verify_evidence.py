@@ -13,10 +13,13 @@ def verify(*, diagnose_followups=False):
         views_ecs, wire_fallbacks,
     )
     import verify_s05_followups
+    import verify_feed_periodic_edits
 
     requalification_required = current.verify() == 3
     foundation.verify()
     core, blocking_assemblies, forwarding_report = policy.verify()
+    periodic_requalification_required = not verify_feed_periodic_edits.source_inputs_current(
+        verify_feed_periodic_edits.PERIODIC)
     cache_denials.verify()
     ecs_privacy.verify()
     wire_fallbacks.verify()
@@ -36,7 +39,8 @@ def verify(*, diagnose_followups=False):
             return followup_status
     else:
         followup_status = verify_s05_followups.verify()
-    return 3 if requalification_required or followup_status == 3 else 0
+    return 3 if (requalification_required or periodic_requalification_required
+                 or followup_status == 3) else 0
 
 
 def main(argv=None):

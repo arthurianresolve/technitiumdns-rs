@@ -68,7 +68,8 @@ REFRESHED_SHA = '4b88b05c4e1ab9bcd6bd11204e4405ad7710728951870220b156c1c29ab2ac0
 GROUP_SHA = 'fac47f2a76ceb301fe070654b3364cc3674f0f0a502b35f27df1d8b48012f127'
 
 
-def verify():
+def verify(*, current=True):
+    require(type(current) is bool, 'forwarding-index qualification mode must be boolean')
     for folder, digest in (
             (PREVIOUS, PREVIOUS_SHA), (ACCOUNTING, ACCOUNTING_SHA), (MATERIAL, MATERIAL_SHA),
             (REFRESHED, REFRESHED_SHA), (PRIOR_RUNTIME, PRIOR_RUNTIME_SHA),
@@ -104,7 +105,7 @@ def verify():
     report = json.loads((FOLDER / 'report.json').read_bytes())
     require(evidence.case.sha(Path(__file__).with_name('collect_forwarding_candidates.py')) ==
             report['collection_gate']['driver_sha256'], 'forwarding-index candidate driver differs')
-    return evidence.validate(report)
+    return evidence.validate(report, current=current)
 
 
 if __name__ == '__main__':

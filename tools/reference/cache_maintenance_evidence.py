@@ -342,7 +342,8 @@ def verify_archive():
     return validate(json.loads((ARCHIVE_FOLDER / 'report.json').read_bytes()), require_current=False)
 
 
-def verify():
+def verify(*, require_current=True):
+    require(type(require_current) is bool, 'cache maintenance qualification mode must be boolean')
     from reviewed_evidence import verify_group
     require(verify_archive() == 8, 'cache-pressure archived matrix incomplete')
     for folder, digest in (
@@ -373,7 +374,7 @@ def verify():
                 f'archived {folder.name} matrix incomplete')
     require(GROUP_SHA is not None, 'cache-pressure lifecycle replay not qualified')
     verify_group(ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'cache maintenance lifecycle replay')
-    return validate(json.loads((FOLDER / 'report.json').read_bytes()))
+    return validate(json.loads((FOLDER / 'report.json').read_bytes()), require_current=require_current)
 
 
 if __name__ == '__main__':

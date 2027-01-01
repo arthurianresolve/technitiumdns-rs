@@ -43,6 +43,9 @@ class NativeWaiterLifecycleControls(unittest.TestCase):
         self.assertEqual(evidence.validate(self.record, require_current=False), 26)
         self.assertEqual(sum(len(row['observations']) for row in self.record['results']), 2128)
 
+    def test_pinned_current_matrix_can_be_replayed_without_current_source_credit(self):
+        self.assertEqual(evidence.verify(require_current=False), 26)
+
     def test_current_matrix_has_distinct_processes_and_no_archive_credit(self):
         processes = {row['process']['pid'] for row in self.record['results']}
         for folder, digest in evidence.ADDITIONAL_CURRENT.items():

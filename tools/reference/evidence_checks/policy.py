@@ -149,6 +149,8 @@ def verify():
     verify_s04_refresh(ROOT, verify_s04_decisions(ROOT))
     print(verify_feed_transitions())
     print(verify_feed_automatic())
-    print(verify_feed_periodic_edits(trigger='periodic'))
+    print(verify_feed_periodic_edits(trigger='periodic', require_current=False),
+          'S04 periodic feed evidence verified against its pinned capture source; '
+          'current-input requalification remains a separate gate.')
     print('S04 test builds reproduced 13 pairs. The release feed checks reproduced four additional pairs.')
     return core, blocking_assemblies, forwarding_report

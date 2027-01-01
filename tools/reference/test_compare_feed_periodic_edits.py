@@ -24,7 +24,7 @@ class PeriodicEditTests(unittest.TestCase):
             validate_run(run, trigger='manual-control')
 
     def test_all_controls_match_the_prior_common_original_observations(self):
-        result = publication.verify(trigger='manual-control')
+        result = publication.verify(trigger='manual-control', require_current=False)
         self.assertEqual(result['observations'], 10)
         self.assertEqual(result['original_processes'], 20)
         self.assertEqual(result['settings_readbacks'], 136)
@@ -115,7 +115,18 @@ class PeriodicEditTests(unittest.TestCase):
             shutil.copytree(publication.MANUAL, folder)
             (folder / 'parser-1.json').write_text('{}\n')
             with self.assertRaisesRegex(ValueError, 'observation or completed execution'):
-                publication.verify(folder, trigger='manual-control')
+                publication.verify(folder, trigger='manual-control', require_current=False)
+
+    def test_historical_replay_does_not_grant_current_input_credit(self):
+        for folder, trigger in ((publication.MANUAL, 'manual-control'),
+                                (publication.PERIODIC, 'periodic')):
+            with self.subTest(trigger=trigger):
+                historical = publication.verify(folder, trigger=trigger, require_current=False)
+                if publication.source_inputs_current(folder):
+                    self.assertEqual(publication.verify(folder, trigger=trigger), historical)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'input changed after publication'):
+                        publication.verify(folder, trigger=trigger)
 
 
 class HourlyPublicationTests(unittest.TestCase):
@@ -132,7 +143,7 @@ class HourlyPublicationTests(unittest.TestCase):
             validate_run(run, trigger='periodic')
 
     def test_ten_real_hourly_trials_match_the_precommitted_model_and_manual_controls(self):
-        result = publication.verify(trigger='periodic')
+        result = publication.verify(trigger='periodic', require_current=False)
         self.assertEqual((result['observations'], result['original_processes']), (10, 20))
         self.assertEqual((result['settings_readbacks'], result['http_requests']), (726, 100))
         self.assertEqual(result['common_manual_comparison']['common_settings_readbacks'], 136)

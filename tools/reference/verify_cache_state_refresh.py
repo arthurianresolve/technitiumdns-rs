@@ -92,7 +92,8 @@ def validate(report, *, current=True):
     return count
 
 
-def verify():
+def verify(*, current=True):
+    require(type(current) is bool, 'cache-state qualification mode must be boolean')
     for folder, digest in (
             (PREVIOUS, PREVIOUS_SHA), (ACCOUNTING, ACCOUNTING_SHA), (MATERIAL, MATERIAL_SHA),
             (REFRESHED, REFRESHED_SHA), (PRIOR_RUNTIME, PRIOR_RUNTIME_SHA),
@@ -127,7 +128,7 @@ def verify():
                 f'archived {folder.name} matrix incomplete')
     require(GROUP_SHA is not None, 'cache-state refresh campaign not qualified')
     verify_group(case.ROOT, [FOLDER / 'report.json'], GROUP_SHA, 'current native cache-state comparison')
-    return validate(json.loads((FOLDER / 'report.json').read_bytes()))
+    return validate(json.loads((FOLDER / 'report.json').read_bytes()), current=current)
 
 
 def audit(work, report):
