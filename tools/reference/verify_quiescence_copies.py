@@ -225,17 +225,22 @@ def validate(report, *, cohort=CURRENT, require_current=True):
                     require(value is None, 'unconfigured quiescence mode was reported as measured')
                 else:
                     version = native_resource_version(build) if mode == 'native' else 3
-                    require(type(value) is dict and set(value) == {'version', 'quiescent', 'owners'} and
-                            type(value['version']) is int and value['version'] == version and
-                            value['quiescent'] == 'true' and isinstance(value.get('owners'), dict) and
-                            set(value['owners']) == {
+                    require(type(value) is dict and set(value) == {'version', 'quiescent', 'owners'},
+                            'idle quiescence snapshot fields differ')
+                    require(type(value['version']) is int and value['version'] == version,
+                            'idle quiescence schema version differs from its source')
+                    require(value['quiescent'] == 'true',
+                            f'{mode} idle resource monitor did not report quiescence')
+                    require(type(value['owners']) is dict and set(value['owners']) == {
                                 'managed_connections_reserved', 'managed_connections_claimed',
                                 'managed_connection_waiters', 'managed_quic_retiring_reservations',
                                 'managed_upstream_connections_reserved', 'managed_upstream_connections_claimed',
-                                'managed_upstream_waiters', 'managed_upstream_quic_retiring_reservations',
-                            } and
-                            all(type(n) is int and n == 0 for n in value['owners'].values()),
-                            'idle quiescence ownership or decision differs')
+                                'managed_upstream_waiters', 'managed_upstream_quic_retiring_reservations'},
+                            'idle quiescence owner fields differ')
+                    require(all(type(n) is int for n in value['owners'].values()),
+                            'idle quiescence owner counters are not measured integers')
+                    require(all(n == 0 for n in value['owners'].values()),
+                            f'{mode} idle quiescence ownership is nonzero: {value["owners"]}')
         key = row['order'], row['mode'], row['reporting'], row['signals']
         if key in paired:
             require(paired[key] == observations, 'instrumentation changed quiescence observations')
