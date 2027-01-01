@@ -95,6 +95,7 @@ S03_SUPPLEMENTS = {
     'udp-destination-daemon-current-e23d4817.json': '0935a40d53486b9524f748c5706b6063cab9457ddfbbd74b6f003086dbf50725',
     'udp-destination-daemon-current.json': '0fba12bd6740f8b521150f1d1c8b123b6b82852bc78e308b9ea878a078d07c8d',
     'udp-destination-daemon-current-f9a82a1a.json': 'd6ecfce2f224990f43c7de011b01cbb958a5df5bd6c4055b7a0984b63ef98528',
+    'udp-destination-edge-current.json': 'b6975bcd22f826268d9223a423c9022b9fc8d1f6de33cd0089f485dfaee0cc85',
     's03-q045-current-source.json': '7ab1930a732c8e0525974774ddfbd63e208a01fd5f87ac2146e0db48b6aec434',
     'canonical-peer-condition-pairs.json': '0e24c203e29b8fe242f52ca8a18770dd111be07c2fd891afc4e10f1096920088',
     'evidence-qualification-validation.json': '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
@@ -147,6 +148,87 @@ def check_s03_destination_replay(name, record):
     }, 'S03 UDP destination replay scope or freshness classification changed')
 
 
+def check_s03_destination_edge(record, base_record, base_digest):
+    """Check the focused release-edge pair record without granting coverage credit."""
+    require(record.get('schema') == 'technitiumdns-rs.s03-udp-destination-edge-release.v1'
+            and record.get('base_record_sha256') == base_digest
+            and record.get('runtime_source_commit') == base_record.get('source_commit')
+            and record.get('binary') == base_record.get('binary')
+            and record.get('binary_sha256') == base_record.get('binary_sha256'),
+            'S03 destination edge release identity differs')
+    require(record.get('review_status') == 'independent review pending'
+            and 'release_coverage_percent' not in record,
+            'S03 destination edge record grants or changes review credit')
+
+    definitions = {
+        'D04': (('full', 'short'), ((0, 1), (1, 0))),
+        'D07': (('loopback', 'unspecified'), ((0, 1), (1, 0))),
+        'D10': (('io-error', 'would-block'), ((0, 1), (1, 0))),
+    }
+    expected_observations = [
+        (site, variant, repetition)
+        for repetition in (1, 2)
+        for site, (variants, _) in definitions.items()
+        for variant in variants
+    ]
+    observations = record.get('observations')
+    require(type(observations) is list and len(observations) == len(expected_observations),
+            'S03 destination edge observation set differs')
+    by_key = {}
+    for row, (site, variant, repetition) in zip(observations, expected_observations, strict=True):
+        case = f'S03-UDP-DEST-CURRENT-{site}-{variant.upper()}-R{repetition}'
+        require((row.get('site'), row.get('variant'), row.get('repetition'), row.get('case'))
+                == (site, variant, repetition, case)
+                and row.get('binary_sha256') == record['binary_sha256']
+                and row.get('exit_code') == 0,
+                f'{case}: destination edge observation identity differs')
+        counts = row.get('sites', {}).get(site, {})
+        expected = definitions[site][1][definitions[site][0].index(variant)]
+        require((counts.get('true_count'), counts.get('false_count')) == expected
+                and counts.get('mcdc_records') == 0
+                and type(counts.get('compiled_occurrence')) is str,
+                f'{case}: source-mapped condition outcome differs')
+        by_key[site, variant, repetition] = row
+
+    expected_pairs = []
+    for site, (variants, outcomes) in definitions.items():
+        for repetition in (1, 2):
+            left = by_key[site, variants[0], repetition]
+            right = by_key[site, variants[1], repetition]
+            left_counts = left['sites'][site]
+            right_counts = right['sites'][site]
+            require(left_counts['compiled_occurrence'] == right_counts['compiled_occurrence'],
+                    f'{site}: destination edge pair crosses compiled occurrences')
+            expected_pairs.append({
+                'id': f'S03-UDP-DEST-CURRENT.{site}.R{repetition}',
+                'site': site,
+                'cases': [left['case'], right['case']],
+                'variants': list(variants),
+                'compiled_occurrence': left_counts['compiled_occurrence'],
+                'branch_counts': [
+                    [left_counts['true_count'], left_counts['false_count']],
+                    [right_counts['true_count'], right_counts['false_count']],
+                ],
+                'rule': ('unique-cause-compatible/short-circuit-v1' if site == 'D07'
+                         else 'unique-cause-compatible/single-condition-v1'),
+                'verdict': 'candidate release-profile pair; independent review pending; no MC/DC credit',
+            })
+    actual_pairs = record.get('pairs')
+    require(type(actual_pairs) is list and len(actual_pairs) == len(expected_pairs),
+            'S03 destination edge pair count differs')
+    for actual, expected in zip(actual_pairs, expected_pairs, strict=True):
+        require(all(actual.get(key) == value for key, value in expected.items())
+                and type(actual.get('non_target_proof')) is str
+                and bool(actual['non_target_proof']),
+                'S03 destination edge candidate pair or zero-credit verdict differs')
+    limitations = record.get('limitations')
+    require(type(limitations) is list
+            and any('D10 proves the WouldBlock guard outcome' in item
+                    and 'not a claim that retry completion is guaranteed' in item for item in limitations)
+            and any('LLVM emitted no MC/DC records' in item for item in limitations),
+            'S03 destination edge limitations or coverage boundary differs')
+
+
 def verify_s03_supplements(root):
     from runtime_source import validate_runtime_source
 
@@ -161,6 +243,12 @@ def verify_s03_supplements(root):
                     and len(record['observations']) == 4 and len(record['pairs']) == 6
                     and record['review_status'] == 'pending independent review',
                     'S03 destination release scope or review changed')
+        elif name == 'udp-destination-edge-current.json':
+            base_name = 'udp-destination-daemon-current.json'
+            base_path = root / 'evidence/s03' / base_name
+            base_record = read_s03_supplement(root, base_name, S03_SUPPLEMENTS[base_name])
+            check_s03_destination_edge(record, base_record,
+                                       hashlib.sha256(base_path.read_bytes()).hexdigest())
         elif name == 's03-q045-current-source.json':
             source_commit = record.get('source_commit')
             flow = record.get('source_flow')

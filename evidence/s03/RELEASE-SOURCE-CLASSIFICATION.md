@@ -60,6 +60,13 @@ Counts below describe candidate slots only. Independent review is pending.
 | S03-EARLY | 46 | 72 | 0 | 90 |
 | S03-TLS-POLICY | 1 | 20 | 0 | 4 |
 
+This six-scope table belongs to the historical release mapping above. The
+later [current-source UDP destination edge record](udp-destination-edge-current.json)
+adds six D04/D07/D10 candidate pairs for binary `caff4a41…`; it does not
+change this table's denominator or earn coverage credit. Those pairs remain
+pending independent review, and current-source obligations outside the three
+captured sites remain open.
+
 There are 176 unpaired compiled occurrences at 84 source coordinates.
 In these five matrices 51 have no evaluated outcome, 67 lack a true result
 and 53 lack a false result. The remaining five show both outcomes. Two

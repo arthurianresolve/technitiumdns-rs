@@ -1,4 +1,5 @@
 """Source and archive checks must also hold under python -O."""
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -14,7 +15,7 @@ import s00
 from reviewed_evidence import (
     check_encrypted, check_encrypted_cancel, check_encrypted_reuse, check_resolver_egress,
     check_forwarded_validation, check_iterative_validation, check_transport,
-    check_validation, check_worker_trials,
+    check_s03_destination_edge, check_validation, check_worker_trials,
     S03_SUPPLEMENTS, check_s03_destination_replay, read_s03_supplement,
     verify_s00, verify_s03, verify_s03_supplements, verify_s04_decisions,
 )
@@ -67,6 +68,23 @@ class ReferenceIntegrityTests(unittest.TestCase):
 
 
 class SupplementalEvidenceTests(unittest.TestCase):
+    def test_current_destination_edge_pairs_are_bound_and_zero_credit(self):
+        edge = json.loads((ROOT / 'evidence/s03/udp-destination-edge-current.json').read_bytes())
+        base_path = ROOT / 'evidence/s03/udp-destination-daemon-current.json'
+        base = json.loads(base_path.read_bytes())
+        digest = hashlib.sha256(base_path.read_bytes()).hexdigest()
+        check_s03_destination_edge(edge, base, digest)
+
+        damaged = json.loads(json.dumps(edge))
+        damaged['pairs'][0]['branch_counts'][1] = [0, 1]
+        with self.assertRaisesRegex(ValueError, 'candidate pair or zero-credit verdict'):
+            check_s03_destination_edge(damaged, base, digest)
+
+        damaged = json.loads(json.dumps(edge))
+        damaged['review_status'] = 'accepted'
+        with self.assertRaisesRegex(ValueError, 'grants or changes review credit'):
+            check_s03_destination_edge(damaged, base, digest)
+
     def test_every_destination_release_record_keeps_its_own_supplement_pin(self):
         submitted = {path.name for path in (ROOT / 'evidence/s03').glob('udp-destination-daemon-current*.json')}
         registered = {name for name in S03_SUPPLEMENTS if name.startswith('udp-destination-daemon-current')}
@@ -100,7 +118,12 @@ class SupplementalEvidenceTests(unittest.TestCase):
         from s03_cohort import CURRENT, SELECTOR
 
         releases = {path.name for path in (ROOT / 'evidence/s03').glob('udp-destination-daemon-current*.json')}
-        self.assertEqual(releases, {name for name in S03_SUPPLEMENTS if name.startswith('udp-destination-')})
+        releases.add('udp-destination-edge-current.json')
+        registered = {
+            name for name in S03_SUPPLEMENTS
+            if name.startswith('udp-destination-daemon-current') or name == 'udp-destination-edge-current.json'
+        }
+        self.assertEqual(releases, registered)
         verify_s03_supplements(ROOT)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

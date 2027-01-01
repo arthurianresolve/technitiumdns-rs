@@ -1,0 +1,857 @@
+{
+  "schema": "technitiumdns-rs.s03-udp-destination-edge-release.v1",
+  "runtime_source_commit": "86f043a268f2f24d4d0805d43101f5a882b55d73",
+  "collector_commit": "313923c9c775c69da2b71e3e92b2118d9264d97d",
+  "collector_sha256": "6ffec834e5e5d2a1583900344714d267cf0725e9d982ddc366033d18ddcb2604",
+  "base_record_sha256": "0fba12bd6740f8b521150f1d1c8b123b6b82852bc78e308b9ea878a078d07c8d",
+  "configuration": "Linux x86_64; default-feature optimized release tdnsd; nightly condition instrumentation; isolated loopback network namespace",
+  "toolchain": "rustc 1.102.0-nightly (5b7b37aef 2026-11-08)\nbinary: rustc\ncommit-hash: 5b7b37aefcb5b2fba3c2392bc9065b9e4602d494\ncommit-date: 2026-11-08\nhost: x86_64-unknown-linux-gnu\nrelease: 1.102.0-nightly\nLLVM version: 23.1.5\n",
+  "c_compiler": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+  "binary": "target/s03-udp-destination-current-release/release/tdnsd",
+  "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+  "run_directory": ".reference/s03-udp-destination-edges-313923c9-vki4xj03",
+  "shims": {
+    "sendmsg": {
+      "path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/sendmsg-faults.so",
+      "source": "qualification/s03_udp_destination_sendmsg_faults.c",
+      "source_sha256": "8a751f83eb899295a6aa4966001335eeb420d7233f14a4975057fbf63bd90285",
+      "compile_flags": [
+        "-shared",
+        "-fPIC",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2"
+      ],
+      "sha256": "7d1efdd87291462849c3e8041baddb817f7bf74c52ce5721f85a0045f3bd8884"
+    },
+    "pktinfo": {
+      "path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/pktinfo.so",
+      "source": "tools/decision-coverage/s03_pktinfo.c",
+      "source_sha256": "117e0c0c6e5d1689857d3bf73f402ebb97da5ac99d70a9c33a75219c73ddfb68",
+      "compile_flags": [
+        "-shared",
+        "-fPIC",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-O2"
+      ],
+      "sha256": "0deb6feab387465e10b3cfb51e5443f3e05dadf0e450d067db2dcac944c02e5f"
+    }
+  },
+  "source_lines": {
+    "D04": 86,
+    "D07": 185,
+    "D10": 267
+  },
+  "input_sha256": {
+    "crates/tdns-transport/src/udp_destination.rs": "8abecbca3aaa33572028d62a5db53fa8d3b527b67133f588bc6ac26e753bb84c",
+    "qualification/s03_udp_destination_sendmsg_faults.c": "8a751f83eb899295a6aa4966001335eeb420d7233f14a4975057fbf63bd90285",
+    "tools/decision-coverage/s03_pktinfo.c": "117e0c0c6e5d1689857d3bf73f402ebb97da5ac99d70a9c33a75219c73ddfb68"
+  },
+  "observations": [
+    {
+      "case": "S03-UDP-DEST-CURRENT-D04-FULL-R1",
+      "site": "D04",
+      "variant": "full",
+      "repetition": 1,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-full-1.profraw",
+      "profile_sha256": "a28aa6185dd0c19e8b142977c25bf139aa9b6b14ac42797a26ad41f18dea878c",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-full-1.stdout",
+      "stdout_sha256": "36c0a799064cab760a6ba030db3a44571834ad30f1f8972234a3433a45d38f16",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-full-1.stderr",
+      "stderr": [
+        "S03_SENDMSG mode=pass call=1 result=30"
+      ],
+      "stderr_sha256": "148daad8ddef8a252add6b6ea9637ebaf2ce25e59ec47b915a76745ada7f589e",
+      "reply_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+      "reply_source": [
+        "127.0.0.1",
+        54053
+      ],
+      "exit_code": 0,
+      "coverage_export_sha256": "ab5e1cbbfbc5a06b5f7ee570a1bf60fcb166f3b13c35c5bbeb5b15918afad366",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D04-SHORT-R1",
+      "site": "D04",
+      "variant": "short",
+      "repetition": 1,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-short-1.profraw",
+      "profile_sha256": "4f0d72c14ddb767ea12f183ab304da01dbf86da03c7acb9f9c2ea1f4934a500e",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-short-1.stdout",
+      "stdout_sha256": "167b1d9db12e584c717a030c7c6ab7b89228fecaf4ea307c1e13aaec6eee2cea",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-short-1.stderr",
+      "stderr": [
+        "S03_SENDMSG mode=short call=1 return=1"
+      ],
+      "stderr_sha256": "423737fb9b83390a676f85b4498c844a08cc7cab3c7f943619d2cb1ba230cb99",
+      "reply_hex": null,
+      "reply_source": null,
+      "exit_code": 0,
+      "coverage_export_sha256": "67b6ad5c0b325e094652c3a6b6bc07a36c4440a0b7041e0192ecb3ea29f3f3a7",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 1,
+          "true_count": 1,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D07-LOOPBACK-R1",
+      "site": "D07",
+      "variant": "loopback",
+      "repetition": 1,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-loopback-1.profraw",
+      "profile_sha256": "f71bbe9c1143d72f0d6e9ea027796f1e8209d0dd107225db55e0b1a2549f6332",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-loopback-1.stdout",
+      "stdout_sha256": "b2ccd49bcb61b2401d44b76af8ea1ed2180f16c204575753b28fd2c5852b77c1",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-loopback-1.stderr",
+      "stderr": [
+        "lo IP_PKTINFO 127.0.0.1 -> 127.0.0.1"
+      ],
+      "stderr_sha256": "f2c9724c879b4cba881677ef27ddbd2a083b5e1b40bb02c622ba385352ae96d7",
+      "reply_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+      "reply_source": [
+        "127.0.0.1",
+        54053
+      ],
+      "exit_code": 0,
+      "coverage_export_sha256": "b6a8e50089d50ac1355ff3e0282a03a413a3a338d2ec490516337415fe27ee99",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D07-UNSPECIFIED-R1",
+      "site": "D07",
+      "variant": "unspecified",
+      "repetition": 1,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-unspecified-1.profraw",
+      "profile_sha256": "44e62c993a95de4c2ebbfe3e5e85b2f5993dd3de6de68bb3e21c5faff3306d8a",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-unspecified-1.stdout",
+      "stdout_sha256": "2d97bc08a683ed6a2160009d0adab5ad755c71dfb4d75782a4c22f38c86c3ca3",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-unspecified-1.stderr",
+      "stderr": [
+        "lo IP_PKTINFO 127.0.0.1 -> 0.0.0.0"
+      ],
+      "stderr_sha256": "7eb08d27c636ac772c562bcf86ce08472f051f8f731c65ce0a3aaa7a4bb3e964",
+      "reply_hex": null,
+      "reply_source": null,
+      "exit_code": 0,
+      "coverage_export_sha256": "4d2275e2734ca342d68c6ba4df5d5800d5b67fc433ac41416a9a420acef0139c",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 0,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 1,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 0,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D10-IO-ERROR-R1",
+      "site": "D10",
+      "variant": "io-error",
+      "repetition": 1,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-io-error-1.profraw",
+      "profile_sha256": "cf35dee07acafb7283f4a038df4e8f147364d81acad4411654fa1b8acbb5d464",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-io-error-1.stdout",
+      "stdout_sha256": "2fc1fbd40a8f0592c02035236890234d0828f363f760f30f773be1c5f46af1fa",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-io-error-1.stderr",
+      "stderr": [
+        "S03_SENDMSG mode=io-error call=1 errno=EIO"
+      ],
+      "stderr_sha256": "89026f03d000f59e927b0816254e76257201b84df20fc0c275db9e7de446bee6",
+      "reply_hex": null,
+      "reply_source": null,
+      "exit_code": 0,
+      "coverage_export_sha256": "17b1f167cbb0c2fbb7cf24a4f20509274d3f72cc0972e2e48d24cba70aa23792",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D10-WOULD-BLOCK-R1",
+      "site": "D10",
+      "variant": "would-block",
+      "repetition": 1,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-would-block-1.profraw",
+      "profile_sha256": "f666588ebe697500806fd39cd6f54b9b14ddffeb0fb99f3610a819d8e2535d86",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-would-block-1.stdout",
+      "stdout_sha256": "02e3b64d1bafe03f51598867da3cfcd196470104f074b039cfe6172fd711da48",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-would-block-1.stderr",
+      "stderr": [
+        "S03_SENDMSG mode=would-block call=1 errno=EAGAIN"
+      ],
+      "stderr_sha256": "f4fa637609df25715ae98d60ffbf483d2f6d38aaf0b2b17914506d556dd4a22d",
+      "reply_hex": null,
+      "reply_source": null,
+      "exit_code": 0,
+      "coverage_export_sha256": "b2cd0eed48c6eb06a35ee8d229213f27af8b9741cff0009e57a34428f558cabe",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 1,
+          "true_count": 1,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D04-FULL-R2",
+      "site": "D04",
+      "variant": "full",
+      "repetition": 2,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-full-2.profraw",
+      "profile_sha256": "024aff66c737812de42b3a23e317ab9023223fa759271da609ff1e7160381c1f",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-full-2.stdout",
+      "stdout_sha256": "2b6f954f75d799958b5434572ab15b82e52321a133617a3baa0a86617d1002ce",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-full-2.stderr",
+      "stderr": [
+        "S03_SENDMSG mode=pass call=1 result=30"
+      ],
+      "stderr_sha256": "148daad8ddef8a252add6b6ea9637ebaf2ce25e59ec47b915a76745ada7f589e",
+      "reply_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+      "reply_source": [
+        "127.0.0.1",
+        54053
+      ],
+      "exit_code": 0,
+      "coverage_export_sha256": "ab5e1cbbfbc5a06b5f7ee570a1bf60fcb166f3b13c35c5bbeb5b15918afad366",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D04-SHORT-R2",
+      "site": "D04",
+      "variant": "short",
+      "repetition": 2,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-short-2.profraw",
+      "profile_sha256": "627068ac2d845c07183a60a1d7ae421b0e453e8361ab226a6bf5a29110b50a89",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-short-2.stdout",
+      "stdout_sha256": "35024298c388d892acbf256ceddf72b06db7d5611b4c45e89b7fcadb4371c035",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d04-short-2.stderr",
+      "stderr": [
+        "S03_SENDMSG mode=short call=1 return=1"
+      ],
+      "stderr_sha256": "423737fb9b83390a676f85b4498c844a08cc7cab3c7f943619d2cb1ba230cb99",
+      "reply_hex": null,
+      "reply_source": null,
+      "exit_code": 0,
+      "coverage_export_sha256": "5711a21bcafff0df66ecacdb34d22b143fb6d61a8e26b862e924a93b47c057a9",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 1,
+          "true_count": 1,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D07-LOOPBACK-R2",
+      "site": "D07",
+      "variant": "loopback",
+      "repetition": 2,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-loopback-2.profraw",
+      "profile_sha256": "db587f036173bb85aab018bf6e234319dc71a3d55eff5f8636d6fef77fb19373",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-loopback-2.stdout",
+      "stdout_sha256": "e84bfd85fa2290dba5213fe10de8eb9c4a18f9904097851443869707af03174b",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-loopback-2.stderr",
+      "stderr": [
+        "lo IP_PKTINFO 127.0.0.1 -> 127.0.0.1"
+      ],
+      "stderr_sha256": "f2c9724c879b4cba881677ef27ddbd2a083b5e1b40bb02c622ba385352ae96d7",
+      "reply_hex": "530181050001000000000000076578616d706c6504746573740000010001",
+      "reply_source": [
+        "127.0.0.1",
+        54053
+      ],
+      "exit_code": 0,
+      "coverage_export_sha256": "a1b1722b7e5823876fb8a6c1ea3ca9ec39275bbeeb17499f6cb590ec1fd5af98",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D07-UNSPECIFIED-R2",
+      "site": "D07",
+      "variant": "unspecified",
+      "repetition": 2,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-unspecified-2.profraw",
+      "profile_sha256": "9d7847a9397fa32d8a12be49bf47ad99fb4dfbc968ce7fc397c7341273bfb7f7",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-unspecified-2.stdout",
+      "stdout_sha256": "3112be7f0fb7b0f78fa2bb9e47bd55592cafe87867f09bd77a2cc4b33c1d5fba",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d07-unspecified-2.stderr",
+      "stderr": [
+        "lo IP_PKTINFO 127.0.0.1 -> 0.0.0.0"
+      ],
+      "stderr_sha256": "7eb08d27c636ac772c562bcf86ce08472f051f8f731c65ce0a3aaa7a4bb3e964",
+      "reply_hex": null,
+      "reply_source": null,
+      "exit_code": 0,
+      "coverage_export_sha256": "8005339807dd8a89b4a3e07a3363daff7c37c168708e71afae2845cc2e2b70fd",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 0,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 1,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 0,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D10-IO-ERROR-R2",
+      "site": "D10",
+      "variant": "io-error",
+      "repetition": 2,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-io-error-2.profraw",
+      "profile_sha256": "064a6a99e476849623915e5cdbed4d6541720ec127ce8861351d37c294d95518",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-io-error-2.stdout",
+      "stdout_sha256": "0960bc6d965498b72bc7a41ed442d7f56aa1f3e5e4b82b09c79d47a9f7a920ae",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-io-error-2.stderr",
+      "stderr": [
+        "S03_SENDMSG mode=io-error call=1 errno=EIO"
+      ],
+      "stderr_sha256": "89026f03d000f59e927b0816254e76257201b84df20fc0c275db9e7de446bee6",
+      "reply_hex": null,
+      "reply_source": null,
+      "exit_code": 0,
+      "coverage_export_sha256": "9c87a8cef501719d4600356f6f3bf952a5d1f46fa23a1725460bba4c83d733e1",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        }
+      }
+    },
+    {
+      "case": "S03-UDP-DEST-CURRENT-D10-WOULD-BLOCK-R2",
+      "site": "D10",
+      "variant": "would-block",
+      "repetition": 2,
+      "binary_sha256": "caff4a41c452ce4dc7815d4f8ca6e44cb083c25a6856bac67f9445d3565afefe",
+      "profile": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-would-block-2.profraw",
+      "profile_sha256": "2be7fda7cc07aed43ae3e2f09754401c873772faace89d424da5f465686d4cde",
+      "stdout": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-would-block-2.stdout",
+      "stdout_sha256": "ae4c9115b91acdc2bf5accc01d262a1a5d4965301af5f7e4c55f880764a6aaa3",
+      "stderr_path": ".reference/s03-udp-destination-edges-313923c9-vki4xj03/d10-would-block-2.stderr",
+      "stderr": [
+        "S03_SENDMSG mode=would-block call=1 errno=EAGAIN"
+      ],
+      "stderr_sha256": "f4fa637609df25715ae98d60ffbf483d2f6d38aaf0b2b17914506d556dd4a22d",
+      "reply_hex": null,
+      "reply_source": null,
+      "exit_code": 0,
+      "coverage_export_sha256": "21db9918a7b4a9bcd1863479a913fb3b82977321dffb4026fe807e13c54bfcca",
+      "sites": {
+        "D04": {
+          "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 1,
+          "line": 86,
+          "column": 12,
+          "function_count": 1,
+          "true_count": 0,
+          "false_count": 0,
+          "mcdc_records": 0
+        },
+        "D07": {
+          "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 2,
+          "line": 185,
+          "column": 16,
+          "function_count": 2,
+          "true_count": 0,
+          "false_count": 1,
+          "mcdc_records": 0
+        },
+        "D10": {
+          "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+          "branch_index": 0,
+          "line": 267,
+          "column": 27,
+          "function_count": 1,
+          "true_count": 1,
+          "false_count": 0,
+          "mcdc_records": 0
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "id": "S03-UDP-DEST-CURRENT.D04.R1",
+      "site": "D04",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-D04-FULL-R1",
+        "S03-UDP-DEST-CURRENT-D04-SHORT-R1"
+      ],
+      "variants": [
+        "full",
+        "short"
+      ],
+      "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+      "branch_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "rule": "unique-cause-compatible/single-condition-v1",
+      "non_target_proof": "Same wildcard listener and DNS reply; only sendmsg return value changes from full length to one byte.",
+      "verdict": "candidate release-profile pair; independent review pending; no MC/DC credit"
+    },
+    {
+      "id": "S03-UDP-DEST-CURRENT.D04.R2",
+      "site": "D04",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-D04-FULL-R2",
+        "S03-UDP-DEST-CURRENT-D04-SHORT-R2"
+      ],
+      "variants": [
+        "full",
+        "short"
+      ],
+      "compiled_occurrence": "_RNCNvMs0_NtCs9qr7xAR5zsi_14tdns_transport15udp_destinationNtB7_11Destination4send0Cs1SZHxkC3rWI_5tdnsd",
+      "branch_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "rule": "unique-cause-compatible/single-condition-v1",
+      "non_target_proof": "Same wildcard listener and DNS reply; only sendmsg return value changes from full length to one byte.",
+      "verdict": "candidate release-profile pair; independent review pending; no MC/DC credit"
+    },
+    {
+      "id": "S03-UDP-DEST-CURRENT.D07.R1",
+      "site": "D07",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-D07-LOOPBACK-R1",
+        "S03-UDP-DEST-CURRENT-D07-UNSPECIFIED-R1"
+      ],
+      "variants": [
+        "loopback",
+        "unspecified"
+      ],
+      "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+      "branch_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "rule": "unique-cause-compatible/short-circuit-v1",
+      "non_target_proof": "Same wildcard listener and datagram; packet information changes only from 127.0.0.1 to 0.0.0.0. The multicast operand is false in the control and skipped when unspecified is true.",
+      "verdict": "candidate release-profile pair; independent review pending; no MC/DC credit"
+    },
+    {
+      "id": "S03-UDP-DEST-CURRENT.D07.R2",
+      "site": "D07",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-D07-LOOPBACK-R2",
+        "S03-UDP-DEST-CURRENT-D07-UNSPECIFIED-R2"
+      ],
+      "variants": [
+        "loopback",
+        "unspecified"
+      ],
+      "compiled_occurrence": "_RNCNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination24receive_with_destination00Cs1SZHxkC3rWI_5tdnsd",
+      "branch_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "rule": "unique-cause-compatible/short-circuit-v1",
+      "non_target_proof": "Same wildcard listener and datagram; packet information changes only from 127.0.0.1 to 0.0.0.0. The multicast operand is false in the control and skipped when unspecified is true.",
+      "verdict": "candidate release-profile pair; independent review pending; no MC/DC credit"
+    },
+    {
+      "id": "S03-UDP-DEST-CURRENT.D10.R1",
+      "site": "D10",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-D10-IO-ERROR-R1",
+        "S03-UDP-DEST-CURRENT-D10-WOULD-BLOCK-R1"
+      ],
+      "variants": [
+        "io-error",
+        "would-block"
+      ],
+      "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+      "branch_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "rule": "unique-cause-compatible/single-condition-v1",
+      "non_target_proof": "Same wildcard listener and DNS reply; only the injected sendmsg error changes from EIO to EAGAIN.",
+      "verdict": "candidate release-profile pair; independent review pending; no MC/DC credit"
+    },
+    {
+      "id": "S03-UDP-DEST-CURRENT.D10.R2",
+      "site": "D10",
+      "cases": [
+        "S03-UDP-DEST-CURRENT-D10-IO-ERROR-R2",
+        "S03-UDP-DEST-CURRENT-D10-WOULD-BLOCK-R2"
+      ],
+      "variants": [
+        "io-error",
+        "would-block"
+      ],
+      "compiled_occurrence": "_RNCNvNtCs9qr7xAR5zsi_14tdns_transport15udp_destination21send_from_destination0Cs1SZHxkC3rWI_5tdnsd",
+      "branch_counts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "rule": "unique-cause-compatible/single-condition-v1",
+      "non_target_proof": "Same wildcard listener and DNS reply; only the injected sendmsg error changes from EIO to EAGAIN.",
+      "verdict": "candidate release-profile pair; independent review pending; no MC/DC credit"
+    }
+  ],
+  "limitations": [
+    "This focused record covers D04, D07 and D10 only; it is not the complete S03-UDP-DEST release denominator.",
+    "The syscall return values and packet-information mutation are isolated synthetic test inputs.",
+    "D10 proves the WouldBlock guard outcome; the recorded client response and retry-call count are observations, not a claim that retry completion is guaranteed.",
+    "LLVM emitted no MC/DC records. Candidate pairs earn no accepted coverage credit pending independent review.",
+    "Non-Linux cfg paths and other source-only or unsupported destination decisions remain outside this capture."
+  ],
+  "review_status": "independent review pending"
+}

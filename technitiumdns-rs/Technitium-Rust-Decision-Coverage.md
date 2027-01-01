@@ -265,10 +265,20 @@ current [instrumented release run](../evidence/s03/udp-destination-daemon-curren
 recaptures D01–D03 in two wildcard and concrete repetitions. Each site has
 both outcomes; D02 has three evaluations per daemon and no invocation
 attribution. LLVM emitted zero MC/DC records, so these pairs have no accepted
-coverage credit. D04 used a simulated short send, D10 simulated `EIO` and
-`EAGAIN`, and D07 used [simulated packet information](../evidence/s03/current/pktinfo.json)
-to vary the destination between loopback and the unspecified address. The
-historical slot `106.0` combined family and mapped-address checks. The [three
+coverage credit. The older `current/faults.json` and `current/pktinfo.json`
+profiles use a different binary and do not support the later release mapping.
+The new [current-source edge release record](../evidence/s03/udp-destination-edge-current.json)
+uses the `caff4a41…` binary at source commit `86f043a2…` and records two
+repetitions each for D04, D07 and D10. D04 pairs full and short synthetic
+`sendmsg` results (`0/1` and `1/0`); D07 pairs loopback and unspecified packet
+information (`0/1` and `1/0`); D10 pairs injected `EIO` and `EAGAIN` (`0/1`
+and `1/0`). Each pair maps to one compiled occurrence. LLVM emitted zero MC/DC
+records, all six pairs remain pending independent review, and none receives
+coverage credit. The D10 EAGAIN run recorded one injected send call and no
+reply during the observation window; this proves the guard outcome, not retry
+completion. These synthetic edge cases do not complete the release denominator
+or close the other UDP destination decisions. The historical slot `106.0`
+combined family and mapped-address checks. The [three
 daemon cases](../evidence/s03/canonical-peer-condition-pairs.md) used base
 `6ab07300` with the `ingress.rs` change published in `67c47cd1`; an independent
 review accepted one pair for each separate decision in that binary. Keep that

@@ -27,3 +27,12 @@ predates the runtime inventory required by this campaign. Its daemon revision
 `tools/decision-coverage/s03_udp_destination_current_release.py` at `8b00ac85`
 with the original checkout path, binary, logs and profiles. The replay command
 is in `evidence/s03/UDP-DEST-SITE-INVENTORY.md` at that revision.
+
+The focused [S03 UDP destination edge collector](s03_udp_destination_edge_release.py)
+maps D04, D07 and D10 against the current-source release binary. Its
+[normalized record](../evidence/s03/udp-destination-edge-current.json) has
+six candidate pairs, zero MC/DC records and no accepted coverage credit. It
+is separately replayed with `--replay`; the evidence integrity check pins its
+record and verifies its case order, source identity, branch counts, pair
+mapping and pending-review status. D10's EAGAIN case observes the guard only;
+its synthetic input does not establish retry completion.

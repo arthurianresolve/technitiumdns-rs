@@ -1,12 +1,13 @@
 # S03-UDP-DEST · Linux decision-site inventory in progress
 
-> **Evidence boundary:** The table below describes the pinned `ba968930…`
-> test-build inventory. It is not a current-source release inventory. The
-> supplemental `current/faults.json` and `current/pktinfo.json` observations
-> were collected with binary `493e7061…` and map `1e174e14…`; they cannot be
-> combined with the older `2a8b119e…` follow-up release mapping or the newer
-> current-source record `udp-destination-daemon-current.json` (binary
-> `caff4a41…`). D04, D07 and D10 remain open for the current-source release.
+> **Evidence boundary:** the table below describes the pinned `ba968930…`
+> test-build inventory, not the current-source release inventory. The older
+> `current/faults.json` and `current/pktinfo.json` observations use binary
+> `493e7061…` and map `1e174e14…`; they cannot be combined with the
+> `2a8b119e…` release mapping or the later `caff4a41…` current-source build.
+> D04, D07 and D10 now have current-source candidate pairs in the
+> [edge release record](udp-destination-edge-current.json), pending
+> independent review and carrying no MC/DC credit.
 
 This inventory covers the project-owned Linux `tdns-transport` destination
 adapter at crate tree `ba968930c81b0bd774746b319a18fdaa49c6ce12`.
@@ -87,16 +88,17 @@ true, and only unicast receives a reply. D09 records one retry in each case.
 Its only false result comes from the multicast rejection. The verifier
 checks the matching invalid-data exit in `serve_datagrams` and compares
 that invocation with the sole unicast retry. D04, D07 and D10 were open
-in that release cohort. Historical boundary trials in
+in that historical release cohort. Boundary trials in
 [current/faults.json](current/faults.json) and
 [current/pktinfo.json](current/pktinfo.json) isolate D04/D10 with synthetic
 syscall results and D07 with simulated packet information. Their profiles bind
 to binary `493e7061…` and map `1e174e14…`; they do not supply coverage for the
 `2a8b119e…` release-pair evidence or the later `caff4a41…` current-source
-release record. D04, D07 and D10 therefore remain open for the current-source
-release until recaptured against that release binary and map. The old D07
-control and simulated unspecified address are both outside the IPv4 multicast
-range.
+release record. The separate [current-source edge record](udp-destination-edge-current.json)
+now recaptures those three sites against the later binary and current-source
+mapping. It records six candidate pairs with zero MC/DC credit, pending
+independent review. The old D07 control and simulated unspecified address are
+both outside the IPv4 multicast range.
 The former compound canonical-peer slot `106.0` is now two explicit source
 decisions: an IPv6-family `let-else` and an IPv4-mapped `if let`. The former
 let-chain skipped its mapped operand on IPv4, so the family pair had no fixed
@@ -138,10 +140,40 @@ with `inputs=requalification_required`; its [replay record](replay-udp-destinati
 identifies changed runtime, capture and verifier inputs. Confirmation replay
 at `15a12ee8` passed with `unchanged_inputs`; its [record](replay-udp-destination-current-15a12ee8.json)
 reports no input drift. D04–D10, other compiled paths in the adapter,
-source-only obligations and non-Linux configurations remain open. Replay the committed record while its ignored
-binary and profiles are present with:
+source-only obligations and non-Linux configurations remain open. Replay the
+committed record while its ignored binary and profiles are present with:
 
 ```sh
 python3 -B qualification/s03_udp_destination_current_release.py \
   --replay evidence/s03/udp-destination-daemon-current.json
+```
+
+### Current-source edge cases
+
+The [edge release record](udp-destination-edge-current.json) uses the same
+current-source release binary (`caff4a41…`, source commit `86f043a2…`) and
+maps D04, D07 and D10 to their compiled occurrences. It contains two isolated
+repetitions per site:
+
+| Site | Control and changed input | Branch counts by case | Observed reply |
+| --- | --- | --- | --- |
+| D04 · short send | Full `sendmsg` result vs. a synthetic one-byte result | Full `0/1`; short `1/0` | Full result returned the exact REFUSED reply; short result returned none |
+| D07 · unspecified destination | Packet information `127.0.0.1` vs. `0.0.0.0` | Loopback `0/1`; unspecified `1/0` | Loopback returned the exact REFUSED reply; unspecified returned none |
+| D10 · WouldBlock guard | Synthetic `EIO` vs. `EAGAIN` | EIO `0/1`; EAGAIN `1/0` | Neither run returned a reply |
+
+All six pairs name the same compiled occurrence within each pair. The inputs
+are synthetic syscall results or packet information. LLVM emitted zero MC/DC
+records; these are candidate pairs only and earn no accepted coverage credit.
+The D10 EAGAIN observation records one intercepted `sendmsg` call and no
+subsequent send or reply in the observation window. It proves the guard
+outcome, not retry completion. The full S03 release denominator, other
+adapter decisions, source-only obligations and non-Linux configurations
+remain open.
+
+Replay the normalized evidence while its ignored binary and profiles are
+present with:
+
+```sh
+python3 -B qualification/s03_udp_destination_edge_release.py \
+  --replay evidence/s03/udp-destination-edge-current.json
 ```
