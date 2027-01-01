@@ -32,6 +32,8 @@ use tokio::{
     time::{Instant, timeout_at},
 };
 
+const MAX_FAILURE_CACHE_BYTES: usize = 1024 * 1024;
+
 type ResultRow = Result<Arc<Answer>, Failure>;
 type Receiver = watch::Receiver<Option<ResultRow>>;
 
@@ -57,6 +59,7 @@ struct Cached {
 struct Failed {
     reason: Failure,
     expires_at: Instant,
+    charge: usize,
 }
 
 impl Cached {
@@ -112,6 +115,8 @@ struct State {
     next_sequence: u128,
     failures: HashMap<Key, Failed>,
     failure_order: VecDeque<Key>,
+    failure_bytes: usize,
+    failure_fifo_evictions: u64,
     bytes: usize,
     cache_expiry_reclaims: u64,
     cache_fifo_evictions: u64,
@@ -240,7 +245,8 @@ impl State {
     }
 
     fn remove_failure(&mut self, key: &Key) {
-        if self.failures.remove(key).is_some() {
+        if let Some(failed) = self.failures.remove(key) {
+            self.failure_bytes -= failed.charge;
             self.failure_order.retain(|candidate| candidate != key);
         }
     }
@@ -258,9 +264,21 @@ impl State {
         self.remove_failure(key);
         // Failure traffic must not evict live answers or grow without bound.
         let capacity = limits.entries.clamp(1, 1024);
-        while self.failures.len() >= capacity {
-            if let Some(oldest) = self.failure_order.pop_front() {
-                self.failures.remove(&oldest);
+        let byte_limit = limits.cache_bytes.min(MAX_FAILURE_CACHE_BYTES);
+        let charge = Self::failure_charge(key);
+        if charge > byte_limit {
+            return;
+        }
+        while self.failures.len() >= capacity
+            || self.failure_bytes > byte_limit.saturating_sub(charge)
+        {
+            let Some(oldest) = self.failure_order.pop_front() else {
+                debug_assert!(false, "native failure cache order lost an entry");
+                return;
+            };
+            if let Some(failed) = self.failures.remove(&oldest) {
+                self.failure_bytes -= failed.charge;
+                self.failure_fifo_evictions = self.failure_fifo_evictions.saturating_add(1);
             }
         }
         self.failure_order.push_back(key.clone());
@@ -269,8 +287,19 @@ impl State {
             Failed {
                 reason,
                 expires_at: Instant::now() + Duration::from_secs(u64::from(limits.failure_secs)),
+                charge,
             },
         );
+        self.failure_bytes += charge;
+    }
+
+    /// Estimate the two retained key copies (map and FIFO), failure metadata,
+    /// and dynamic query-name bytes. Like answer-cache charging, this is a
+    /// bounded admission estimate, not allocator or process RSS accounting.
+    fn failure_charge(key: &Key) -> usize {
+        size_of::<Failed>()
+            .saturating_add(size_of::<Key>().saturating_mul(2))
+            .saturating_add(key.query.name().len().saturating_mul(2))
     }
 
     /// Remove the answer, byte charge and scope. The caller owns removal
@@ -736,6 +765,12 @@ pub struct ResourceSnapshot {
     pub failure_expiry_records: Option<usize>,
     /// Configured lifetime in seconds for cached upstream failures.
     pub failure_ttl_seconds: u64,
+    /// Effective charged-byte limit for failures, capped at 1 MiB and the cache budget.
+    pub failure_byte_limit: usize,
+    /// Charged failure-cache bytes, or `None` if the resolver state was unavailable.
+    pub failure_reserved_bytes: Option<usize>,
+    /// Failure entries evicted by the FIFO entry or byte budget.
+    pub failure_fifo_evictions: Option<u64>,
     /// Number of native routes with authenticated validation reuse enabled.
     pub validation_reuse_routes: usize,
     /// Configured maximum validation-reuse entries per route.
@@ -839,6 +874,8 @@ impl ResourceSnapshot {
             && self.cache_plain_ttl_misses.is_some()
             && self.failure_entries.is_some()
             && self.failure_expiry_records.is_some()
+            && self.failure_reserved_bytes.is_some()
+            && self.failure_fifo_evictions.is_some()
             && self.validation_reuse_entries.is_some()
             && self.validation_reuse_reserved_bytes.is_some()
             && self.hickory_response_cache_entries.is_some()
@@ -880,7 +917,7 @@ impl ResourceSnapshot {
 
         writeln!(
             out,
-            "native_resource_budget version=6 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} foreground_queue_allowance={} foreground_flight_limit={} worker_acquisition_waiters={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} cache_expiry_reclaims={} cache_fifo_evictions={} cache_plain_signature_misses={} cache_plain_ttl_misses={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit=unconfigured validation_reuse_routes={} validation_reuse_entry_limit={} validation_reuse_byte_limit={} validation_reuse_entries={} validation_reuse_reserved_bytes={} other_upstream_connections=unavailable {}",
+            "native_resource_budget version=7 sampling=best_effort socket_scope=project_managed quiescent={} worker_limit={} workers_in_use={} foreground_queue_allowance={} foreground_flight_limit={} worker_acquisition_waiters={} flights={} waiter_limit={} waiters_in_use={} background_limit={} background_in_use={} prefetch_limit={} prefetch_in_use={} refresh_limit={} refresh_in_use={} cache_entry_limit={} cache_entries={} cache_byte_limit={} cache_reserved_bytes={} cache_expiry_reclaims={} cache_fifo_evictions={} cache_plain_signature_misses={} cache_plain_ttl_misses={} failure_entry_limit={} failure_entries={} failure_expiry_records={} failure_ttl_seconds={} failure_byte_limit={} failure_reserved_bytes={} failure_fifo_evictions={} validation_reuse_routes={} validation_reuse_entry_limit={} validation_reuse_byte_limit={} validation_reuse_entries={} validation_reuse_reserved_bytes={} other_upstream_connections=unavailable {}",
             self.quiescent(),
             self.worker_limit,
             self.workers_in_use,
@@ -908,6 +945,9 @@ impl ResourceSnapshot {
             sampled(self.failure_entries),
             sampled(self.failure_expiry_records),
             self.failure_ttl_seconds,
+            self.failure_byte_limit,
+            sampled(self.failure_reserved_bytes),
+            sampled(self.failure_fifo_evictions),
             self.validation_reuse_routes,
             self.validation_reuse_entry_limit,
             self.validation_reuse_byte_limit,
@@ -1048,6 +1088,9 @@ impl ResourceMonitor {
             failure_entries: state.as_ref().map(|state| state.failures.len()),
             failure_expiry_records: state.as_ref().map(|state| state.failure_order.len()),
             failure_ttl_seconds: u64::from(self.limits.failure_secs),
+            failure_byte_limit: self.limits.cache_bytes.min(MAX_FAILURE_CACHE_BYTES),
+            failure_reserved_bytes: state.as_ref().map(|state| state.failure_bytes),
+            failure_fifo_evictions: state.as_ref().map(|state| state.failure_fifo_evictions),
             validation_reuse_routes: self.validation_reuse.len(),
             validation_reuse_entry_limit,
             validation_reuse_byte_limit,

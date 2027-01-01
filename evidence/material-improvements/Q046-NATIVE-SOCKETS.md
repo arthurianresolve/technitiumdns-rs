@@ -37,6 +37,14 @@ pair was recaptured at `eed03bdb`. Both current-source verifiers pass. The
 targeted registered `q046-dnscrypt-ownership` campaign passed at `113eb7ed`
 with unchanged inputs. No full 36-campaign replay has been published.
 
+Native failure-cache ownership now has a charged-byte budget derived from the
+configured answer-cache byte budget and capped at 1 MiB. The native resource
+record reports retained charge and FIFO pressure separately from answer-cache
+bytes. These are estimated retained key and metadata charges, not RSS. The
+selected schema-7 pair predates this runtime change and must be recaptured
+before it can qualify the new fields; S01 acceptance and independent review
+remain open.
+
 The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
 passed the prior selected pair. The schema-3 capture passed its current-source
 verifier and the [registered replay at `808d3ae0`](replay-q046-dnscrypt-808d3ae0.json)

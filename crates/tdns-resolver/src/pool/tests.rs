@@ -1126,6 +1126,13 @@ async fn s01_resource_001_native_monitor_reports_limits_cache_charge_and_failure
     assert_eq!(snapshot.failure_entries, Some(1));
     assert_eq!(snapshot.failure_expiry_records, Some(1));
     assert_eq!(snapshot.failure_ttl_seconds, 10);
+    assert_eq!(snapshot.failure_byte_limit, 4000);
+    assert!(
+        snapshot
+            .failure_reserved_bytes
+            .is_some_and(|bytes| bytes > 0)
+    );
+    assert_eq!(snapshot.failure_fifo_evictions, Some(0));
     assert!(!snapshot.quiescent());
 
     let mut report = Vec::new();
@@ -1133,7 +1140,8 @@ async fn s01_resource_001_native_monitor_reports_limits_cache_charge_and_failure
     let report = String::from_utf8(report).unwrap();
     assert!(report.contains("failure_expiry_records=1"));
     assert!(report.contains("cache_expiry_reclaims=0 cache_fifo_evictions=0"));
-    assert!(report.contains("failure_byte_limit=unconfigured"));
+    assert!(report.contains("failure_byte_limit=4000 failure_reserved_bytes="));
+    assert!(report.contains("failure_fifo_evictions=0"));
     assert!(report.contains(
         "foreground_queue_allowance=3 foreground_flight_limit=4 worker_acquisition_waiters=0"
     ));
@@ -1180,6 +1188,8 @@ async fn s01_resource_001_native_busy_collection_is_unavailable_without_blocking
     );
     assert_eq!(snapshot.failure_entries, None);
     assert_eq!(snapshot.failure_expiry_records, None);
+    assert_eq!(snapshot.failure_reserved_bytes, None);
+    assert_eq!(snapshot.failure_fifo_evictions, None);
     assert!(!snapshot.quiescent());
 }
 

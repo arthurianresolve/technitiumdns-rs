@@ -80,10 +80,13 @@ def verify(root: Path = ROOT) -> dict:
                     f"Q046 candidate {label} report differs from the compared capture")
         summary = json.loads(result.stdout)
 
+    candidate_only_fields = len(expected.get("candidate_only_field_mapping", ()))
+    require(candidate_only_fields in (25, 26),
+            "Q046 candidate-only resource mapping count is unsupported")
     require(summary == {
         "verdict": expected["verdict"],
         "field_mappings": 13,
-        "candidate_only_field_mappings": 25,
+        "candidate_only_field_mappings": candidate_only_fields,
         "candidate_captures": 2,
         "negative_controls_rejected": len(expected["negative_controls_rejected"]),
         "review_status": "pending",

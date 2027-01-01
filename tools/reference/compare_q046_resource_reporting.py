@@ -280,11 +280,25 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
            managed_upstream_waiters=0, managed_quic_retiring_reservations=0,
            managed_upstream_quic_retiring_reservations=0)
     if native:
-        expect(row, label, version=6 if extended_hickory else 4,
+        native_version = row.get("version")
+        accepted_versions = (6, 7) if extended_hickory else (4,)
+        if native_version not in accepted_versions:
+            fail(f"unsupported native resource report version at {label}")
+        expect(row, label,
                worker_limit=1, workers_in_use=int(held), flights=int(held),
                foreground_queue_allowance=50, foreground_flight_limit=51, worker_acquisition_waiters=0,
                background_in_use=0, prefetch_in_use=0, refresh_in_use=0, cache_byte_limit=8192,
                validation_reuse_entries=0, validation_reuse_reserved_bytes=0)
+        if native_version == 7:
+            failure_charge = row.get("failure_reserved_bytes")
+            failure_limit = row.get("failure_byte_limit")
+            failure_evictions = row.get("failure_fifo_evictions")
+            if (type(failure_limit) is not int or failure_limit != min(row["cache_byte_limit"], 1024 * 1024)
+                    or type(failure_charge) is not int or not 0 <= failure_charge <= failure_limit
+                    or bool(failure_charge) != bool(row["failure_entries"])
+                    or row["failure_expiry_records"] != row["failure_entries"]
+                    or type(failure_evictions) is not int or failure_evictions < 0):
+                fail(f"invalid native failure-cache accounting at {label}")
     else:
         expect(row, label, version=3, active_limit=1, active_in_use=int(held), queue_limit=50,
                queued_in_use=0, single_flights=int(held), multi_flights=0, failure_reserved_bytes=0,
@@ -717,6 +731,41 @@ def hickory_field_mapping(first: dict, second: dict) -> list[dict]:
     return result
 
 
+def native_failure_field_mapping(first: dict, second: dict) -> dict | None:
+    """Record native failure-cache budget fields when schema 7 reports them."""
+    routes = tuple(route for route in (*ROUTES, "iterative", "deadline_rejoin")
+                   if not route.startswith("explicit_"))
+    captures = (("a", first), ("b", second))
+    versions = {
+        parse_report(lines)[NATIVE]["version"]
+        for _, capture in captures
+        for route in routes
+        for lines in capture[route]["samples"].values()
+    }
+    if versions == {6}:
+        return None
+    if versions != {7}:
+        fail("candidate captures mix native failure-cache report versions")
+    fields = ("failure_byte_limit", "failure_reserved_bytes", "failure_fifo_evictions")
+    values = {
+        label: {
+            route: {
+                phase: {field: parse_report(lines)[NATIVE][field] for field in fields}
+                for phase, lines in capture[route]["samples"].items()
+            }
+            for route in routes
+        }
+        for label, capture in captures
+    }
+    return dict(
+        original="native failure-cache byte and eviction ownership",
+        original_value="not exposed by the original resource report",
+        candidate=f"native_resource_budget.{', '.join(fields)}",
+        candidate_value=values,
+        result="Candidate-only charged-byte and FIFO telemetry. Charges estimate retained key and metadata bytes, not allocator or process RSS.",
+    )
+
+
 def comparison_report(first, second, original, comparison, paths, budgets, controls):
     trial = original["trials"]["a"]
     lifecycles = {}
@@ -823,7 +872,11 @@ def comparison_report(first, second, original, comparison, paths, budgets, contr
             for route in (*ROUTES, "iterative", "deadline_rejoin")
         }
         if first["schema"].endswith(("v6", "v7")):
-            result["candidate_only_field_mapping"] = hickory_field_mapping(first, second)
+            candidate_only = hickory_field_mapping(first, second)
+            failure_mapping = native_failure_field_mapping(first, second)
+            if failure_mapping is not None:
+                candidate_only.append(failure_mapping)
+            result["candidate_only_field_mapping"] = candidate_only
             lifecycles["iterative"]["release_after_ms"] = {
                 "target": ITERATIVE_RELEASE_MS,
                 "exclusive_upper_bound": ITERATIVE_RELEASE_MS + ITERATIVE_JOIN_MS,
