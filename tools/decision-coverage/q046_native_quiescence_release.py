@@ -334,6 +334,7 @@ def capture_case(case: str, binary: Path, profile_dir: Path, scratch: Path) -> d
 
 
 def export_profile(binary: Path, llvm: Path, profile: Path, work: Path) -> dict:
+    work.mkdir(parents=True, exist_ok=True)
     merged = work / f"{profile.stem}.profdata"
     subprocess.run([str(llvm / "llvm-profdata"), "merge", "-sparse", str(profile), "-o", str(merged)],
                    cwd=ROOT, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -406,6 +407,7 @@ def mapped_shutdown(export: dict) -> list[dict]:
 
 
 def export_shutdown_profile(binary: Path, profile: Path, work: Path) -> dict:
+    work.mkdir(parents=True, exist_ok=True)
     llvm = shutdown_llvm_tools()
     merged = work / f"{profile.stem}.profdata"
     subprocess.run([str(llvm / "llvm-profdata"), "merge", "-sparse", str(profile), "-o", str(merged)],

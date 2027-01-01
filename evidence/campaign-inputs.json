@@ -3537,6 +3537,7 @@
         "crates/tdnsd/src/main.rs",
         "tools/reference/runtime_source.py",
         "tools/decision-coverage/q046_native_quiescence_release.py",
+        "tools/decision-coverage/test_q046_native_quiescence_release.py",
         "tools/decision-coverage/q046_integrated_condition_capture.py",
         "tools/reference/replay_campaigns.py",
         "tools/reference/test_replay_campaigns.py",

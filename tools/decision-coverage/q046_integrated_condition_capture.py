@@ -248,6 +248,7 @@ def capture(binary: Path, profile_dir: Path, output: Path, target_dir: Path) -> 
         "build_stdout_sha256": hashlib.sha256(result.stdout.encode()).hexdigest(),
         "build_stderr_sha256": hashlib.sha256(result.stderr.encode()).hexdigest(),
         "collector_sha256": sha(Path(__file__).resolve()),
+        "condition_mapper_sha256": sha(Path(q046.__file__).resolve()),
         "source_sha256": {path: sha(ROOT / path) for path in source_paths},
         "compiled_occurrence": next(iter(occurrences)),
         "cases": cases,
@@ -267,6 +268,8 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
     require(record.get("schema") == SCHEMA, "integrated Q046 schema differs")
     require(record.get("collector_sha256") == sha(Path(__file__).resolve()),
             "integrated Q046 collector changed")
+    require(record.get("condition_mapper_sha256") == sha(Path(q046.__file__).resolve()),
+            "integrated Q046 condition mapper changed")
     commit = record.get("source_commit")
     require(type(commit) is str and re.fullmatch(r"[0-9a-f]{40}", commit) is not None,
             "integrated Q046 source commit is malformed")
