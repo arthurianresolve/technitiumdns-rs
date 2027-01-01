@@ -66,9 +66,9 @@ current-source verifier. Original DNSCrypt counters remain unmeasured, and
 independent review and S01 acceptance remain open. No full 37-campaign replay
 has been published.
 
-The selected DNSCrypt campaign [replay at `50190245`](replay-q046-dnscrypt-50190245.json)
+The selected DNSCrypt campaign [replay at `178feccf`](replay-q046-dnscrypt-178feccf.json)
 passed with `unchanged_inputs` after its baseline was moved to the successfully
-requalified capture commit `53536b49`. The earlier replay at `53536b49` is
+requalified capture commit `f1716669`. The earlier replay at `f1716669` is
 retained with `requalification_required` inputs. These runs cover this
 registered campaign only, not the full registry.
 
