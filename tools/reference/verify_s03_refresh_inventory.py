@@ -268,6 +268,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('report', type=Path); parser.add_argument('--work', type=Path)
     parser.add_argument('--controls', action='store_true')
+    parser.add_argument('--relocated-artifact', action='store_true',
+                        help='reconstruct from a downloaded CI artifact at a different checkout path')
     args = parser.parse_args(); report = json.loads(gzip.decompress(args.report.read_bytes()))
     print(json.dumps(validate(report), sort_keys=True))
     if args.controls:
@@ -275,5 +277,6 @@ if __name__ == '__main__':
     if args.work:
         sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
         from s03_refresh_inventory import collect
-        require(collect(args.work.resolve()) == report, 'raw inventory reconstruction differs')
+        require(collect(args.work.resolve(), allow_relocated_artifact=args.relocated_artifact) == report,
+                'raw inventory reconstruction differs')
         print('Raw build, ELF, parser, LLVM exports and named-fold reconstruction match; independent review remains open')

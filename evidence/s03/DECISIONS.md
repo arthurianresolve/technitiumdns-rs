@@ -5,11 +5,20 @@
 The selected [`281598fe` cohort](current-refresh-281598fe/README.md) contains a
 release-bound six-scope map at
 [`release-scope-mapping.json`](current-refresh-281598fe/release-scope-mapping.json).
-The capture workflow verified the report against the exact release binary,
-profile, and inventory. It maps 889 candidate source spans and preserves six
-scope-specific inventories. Its source crosswalk finds 1,348 exact condition
-facts and 828 exact decision facts. These are candidates, not an accepted
-critical denominator or coverage percentage.
+The captured report is bound to the exact release binary, profile, and pinned
+source commit. Its source inventory and map were regenerated from the retained
+build, profile, LLVM export, and source snapshot after the syntax parser gained
+support for Rust expressions passed to unqualified `format!`. The regenerated
+map preserves 889 candidate source spans and six scope-specific inventories.
+Its source crosswalk finds 1,349 exact condition facts and 829 exact decision
+facts, with no compiled source span missing a condition-fact candidate. These
+are candidates, not an accepted critical denominator or coverage percentage.
+
+The parser now records the `if answer.secure` condition inside
+`crates/tdns-resolver/src/reply.rs:724`; it does not expand the macro or
+interpret other macro token languages. This closes the missing source-fact
+classification for that site. Ownership, condition-to-occurrence attribution,
+per-case release pairs, and full critical coverage remain open.
 
 Source classification, shared S03/S05 ownership, exact condition-to-occurrence
 attribution, per-case release pairs, and the complete critical denominator

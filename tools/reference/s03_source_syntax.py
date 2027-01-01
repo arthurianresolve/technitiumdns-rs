@@ -53,7 +53,38 @@ def inputs(root):
     return {path: sha(root / path) for path in INPUTS}
 
 
-def dep_info_sources(root, binary, text):
+def dep_info_sources_relocated(root, binary, text):
+    text = text.replace(chr(92) + chr(10), '').strip()
+    require(chr(10) not in text and ': ' in text, 'S03 retained dep-info format differs')
+    target, body = text.split(': ', 1)
+    targets = shlex.split(target)
+    expected_suffix = ('.reference', 's03-inventory', 'target', 'release', 'tdnsd')
+    require(len(targets) == 1, 'S03 retained dep-info target differs')
+    captured_target = Path(targets[0])
+    local_binary = binary.resolve()
+    require(captured_target.is_absolute() and captured_target.parts[-5:] == expected_suffix and
+            local_binary.parts[-5:] == expected_suffix,
+            'S03 relocated dep-info build layout differs')
+    captured_root = captured_target.parents[4]
+    result = []
+    for token in shlex.split(body):
+        path = Path(token)
+        if not path.is_absolute():
+            continue
+        try:
+            relative = path.relative_to(captured_root)
+        except ValueError:
+            continue
+        if relative.parts and relative.parts[0] == 'crates' and relative.suffix == '.rs':
+            require('..' not in relative.parts, 'S03 relocated dep-info source escapes checkout')
+            result.append(relative.as_posix())
+    require(result and len(result) == len(set(result)), 'S03 retained dep-info source set differs')
+    return sorted(result)
+
+
+def dep_info_sources(root, binary, text, *, allow_relocated_artifact=False):
+    if allow_relocated_artifact:
+        return dep_info_sources_relocated(root, binary, text)
     text = text.replace('\\\n', '').strip()
     require('\n' not in text and ': ' in text, 'S03 retained dep-info format differs')
     target, body = text.split(': ', 1)

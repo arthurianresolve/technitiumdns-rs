@@ -3,7 +3,7 @@
   "case": "S03-MAPPING-DISPOSITION-001",
   "scope": "mapping metadata only; no observations, accepted pairs, exclusions or denominator credit",
   "review_status": "pending independent format, source and mapping review",
-  "inventory_sha256": "041e46412ad1a3fc64f2efd9143b618e412f64cecd09bd50ee1fd04dded8ac1c",
+  "inventory_sha256": "c36a758efdd070ac114ec34929393150cefee96cdc72ff03f79dd58e0adaf59d",
   "binary_sha256": "4a7a784ba7e135c40cf3474d88cc1c38436cf1e9d868e183a638e78c1f3b91a7",
   "runtime_source": {
     "objects": {
@@ -320,7 +320,7 @@
   "tool_sha256": {
     "tools/reference/s03_mapping_payload.py": "7377f0196fc03ac64b64a6af3074b418f01193f45db8352857c38c5bd2983b83",
     "tools/reference/s03_mapping_dispositions.py": "5cf8bcd4e9f4692fc94c3c71e0a898c9f122fbbe40f28f466f248988d8833c0f",
-    "tools/decision-coverage/s03_refresh_inventory.py": "68def31bb10cc87770a99e292438efe4073ee5d30c290612e367b4039c852e5d",
+    "tools/decision-coverage/s03_refresh_inventory.py": "2b23bfac32603a956ccb43c3946107103834c68a5ed793c7e9984ef07b8df4c1",
     "tools/reference/s03_linked_counters.py": "e35eb8efe30beba5eefb60c19a107bdd32762dda8cbcec1cc99942594f761fd4"
   },
   "format_sources": {

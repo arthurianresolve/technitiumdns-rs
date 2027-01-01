@@ -17,12 +17,15 @@ BASE = ROOT / 'evidence/s03/release-occurrences-8c8778e.json'
 REPORT = ROOT / 'evidence/s03/release-reconciliation.json'
 
 
-def named_folds(llvm, binary, profile, paths):
+def named_folds(llvm, binary, profile, paths, *, path_equivalence=None):
     folded = defaultdict(list)
     for path in sorted(paths):
         # A file-only show merges instantiations and hides folded branches.
-        view = original.run(llvm / 'llvm-cov', 'show', binary, f'-instr-profile={profile}',
-                            '-show-branches=count', '-name-regex=tdns', ROOT / path)
+        command = [llvm / 'llvm-cov', 'show', binary, f'-instr-profile={profile}',
+                   '-show-branches=count', '-name-regex=tdns']
+        if path_equivalence is not None:
+            command.append(f'--path-equivalence={path_equivalence}')
+        view = original.run(*command, ROOT / path)
         symbol = None
         for line in view.splitlines():
             if line.startswith('_R') and line.endswith(':'):

@@ -135,6 +135,24 @@ class SourceSyntaxTests(unittest.TestCase):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 dep_info_sources(root, binary, changed)
 
+    def test_downloaded_dep_info_requires_the_known_build_layout_and_source_root(self):
+        root = Path('/local/checkout')
+        captured_root = Path('/home/runner/work/technitiumdns-rs/technitiumdns-rs')
+        binary = root / '.reference/s03-inventory/target/release/tdnsd'
+        captured_binary = captured_root / '.reference/s03-inventory/target/release/tdnsd'
+        source = captured_root / 'crates/one.rs'
+        text = f'{captured_binary}: {source}\n'
+        self.assertEqual(
+            dep_info_sources(root, binary, text, allow_relocated_artifact=True),
+            ['crates/one.rs'],
+        )
+        escaping = f'{captured_binary}: {captured_root}/crates/../outside.rs\n'
+        with self.assertRaisesRegex(ValueError, 'escapes checkout'):
+            dep_info_sources(root, binary, escaping, allow_relocated_artifact=True)
+        changed_target = text.replace('s03-inventory', 'other-build')
+        with self.assertRaisesRegex(ValueError, 'build layout differs'):
+            dep_info_sources(root, binary, changed_target, allow_relocated_artifact=True)
+
     def test_changed_tool_inputs_and_premature_acceptance_are_rejected(self):
         for key, value in (('review_status', 'approved'), ('scope_status', 'complete'),
                            ('measurement_status', 'covered'), ('dep_info_status', 'proven build exclusion'),

@@ -6,6 +6,7 @@ import gzip
 from hashlib import md5, sha256
 import json
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 
@@ -24,6 +25,17 @@ def require(value, message):
 
 def sha(path):
     return sha256(path.read_bytes()).hexdigest()
+
+
+def localize_build_path(path, root, captured_root):
+    if path.is_relative_to(root) or captured_root is None:
+        return path
+    try:
+        relative = path.relative_to(captured_root)
+    except ValueError:
+        return path
+    require('..' not in relative.parts, 'S03 relocated build path escapes checkout')
+    return root / relative
 
 
 def run(*args):
@@ -91,7 +103,7 @@ def linked_inventory(symbols, sections):
                          for ref in symbols})
 
 
-def collect(work):
+def collect(work, *, allow_relocated_artifact=False):
     build = json.loads((work/'build.json').read_bytes())
     commit = build['source_commit']
     validate_runtime_source(build['runtime_source'], ROOT, commit)
@@ -99,7 +111,14 @@ def collect(work):
     require(sha(binary) == build['binary_sha256'], 'binary differs')
     for path, digest in build['retained_sha256'].items():
         require(sha(work/path) == digest, f'retained build input differs: {path}')
-    retained = dep_info_sources(ROOT, binary, binary.with_suffix('.d').read_text())
+    dep_info_text = binary.with_suffix('.d').read_text()
+    captured_root = None
+    if allow_relocated_artifact:
+        target = shlex.split(dep_info_text.split(': ', 1)[0])
+        require(len(target) == 1, 'S03 relocated dep-info target differs')
+        captured_root = Path(target[0]).parents[4]
+    retained = dep_info_sources(ROOT, binary, dep_info_text,
+                                allow_relocated_artifact=allow_relocated_artifact)
     llvm = Path(run('rustc', '+nightly-2026-11-09', '--print', 'sysroot').decode().strip())/'lib/rustlib/x86_64-unknown-linux-gnu/bin'
     for name, digest in build['llvm_sha256'].items():
         require(sha(llvm/name) == digest, 'LLVM identity differs')
@@ -112,9 +131,15 @@ def collect(work):
     for path in paths:
         if not path.endswith('.rs'):
             continue
-        content = (ROOT/path).read_bytes()
-        require(content == run('git', 'show', f'{commit}:{path}'), 'source differs from pinned commit')
-        parsed = json.loads(run(parser, ROOT/path))
+        content = run('git', 'show', f'{commit}:{path}')
+        if not allow_relocated_artifact:
+            require(content == (ROOT/path).read_bytes(), 'source differs from pinned commit')
+            parser_source = ROOT/path
+        else:
+            parser_source = work/'source-snapshot'/path
+            parser_source.parent.mkdir(parents=True, exist_ok=True)
+            parser_source.write_bytes(content)
+        parsed = json.loads(run(parser, parser_source))
         require(parsed['schema'] == PARSER_SCHEMA and parsed['syn'] == '3.0.6', 'parser version differs')
         source = Source(content)
         for row in parsed['records']:
@@ -130,7 +155,7 @@ def collect(work):
     spans = Counter()
     vendor = {}
     for file in raw['files']:
-        absolute = Path(file['filename'])
+        absolute = localize_build_path(Path(file['filename']), ROOT, captured_root)
         require(absolute.is_relative_to(ROOT), 'LLVM file outside selected source boundary')
         path = absolute.relative_to(ROOT).as_posix()
         require(path in files or path.startswith('vendor/'), 'unknown emitted source')
@@ -146,10 +171,11 @@ def collect(work):
     functions, references, occurrences, unused = {}, {}, defaultdict(list), set()
     for function in raw['functions']:
         if not function['count'] and not function['branches']:
-            unused.update((path, function['name']) for path in function['filenames'])
+            unused.update((str(localize_build_path(Path(path), ROOT, captured_root)), function['name'])
+                          for path in function['filenames'])
         selected = []
         for index, branch in enumerate(function['branches']):
-            path = Path(function['filenames'][branch[6]])
+            path = localize_build_path(Path(function['filenames'][branch[6]]), ROOT, captured_root)
             if not path.is_relative_to(ROOT/'crates'):
                 continue
             path = path.relative_to(ROOT).as_posix()
@@ -173,7 +199,8 @@ def collect(work):
                                           if function['linked']['counter_records'] else
                                           'no linked counter record; not measured zero or excluded')
     folds = named_folds(llvm, binary, work/'inventory.profdata',
-                        [path for path, file in files.items() if file['llvm_file_records'] is not None])
+                        [path for path, file in files.items() if file['llvm_file_records'] is not None],
+                        path_equivalence=(f'{captured_root},{ROOT}' if captured_root is not None else None))
     starts = Counter(span[:3] for span in spans)
     sites = []
     for span, count in sorted(spans.items()):
@@ -220,9 +247,11 @@ if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('work', type=Path)
     args.add_argument('output', type=Path)
+    args.add_argument('--relocated-artifact', action='store_true',
+                      help='verify a downloaded CI artifact with its recorded checkout path')
     parsed = args.parse_args()
     require(not parsed.output.exists(), 'preserve an existing inventory')
-    report = collect(parsed.work.resolve())
+    report = collect(parsed.work.resolve(), allow_relocated_artifact=parsed.relocated_artifact)
     encoded = json.dumps(report, separators=(',', ':'), sort_keys=True).encode()+b'\n'
     parsed.output.write_bytes(gzip.compress(encoded, compresslevel=6, mtime=0))
     print(json.dumps(report['totals'], sort_keys=True))

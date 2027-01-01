@@ -69,21 +69,21 @@
   },
   "release_source_site_crosswalk": {
     "compiled_source_spans": 2796,
-    "sites_with_exact_decision_fact": 828,
-    "sites_with_exact_condition_fact": 1348,
+    "sites_with_exact_decision_fact": 829,
+    "sites_with_exact_condition_fact": 1349,
     "sites_with_only_enclosing_or_nested_condition_facts": 1447,
     "sites_with_only_overlapping_condition_facts": 0,
-    "sites_without_condition_fact_candidate": 1,
+    "sites_without_condition_fact_candidate": 0,
     "sites_with_multiple_exact_condition_facts": 60,
     "status": "source span crosswalk only; condition identity and critical ownership review remain open"
   },
   "source_site_crosswalk": {
     "compiled_source_spans": 2212,
-    "sites_with_exact_decision_fact": 623,
-    "sites_with_exact_condition_fact": 1021,
+    "sites_with_exact_decision_fact": 624,
+    "sites_with_exact_condition_fact": 1022,
     "sites_with_only_enclosing_or_nested_condition_facts": 1190,
     "sites_with_only_overlapping_condition_facts": 0,
-    "sites_without_condition_fact_candidate": 1,
+    "sites_without_condition_fact_candidate": 0,
     "sites_with_multiple_exact_condition_facts": 36,
     "status": "source span crosswalk only; condition identity and critical ownership review remain open"
   },

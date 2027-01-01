@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use std::{collections::BTreeSet, env, fs, process};
 use syn::{
     BinOp, Expr, ReturnType, Stmt, Type, UnOp,
+    parse::Parser,
     spanned::Spanned,
     visit::{self, Visit},
 };
@@ -271,6 +272,18 @@ impl<'ast> Visit<'ast> for Inventory<'_> {
 
     fn visit_macro(&mut self, node: &'ast syn::Macro) {
         self.add("macro", node.span(), json!({"path": node.path.segments.iter().map(|p| p.ident.to_string()).collect::<Vec<_>>().join("::"), "support": "macro expansion is not inventoried"}));
+        // `format!` accepts ordinary Rust expressions after its format string.
+        // Inventory those source expressions without treating the format
+        // string or the expanded macro as Rust syntax. Other macros remain
+        // opaque because their token languages are macro-specific.
+        if node.path.is_ident("format") {
+            let parser = syn::punctuated::Punctuated::<Expr, syn::Token![,]>::parse_terminated;
+            if let Ok(arguments) = parser.parse2(node.tokens.clone()) {
+                for argument in arguments {
+                    self.visit_expr(&argument);
+                }
+            }
+        }
         visit::visit_macro(self, node);
     }
 
@@ -534,6 +547,29 @@ mod tests {
         assert!(kind(&rows, "boolean_value").is_empty());
         assert_eq!(kind(&rows, "macro").len(), 1);
         assert_eq!(kind(&rows, "macro")[0]["detail"]["path"], "matches");
+    }
+
+    #[test]
+    fn format_macro_arguments_expose_rust_expressions_without_expanding_other_macros() {
+        let source = r#"fn f(a: bool, b: bool) {
+            format!("{}", if a && !b { "yes" } else { "no" });
+            matches!(value, Some(item) if item > 0);
+        }"#;
+        let rows = inventory(source).unwrap();
+        let macros = kind(&rows, "macro");
+        assert_eq!(macros.len(), 2);
+        assert_eq!(macros[0]["detail"]["path"], "format");
+        assert_eq!(macros[1]["detail"]["path"], "matches");
+
+        let conditions = kind(&rows, "if_condition");
+        assert_eq!(conditions.len(), 1);
+        assert_eq!(text(source, conditions[0]), "a && !b");
+        assert_eq!(conditions[0]["detail"]["node"]["op"], "and");
+        assert_eq!(
+            conditions[0]["detail"]["node"]["children"][1]["node"]["op"],
+            "not"
+        );
+        assert!(kind(&rows, "match_guard").is_empty());
     }
 
     #[test]

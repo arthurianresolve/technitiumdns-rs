@@ -3,7 +3,9 @@
 This cohort binds the reports below to source commit
 `281598fe1f5f2bb9f3fd38c091adaf248534b2d4`. The hosted capture workflow
 completed successfully in [run 53111837642](https://github.com/arthurianresolve/technitiumdns-rs/actions/runs/53111837642).
-The captured instrumented daemon is recorded in [`build.json`](build.json).
+The captured instrumented daemon is recorded in [`build.json`](build.json). The
+source inventory and map were later regenerated from that run's retained build,
+profile, LLVM export, and pinned source snapshot with the updated syntax parser.
 
 | Evidence | Observed scope |
 | --- | --- |
@@ -17,12 +19,20 @@ The captured instrumented daemon is recorded in [`build.json`](build.json).
 | [ECS maximum copies](ecs-maximum-copies.json) | Eight process observations. |
 | [Quiescence physical copies](quiescence-copies.json) | 48 process observations, including 24 instrumented profiles. |
 
+The parser now inventories Rust expressions passed to unqualified `format!`
+while leaving the macro expansion and other macro token languages unresolved.
+That exposes the exact `if answer.secure` source condition at
+`crates/tdns-resolver/src/reply.rs:724` and changes the release crosswalk's
+unmapped condition-fact count from one to zero. This is source classification;
+it adds no coverage or pair credit.
+
 These are candidate observations. The reports claim zero accepted pair credit;
 the release critical denominator and coverage percentage remain unset.
 Independent source, mapping, observer, and evidence review remains pending.
 The release-scope map has 1,299 candidate site memberships, 58 shared S03/S05
 source files, and 1,040 source sites pending owner review. Its source-site
-crosswalk identifies 1,348 exact condition-fact candidates, 828 exact
-decision-fact candidates, and 1,447 sites with only enclosing or nested
-condition facts. These are mapping observations, not critical-coverage counts.
+crosswalk identifies 1,349 exact condition-fact candidates, 829 exact
+decision-fact candidates, 1,447 sites with only enclosing or nested condition
+facts, and zero sites without a condition-fact candidate. These are mapping
+observations, not critical-coverage counts.
 See the [S03 decision record](../DECISIONS.md).
