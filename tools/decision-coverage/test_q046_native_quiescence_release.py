@@ -22,6 +22,17 @@ class ProfileExportTests(unittest.TestCase):
             collector.stable_export_sha256(right, Path('/worktree-b')),
         )
 
+    def test_export_digest_ignores_capture_root_in_snapshot(self):
+        captured = json.dumps({'filename': '/capture/root/crates/tdns-resolver/src/native_sockets.rs'})
+        replayed = json.dumps({'filename': '/capture/root/crates/tdns-resolver/src/native_sockets.rs'})
+
+        self.assertEqual(
+            collector.stable_export_sha256(captured, Path('/capture/root')),
+            collector.stable_export_sha256(
+                replayed, Path('/snapshot/root'), Path('/capture/root'),
+            ),
+        )
+
     def test_export_creates_missing_scratch_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

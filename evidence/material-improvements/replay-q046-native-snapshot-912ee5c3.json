@@ -1,0 +1,16 @@
+{
+  "schema": "technitiumdns-rs.campaign-replay.v1",
+  "candidate": "912ee5c3d339002660f2fc63d32fd4fb1ceb91d5",
+  "campaigns": [
+    {
+      "id": "q046-native-snapshot-source-scope",
+      "inputs": "requalification_required",
+      "result": "failed"
+    }
+  ],
+  "first_failure": {
+    "case": "zero",
+    "message": "integrated Q046 LLVM export changed"
+  },
+  "diagnosis": "path equivalence restored the scoped file set, but the fingerprint normalized only the replay root and retained the capture root in LLVM's output"
+}

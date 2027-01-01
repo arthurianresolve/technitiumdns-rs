@@ -353,13 +353,19 @@ def export_profile(binary: Path, llvm: Path, profile: Path, work: Path,
     data = json.loads(exported)
     return {
         "data": data["data"],
-        "export_sha256": stable_export_sha256(exported),
+        "export_sha256": stable_export_sha256(exported, ROOT, build_source_root),
     }
 
 
-def stable_export_sha256(exported: str, root: Path = ROOT) -> str:
-    """Fingerprint LLVM output without binding it to a temporary worktree path."""
-    normalized = exported.replace(str(root.resolve()), "<ROOT>")
+def stable_export_sha256(exported: str, root: Path = ROOT,
+                         build_source_root: Path | None = None) -> str:
+    """Fingerprint LLVM output independently of capture and replay worktree paths."""
+    roots = {root.resolve()}
+    if build_source_root is not None:
+        roots.add(build_source_root.resolve())
+    normalized = exported
+    for path in sorted(roots, key=lambda value: len(str(value)), reverse=True):
+        normalized = normalized.replace(str(path), "<ROOT>")
     return hashlib.sha256(normalized.encode()).hexdigest()
 
 

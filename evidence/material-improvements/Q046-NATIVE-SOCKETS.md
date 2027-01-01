@@ -611,13 +611,14 @@ pairs remain unreviewed candidates without coverage credit. The previous
 `3274589a` report is [archived](q046-native-quiescence-integrated-3274589a.md),
 and the earlier `7d43758b` report remains in its
 [archive](q046-native-quiescence-integrated-7d43758b.md). The first clean
-snapshot replay at `406853dd` failed on the zero profile because its LLVM
-source filter used the replay worktree path while the binary recorded the
-capture worktree path; the [failed run](replay-q046-native-snapshot-406853dd.json)
-preserves the first mismatch. Schema v2 now supplies a path-equivalence map
-from capture root to replay root. Its clean snapshot replay remains pending.
-Other resource owners, configurations, independent review and S01 acceptance
-remain open.
+snapshot replay at `406853dd` failed because the LLVM source filter used the
+replay worktree path; the [failed run](replay-q046-native-snapshot-406853dd.json)
+preserves that mismatch. The path-equivalence fix selected the right source
+files, but the second replay at `912ee5c3` still failed because the export
+fingerprint retained the capture root; that [failed run](replay-q046-native-snapshot-912ee5c3.json)
+is preserved too. The fingerprint now normalizes both paths, with a regression
+test. A fresh capture and clean snapshot replay remain pending. Other resource
+owners, configurations, independent review and S01 acceptance remain open.
 ## Explicit-forwarder shutdown and deadline expiry
 
 The [supplemental release capture](q046-native-quiescence-forwarder-shutdown-a1be0a80.json)
