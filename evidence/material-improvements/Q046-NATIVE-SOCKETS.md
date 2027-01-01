@@ -56,42 +56,47 @@ comparison.
 
 The previous configured-route pair at `b28217e9` and DNSCrypt lifecycle pair
 at `eed03bdb` are historical after the native failure-cache source update.
-The earlier route pair is preserved in
-[the `98f5bf63` archive](q046-configured-98f5bf63/README.md).
+The earlier route pair is preserved in [the `98f5bf63` archive](q046-configured-98f5bf63/README.md).
+
+## Supplemental original resource repeat
 
 The [supplemental original repeat](original-resource-reporting/q046-repeat-20270101/README.md)
 adds two fresh pinned-original processes and replays the selected Rust pair
-against those new observations. It matches the same 13 original fields while
-keeping the existing selected baseline unchanged. The Rust captures remain
-bound to `044c1f6a`; no candidate daemon was recaptured. Independent review,
-unmeasured resource owners, structural coverage, and S01 acceptance remain
-open.
+against those observations. It matches the same 13 original fields while
+leaving the selected baseline unchanged. The Rust captures remain bound to
+`044c1f6a`; no candidate daemon was recaptured. Independent review, unmeasured
+resource owners, structural coverage, and S01 acceptance remain open.
+
+## DNSCrypt lifecycle evidence
 
 The feature-enabled DNSCrypt lifecycle was recaptured from `8faca37c` in two
 isolated daemon processes. Its 14 lifecycle samples, four peer requests, four
-client replies and 24 listener observations pass the candidate and pinned
-current-source verifier. Original DNSCrypt counters remain unmeasured, and
-independent review and S01 acceptance remain open. No full 37-campaign replay
-has been published.
+client replies, and 24 listener observations pass the candidate and
+current-source verifiers. The selected DNSCrypt campaign
+[replay at `178feccf`](replay-q046-dnscrypt-178feccf.json) passed
+`unchanged_inputs` after the baseline advanced to the requalified capture at
+`f1716669`; the replay at `f1716669` itself recorded `requalification_required`.
+These runs cover the registered campaign only, not the full registry.
 
-The selected DNSCrypt campaign [replay at `178feccf`](replay-q046-dnscrypt-178feccf.json)
-passed with `unchanged_inputs` after its baseline was moved to the successfully
-requalified capture commit `f1716669`. The earlier replay at `f1716669` is
-retained with `requalification_required` inputs. These runs cover this
-registered campaign only, not the full registry.
+The pinned-original DNSCrypt gap has a source audit in
+[`dnscrypt-original-support-gap.md`](dnscrypt-original-support-gap.md): the
+pinned DnsServer and TechnitiumLibrary trees contain no DNSCrypt references,
+and the library transport enum has no DNSCrypt variant. Original DNSCrypt
+counters and equivalent listener ownership are absent from this reference
+implementation, not measured zero. Rust DNSCrypt lifecycle observations remain
+candidate-only. Independent review and S01 acceptance remain open.
 
 Native failure-cache ownership now has a charged-byte budget derived from the
 configured answer-cache byte budget and capped at 1 MiB. The native resource
 record reports retained charge and FIFO pressure separately from answer-cache
 bytes. These are estimated retained key and metadata charges, not RSS. The
-current configured-route pair includes that bounded accounting. S01
-acceptance and independent review remain open.
+current configured-route pair includes this bounded accounting.
 
 The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
-passed the prior selected pair. The schema-3 capture passed its current-source
-verifier and the [registered replay at `808d3ae0`](replay-q046-dnscrypt-808d3ae0.json)
-passed with `requalification_required` inputs against its then-current
-baseline. The baseline was updated before the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f15f9.json),
+passed for the prior selected pair. The schema-3 capture passed its
+current-source verifier, and the [registered replay at `808d3ae0`](replay-q046-dnscrypt-808d3ae0.json)
+recorded `requalification_required` against its then-current baseline. The
+baseline was updated before the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f15f9.json),
 which passed with `unchanged_inputs`. These runs predate the current pair.
 
 ## Historical configured-route pair at `b28217e9`
@@ -104,8 +109,10 @@ candidate plus 14 original rejection controls. The separate
 binds its daemon and compiled observer to `8faca37c`, records 14 lifecycle
 samples, four peer requests, four client replies and 24 listener observations
 across two daemons. Schema 3 binds the observer source and capture helpers and
-retains clean and compiler logs by digest. Original DNSCrypt counters remain
-unmeasured, and independent review and S01 acceptance remain open.
+retains clean and compiler logs by digest. The pinned original has no DNSCrypt
+support, so these DNSCrypt-specific observations remain candidate-only; see
+the [source-level gap](dnscrypt-original-support-gap.md). Independent review
+and S01 acceptance remain open.
 
 The v7 native resource report adds failure-cache byte limits, reserved charge,
 expiry records, and FIFO evictions. Current-source verification requires
@@ -122,9 +129,9 @@ and configured-route observations at `ea0c373b` predate the
 [native persistent-cache report](../s05/MI-039-PERSISTENT-CACHE.md).
 The later captures do not establish coverage of its opt-in budget.
 The [QUIC tests](Q046-QUIC-SOCKETS.md) cover specific socket lifetimes.
-Original DNSCrypt and DoH resource counterparts, signed load, full heap and
-buffer residency, broader QUIC ownership, structural coverage, independent
-review and S01 acceptance remain open.
+The original DoH resource counterpart, signed load, full heap and buffer
+residency, broader QUIC ownership, structural coverage, independent review and
+S01 acceptance remain open.
 
 The earlier [configured-route](q046-configured-d032896c/README.md) and
 [DNSCrypt](dnscrypt-ownership-v2/README.md) pairs retain their `d032896c`
