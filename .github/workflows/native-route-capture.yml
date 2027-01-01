@@ -15,6 +15,10 @@ on:
       - 'crates/**'
       - 'vendor/**'
       - 'tools/reference/capture_native_route_pairs.sh'
+      - 'tools/reference/verify_native_route_pairs.py'
+      - 'tools/reference/replay_native_ecs_cap_zero.py'
+      - 'tools/reference/check_iterative_ecs_candidate.py'
+      - 'tools/reference/check_iterative_nxdomain.py'
 
 concurrency:
   group: native-route-capture-${{ github.ref }}
