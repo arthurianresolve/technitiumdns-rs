@@ -121,9 +121,13 @@ jobs:
           python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
             --binary "$target/release/tdnsd" --profile-dir "$profiles" \
             --build-shutdown --build-receipt "$receipt"
-          python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
-            --binary "$target/release/tdnsd" --profile-dir "$profiles" \
-            --shutdown-capture --build-receipt "$receipt" --output "$report"
+          # shellcheck disable=SC2016
+          unshare --user --map-root-user --net -- sh -euc '
+            ip link set lo up
+            python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
+              --binary "$1" --profile-dir "$2" --shutdown-capture \
+              --build-receipt "$3" --output "$4"
+          ' sh "$target/release/tdnsd" "$profiles" "$receipt" "$report"
           python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
             --binary "$target/release/tdnsd" --profile-dir "$profiles" \
             --shutdown-replay "$report" --output "$replay"
