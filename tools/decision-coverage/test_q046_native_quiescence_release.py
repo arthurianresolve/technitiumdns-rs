@@ -51,6 +51,64 @@ class ProfileExportTests(unittest.TestCase):
                 hashlib.sha256(exported_json.encode()).hexdigest(),
             )
 
+    def test_export_maps_captured_source_root_to_replay_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary = root / 'tdnsd'
+            profile = root / 'run.profraw'
+            binary.write_bytes(b'binary')
+            profile.write_bytes(b'raw profile')
+            captured_root = root / 'capture'
+            scratch = root / 'scratch'
+            export_args = []
+
+            def merge(args, **kwargs):
+                merged = Path(args[args.index('-o') + 1])
+                merged.write_bytes(b'merged profile')
+                return None
+
+            def export(args, **kwargs):
+                export_args.extend(args)
+                return json.dumps({'data': [{'functions': []}]})
+
+            with patch.object(collector.subprocess, 'run', side_effect=merge), \
+                    patch.object(collector.subprocess, 'check_output', side_effect=export):
+                collector.export_profile(
+                    binary, root / 'llvm-tools', profile, scratch, captured_root,
+                )
+
+            self.assertIn(
+                f'--path-equivalence={captured_root.resolve()},{collector.ROOT.resolve()}',
+                export_args,
+            )
+
+    def test_export_omits_path_equivalence_when_source_root_matches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary = root / 'tdnsd'
+            profile = root / 'run.profraw'
+            binary.write_bytes(b'binary')
+            profile.write_bytes(b'raw profile')
+            export_args = []
+
+            def merge(args, **kwargs):
+                merged = Path(args[args.index('-o') + 1])
+                merged.parent.mkdir(parents=True, exist_ok=True)
+                merged.write_bytes(b'merged profile')
+                return None
+
+            def export(args, **kwargs):
+                export_args.extend(args)
+                return json.dumps({'data': [{'functions': []}]})
+
+            with patch.object(collector.subprocess, 'run', side_effect=merge), \
+                    patch.object(collector.subprocess, 'check_output', side_effect=export):
+                collector.export_profile(
+                    binary, root / 'llvm-tools', profile, root / 'scratch', collector.ROOT,
+                )
+
+            self.assertFalse(any(arg.startswith('--path-equivalence=') for arg in export_args))
+
 
 if __name__ == '__main__':
     unittest.main()

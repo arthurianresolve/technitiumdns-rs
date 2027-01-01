@@ -34,7 +34,7 @@ BUILD_COMMAND = (
     "cargo", f"+{TOOLCHAIN}", "build", "--release", "--locked", "--offline",
     "-p", "tdnsd", "--bin", "tdnsd",
 )
-SCHEMA = "technitiumdns-rs.q046-integrated-condition-capture.v1"
+SCHEMA = "technitiumdns-rs.q046-integrated-condition-capture.v2"
 NATIVE_SOURCE = q046.NATIVE_SOURCE
 DAEMON_SOURCE = q046.DAEMON_SOURCE
 REPORT = ROOT / "evidence/material-improvements/q046-native-quiescence-integrated.json"
@@ -243,6 +243,7 @@ def capture(binary: Path, profile_dir: Path, output: Path, target_dir: Path) -> 
             "TMPDIR": tempfile.gettempdir(),
             "cargo_config_sha256": cargo_config_digest(),
         },
+        "build_source_root": ROOT.resolve().as_posix(),
         "profile_directory": profile_dir.relative_to(ROOT).as_posix(),
         "binary_sha256": sha(binary),
         "build_stdout_sha256": hashlib.sha256(result.stdout.encode()).hexdigest(),
@@ -266,6 +267,10 @@ def capture(binary: Path, profile_dir: Path, output: Path, target_dir: Path) -> 
 
 def validate(record: dict, binary: Path, profile_dir: Path) -> None:
     require(record.get("schema") == SCHEMA, "integrated Q046 schema differs")
+    build_source_root = record.get("build_source_root")
+    require(type(build_source_root) is str and Path(build_source_root).is_absolute()
+            and "," not in build_source_root,
+            "integrated Q046 build source root is malformed")
     require(record.get("collector_sha256") == sha(Path(__file__).resolve()),
             "integrated Q046 collector changed")
     require(record.get("condition_mapper_sha256") == sha(Path(q046.__file__).resolve()),
@@ -363,7 +368,9 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
         profile = (profile_dir / row["profile"]).resolve()
         require(profile.is_relative_to(profile_dir.resolve()) and sha(profile) == row["profile_sha256"],
                 f"{name}: integrated Q046 raw profile is missing or changed")
-        exported = q046.export_profile(binary.resolve(), llvm, profile, scratch)
+        exported = q046.export_profile(
+            binary.resolve(), llvm, profile, scratch, Path(build_source_root),
+        )
         require(exported["export_sha256"] == row["llvm_export_sha256"],
                 f"{name}: integrated Q046 LLVM export changed")
         mapped = q046.mapped_quiescent(exported)
@@ -382,6 +389,8 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
 def rejection_controls(record: dict, binary: Path, profile_dir: Path) -> list[str]:
     controls = (
         ("binary digest", lambda value: value.__setitem__("binary_sha256", "0" * 64)),
+        ("build source root", lambda value: value.__setitem__(
+            "build_source_root", "/invalid/q046/source/root")),
         ("instrumentation flags", lambda value: value["compiler_environment"].__setitem__(
             "RUSTFLAGS", "-C instrument-coverage")),
         ("owner state", lambda value: value["cases"]["udp_owner"]["owner_state"].__setitem__(

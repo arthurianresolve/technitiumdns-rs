@@ -1,0 +1,16 @@
+{
+  "schema": "technitiumdns-rs.campaign-replay.v1",
+  "candidate": "406853ddd544eb9947f750590fa093097236f49e",
+  "campaigns": [
+    {
+      "id": "q046-native-snapshot-source-scope",
+      "inputs": "requalification_required",
+      "result": "failed"
+    }
+  ],
+  "first_failure": {
+    "case": "zero",
+    "message": "integrated Q046 LLVM export changed"
+  },
+  "diagnosis": "llvm-cov source filters used snapshot paths while the captured binary referenced its original build source root; export fell back to the full binary"
+}

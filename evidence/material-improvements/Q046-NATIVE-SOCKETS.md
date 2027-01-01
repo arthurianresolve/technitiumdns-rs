@@ -597,7 +597,7 @@ historical source-scoped candidate pairs remain unreviewed and receive no
 MC/DC credit.
 
 The current [integrated condition record](q046-native-quiescence-integrated.json)
-was recaptured at `3274589a` from a default-feature Linux x86-64 optimized
+was captured at `3274589a` from a default-feature Linux x86-64 optimized
 daemon build with LLVM condition instrumentation applied to every compiled
 Rust crate. Five isolated profiles (four owner states and one held TCP-connect
 shutdown probe) map to one `NativeSocketSnapshot::quiescent` occurrence.
@@ -605,16 +605,17 @@ Three candidate pairs vary one owner field while the other two remain zero.
 The build record binds the exact Cargo command, Rust and Cargo versions,
 `RUSTFLAGS`, `CARGO_TARGET_DIR`, effective `TMPDIR`, lockfile and binary digest.
 Raw profiles and instrumented binary remain under ignored `.reference/`.
-The raw-profile replay passed and rejected all six negative controls. LLVM
-emitted zero MC/DC records, so the three pairs remain unreviewed candidates
-without coverage credit. The previous `7d43758b` report remains available in
-its [archive](q046-native-quiescence-integrated-7d43758b.md). Other resource
-owners, configurations, independent review and S01 acceptance remain open.
-The registered `q046-native-snapshot-source-scope` campaign is configured to
-replay the recaptured report in a clean snapshot and copy only its
-digest-bound binary and raw profiles from `.reference/`; its first end-to-end
-replay is pending.
-
+The capture-time raw-profile replay passed and rejected six negative controls.
+LLVM emitted zero MC/DC records, so the three pairs remain unreviewed
+candidates without coverage credit. The previous `7d43758b` report remains
+available in its [archive](q046-native-quiescence-integrated-7d43758b.md).
+The first clean snapshot replay at `406853dd` failed on the zero profile
+because its LLVM source filter used the replay worktree path while the binary
+recorded the capture worktree path. The [failed run](replay-q046-native-snapshot-406853dd.json)
+preserves the first mismatch. The path-equivalence fix and regression checks
+are in progress; a fresh capture and clean snapshot replay remain pending.
+Other resource owners, configurations, independent review and S01 acceptance
+remain open.
 ## Explicit-forwarder shutdown and deadline expiry
 
 The [supplemental release capture](q046-native-quiescence-forwarder-shutdown-a1be0a80.json)

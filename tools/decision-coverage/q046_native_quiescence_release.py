@@ -333,14 +333,22 @@ def capture_case(case: str, binary: Path, profile_dir: Path, scratch: Path) -> d
         peer_udp.close()
 
 
-def export_profile(binary: Path, llvm: Path, profile: Path, work: Path) -> dict:
+def export_profile(binary: Path, llvm: Path, profile: Path, work: Path,
+                   build_source_root: Path = ROOT) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     merged = work / f"{profile.stem}.profdata"
     subprocess.run([str(llvm / "llvm-profdata"), "merge", "-sparse", str(profile), "-o", str(merged)],
                    cwd=ROOT, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    build_source_root = build_source_root.resolve()
+    current_source_root = ROOT.resolve()
+    path_equivalence = (
+        [f"--path-equivalence={build_source_root},{current_source_root}"]
+        if build_source_root != current_source_root else []
+    )
     exported = subprocess.check_output(
         [str(llvm / "llvm-cov"), "export", str(binary), f"-instr-profile={merged}",
-         str(ROOT / NATIVE_SOURCE), str(ROOT / DAEMON_SOURCE)], cwd=ROOT, text=True,
+         *path_equivalence, str(ROOT / NATIVE_SOURCE), str(ROOT / DAEMON_SOURCE)],
+        cwd=ROOT, text=True,
     )
     data = json.loads(exported)
     return {
