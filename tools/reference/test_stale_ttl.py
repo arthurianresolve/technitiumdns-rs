@@ -7,7 +7,7 @@ from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from stale_ttl_cases import native_budget, original
 from verify_stale_ttl import (ARCHIVE, ARCHIVE_REPORT, ARCHIVE_REPORT_SHA, ORIGINAL_SHA, REPORT,
-                              REPORT_SHA, SECOND, check_original, validate, verify)
+                              REPORT_SHA, SECOND, check_counters, check_original, validate, verify)
 
 
 class NativeBudgetTests(unittest.TestCase):
@@ -18,11 +18,11 @@ class NativeBudgetTests(unittest.TestCase):
             native_budget(busy, quiescent=True)
 
     def test_current_schema_and_single_sample_required(self):
-        for version in ('4', '5', '6'):
+        for version in ('4', '5', '6', '7'):
             line = f'native_resource_budget version={version} quiescent=true cache_entries=0'
             self.assertEqual(native_budget([line], quiescent=True)['cache_entries'], '0')
-        line = 'native_resource_budget version=6 quiescent=true cache_entries=0'
-        for lines in ([], [line, line], [line.replace('version=6', 'version=3')],
+        line = 'native_resource_budget version=7 quiescent=true cache_entries=0'
+        for lines in ([], [line, line], [line.replace('version=7', 'version=3')],
                       [line.replace('quiescent=true', '')], [line + ' version=4'], [line + ' malformed']):
             with self.subTest(lines=lines), self.assertRaises(ValueError):
                 native_budget(lines, quiescent=False)
@@ -46,6 +46,12 @@ class StaleTtlTests(unittest.TestCase):
                          dict(processes=72, replies=240, peers=152, snapshots=156, ttl_changes=72))
         with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
             validate(archived, require_current=True)
+
+    def test_current_resource_report_requires_native_v7_while_archives_replay(self):
+        row = next(row for row in self.report['rows'] if row['profile']['resource_report'])
+        with self.assertRaisesRegex(ValueError, 'requires native resource budget version 7'):
+            check_counters(row, True, False, False, require_current=True)
+        check_counters(row, True, False, False, require_current=False)
 
     def reject(self, change, reason):
         report = copy.deepcopy(self.report)

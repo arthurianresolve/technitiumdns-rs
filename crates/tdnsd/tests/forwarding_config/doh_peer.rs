@@ -214,7 +214,7 @@ impl Running {
         if let Some(authority) = authority {
             command.arg("--authority-config").arg(authority);
         }
-        Self::spawn(command, "native_resource_budget version=6 ")
+        Self::spawn(command, "native_resource_budget version=7 ")
     }
 
     fn spawn(mut command: Command, resource_prefix: &'static str) -> Self {
@@ -315,7 +315,7 @@ impl Running {
                 .split_ascii_whitespace()
                 .any(|token| token == "quiescent=true")
         );
-        if self.resource_prefix == "native_resource_budget version=6 " {
+        if self.resource_prefix == "native_resource_budget version=7 " {
             let sockets = self.event("native_socket_ownership version=1 ");
             assert!(
                 sockets

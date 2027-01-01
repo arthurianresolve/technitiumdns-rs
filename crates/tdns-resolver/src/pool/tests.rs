@@ -1570,6 +1570,36 @@ fn failure_cache_is_bounded_and_separates_checking_modes() {
     state.failures.get_mut(&second).unwrap().expires_at = Instant::now();
     assert_eq!(state.failure(&second, Instant::now()), None);
     assert_eq!(state.failure_order.len(), 1);
+
+    let mut byte_state = State::default();
+    let first = key("first.example.");
+    let second = key("second.example.");
+    let byte_limit = State::failure_charge(&second);
+    let byte_limited = Limits {
+        entries: 8,
+        cache_bytes: byte_limit,
+        ..Limits::default()
+    };
+    byte_state.remember_failure(&first, Failure::Upstream, byte_limited);
+    byte_state.remember_failure(&second, Failure::Bogus, byte_limited);
+    assert_eq!(byte_state.failure(&first, Instant::now()), None);
+    assert_eq!(
+        byte_state.failure(&second, Instant::now()),
+        Some(Failure::Bogus)
+    );
+    assert_eq!(byte_state.failure_bytes, byte_limit);
+    assert_eq!(byte_state.failure_fifo_evictions, 1);
+
+    byte_state.remember_failure(&second, Failure::PeerTimeout, byte_limited);
+    assert_eq!(byte_state.failure_bytes, byte_limit);
+    assert_eq!(byte_state.failure_fifo_evictions, 1);
+    assert_eq!(
+        byte_state.failure(&second, Instant::now()),
+        Some(Failure::PeerTimeout)
+    );
+    byte_state.failures.get_mut(&second).unwrap().expires_at = Instant::now();
+    assert_eq!(byte_state.failure(&second, Instant::now()), None);
+    assert_eq!(byte_state.failure_bytes, 0);
 }
 
 #[test]

@@ -82,6 +82,16 @@ class NativeFinTests(unittest.TestCase):
 
     def test_shutdown_must_release_native_work(self):
         self.reject(lambda r: r['shutdown_resources'].update(workers_in_use='1'), 'ownership')
+    def test_current_native_report_requires_v7_failure_budget(self):
+        run = copy.deepcopy(self.runs['TLSv1_3']['rust-managed'][0])
+        run['shutdown_resources'].update(
+            version='7', cache_byte_limit='8192', failure_byte_limit='8192',
+            failure_reserved_bytes='0', failure_expiry_records='0', failure_fifo_evictions='0',
+        )
+        validate_run(run, 'rust-managed', 'TLSv1_3', current=True)
+        run['shutdown_resources']['version'] = '6'
+        with self.assertRaisesRegex(ValueError, 'shutdown ownership'):
+            validate_run(run, 'rust-managed', 'TLSv1_3', current=True)
 
     def test_unknown_dnssec_bit_cannot_be_a_measured_zero(self):
         self.reject(lambda r: r['peer_requests'][0].update(dnssec_ok=None), 'peer request')

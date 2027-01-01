@@ -76,16 +76,39 @@ def equal(actual, expected, message):
 
 def budget(sample, version, worker=0, waiters=0, entries=1, charge=None, *, dnscrypt_reported):
     check_dnscrypt_ownership(sample, reported=dnscrypt_reported)
-    equal({k: v for k, v in sample.items() if k not in ('cache_reserved_bytes', 'dnscrypt_state_ownership')},
-          dict(version=version, workers_in_use=worker, flights=worker, waiters_in_use=waiters, cache_entries=entries,
-               cache_expiry_reclaims=0, cache_fifo_evictions=0,
-               failure_entries=0, worker_acquisition_waiters=0, quiescent=str(not worker).lower()),
+    expected = dict(version=version, workers_in_use=worker, flights=worker, waiters_in_use=waiters,
+                    cache_entries=entries, cache_expiry_reclaims=0, cache_fifo_evictions=0,
+                    failure_entries=0, worker_acquisition_waiters=0,
+                    quiescent=str(not worker).lower())
+    if version == 7:
+        expected['failure_expiry_records'] = 0
+    equal({k: v for k, v in sample.items() if k not in (
+        'cache_reserved_bytes', 'dnscrypt_state_ownership', 'cache_byte_limit',
+        'failure_byte_limit', 'failure_reserved_bytes', 'failure_fifo_evictions')}, expected,
           'resource ownership, retirement or failure accounting differs')
+    if version == 7:
+        require(sample['failure_byte_limit'] == min(sample['cache_byte_limit'], 1024 * 1024)
+                and sample['failure_reserved_bytes'] == 0 and sample['failure_fifo_evictions'] == 0,
+                'native failure-cache budget or eviction accounting differs')
     value = sample['cache_reserved_bytes']
     require(type(value) is int and (value > 0 if entries else value == 0),
             'positive cache charge missing or empty cache still charged')
     if charge is not None:
         equal(value, charge, 'cache charge changed across refill')
+
+
+def budget_versions(value):
+    versions = set()
+    if isinstance(value, dict):
+        sample = value.get('budget')
+        if isinstance(sample, dict) and type(sample.get('version')) is int:
+            versions.add(sample['version'])
+        for nested in value.values():
+            versions.update(budget_versions(nested))
+    elif isinstance(value, list):
+        for nested in value:
+            versions.update(budget_versions(nested))
+    return versions
 
 
 def check_lifecycle(row, budget_version, dnscrypt_reported):
@@ -238,7 +261,14 @@ def validate(record, *, require_current=True, archive_commit=None):
         PRE_NATIVE_QUIC_CAPTURE, PRE_MULTI_PEER_CAPTURE, PRE_PERSISTENCE_CAPTURE,
         PRE_DNSCRYPT_OWNERSHIP_CAPTURE,
     )
-    budget_version = 6 if dnscrypt_reported or archive_commit == PRE_DOH_BODY_CAPTURE else 4
+    if archive_commit is None:
+        versions = budget_versions(record)
+        require(versions in ({6}, {7}), 'current handoff mixes or omits native budget versions')
+        if require_current:
+            require(versions == {7}, 'current authority handoff requires native budget version 7')
+        budget_version = next(iter(versions))
+    else:
+        budget_version = 6 if dnscrypt_reported or archive_commit == PRE_DOH_BODY_CAPTURE else 4
     processes = []
     for current, (order, profiles) in zip(record['passes'], orders(ROUTES), strict=True):
         equal(current['order'], order, 'capture pass order differs')

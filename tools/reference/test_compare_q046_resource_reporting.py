@@ -24,6 +24,34 @@ def schema_six_capture() -> dict:
     return capture
 
 
+def schema_seven_capture() -> dict:
+    capture = schema_six_capture()
+    capture["schema"] = "q046-candidate-resource-capture-v7"
+    for route in ("native_udp", "native_dot", "iterative", "deadline_rejoin"):
+        for lines in capture[route]["samples"].values():
+            index = next(i for i, line in enumerate(lines)
+                         if line.startswith("native_resource_budget "))
+            fields = lines[index].split()
+            byte_limit = next(int(field.partition("=")[2]) for field in fields
+                              if field.startswith("cache_byte_limit="))
+            fields = ["version=7" if field == "version=6" else
+                      f"failure_byte_limit={min(byte_limit, 1024 * 1024)}"
+                      if field == "failure_byte_limit=unconfigured" else field for field in fields]
+            fields.extend(("failure_reserved_bytes=0", "failure_fifo_evictions=0"))
+            lines[index] = " ".join(fields)
+    for route in ("explicit_udp", "explicit_dot"):
+        for phase, lines in capture[route]["samples"].items():
+            udp = int(route == "explicit_udp" and phase in {
+                "two_callers", "after_first_disconnect", "after_both_disconnect", "after_rejoin",
+            })
+            lines.append(
+                "explicit_peer_socket_ownership version=1 sampling=best_effort "
+                f"udp_sockets={udp} tcp_streams=0 tcp_connecting=0 "
+                f"quiescent={str(not bool(udp)).lower()}"
+            )
+    return capture
+
+
 class DescriptorAvailabilityTests(unittest.TestCase):
     def setUp(self):
         capture = schema_six_capture()
@@ -298,6 +326,61 @@ class ExplicitPeerSocketOwnershipTests(unittest.TestCase):
         self.assertIn("managed DoT double counted as explicit TCP", rejected)
         self.assertIn("missing ordinary Hickory cache field", rejected)
         self.assertIn("incorrect Hickory recursor count", rejected)
+
+
+class NativeFailureCacheReportingTests(unittest.TestCase):
+    def setUp(self):
+        self.capture = schema_six_capture()
+
+    def sample(self, *, failure_byte_limit=8192, failure_reserved_bytes=0,
+               failure_fifo_evictions=0, include_limit=True):
+        lines = list(self.capture["native_udp"]["samples"]["after_shutdown"])
+        index = next(i for i, line in enumerate(lines) if line.startswith("native_resource_budget "))
+        fields = []
+        for token in lines[index].split():
+            if token == "version=6":
+                fields.append("version=7")
+            elif token == "failure_byte_limit=unconfigured":
+                if include_limit:
+                    fields.append(f"failure_byte_limit={failure_byte_limit}")
+            else:
+                fields.append(token)
+        if include_limit and not any(field.startswith("failure_byte_limit=") for field in fields):
+            fields.append(f"failure_byte_limit={failure_byte_limit}")
+        fields.extend((f"failure_reserved_bytes={failure_reserved_bytes}",
+                       f"failure_fifo_evictions={failure_fifo_evictions}"))
+        lines[index] = " ".join(fields)
+        return validate_sample("native_udp", "after_shutdown", lines, 0, False,
+                               require_sockets=True, require_hickory=True,
+                               extended_hickory=True)
+
+    def test_native_v7_failure_budget_accepts_the_measured_empty_state(self):
+        row = self.sample()
+        self.assertEqual(row["failure_byte_limit"], 8192)
+        self.assertEqual(row["failure_reserved_bytes"], 0)
+        self.assertEqual(row["failure_fifo_evictions"], 0)
+
+    def test_native_v7_failure_budget_rejects_missing_or_inconsistent_values(self):
+        for updates in (
+            {"include_limit": False},
+            {"failure_byte_limit": 8191},
+            {"failure_reserved_bytes": 1},
+            {"failure_fifo_evictions": 1},
+        ):
+            with self.subTest(updates=updates), self.assertRaisesRegex(
+                EvidenceError, "invalid native failure-cache accounting"
+            ):
+                self.sample(**updates)
+
+    def test_v7_negative_controls_cover_failure_budget_and_fifo_evictions(self):
+        capture = schema_seven_capture()
+        original = json.loads((FOLDER / "original-resource-reporting/observations.json").read_bytes())
+        rejected = exercise_controls(capture, original["trials"]["a"])
+        self.assertEqual(len(rejected), 67)
+        self.assertIn("missing native failure-cache byte limit", rejected)
+        self.assertIn("wrong native failure-cache byte limit", rejected)
+        self.assertIn("charged empty native failure cache", rejected)
+        self.assertIn("native failure-cache eviction without failures", rejected)
 
 
 class CandidateNamespaceIdentityTests(unittest.TestCase):

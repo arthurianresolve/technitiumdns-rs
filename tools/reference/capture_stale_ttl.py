@@ -47,6 +47,14 @@ def counters(proc, reporting):
         fields = native_budget(lines, quiescent=True)
         counts['budget'] = {key: int(fields[key]) for key in ('cache_entries', 'cache_reserved_bytes',
                                                              'failure_entries', 'validation_reuse_entries')}
+        counts['budget']['version'] = int(fields['version'])
+        if fields['version'] == '7':
+            counts['budget'].update(
+                failure_expiry_records=int(fields['failure_expiry_records']),
+                failure_byte_limit=int(fields['failure_byte_limit']),
+                failure_reserved_bytes=int(fields['failure_reserved_bytes']),
+                failure_fifo_evictions=int(fields['failure_fifo_evictions']),
+            )
     else:
         require(not any(line.startswith('native_resource_budget ') for line in lines),
                 'resource report mode differs')

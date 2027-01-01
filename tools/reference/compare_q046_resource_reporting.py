@@ -297,7 +297,7 @@ def validate_sample(route: str, phase: str, lines: list[str], waiters: int, held
                     or type(failure_charge) is not int or not 0 <= failure_charge <= failure_limit
                     or bool(failure_charge) != bool(row["failure_entries"])
                     or row["failure_expiry_records"] != row["failure_entries"]
-                    or type(failure_evictions) is not int or failure_evictions < 0):
+                    or type(failure_evictions) is not int or failure_evictions != 0):
                 fail(f"invalid native failure-cache accounting at {label}")
     else:
         expect(row, label, version=3, active_limit=1, active_in_use=int(held), queue_limit=50,
@@ -566,6 +566,28 @@ def exercise_controls(capture: dict, original: dict) -> list[str]:
             "explicit_udp", "after_peer_release", "udp_sockets", 1))
         reject("managed DoT double counted as explicit TCP", mutate_explicit_socket(
             "explicit_dot", "after_warm", "tcp_streams", 1))
+    if native_failure_field_mapping(capture, capture) is not None:
+        def mutate_native_failure(route, phase, key, value, *, remove=False):
+            def mutate(data):
+                lines = data[route]["samples"][phase]
+                index = next(i for i, line in enumerate(lines) if line.startswith(NATIVE + " "))
+                fields = lines[index].split()
+                if remove:
+                    fields = [field for field in fields if not field.startswith(f"{key}=")]
+                else:
+                    fields = [f"{key}={value}" if field.startswith(f"{key}=") else field
+                              for field in fields]
+                lines[index] = " ".join(fields)
+            return mutate
+
+        reject("missing native failure-cache byte limit", mutate_native_failure(
+            "native_udp", "after_shutdown", "failure_byte_limit", None, remove=True))
+        reject("wrong native failure-cache byte limit", mutate_native_failure(
+            "native_udp", "after_shutdown", "failure_byte_limit", 8191))
+        reject("charged empty native failure cache", mutate_native_failure(
+            "native_udp", "after_shutdown", "failure_reserved_bytes", 1))
+        reject("native failure-cache eviction without failures", mutate_native_failure(
+            "native_udp", "after_shutdown", "failure_fifo_evictions", 1))
     if capture.get("schema") in ("q046-candidate-resource-capture-v5",
                                   "q046-candidate-resource-capture-v6",
                                   "q046-candidate-resource-capture-v7"):

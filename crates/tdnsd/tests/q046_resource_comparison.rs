@@ -40,7 +40,7 @@ enum Route {
 impl Route {
     fn report(self) -> &'static str {
         match self {
-            Self::Native | Self::Iterative => "native_resource_budget version=6 ",
+            Self::Native | Self::Iterative => "native_resource_budget version=7 ",
             Self::Explicit => "forwarder_resource_budget version=3 ",
         }
     }

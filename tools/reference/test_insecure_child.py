@@ -5,7 +5,7 @@ import unittest
 
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
-from verify_insecure_child import COHORTS, REPORT, REPORT_SHA, validate, verify
+from verify_insecure_child import COHORTS, REPORT, REPORT_SHA, quiescent, validate, verify
 
 
 class InsecureChildTests(unittest.TestCase):
@@ -24,6 +24,18 @@ class InsecureChildTests(unittest.TestCase):
         expected = dict(processes=8, question_ids=1, replies=40, peers=104,
                         local_authority_replies=40, accepted_new_ids=0)
         self.assertEqual(check_replay(self, verify, self.record), expected)
+
+    def test_native_v7_quiescence_checks_failure_cache_ownership(self):
+        sample = dict(version=7, workers_in_use=0, flights=0, waiters_in_use=0, failure_entries=0,
+                      worker_acquisition_waiters=0, cache_expiry_reclaims=0, cache_fifo_evictions=0,
+                      cache_entries=0, cache_reserved_bytes=0, quiescent='true',
+                      failure_byte_limit=32768, failure_reserved_bytes=0,
+                      failure_expiry_records=0, failure_fifo_evictions=0)
+        quiescent(sample, 0, 7)
+        for key in ('failure_reserved_bytes', 'failure_expiry_records', 'failure_fifo_evictions'):
+            changed = dict(sample, **{key: 1})
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'failure-cache byte or eviction'):
+                quiescent(changed, 0, 7)
 
     def test_unsigned_child_cannot_inherit_parent_ad(self):
         self.rejected('complete', lambda row: row['replies'][0].update(

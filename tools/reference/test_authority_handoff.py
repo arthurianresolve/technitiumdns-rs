@@ -6,7 +6,7 @@ import unittest
 from capture_authority_handoff import check_native_sockets
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
-from verify_authority_handoff import REPORT, REPORT_SHA, validate, verify
+from verify_authority_handoff import REPORT, REPORT_SHA, budget, validate, verify
 
 
 class SocketFrameTests(unittest.TestCase):
@@ -75,8 +75,23 @@ class HandoffTests(unittest.TestCase):
 
     def test_native_report_version_is_bound(self):
         self.rejected(lambda r: r['passes'][0]['lifecycle'][1]['samples']['cached']['budget'].__setitem__(
-            'version', 3), 'ownership')
+            'version', 3), 'current handoff mixes or omits native budget versions')
         self.rejected(lambda r: r['passes'][0]['routes'][0]['shutdown'].update(version=4), 'ownership')
+
+    def test_native_v7_failure_budget_and_evictions_are_checked(self):
+        sample = dict(version=7, workers_in_use=0, flights=0, waiters_in_use=0,
+                      cache_entries=1, cache_reserved_bytes=128, cache_byte_limit=16777216,
+                      cache_expiry_reclaims=0, cache_fifo_evictions=0, failure_entries=0,
+                      failure_expiry_records=0,
+                      worker_acquisition_waiters=0, quiescent='true', failure_byte_limit=1048576,
+                      failure_reserved_bytes=0, failure_fifo_evictions=0,
+                      dnscrypt_state_ownership={'unavailable': 'true', 'reason': 'feature_disabled'})
+        budget(sample, 7, dnscrypt_reported=True)
+        for key, value in (('failure_byte_limit', 1048575),
+                           ('failure_reserved_bytes', 1), ('failure_fifo_evictions', 1)):
+            changed = dict(sample, **{key: value})
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'failure-cache budget'):
+                budget(changed, 7, dnscrypt_reported=True)
 
     def test_unavailable_expiry_measurement_is_not_zero(self):
         self.rejected(lambda r: r['passes'][0]['lifecycle'][1]['samples']['cached']['budget'].__setitem__(

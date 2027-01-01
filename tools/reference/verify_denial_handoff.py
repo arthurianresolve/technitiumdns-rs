@@ -240,6 +240,11 @@ def check_quiescent(sample, *, byte_limit, budget_version, fifo_evictions=0):
             type(sample['cache_reserved_bytes']) is int and 0 <= sample['cache_reserved_bytes'] <= byte_limit and
             (sample['cache_entries'] == 0) == (sample['cache_reserved_bytes'] == 0),
             'response cache charge differs from admission')
+    if budget_version == 7:
+        require(sample['failure_byte_limit'] == min(byte_limit, 1024 * 1024)
+                and sample['failure_reserved_bytes'] == 0 and sample['failure_expiry_records'] == 0
+                and sample['failure_fifo_evictions'] == 0,
+                'failure-cache byte or eviction accounting differs')
 
 
 def check_trial(row, case, *, before_dname, cohort, iterations=501):
@@ -507,6 +512,9 @@ def validate(record=_PINNED_REPORT, *, require_current=True, cohort='current'):
           'Q040 capture identity differs')
     build = record['build']
     qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
+    if cohort == 'current' and require_current:
+        require(selected.budget_version == 7,
+                'current denial handoff requires a refreshed native budget version 7 capture')
     equal(build, reference['build'], 'Q040 stock build differs')
     validate_build(build, require_current=require_current)
     require(same_runtime_source(ROOT, build['source_commit'], producer),

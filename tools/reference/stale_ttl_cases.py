@@ -32,7 +32,7 @@ def native_budget(lines, *, quiescent):
         key, _, value = item.partition('=')
         require(key and value and key not in fields, 'malformed or duplicate native budget field')
         fields[key] = value
-    require(fields.get('version') in ('4', '5', '6') and fields.get('quiescent') in ('true', 'false'),
+    require(fields.get('version') in ('4', '5', '6', '7') and fields.get('quiescent') in ('true', 'false'),
             'native budget schema differs')
     require(not quiescent or fields['quiescent'] == 'true', 'unstable cache report')
     return fields

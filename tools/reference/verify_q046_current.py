@@ -9,11 +9,31 @@ import sys
 import tempfile
 
 from compare_policy_lists import require
+from compare_q046_resource_reporting import NATIVE, parse_report
 from q046_source_scope import check_source_freshness
 
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "evidence/material-improvements"
+CURRENT_NATIVE_VERSION = 7
+CURRENT_CANDIDATE_ONLY_MAPPINGS = 26
+
+
+def verify_current_mapping_version(expected: dict, captures: tuple[dict, ...]) -> int:
+    """Keep old native v6 receipts archive-only when the current gate needs v7."""
+    routes = ("native_udp", "native_dot", "iterative", "deadline_rejoin")
+    versions = {
+        parse_report(lines)[NATIVE]["version"]
+        for capture in captures
+        for route in routes
+        for lines in capture[route]["samples"].values()
+    }
+    require(versions == {CURRENT_NATIVE_VERSION},
+            "Q046 current captures require native resource report version 7")
+    count = len(expected.get("candidate_only_field_mapping", ()))
+    require(count == CURRENT_CANDIDATE_ONLY_MAPPINGS,
+            "Q046 current v7 comparison requires all 26 candidate-only mappings")
+    return count
 
 
 def verify_candidate_lockfile_bindings(
@@ -51,9 +71,10 @@ def verify(root: Path = ROOT) -> dict:
     source_commit = expected["candidate_source_commit"]
     require(len(source_commit) == 40 and all(c in "0123456789abcdef" for c in source_commit),
             "Q046 candidate source commit is malformed")
-    check_source_freshness(root, source_commit)
     captures = (json.loads(candidate_a.read_bytes()), json.loads(candidate_b.read_bytes()))
     verify_candidate_lockfile_bindings(root, source_commit, captures)
+    candidate_only_fields = verify_current_mapping_version(expected, captures)
+    check_source_freshness(root, source_commit)
 
     with tempfile.TemporaryDirectory(prefix="tdns-q046-verify-") as temporary:
         output = Path(temporary)
@@ -80,9 +101,6 @@ def verify(root: Path = ROOT) -> dict:
                     f"Q046 candidate {label} report differs from the compared capture")
         summary = json.loads(result.stdout)
 
-    candidate_only_fields = len(expected.get("candidate_only_field_mapping", ()))
-    require(candidate_only_fields in (25, 26),
-            "Q046 candidate-only resource mapping count is unsupported")
     require(summary == {
         "verdict": expected["verdict"],
         "field_mappings": 13,

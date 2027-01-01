@@ -513,7 +513,7 @@ fn native_resource_daemon(peer: &UdpSocket) -> (Daemon, SocketAddr, impl Fn(&str
             );
         }
         let native = lines.recv_timeout(Duration::from_secs(3)).unwrap();
-        assert!(native.starts_with("native_resource_budget version=6 sampling=best_effort "));
+        assert!(native.starts_with("native_resource_budget version=7 sampling=best_effort "));
         assert!(native.contains("socket_scope=project_managed"));
         assert!(native.contains("managed_connection_limit=256"));
         assert!(native.contains("managed_upstreams_registered=0"));

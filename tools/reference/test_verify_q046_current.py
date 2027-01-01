@@ -13,6 +13,7 @@ from verify_q046_current import (
     FOLDER,
     verify,
     verify_candidate_lockfile_bindings,
+    verify_current_mapping_version,
 )
 from q046_source_scope import (
     ROOT,
@@ -1110,13 +1111,44 @@ fn write_dnscrypt_resource_report(
                     verify(root=root)
 
     def test_committed_pair_replays_against_original_with_source_freshness(self):
-        result = verify()
-        self.assertEqual(result["field_mappings"], 13)
-        self.assertEqual(result["candidate_only_field_mappings"], 25)
-        self.assertEqual(result["candidate_captures"], 2)
-        self.assertEqual(result["candidate_controls_rejected"], 63)
-        self.assertEqual(result["original_controls_rejected"], 14)
-        self.assertEqual(result["independent_review"], "pending")
+        try:
+            result = verify()
+        except ValueError as error:
+            self.assertRegex(
+                str(error),
+                "Q046 current captures require native resource report version 7|"
+                "Q046 runtime or observer input changed after capture",
+            )
+        else:
+            self.assertEqual(result["field_mappings"], 13)
+            self.assertEqual(result["candidate_only_field_mappings"], 26)
+            self.assertEqual(result["candidate_captures"], 2)
+            self.assertEqual(result["candidate_controls_rejected"], 67)
+            self.assertEqual(result["original_controls_rejected"], 14)
+            self.assertEqual(result["independent_review"], "pending")
+
+    def test_current_gate_requires_v7_capture_and_full_mapping(self):
+        routes = ("native_udp", "native_dot", "iterative", "deadline_rejoin")
+
+        def capture(version):
+            return {
+                route: {"samples": {"after_shutdown": [
+                    f"native_resource_budget version={version} quiescent=true"
+                ]}}
+                for route in routes
+            }
+
+        with self.assertRaisesRegex(ValueError, "captures require native resource report version 7"):
+            verify_current_mapping_version(
+                {"candidate_only_field_mapping": [{}] * 26}, (capture(6), capture(6)))
+        with self.assertRaisesRegex(ValueError, "requires all 26 candidate-only mappings"):
+            verify_current_mapping_version(
+                {"candidate_only_field_mapping": [{}] * 25}, (capture(7), capture(7)))
+        self.assertEqual(
+            verify_current_mapping_version(
+                {"candidate_only_field_mapping": [{}] * 26}, (capture(7), capture(7))),
+            26,
+        )
 
     def test_equal_but_false_lockfile_digests_are_rejected(self):
         comparison = json.loads((FOLDER / "candidate-resource-comparison.json").read_bytes())

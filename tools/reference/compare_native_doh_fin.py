@@ -28,7 +28,7 @@ def uint(value):
     return type(value) is int and value >= 0
 
 
-def validate_run(run, mode, protocol):
+def validate_run(run, mode, protocol, *, current=False):
     require(type(run['schema']) is int and run['schema'] == 1 and run['case'] == 'S05-FORWARD-003/native-fin'
             and run['mode'] == mode and run['protocol'] == protocol, 'native FIN identity differs')
     require(uint(run['process']) and run['process'] > 0 and run['namespace'] != run['outer_namespace']
@@ -99,10 +99,17 @@ def validate_run(run, mode, protocol):
                 'native FIN original assembly identity differs')
     else:
         fields = run['shutdown_resources']
-        require(fields['version'] == '6' and fields['quiescent'] == 'true'
+        require(fields['version'] in (('7',) if current else ('6', '7'))
+                and fields['quiescent'] == 'true'
                 and all(fields[key] == '0' for key in ('workers_in_use', 'waiters_in_use', 'flights',
                                                        'managed_connections_claimed')),
                 'native FIN shutdown ownership differs')
+        if fields['version'] == '7':
+            require(fields.get('failure_byte_limit') == str(min(int(fields['cache_byte_limit']), 1024 * 1024))
+                    and fields.get('failure_reserved_bytes') == '0'
+                    and fields.get('failure_expiry_records') == '0'
+                    and fields.get('failure_fifo_evictions') == '0',
+                    'native FIN failure-cache ownership differs')
     return run
 
 
@@ -189,7 +196,7 @@ def verify(directory, *, current=True):
                 require(sha(path) == metadata['observation_sha256'][name], 'native FIN observation digest differs')
                 if mode == 'original':
                     require(sha(path) == frozen['observation_sha256'][name], 'native FIN original was replaced')
-                run = validate_run(json.loads(path.read_bytes()), mode, protocol)
+                run = validate_run(json.loads(path.read_bytes()), mode, protocol, current=current)
                 key = 'runner_sha256' if mode == 'original' else 'daemon_sha256'
                 require(run[key] == metadata[key], 'native FIN executable differs')
                 require(run['process'] not in seen, 'native FIN process was reused')

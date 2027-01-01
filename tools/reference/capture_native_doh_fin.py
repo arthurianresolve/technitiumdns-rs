@@ -193,7 +193,7 @@ def capture(args):
                         process.kill()
                         process.wait(timeout=5)
         if args.mode != 'original':
-            prefix = 'native_resource_budget version=6 '
+            prefix = 'native_resource_budget version=7 '
             reports = [line for line in error_path.read_text().splitlines() if line.startswith(prefix)]
             assert len(reports) == 1, 'missing or repeated final native resource report'
             fields = dict(token.split('=', 1) for token in reports[0].split()[1:])

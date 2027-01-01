@@ -194,7 +194,7 @@ def check_replies(row, reference, replacement, recovery, limits):
     return sum(expected[k] != reference[k] for k in ('prime', 'first', 'next'))
 
 
-def check_counters(row, reporting, failed, recovery):
+def check_counters(row, reporting, failed, recovery, *, require_current):
     initial = dict.fromkeys(EVENTS, 0)
     final = dict(initial, requests=6 if recovery else 3, foreground_started=1,
                  refresh_started=1 + int(recovery), upstream_exchange_attempts=2 + int(recovery),
@@ -203,9 +203,21 @@ def check_counters(row, reporting, failed, recovery):
                  cache_hits=int(not failed or recovery))
     final['cache_misses'] = final['requests'] - final['cache_hits']
     if reporting:
+        recorded = row['initial']['budget']
+        version = recorded.get('version', 6)
+        require(version in (6, 7) and (not require_current or version == 7),
+                'current stale-TTL report requires native resource budget version 7')
         initial['budget'] = dict(cache_entries=0, cache_reserved_bytes=0, failure_entries=0,
                                  validation_reuse_entries=0)
         final['budget'] = dict(initial['budget'], cache_entries=1, cache_reserved_bytes=POSITIVE_CHARGE)
+        if 'version' in recorded:
+            initial['budget']['version'] = version
+            final['budget']['version'] = version
+        if version == 7:
+            for expected in (initial['budget'], final['budget']):
+                expected.update(failure_expiry_records=0, failure_byte_limit=1024 * 1024,
+                                failure_reserved_bytes=0,
+                                failure_fifo_evictions=0)
     require(same_record(row['initial'], initial) and same_record(row['final'], final),
             'resolver counters or resource charges differ')
 
@@ -259,7 +271,7 @@ def validate(report, *, require_current=True):
         recovery = failed and limits.get('stale_reply_ttl') == 7
         check_timing(row['events'], limits, failed, recovery, spec)
         changes += check_replies(row, original_row, reference['late_positive']['next'], recovery, limits)
-        check_counters(row, profile['resource_report'], failed, recovery)
+        check_counters(row, profile['resource_report'], failed, recovery, require_current=require_current)
         check_cache(row, spec, failed, recovery)
         replies += len(row['replies'])
         snapshots += len(row['snapshots'])

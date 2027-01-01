@@ -49,12 +49,16 @@ def answer_charge(charge, *, indexed):
     return charge + 48 if indexed and charge else charge
 
 
-def budget(cap, answer=None, reuse=None, *, indexed=False):
-    return dict(cache_entry_limit=1, cache_entries=int(answer is not None),
+def budget(cap, answer=None, reuse=None, *, indexed=False, failure_budget=False):
+    expected = dict(cache_entry_limit=1, cache_entries=int(answer is not None),
                 cache_reserved_bytes=answer_charge(ANSWER_BYTES.get(answer, 0), indexed=indexed), failure_entries=0,
                 validation_reuse_entry_limit=cap, validation_reuse_byte_limit=65536 * cap,
                 validation_reuse_entries=int(reuse is not None) * cap,
                 validation_reuse_reserved_bytes=REUSE_BYTES.get(reuse, 0) * cap)
+    if failure_budget:
+        expected.update(failure_byte_limit=1024 * 1024, failure_reserved_bytes=0,
+                        failure_fifo_evictions=0)
+    return expected
 
 
 def check_pair(section, name, kind, ttls, checks, window='valid'):
@@ -112,10 +116,14 @@ def check_peer(events, query, first, expired, cap, first_zero, eviction_hit):
                 and digest(event['reply_sha256']), 'peer envelope differs')
 
 
-def check_run(row, profile, run, checks, *, indexed):
+def check_run(row, profile, run, checks, *, indexed, require_current):
     kind, cap = profile['kind'], profile['capacity']
     baseline = run['role'] == 'before'
-    require(same_record(run['initial'], budget(cap)) and same_record(run['exit_code'], 0),
+    failure_budget = 'failure_byte_limit' in run['initial']
+    require(not require_current or baseline or failure_budget,
+            'current validation-lifetime evidence requires native resource budget version 7')
+    require(same_record(run['initial'], budget(cap, failure_budget=failure_budget)) and
+            same_record(run['exit_code'], 0),
             'initial occupancy or shutdown differs')
     steps = profile['steps']
     require(len(run['replies']) == len(steps), 'missing exchange')
@@ -170,7 +178,7 @@ def check_run(row, profile, run, checks, *, indexed):
         reuse = APEX if denial else name
         if invalid or min(ttls) == 0:
             answer, reuse = APEX if i else None, APEX
-        expected = budget(cap, answer, reuse, indexed=indexed)
+        expected = budget(cap, answer, reuse, indexed=indexed, failure_budget=failure_budget)
         require(same_record(result['snapshot'], expected), 'cache charge or retention differs')
     return work
 
@@ -221,7 +229,8 @@ def validate(record, *, require_current=True):
             require(digest(run['process']) and run['process'] not in processes, 'duplicate process')
             processes.add(run['process'])
             indexed = record['source_commit'] in (CAPTURE, CURRENT_CAPTURE) and run['role'] == 'after'
-            work[run['role']] += check_run(row, profile, run, checks, indexed=indexed)
+            work[run['role']] += check_run(row, profile, run, checks, indexed=indexed,
+                                           require_current=require_current)
             replies += len(run['replies'])
         pair = [[r['supplied'] for r in run['replies']] for run in row['runs']]
         require(same_record(*pair), 'paired signed inputs differ')

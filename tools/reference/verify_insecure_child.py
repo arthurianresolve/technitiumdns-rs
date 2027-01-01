@@ -187,6 +187,10 @@ def quiescent(sample, entries, budget_version):
     require(type(sample['cache_reserved_bytes']) is int and 0 <= sample['cache_reserved_bytes'] <= 32768
             and (sample['cache_reserved_bytes'] == 0) == (entries == 0),
             'insecure-child cache charge differs')
+    if budget_version == 7:
+        require(sample['failure_byte_limit'] == 32768 and sample['failure_reserved_bytes'] == 0
+                and sample['failure_expiry_records'] == 0 and sample['failure_fifo_evictions'] == 0,
+                'insecure-child failure-cache byte or eviction accounting differs')
 
 
 def settled_observation(sample, observations, cohort):
@@ -362,6 +366,9 @@ def validate(record, *, require_current=True, cohort='current'):
           (1, plan['case'], 'insecure-child', producer, INPUTS_SHA), 'insecure-child capture identity differs')
     build = record['build']
     qualify_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=require_current)
+    if cohort == 'current' and require_current:
+        require(selected.budget_version == 7,
+                'current insecure-child evidence requires a refreshed native budget version 7 capture')
     equal(build, pinned(selected.build, selected.build_digest), 'insecure-child stock build differs')
     validate_build(build, require_current=require_current)
     require(same_runtime_source(ROOT, build['source_commit'], producer),

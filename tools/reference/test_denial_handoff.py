@@ -10,7 +10,8 @@ from runtime_test_fixture import check_replay
 from denial_replay import pinned
 from verify_denial_handoff import (REPORT, REPORT_SHA, DIFFERENCES, SCOPE_GAPS,
                                    BEFORE, BEFORE_SHA, BEFORE_DIFFERENCES, PRE_TTL,
-                                   PRE_TTL_SHA, PRE_TTL_DIFFERENCES, COHORTS, validate, verify)
+                                   PRE_TTL_SHA, PRE_TTL_DIFFERENCES, COHORTS, check_quiescent,
+                                   validate, verify)
 
 
 QUIC_SAMPLE = ('project_quic_socket_ownership version=1 phase=running sampling=atomic_best_effort '
@@ -49,8 +50,11 @@ class DenialHandoffTests(unittest.TestCase):
             'resource=connection limit=0 in_use=0',
             'resource=stream limit=0 in_use=0',
             'resource=resolver_waiter limit=0 in_use=0',
-            'native_resource_budget version=6 workers_in_use=0 flights=0 waiters_in_use=0 '
-            'cache_entries=0 cache_reserved_bytes=0 cache_expiry_reclaims=0 cache_fifo_evictions=0 '
+            'native_resource_budget version=7 workers_in_use=0 flights=0 waiters_in_use=0 '
+            'cache_entries=0 cache_reserved_bytes=0 cache_byte_limit=16777216 '
+            'cache_expiry_reclaims=0 cache_fifo_evictions=0 '
+            'failure_expiry_records=0 failure_byte_limit=1048576 '
+            'failure_reserved_bytes=0 failure_fifo_evictions=0 '
             'failure_entries=0 worker_acquisition_waiters=0 quiescent=true',
             'hickory_cache_ownership version=2 sampling=best_effort',
             'native_socket_ownership udp_sockets=0 tcp_streams=0 tcp_connecting=0',
@@ -68,6 +72,18 @@ class DenialHandoffTests(unittest.TestCase):
                          {'unavailable': 'true', 'reason': 'feature_disabled'})
         hickory.assert_called_once_with('hickory_cache_ownership version=2 sampling=best_effort', 'running')
         sockets.assert_called_once_with('native_socket_ownership udp_sockets=0 tcp_streams=0 tcp_connecting=0')
+
+    def test_native_v7_quiescence_checks_failure_cache_ownership(self):
+        sample = dict(version=7, workers_in_use=0, flights=0, waiters_in_use=0,
+                      worker_acquisition_waiters=0, quiescent='true', cache_expiry_reclaims=0,
+                      cache_fifo_evictions=0, cache_entries=1, cache_reserved_bytes=128,
+                      failure_byte_limit=32768, failure_reserved_bytes=0,
+                      failure_expiry_records=0, failure_fifo_evictions=0)
+        check_quiescent(sample, byte_limit=32768, budget_version=7)
+        for key in ('failure_reserved_bytes', 'failure_expiry_records', 'failure_fifo_evictions'):
+            changed = dict(sample, **{key: 1})
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'failure-cache byte or eviction'):
+                check_quiescent(changed, byte_limit=32768, budget_version=7)
 
     def test_archived_complement_keeps_disposition_separate(self):
         result = check_replay(self, verify, self.record)

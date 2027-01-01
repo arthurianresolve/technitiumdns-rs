@@ -116,12 +116,13 @@ def await_signal_handlers(proc):
 
 
 BASELINE_SCHEMA = 3
-CURRENT_SCHEMA = 6
+CURRENT_SCHEMA = 7
 
 
 def decode_snapshot(raw, schema):
     """Bind the native sample to the requested producer, including archived schema 4."""
-    require(type(schema) is int and schema in (BASELINE_SCHEMA, 4, CURRENT_SCHEMA), 'unknown resource schema')
+    require(type(schema) is int and schema in (BASELINE_SCHEMA, 4, 6, CURRENT_SCHEMA),
+            'unknown resource schema')
     lines = [line for line in raw.decode().splitlines() if line.startswith('native_resource_budget ')]
     require(len(lines) == 1, 'missing or repeated native resource sample')
     items = lines[0].split()[1:]
@@ -132,9 +133,20 @@ def decode_snapshot(raw, schema):
     keys = ('cache_entry_limit', 'cache_entries', 'cache_reserved_bytes',
             'validation_reuse_entries', 'validation_reuse_reserved_bytes',
             'failure_entries', 'validation_reuse_entry_limit', 'validation_reuse_byte_limit')
+    if schema == CURRENT_SCHEMA:
+        keys += ('failure_byte_limit', 'failure_reserved_bytes', 'failure_fifo_evictions')
     require(all(key in fields for key in keys), 'resource snapshot fields missing')
     values = {key: int(fields[key]) for key in keys}
     require(all(value >= 0 for value in values.values()), 'negative resource ownership')
+    if schema == CURRENT_SCHEMA:
+        failure_limit = int(fields.get('failure_byte_limit', '-1'))
+        failure_charge = int(fields.get('failure_reserved_bytes', '-1'))
+        failure_evictions = int(fields.get('failure_fifo_evictions', '-1'))
+        require(failure_limit == min(int(fields.get('cache_byte_limit', '-1')), 1024 * 1024)
+                and failure_charge == 0 and values['failure_entries'] == 0
+                and int(fields.get('failure_expiry_records', '-1')) == 0
+                and failure_evictions == 0,
+                'native failure-cache accounting differs')
     return values
 
 

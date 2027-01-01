@@ -68,6 +68,14 @@ across two daemons. Schema 3 binds the observer source and capture helpers and
 retains clean and compiler logs by digest. Original DNSCrypt counters remain
 unmeasured, and independent review and S01 acceptance remain open.
 
+The v7 native resource report adds failure-cache byte limits, reserved charge,
+expiry records, and FIFO evictions. Current-source verification requires
+native report v7 and all 26 candidate-only mappings; the selected v6 native
+reports remain replayable only as historical evidence. The comparator rejects
+nonzero FIFO evictions for this zero-failure schedule. Recapture the configured
+route and feature-enabled pairs against the updated resolver before claiming
+current-source coverage.
+
 The published replay at `d5534219` used the earlier
 [configured-route comparison](https://github.com/arthurianresolve/technitiumdns-rs/blob/d5534219/evidence/material-improvements/candidate-resource-comparison.json)
 and [DNSCrypt pair](dnscrypt-ownership-b142287c/manifest.json) from `b142287c`.
