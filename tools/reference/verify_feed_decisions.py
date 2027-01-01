@@ -4,9 +4,15 @@ from hashlib import sha256
 import gzip
 import json
 import re
+import subprocess
 
 from compare_policy_lists import require
 from compare_resolver_validation import same_record
+from runtime_source import same_runtime_source
+
+HISTORICAL_INVENTORIES = {
+    'current-refresh-b882dd79': '31dde73bddfc043ef90941f8e69c23795f6b0155c8ef02bde52114cbd38202d1',
+}
 
 OLD = 'Mon, 01 Jan 2024 00:00:00 GMT'
 NEW = 'Tue, 02 Jan 2024 00:00:00 GMT'
@@ -34,7 +40,7 @@ PAIRS = [(0, 'cold-304', 'warm-304'), (2, 'changed', 'unchanged'),
 
 def refresh_spans(source):
     """Locate the five reviewed operands independently of LLVM and the report."""
-    lines = source.read_bytes().splitlines()
+    lines = source.read_bytes().splitlines() if hasattr(source, 'read_bytes') else source.splitlines()
     spans = []
     for expression in (b'self.published.is_some()', b'bytes.len() > self.byte_limit',
                        b'active.digest == digest', b'active.last_modified == last_modified',
@@ -46,15 +52,55 @@ def refresh_spans(source):
     return spans
 
 
-def validate_current(root, report):
-    from runtime_qualification import qualify_runtime_source
-    from s03_cohort import INVENTORY, ROOT
+def historical_inventory(root, binary):
+    """Select only a digest-pinned inventory that names the measured daemon."""
+    for folder, digest in HISTORICAL_INVENTORIES.items():
+        path = root / 'evidence/s03' / folder / 'inventory.json.gz'
+        raw = path.read_bytes()
+        require(sha256(raw).hexdigest() == digest,
+                'historical feed inventory digest differs')
+        inventory = json.loads(gzip.decompress(raw))
+        if inventory['build']['binary_sha256'] == binary:
+            return path, inventory
+    raise ValueError('no pinned S03 inventory matches the feed daemon')
 
-    inventory = json.loads(gzip.decompress((root / INVENTORY.relative_to(ROOT)).read_bytes()))
+
+def inventory_for_binary(root, binary):
+    """Prefer the current cohort, then use an explicitly pinned archive."""
+    from s03_cohort import INVENTORY, ROOT as PROJECT_ROOT
+
+    current_path = root / INVENTORY.relative_to(PROJECT_ROOT)
+    current = json.loads(gzip.decompress(current_path.read_bytes()))
+    if current['build']['binary_sha256'] == binary:
+        return current_path, current
+    return historical_inventory(root, binary)
+
+
+def current_source_matches(root, report):
+    _, inventory = inventory_for_binary(root, report['binary_sha256'])
+    return same_runtime_source(root, inventory['build']['source_commit'], 'HEAD')
+
+
+def validate_current(root, report, *, require_current=True):
+    from runtime_qualification import qualify_runtime_source
+    from s03_cohort import INVENTORY, ROOT as PROJECT_ROOT
+
+    if require_current:
+        inventory_path = root / INVENTORY.relative_to(PROJECT_ROOT)
+        inventory = json.loads(gzip.decompress(inventory_path.read_bytes()))
+    else:
+        inventory_path, inventory = inventory_for_binary(root, report['binary_sha256'])
     build = inventory['build']
-    qualify_runtime_source(build['runtime_source'], root, build['source_commit'])
-    spans = refresh_spans(root / 'crates/tdns-policy/src/refresh.rs')
-    _validate(root, report, build['binary_sha256'], spans)
+    qualify_runtime_source(build['runtime_source'], root, build['source_commit'],
+                           require_current=require_current)
+    if require_current:
+        source = root / 'crates/tdns-policy/src/refresh.rs'
+    else:
+        source = subprocess.check_output(
+            ['git', 'show', f"{build['source_commit']}:crates/tdns-policy/src/refresh.rs"], cwd=root)
+    spans = refresh_spans(source)
+    _validate(root, report, build['binary_sha256'], spans,
+              source_commit=None if require_current else build['source_commit'])
     symbol = report['trials'][0]['cold']['occurrence']
     sites = [site for site in inventory['sites']
              if site['path'] == 'crates/tdns-policy/src/refresh.rs' and site['span'] in spans]
@@ -62,6 +108,7 @@ def validate_current(root, report):
         site['span'] == span and same_record(site['compiled_occurrences'], [[symbol, index]])
         for index, (site, span) in enumerate(zip(sites, spans, strict=True))),
         'feed conditions differ from the compiled daemon inventory')
+    return same_runtime_source(root, build['source_commit'], 'HEAD')
 
 
 def validate(root, report):
@@ -70,12 +117,14 @@ def validate(root, report):
     _validate(root, report, base['binary_sha256'], SPANS)
 
 
-def _validate(root, report, binary, spans):
+def _validate(root, report, binary, spans, *, source_commit=None):
     require(report['binary_sha256'] == binary and len(report['trials']) == 2,
             'feed daemon or trial count differs')
     for key, path in [('source', 'crates/tdns-policy/src/refresh.rs'), ('collector', 'tools/decision-coverage/s04_feed.py'),
                       ('inputs', 'tools/reference/verify_feed_decisions.py')]:
-        require(report[key + '_sha256'] == sha256((root / path).read_bytes()).hexdigest(), 'feed inputs changed')
+        content = ((root / path).read_bytes() if source_commit is None else
+                   subprocess.check_output(['git', 'show', f'{source_commit}:{path}'], cwd=root))
+        require(report[key + '_sha256'] == sha256(content).hexdigest(), 'feed inputs changed')
     profiles, symbols = set(), set()
     for trial in report['trials']:
         require(trial.keys() == CASES.keys(), 'feed cases differ')

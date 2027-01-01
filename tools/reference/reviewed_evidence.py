@@ -288,7 +288,7 @@ def verify_s04_policy(root, paths):
 
 
 
-def verify_s04_refresh(root, paths):
+def verify_s04_refresh(root, paths, *, require_current_feed=True):
     import feed_replays
 
     verify_s04_policy(root, paths)
@@ -299,7 +299,8 @@ def verify_s04_refresh(root, paths):
     for revision, digest in (*feed_replays.ARCHIVES, feed_replays.CURRENT):
         verify_group(root, [folder / f'decisions-{revision}.json'], digest, f'S04 feed at {revision}')
     current = folder / f'decisions-{feed_replays.CURRENT[0]}.json'
-    validate_current_feed(root, json.loads(current.read_bytes()))
+    return validate_current_feed(root, json.loads(current.read_bytes()),
+                                 require_current=require_current_feed)
 
 
 def check_worker_trials(report):

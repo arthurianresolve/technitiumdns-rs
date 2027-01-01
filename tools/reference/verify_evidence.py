@@ -2,7 +2,10 @@
 """Verify submitted synthetic observations offline; never writes expected evidence."""
 
 from pathlib import Path
+import json
 import sys
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def verify(*, diagnose_followups=False):
@@ -17,9 +20,13 @@ def verify(*, diagnose_followups=False):
 
     requalification_required = current.verify() == 3
     foundation.verify()
-    core, blocking_assemblies, forwarding_report = policy.verify()
+    core, blocking_assemblies, forwarding_report = policy.verify(require_current_feed=False)
     periodic_requalification_required = not verify_feed_periodic_edits.source_inputs_current(
         verify_feed_periodic_edits.PERIODIC)
+    from feed_replays import CURRENT as CURRENT_FEED
+    from verify_feed_decisions import current_source_matches
+    feed_path = ROOT / 'evidence/s04/feed-status' / f'decisions-{CURRENT_FEED[0]}.json'
+    feed_requalification_required = not current_source_matches(ROOT, json.loads(feed_path.read_bytes()))
     cache_denials.verify()
     ecs_privacy.verify()
     wire_fallbacks.verify()
@@ -40,6 +47,7 @@ def verify(*, diagnose_followups=False):
     else:
         followup_status = verify_s05_followups.verify()
     return 3 if (requalification_required or periodic_requalification_required
+                 or feed_requalification_required
                  or followup_status == 3) else 0
 
 

@@ -33,7 +33,7 @@ class VerifyEvidenceTests(unittest.TestCase):
                    'sharing': (expected, reply), 'validation': validation}
 
         def section(name):
-            def verify(*args):
+            def verify(*args, **kwargs):
                 calls.append((name, args))
                 if name == failing:
                     raise ValueError(f'{name} rejected the evidence')
@@ -44,8 +44,9 @@ class VerifyEvidenceTests(unittest.TestCase):
         followups = section('followups')
         followups.diagnose = lambda: followups.verify() or 0
         periodic = SimpleNamespace(PERIODIC=object(), source_inputs_current=lambda folder: True)
+        feed = SimpleNamespace(current_source_matches=lambda root, report: True)
         modules = {'evidence_checks': package, 'verify_s05_followups': followups,
-                   'verify_feed_periodic_edits': periodic}
+                   'verify_feed_periodic_edits': periodic, 'verify_feed_decisions': feed}
         with patch.dict(sys.modules, modules):
             if failing:
                 with self.assertRaisesRegex(ValueError, f'{failing} rejected the evidence'):
@@ -72,7 +73,7 @@ class VerifyEvidenceTests(unittest.TestCase):
             }
 
             def section(name):
-                def verify(*args):
+                def verify(*args, **kwargs):
                     calls.append(name)
                     return results.get(name)
                 return SimpleNamespace(verify=verify)
@@ -82,8 +83,9 @@ class VerifyEvidenceTests(unittest.TestCase):
             followups.diagnose = lambda: followups.verify() or 0
             periodic = SimpleNamespace(
                 PERIODIC=object(), source_inputs_current=lambda folder: periodic_current)
+            feed = SimpleNamespace(current_source_matches=lambda root, report: True)
             modules = {'evidence_checks': package, 'verify_s05_followups': followups,
-                       'verify_feed_periodic_edits': periodic}
+                       'verify_feed_periodic_edits': periodic, 'verify_feed_decisions': feed}
             with self.subTest(current_status=current_status, periodic_current=periodic_current), \
                     patch.dict(sys.modules, modules):
                 self.assertEqual(verify_evidence.main(['--comparisons-only']), 3)
@@ -99,14 +101,15 @@ class VerifyEvidenceTests(unittest.TestCase):
         }
 
         def section(name):
-            return SimpleNamespace(verify=lambda *args: results.get(name))
+            return SimpleNamespace(verify=lambda *args, **kwargs: results.get(name))
 
         package = SimpleNamespace(**{name: section(name) for name in SECTIONS[:-1]})
         followups = section('followups')
         followups.diagnose = lambda: 3
         periodic = SimpleNamespace(PERIODIC=object(), source_inputs_current=lambda folder: True)
+        feed = SimpleNamespace(current_source_matches=lambda root, report: True)
         modules = {'evidence_checks': package, 'verify_s05_followups': followups,
-                   'verify_feed_periodic_edits': periodic}
+                   'verify_feed_periodic_edits': periodic, 'verify_feed_decisions': feed}
         with patch.dict(sys.modules, modules):
             self.assertEqual(verify_evidence.main(['--comparisons-only']), 3)
 

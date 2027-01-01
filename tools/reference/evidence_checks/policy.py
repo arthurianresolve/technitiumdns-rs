@@ -21,7 +21,7 @@ from compare_policy_selector import validate_selectors
 from compare_policy_wire import validate_packets
 
 
-def verify():
+def verify(*, require_current_feed=True):
     folder = ROOT / 'evidence/s00'
     s04 = ROOT / 'evidence/s04'
     reproduction = json.loads((folder / 'review-2026-12-15/reproduction.json').read_text())
@@ -146,7 +146,8 @@ def verify():
     fixture_paths = [p for pattern in ('*-inputs.json', '*-reference.json') for p in sorted(s04.glob(pattern))]
     verify_group(ROOT, fixture_paths, '6e37faa67f8f2174fae2be01981f7d2c852f86a83652a58e362c716317fcca1c',
                  'S04 reviewed fixture set')
-    verify_s04_refresh(ROOT, verify_s04_decisions(ROOT))
+    verify_s04_refresh(ROOT, verify_s04_decisions(ROOT),
+                       require_current_feed=require_current_feed)
     print(verify_feed_transitions())
     print(verify_feed_automatic())
     print(verify_feed_periodic_edits(trigger='periodic', require_current=False),
