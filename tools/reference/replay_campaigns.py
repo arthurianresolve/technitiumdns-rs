@@ -29,6 +29,12 @@ S05_NATIVE_ROUTE_CHECKER = 'tools/reference/verify_native_route_pairs.py'
 Q046_NATIVE_SNAPSHOT = 'q046-native-snapshot-source-scope'
 Q046_NATIVE_SNAPSHOT_CHECKER = 'tools/decision-coverage/q046_integrated_condition_capture.py'
 Q046_NATIVE_SNAPSHOT_RECORD = 'evidence/material-improvements/q046-native-quiescence-integrated.json'
+S04_POLICY = 's04-policy-feed'
+S04_POLICY_CHECKER = 'tools/reference/verify_current_policy.py'
+NATIVE_ADMISSION = 'native-admission'
+NATIVE_ADMISSION_CHECKER = 'tools/reference/verify_admission_cache_refresh.py'
+CACHE_STATE = 'cache-state'
+CACHE_STATE_CHECKER = 'tools/reference/verify_cache_state_refresh.py'
 INTEGRATED_FORWARDER = 'integrated-forwarder'
 RUNTIME_SOURCE_STALE = 'runtime source differs from current committed source'
 SNAPSHOT_ARTIFACT_ROOTS = frozenset({'.reference', 'target'})
@@ -44,6 +50,9 @@ COMMANDS = {
     S03_DESTINATION: S03_DESTINATION_CHECKER,
     S05_NATIVE_ROUTE: S05_NATIVE_ROUTE_CHECKER,
     Q046_NATIVE_SNAPSHOT: Q046_NATIVE_SNAPSHOT_CHECKER,
+    S04_POLICY: S04_POLICY_CHECKER,
+    NATIVE_ADMISSION: NATIVE_ADMISSION_CHECKER,
+    CACHE_STATE: CACHE_STATE_CHECKER,
 }
 
 
@@ -57,6 +66,8 @@ def command(row):
         if name == S03_DESTINATION:
             args.extend(['--replay', S03_DESTINATION_RECORD])
         if name == Q046_NATIVE_SNAPSHOT:
+            args.append('--replay')
+        if name in (NATIVE_ADMISSION, CACHE_STATE):
             args.append('--replay')
         return args
     if not re.fullmatch(r'tools/reference/[a-z][a-z0-9_]*\.py', path):
@@ -97,7 +108,9 @@ def summarize(pending):
         result = future.result()
         status = 'failed' if result.returncode else 'passed'
         # S05 reserves exit 3 for stale captures with passing archive checks.
-        if name in ('s05-followups', INTEGRATED_FORWARDER, S05_NATIVE_ROUTE) and result.returncode == 3:
+        if name in ('s05-followups', INTEGRATED_FORWARDER, S05_NATIVE_ROUTE, S04_POLICY,
+                    NATIVE_ADMISSION, CACHE_STATE) \
+                and result.returncode == 3:
             status = 'requalification_required'
         # Other checkers use the shared runtime-source validator, which raises
         # on stale evidence. Preserve ordinary failures while classifying only

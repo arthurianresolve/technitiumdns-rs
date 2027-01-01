@@ -136,10 +136,20 @@ def audit(work, report):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--work', type=Path); parser.add_argument('--report', type=Path)
+    parser.add_argument('--replay', action='store_true',
+                        help='validate the frozen report and classify only runtime drift as exit 3')
     args = parser.parse_args()
     if args.work:
         report = json.loads((args.report or FOLDER / 'report.json').read_bytes())
         print(audit(args.work.resolve(), report), 'admission refresh daemon runs audited; independent review pending.')
     else:
         require(args.report is None, '--report requires --work; default qualification checks the pinned report')
-        print(verify(), 'current native admission daemon runs verified; broader integration remains open.')
+        current = True
+        if args.replay:
+            from runtime_source import same_runtime_source
+
+            report = json.loads((FOLDER / 'report.json').read_bytes())
+            current = same_runtime_source(ROOT, report['build']['producer_commit'], 'HEAD')
+        print(verify(current=current), 'native admission daemon runs verified; broader integration remains open.')
+        if args.replay and not current:
+            raise SystemExit(3)

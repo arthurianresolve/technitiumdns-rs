@@ -324,6 +324,9 @@ class CampaignManifestInputs(unittest.TestCase):
         self.check_inputs('s03-udp-wire-limits', ['tools/reference/runtime_source.py',
                                                 'tools/reference/compare_policy_lists.py',
                                                 'tools/reference/policy_report_wire.py'])
+        self.check_inputs('s04-policy-feed', [
+            'evidence/s03/current-refresh-b882dd79/inventory.json.gz',
+        ])
         self.check_inputs('s05-adaptive-health-regressions', ['tools/reference/compare_policy_lists.py'])
 
     def test_every_s03_selector_consumer_tracks_the_selected_cohort(self):

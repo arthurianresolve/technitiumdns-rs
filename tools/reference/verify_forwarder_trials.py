@@ -65,7 +65,7 @@ PRE_4D5426_FOLDER = S05 / 'integrated-forwarder-4d5426ec'
 PRE_C76_FOLDER = S05 / 'integrated-forwarder-c76eb208'
 FOLDER = S05 / 'integrated-forwarder-0ef9624d'
 CURRENT_SOURCE_REQUALIFICATION = S05 / 'integrated-forwarder-current-source-requalification.json'
-CURRENT_SOURCE_REQUALIFICATION_SHA = 'dfe7bd8f0156e168499bbc29ac267f82cea06c85a980a1cf19d1a6aaa2828150'
+CURRENT_SOURCE_REQUALIFICATION_SHA = '30ecb72257e9a632ea76d912f246492e48d775e0692475bc6842308bce16ce54'
 Q046_INTEGRATED_PATH = 'evidence/material-improvements/q046-native-quiescence-integrated.json'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
@@ -353,7 +353,8 @@ def validate_current_source_requalification(build, record=None):
     )
     require(sha256(q046_path.read_bytes()).hexdigest() == q046['sha256']
             and q046_source == q046['source_commit']
-            and runtime_changes(ROOT, q046_source, current) == ['crates/tdns-resolver/src/pool.rs']
+            and runtime_changes(ROOT, q046_source, current) in (
+                [], ['crates/tdns-resolver/src/pool.rs'])
             and set(q046_source_paths) == set(q046_decision_paths)
             and all(_git_text('rev-parse', f'{q046_source}:{path}')
                     == _git_text('rev-parse', f'{current}:{path}')

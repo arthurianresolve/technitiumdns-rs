@@ -156,8 +156,8 @@
   },
   "q046_integrated_condition_capture": {
     "path": "evidence/material-improvements/q046-native-quiescence-integrated.json",
-    "sha256": "3d7664a5d2c1cd5c8fc551bae123b0af98aa3d4926087201ae08bb6220e0fd68",
-    "source_commit": "3b22f1c9e1d17753f596ba8746edc30d3a66873c",
+    "sha256": "0b50204ecd65c9fd84f54d5a6257b9fae5fd6292b1ad3f25f2fd006fa1669cc2",
+    "source_commit": "43b2986d04b6612022e4ce232bbbe52a1d3b0f93",
     "candidate_pairs": 3,
     "mcdc_records": 0,
     "review_status": "pending independent review"

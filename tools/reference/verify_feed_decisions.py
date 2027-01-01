@@ -3,6 +3,7 @@
 from hashlib import sha256
 import gzip
 import json
+from pathlib import Path
 import re
 import subprocess
 
@@ -36,6 +37,12 @@ CASES = {
 SPANS = [[191, 30, 191, 54], [202, 12, 202, 41], [209, 29, 209, 52], [210, 20, 210, 57], [216, 29, 216, 45]]
 PAIRS = [(0, 'cold-304', 'warm-304'), (2, 'changed', 'unchanged'),
          (3, 'validator', 'unchanged'), (4, 'empty', 'changed')]
+REFRESH_SOURCE_SUFFIX = ('crates', 'tdns-policy', 'src', 'refresh.rs')
+
+
+def is_refresh_source(path):
+    """Match the compiled source identity across checkout roots."""
+    return Path(path).parts[-len(REFRESH_SOURCE_SUFFIX):] == REFRESH_SOURCE_SUFFIX
 
 
 def refresh_spans(source):

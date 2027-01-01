@@ -12,7 +12,7 @@ from unittest.mock import patch
 import s03_cohort
 import verify_feed_decisions as feed_decisions
 from runtime_test_fixture import CACHE, checkout
-from verify_feed_decisions import refresh_spans, validate_current
+from verify_feed_decisions import is_refresh_source, refresh_spans, validate_current
 
 
 ROOT = checkout(CACHE)
@@ -73,6 +73,14 @@ class CurrentFeedTests(unittest.TestCase):
                     shifted.write_bytes(original.replace(b'!feed.is_empty()', replacement))
                     with self.assertRaisesRegex(ValueError, 'missing or ambiguous'):
                         refresh_spans(shifted)
+
+    def test_compiled_refresh_source_matches_different_checkout_roots(self):
+        self.assertTrue(is_refresh_source(
+            '/home/runner/work/technitiumdns-rs/technitiumdns-rs/crates/tdns-policy/src/refresh.rs'))
+        self.assertTrue(is_refresh_source(
+            '/tmp/checkout/crates/tdns-policy/src/refresh.rs'))
+        self.assertFalse(is_refresh_source('/tmp/checkout/vendor/tdns-policy/src/refresh.rs'))
+        self.assertFalse(is_refresh_source('/tmp/checkout/crates/tdns-policy/src/other.rs'))
 
     def test_consistent_but_unmeasured_symbol_is_rejected(self):
         report = copy.deepcopy(self.report)

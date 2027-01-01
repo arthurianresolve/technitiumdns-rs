@@ -54,6 +54,31 @@ class CampaignReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unexpected checker'):
             campaigns.command(dict(item, checker='tools/reference/verify_example.py'))
 
+    def test_s04_policy_campaign_uses_its_requalification_exit_contract(self):
+        item = row(campaigns.S04_POLICY)
+        self.assertEqual(item['checker'], campaigns.S04_POLICY_CHECKER)
+        self.assertEqual(campaigns.command(item),
+                         [sys.executable, '-B', campaigns.S04_POLICY_CHECKER])
+        stale = subprocess.CompletedProcess([], 3, '{"requalification_required": true}', '')
+        result, = campaigns.replay([item], Mock(return_value=stale))
+        self.assertEqual(result['result'], 'requalification_required')
+        with self.assertRaisesRegex(ValueError, 'unexpected checker'):
+            campaigns.command(dict(item, checker='tools/reference/other.py'))
+
+    def test_native_cache_campaigns_use_their_archive_aware_replay_mode(self):
+        for name, checker in (
+            (campaigns.NATIVE_ADMISSION, campaigns.NATIVE_ADMISSION_CHECKER),
+            (campaigns.CACHE_STATE, campaigns.CACHE_STATE_CHECKER),
+        ):
+            with self.subTest(name=name):
+                item = row(name)
+                self.assertEqual(item['checker'], checker)
+                self.assertEqual(campaigns.command(item),
+                                 [sys.executable, '-B', checker, '--replay'])
+                stale = subprocess.CompletedProcess([], 3, 'archive passed; runtime stale', '')
+                result, = campaigns.replay([item], Mock(return_value=stale))
+                self.assertEqual(result['result'], 'requalification_required')
+
     def test_native_route_campaign_reports_stale_capture_as_requalification(self):
         item = row(campaigns.S05_NATIVE_ROUTE)
         self.assertEqual(campaigns.command(item),
@@ -188,11 +213,16 @@ class CampaignReplayTests(unittest.TestCase):
                          ['requalification_required', 'failed'])
 
     def test_scoped_exit_is_specific_to_requalification_checks(self):
-        run = Mock(side_effect=[subprocess.CompletedProcess([], code, '', '') for code in (3, 3, 3, 1)])
+        run = Mock(side_effect=[subprocess.CompletedProcess([], code, '', '')
+                                for code in (3, 3, 3, 3, 3, 1, 1)])
         results = campaigns.replay([row('s05-followups'), row(campaigns.INTEGRATED_FORWARDER),
-                                    row('other'), row('s05-followups')], run)
+                                    row(campaigns.S04_POLICY), row(campaigns.NATIVE_ADMISSION),
+                                    row(campaigns.CACHE_STATE), row('other'),
+                                    row('s05-followups')], run)
         self.assertEqual([r['result'] for r in results],
-                         ['requalification_required', 'requalification_required', 'failed', 'failed'])
+                         ['requalification_required', 'requalification_required',
+                          'requalification_required', 'requalification_required',
+                          'requalification_required', 'failed', 'failed'])
 
     def test_history_and_deployment_share_one_check_but_never_share_credit(self):
         for order in ((campaigns.HISTORY, campaigns.DEPLOYMENT), (campaigns.DEPLOYMENT, campaigns.HISTORY)):
