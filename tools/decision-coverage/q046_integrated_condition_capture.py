@@ -390,7 +390,7 @@ def rejection_controls(record: dict, binary: Path, profile_dir: Path) -> list[st
     controls = (
         ("binary digest", lambda value: value.__setitem__("binary_sha256", "0" * 64)),
         ("build source root", lambda value: value.__setitem__(
-            "build_source_root", "/invalid/q046/source/root")),
+            "build_source_root", "/invalid,q046/source/root")),
         ("instrumentation flags", lambda value: value["compiler_environment"].__setitem__(
             "RUSTFLAGS", "-C instrument-coverage")),
         ("owner state", lambda value: value["cases"]["udp_owner"]["owner_state"].__setitem__(
