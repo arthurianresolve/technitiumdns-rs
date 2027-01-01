@@ -121,9 +121,10 @@ repetitions. These are candidate branch pairs only. LLVM emitted no MC/DC
 records, independent review is pending, and this focused run is not the full
 release denominator. The registered snapshot campaign passed at `d205ab35`
 with `inputs=requalification_required`; its [replay record](replay-udp-destination-current-d205ab35.json)
-identifies changed runtime, capture and verifier inputs. D04–D10, other
-compiled paths in the adapter, source-only obligations and non-Linux
-configurations remain open. Replay the committed record while its ignored
+identifies changed runtime, capture and verifier inputs. Confirmation replay
+at `15a12ee8` passed with `unchanged_inputs`; its [record](replay-udp-destination-current-15a12ee8.json)
+reports no input drift. D04–D10, other compiled paths in the adapter,
+source-only obligations and non-Linux configurations remain open. Replay the committed record while its ignored
 binary and profiles are present with:
 
 ```sh

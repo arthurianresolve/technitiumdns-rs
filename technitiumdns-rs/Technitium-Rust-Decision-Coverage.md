@@ -284,8 +284,10 @@ independent review and receive zero credit. The current [release report at
 candidate pairs across D01–D03 over two wildcard/concrete repetitions. LLVM
 emitted zero MC/DC records. The registered [snapshot replay](../evidence/s03/replay-udp-destination-current-d205ab35.json)
 passed at `d205ab35` with `inputs=requalification_required`; its record lists
-the changed runtime, capture and verifier inputs. Q045 remains open with no
-release denominator or overall coverage percentage. The replaced `f9a82a1a`
+the changed runtime, capture and verifier inputs. The confirmation replay at
+`15a12ee8` also passed with `unchanged_inputs`; its [record](../evidence/s03/replay-udp-destination-current-15a12ee8.json)
+reports no input drift. Q045 remains open with no release denominator or
+overall coverage percentage. The replaced `f9a82a1a`
 record is [archived](../evidence/s03/udp-destination-daemon-current-f9a82a1a.md).
 The `25cdaf3` test build isolated D01 and D03. A [separate harness](../evidence/s03/udp-destination-harness-pairs-2ea9ffb.json) isolated D02 and D05. The earlier daemon has separate [D01 call-site attribution](../evidence/s03/udp-d01-callsite-pair-d43ed0b.json) and [D03 release cases](../evidence/s03/udp-destination-daemon-pairs-804d233.json). Its [release matrix](../evidence/s03/RELEASE-SOURCE-CLASSIFICATION.md) also attributes D02, D05, D06, D08 and D09. Each pair belongs to its measured binary.
 
