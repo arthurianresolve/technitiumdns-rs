@@ -36,7 +36,7 @@ EXPECTED_SITES = (
     ("tokio::time::Instant::now() < until", "settle"),
 )
 LIMITATIONS = [
-    "This daemon-only build maps calls to NativeSocketSnapshot::quiescent, but does not instrument the dependency method's own conditions; missing branch entries are not measured zero outcomes.",
+    "This run maps the daemon use of NativeSocketSnapshot::quiescent; the method's internal conditions remain in their separate record.",
     "The map covers one Linux x86_64 default-feature optimized tdnsd occurrence only.",
     "The deadline false outcome and deadline expiry with a resource still active were not observed.",
     "Other platforms, feature configurations and daemon decisions remain outside this observation.",
