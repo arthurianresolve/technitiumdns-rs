@@ -217,8 +217,8 @@ jobs:
             --report "$GITHUB_WORKSPACE/$cohort/http-physical.json" \
             --work "$work/http" --binary "$instrumented"
           python3 -B tools/reference/ecs_maximum_copies.py --verify \
-            "$GITHUB_WORKSPACE/$cohort/ecs-maximum-copies.json" \
-            --work "$work/ecs" --instrumented "$instrumented"
+            "$GITHUB_WORKSPACE/$cohort/ecs-maximum-copies.json" "$work/ecs" \
+            --instrumented "$instrumented"
           python3 -B tools/reference/verify_quiescence_copies.py \
             --report "$GITHUB_WORKSPACE/$cohort/quiescence-copies.json" --cohort "$cohort" \
             --work "$work/quiescence" --binary "$instrumented"
