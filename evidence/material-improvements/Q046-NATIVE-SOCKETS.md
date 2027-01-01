@@ -597,23 +597,23 @@ historical source-scoped candidate pairs remain unreviewed and receive no
 MC/DC credit.
 
 The current [integrated condition record](q046-native-quiescence-integrated.json)
-was captured at `7d43758b` from a default-feature Linux x86-64 optimized daemon
-build with LLVM condition instrumentation applied to every compiled Rust
-crate. Five isolated profiles (four owner states and one held TCP-connect
-shutdown probe) map one `NativeSocketSnapshot::quiescent` occurrence. Each of
-the three candidate pairs varies one owner field while the other two remain
-zero. The build record binds the exact Cargo command, Rust and Cargo versions,
+was recaptured at `3274589a` from a default-feature Linux x86-64 optimized
+daemon build with LLVM condition instrumentation applied to every compiled
+Rust crate. Five isolated profiles (four owner states and one held TCP-connect
+shutdown probe) map to one `NativeSocketSnapshot::quiescent` occurrence.
+Three candidate pairs vary one owner field while the other two remain zero.
+The build record binds the exact Cargo command, Rust and Cargo versions,
 `RUSTFLAGS`, `CARGO_TARGET_DIR`, effective `TMPDIR`, lockfile and binary digest.
-Raw profiles and the instrumented binary remain under ignored `.reference/`.
-Replay them with
-`python3 -B tools/decision-coverage/q046_integrated_condition_capture.py --replay`;
-the replay rejects six negative controls. LLVM emitted no MC/DC records, so
-the three pairs remain unreviewed candidates without coverage credit. Other
-resource owners, configurations, independent review and S01 acceptance remain
-open. The registered `q046-native-snapshot-source-scope` campaign is configured
-to replay this current report in a clean snapshot and copy only the digest-bound
-binary and raw profiles from `.reference/`; its first end-to-end replay is
-pending.
+Raw profiles and instrumented binary remain under ignored `.reference/`.
+The raw-profile replay passed and rejected all six negative controls. LLVM
+emitted zero MC/DC records, so the three pairs remain unreviewed candidates
+without coverage credit. The previous `7d43758b` report remains available in
+its [archive](q046-native-quiescence-integrated-7d43758b.md). Other resource
+owners, configurations, independent review and S01 acceptance remain open.
+The registered `q046-native-snapshot-source-scope` campaign is configured to
+replay the recaptured report in a clean snapshot and copy only its
+digest-bound binary and raw profiles from `.reference/`; its first end-to-end
+replay is pending.
 
 ## Explicit-forwarder shutdown and deadline expiry
 

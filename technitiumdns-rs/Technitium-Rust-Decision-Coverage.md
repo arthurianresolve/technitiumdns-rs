@@ -96,21 +96,19 @@ instrumented binary is no longer retained, so raw-profile replay is not
 available. Its build also omitted the Cargo flag environment and it does not
 qualify the current integrated daemon. The current
 [integrated release record](../evidence/material-improvements/q046-native-quiescence-integrated.json)
-was captured at `7d43758b` with LLVM condition instrumentation on every
+was recaptured at `3274589a` with LLVM condition instrumentation on every
 compiled Rust crate in a default-feature Linux x86-64 `tdnsd` release. Five
 profiles (four owner states and one held TCP-connect shutdown probe) map to
 one resolver occurrence. Three candidate pairs observe each owner predicate
-both ways while holding the other owner fields constant. LLVM emitted no
+both ways while holding the other owner fields constant. LLVM emitted zero
 MC/DC records. The pairs remain pending independent review and receive no
-coverage credit. Reproduce the local raw-profile replay with
-`python3 -B tools/decision-coverage/q046_integrated_condition_capture.py --replay`.
-It rejects six negative controls. The registered
-`q046-native-snapshot-source-scope` campaign is configured to verify this
-current integrated record in a clean snapshot and copy only its digest-bound
-binary and five profiles from ignored `.reference/` artifacts; its first
-end-to-end replay is pending. Other resource owners,
-targets, feature configurations, the S01 denominator and independent review
-remain open.
+coverage credit. The raw-profile replay passed and rejected all six negative
+controls. The previous `7d43758b` capture is preserved in its archive. The
+registered `q046-native-snapshot-source-scope` campaign will verify the
+recaptured report in a clean snapshot and copy only its digest-bound binary
+and five profiles from ignored `.reference/` artifacts; that end-to-end
+replay remains pending. Other resource owners, targets, feature
+configurations, the S01 denominator and independent review remain open.
 
 The historical condition counts from the source-scoped capture are:
 
