@@ -827,6 +827,11 @@ owner/condition inventory and S01 acceptance remain open.
 
 The [Q046 capture](../../tools/reference/capture_q046_candidate_resource.sh)
 builds the daemon and its dependencies without `cfg(test)`. Its
+[hosted capture workflow](../../.github/workflows/q046-resource-capture.yml)
+runs the same paired schedule in isolated Linux network namespaces, replays
+the current-source verifier and uploads the capture reports, input manifest,
+checksums and logs. Review the artifact's source and output digests before
+committing refreshed candidate reports.
 [inventory](../../tools/reference/q046_source_scope.py) covers 66 test-only
 items in 48 runtime files. The checker omits the bodies of 44 inline modules,
 eight helpers, two standalone `#[test]` functions and the block that flushes

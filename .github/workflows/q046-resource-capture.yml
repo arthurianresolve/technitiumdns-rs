@@ -1,0 +1,102 @@
+name: Capture Q046 resource ownership
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/actions/cargo-downloads/**'
+      - '.github/workflows/q046-resource-capture.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - 'crates/**'
+      - 'vendor/**'
+      - 'evidence/material-improvements/original-resource-reporting/**'
+      - 'evidence/material-improvements/original-resource-input.json'
+      - 'tools/reference/capture_q046_candidate_resource.sh'
+      - 'tools/reference/compare_q046_resource_reporting.py'
+      - 'tools/reference/q046_source_scope.py'
+      - 'tools/reference/verify_q046_current.py'
+
+concurrency:
+  group: q046-resource-capture-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check isolated network namespace support
+        run: |
+          set -euo pipefail
+          if test -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          outer=$(readlink /proc/self/ns/net)
+          unshare --user --map-root-user --net -- sh -ec '
+            ip link set lo up
+            test "$(readlink /proc/self/ns/net)" != "$1"
+          ' sh "$outer"
+
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - uses: ./.github/actions/cargo-downloads
+      - run: cargo +1.99.1 fetch --locked
+
+      - name: Record immutable capture inputs
+        run: |
+          set -euo pipefail
+          mkdir -p .reference/q046-resource-capture
+          {
+            git rev-parse HEAD HEAD:crates HEAD:vendor
+            git status --porcelain
+            rustc +1.99.1 -vV
+            sha256sum Cargo.lock \
+              tools/reference/capture_q046_candidate_resource.sh \
+              tools/reference/compare_q046_resource_reporting.py \
+              tools/reference/q046_source_scope.py \
+              tools/reference/verify_q046_current.py \
+              evidence/material-improvements/original-resource-reporting/observations.json \
+              evidence/material-improvements/original-resource-reporting/comparison.json
+          } > .reference/q046-resource-capture/source.txt
+
+      - name: Capture and replay the paired Q046 schedule
+        run: |
+          set -euo pipefail
+          bash tools/reference/capture_q046_candidate_resource.sh \
+            > .reference/q046-resource-capture/run.log 2>&1
+          python3 -B tools/reference/verify_q046_current.py \
+            > .reference/q046-resource-capture/verification.json
+          sha256sum \
+            evidence/material-improvements/candidate-resource-report-a.json \
+            evidence/material-improvements/candidate-resource-report-b.json \
+            evidence/material-improvements/candidate-resource-comparison.json \
+            > .reference/q046-resource-capture/outputs.sha256
+          cat .reference/q046-resource-capture/verification.json >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' 'Both isolated Q046 captures and current-source replay passed. Independent review remains pending.' \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain capture inputs, reports and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: q046-resource-capture-${{ github.sha }}
+          path: |
+            .reference/q046-resource-capture/
+            .reference/q046-candidate-runs/
+            evidence/material-improvements/candidate-resource-report-a.json
+            evidence/material-improvements/candidate-resource-report-b.json
+            evidence/material-improvements/candidate-resource-comparison.json
+          include-hidden-files: true
+          if-no-files-found: warn
