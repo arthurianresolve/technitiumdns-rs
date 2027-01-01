@@ -82,6 +82,34 @@ class DNSCryptResourceTests(unittest.TestCase):
             with self.subTest(damaged=damaged), self.assertRaises(ValueError):
                 capture.record_from_log(damaged.encode())
 
+    def test_candidate_bundle_preserves_captured_process_identity(self):
+        with TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            records = [observation(), observation()]
+            build = {"source_commit": "0" * 40}
+            for name, record in zip(("candidate-a.json", "candidate-b.json"), records, strict=True):
+                (folder / name).write_text(json.dumps(record))
+            (folder / "build.json").write_text(json.dumps(build))
+            manifest = {"files": {}}
+            (folder / "manifest.json").write_text(json.dumps(manifest))
+            capture.verify_serialized_capture(folder, records, build, manifest)
+
+            damaged = json.loads((folder / "candidate-a.json").read_bytes())
+            damaged["daemon_pid"] += 1
+            (folder / "candidate-a.json").write_text(json.dumps(damaged))
+            manifest["files"]["candidate-a.json"] = capture.sha(
+                (folder / "candidate-a.json").read_bytes())
+            (folder / "manifest.json").write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "serialized DNSCrypt observations"):
+                capture.verify_serialized_capture(folder, records, build, manifest)
+
+    def test_candidate_mode_rejects_legacy_capture_schema(self):
+        with TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            (folder / 'manifest.json').write_text(json.dumps({'schema': 2}))
+            with self.assertRaisesRegex(ValueError, 'fresh DNSCrypt candidates require schema 3'):
+                verifier.verify(folder, candidate=True)
+
     def test_capture_metadata_binds_controller_runner_wrapper_and_commands(self):
         inputs = {path: str(index + 1) * 64 for index, path in enumerate(CAPTURE_INPUTS)}
         daemon_hash, observer_hash = 'a' * 64, 'b' * 64

@@ -103,6 +103,18 @@ def record_from_log(log: bytes) -> dict:
     return records[0]
 
 
+def verify_serialized_capture(folder: Path, records: list[dict], build: dict, manifest: dict) -> None:
+    """Reject changes between captured values and the bundle written for verification."""
+    serialized_records = [json.loads((folder / name).read_bytes())
+                          for name in ("candidate-a.json", "candidate-b.json")]
+    if serialized_records != records:
+        raise ValueError("serialized DNSCrypt observations differ from captured records")
+    if json.loads((folder / "build.json").read_bytes()) != build:
+        raise ValueError("serialized DNSCrypt build differs from captured metadata")
+    if json.loads((folder / "manifest.json").read_bytes()) != manifest:
+        raise ValueError("serialized DNSCrypt manifest differs from captured metadata")
+
+
 def capture(args) -> dict:
     source_commit = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
@@ -238,6 +250,7 @@ def capture(args) -> dict:
         "review_status": "pending independent review; no S01 acceptance or performance/structural-coverage credit",
     }
     (args.output_dir / "manifest.json").write_text(json.dumps(manifest, separators=(",", ":")) + "\n")
+    verify_serialized_capture(args.output_dir, records, build, manifest)
     if verify_candidate(args.output_dir, candidate=True) != summary:
         raise ValueError("serialized DNSCrypt candidate differs from the captured observations")
     return {

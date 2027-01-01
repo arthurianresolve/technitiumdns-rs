@@ -292,6 +292,9 @@ def verify(folder=FOLDER, *, require_current=True, candidate=False):
     if not candidate:
         require(sha(raw) in MANIFEST_SHAS, 'DNSCrypt frozen manifest differs')
     manifest = json.loads(raw)
+    require(type(manifest) is dict, 'DNSCrypt manifest identity differs')
+    require(not candidate or manifest.get('schema') == MANIFEST_SCHEMA,
+            'fresh DNSCrypt candidates require schema 3')
     require(type(manifest['schema']) is int and manifest['schema'] in (1, 2, MANIFEST_SCHEMA)
             and manifest['case'] == CASE
             and set(manifest['files']) == {*REPORTS, 'build.json'}, 'DNSCrypt manifest identity differs')
