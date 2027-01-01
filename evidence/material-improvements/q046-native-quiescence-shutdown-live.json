@@ -1,11 +1,11 @@
 {
   "schema": "technitiumdns-rs.q046-native-quiescence-shutdown.v2",
   "case": "S01-RESOURCE-001-Q046-SHUTDOWN-QUIESCENCE",
-  "source_commit": "a1be0a80a3e35a36c78b8ee30447f6bbd7de8a99",
+  "source_commit": "d276babf624368547a583b359e5e251a2f9619f8",
   "source_snapshot": {
     "schema": 1,
     "objects": {
-      "crates": "dd29111387088e1c55f3d2ddc0aee099e75f9b81",
+      "crates": "0477b166f4a4b00f093d4e9a2f8ea24600e605ad",
       "vendor": "d07ac8776954fa474d9a7ebd2a910440d2250a9e",
       "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
       "Cargo.lock": "e12d94df32bcfaa18b193ceb3f7be45cb8536936",
@@ -14,7 +14,7 @@
       "tools/reference/runtime_source.py": "7e0d68c35e8bb7cd6c388a71336b5803ce92d267"
     }
   },
-  "runtime_tree": "dd29111387088e1c55f3d2ddc0aee099e75f9b81",
+  "runtime_tree": "0477b166f4a4b00f093d4e9a2f8ea24600e605ad",
   "configuration": "Linux x86_64; default features; optimized tdnsd target; daemon-only condition instrumentation",
   "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
   "compiler_environment": {
@@ -39,11 +39,11 @@
     "-Z",
     "coverage-options=condition"
   ],
-  "binary_sha256": "f6cf858ca4181c739f9cf86021880d20b9298d74870784a1ed87c42fdf87f9c2",
+  "binary_sha256": "ca84ea57145e19affd519a1282416fcedc6eed35939669abcc5a5a40873429ba",
   "collector_sha256": "0d8091220ec30e0756bc53fa593eb4277e541fe2a0ac2ab6abc96196c1eb25b0",
   "build_receipt": {
-    "path": ".reference/q046-native-quiescence-shutdown-a1be0a80/build-receipt.json",
-    "sha256": "af4ddf857506803d4882c0b83b9874eeacc17f45b4b5b17d4bd0488f4cd9ff9b"
+    "path": ".reference/q046-native-shutdown/build-receipt.json",
+    "sha256": "02dc207af64836c9c4da2481d552a8d3e38e8e563957b8ec8d1276a81a7f0661"
   },
   "source_sha256": {
     "crates/tdnsd/src/main.rs": "eb17060e23873335466df3b85df968e48e320afed27322c082cdfcc2cb1683c3",
@@ -57,8 +57,8 @@
       "tcp_connecting": 1
     },
     "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=1 quiescent=false other_transports=unavailable",
-    "profile": "shutdown_tcp_connecting-264689-16326525138796358307_0.profraw",
-    "profile_sha256": "e56f484ed03234d459ae3bb68788bb6eb419c9e06ec359f1bd6701be308c3903",
+    "profile": "shutdown_tcp_connecting-15306-16326621895819602595_0.profraw",
+    "profile_sha256": "67df5f2ed52dc3f71a2429fb97878f0d0f26112dfd3552f7b6f5dfa7846d5902",
     "shutdown_state": {
       "udp_sockets": 0,
       "tcp_streams": 0,
@@ -66,7 +66,7 @@
     },
     "shutdown_sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true other_transports=unavailable"
   },
-  "llvm_export_sha256": "7e51daf677952beca508b7a4a9028f8fa17fe013a023b92f7a7063dc054094de",
+  "llvm_export_sha256": "d0977e94cd36a59d9e3a0da0eed10ab6dea1ca210ab4504bccfe9b6533572b86",
   "shutdown": [
     {
       "compiled_occurrence": "_RNCNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources00B5_",
@@ -128,7 +128,7 @@
     "settling_deadline_false_count": 0
   },
   "limitations": [
-    "This daemon-only build maps calls to NativeSocketSnapshot::quiescent, but does not instrument the dependency method's own conditions; missing branch entries are not measured zero outcomes.",
+    "This run maps the daemon use of NativeSocketSnapshot::quiescent; the method's internal conditions remain in their separate record.",
     "The map covers one Linux x86_64 default-feature optimized tdnsd occurrence only.",
     "The deadline false outcome and deadline expiry with a resource still active were not observed.",
     "Other platforms, feature configurations and daemon decisions remain outside this observation.",

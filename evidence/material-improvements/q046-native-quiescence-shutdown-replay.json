@@ -1,16 +1,16 @@
 {
   "schema": "technitiumdns-rs.q046-native-quiescence-shutdown-replay.v2",
-  "source_commit": "a1be0a80a3e35a36c78b8ee30447f6bbd7de8a99",
+  "source_commit": "d276babf624368547a583b359e5e251a2f9619f8",
   "report": "evidence/material-improvements/q046-native-quiescence-shutdown-live.json",
-  "report_sha256": "2e865698ece7d96c778b6920742f167e10d322d941dee66e1557eb3fc4535830",
-  "binary_sha256": "f6cf858ca4181c739f9cf86021880d20b9298d74870784a1ed87c42fdf87f9c2",
+  "report_sha256": "d22cc7b956f81d04f73e78ed866d5f12dee5ca1e4634dec6a5f5033ca3d3991c",
+  "binary_sha256": "ca84ea57145e19affd519a1282416fcedc6eed35939669abcc5a5a40873429ba",
   "collector_sha256": "0d8091220ec30e0756bc53fa593eb4277e541fe2a0ac2ab6abc96196c1eb25b0",
-  "build_receipt_sha256": "af4ddf857506803d4882c0b83b9874eeacc17f45b4b5b17d4bd0488f4cd9ff9b",
+  "build_receipt_sha256": "02dc207af64836c9c4da2481d552a8d3e38e8e563957b8ec8d1276a81a7f0661",
   "raw_profiles": {
-    "shutdown_tcp_connecting": "e56f484ed03234d459ae3bb68788bb6eb419c9e06ec359f1bd6701be308c3903"
+    "shutdown_tcp_connecting": "67df5f2ed52dc3f71a2429fb97878f0d0f26112dfd3552f7b6f5dfa7846d5902"
   },
   "llvm_exports": {
-    "shutdown_tcp_connecting": "7e51daf677952beca508b7a4a9028f8fa17fe013a023b92f7a7063dc054094de"
+    "shutdown_tcp_connecting": "d0977e94cd36a59d9e3a0da0eed10ab6dea1ca210ab4504bccfe9b6533572b86"
   },
   "replay_result": {
     "status": "passed",
