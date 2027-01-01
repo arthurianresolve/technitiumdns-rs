@@ -121,6 +121,11 @@ REPLAY_PATHS = (
     "tools/reference/verify_q046_current.py",
     "evidence/material-improvements/original-resource-reporting/observations.json",
     "evidence/material-improvements/original-resource-reporting/comparison.json",
+    # The independent repeat is an immutable reference cohort too. A new Rust
+    # pair must regenerate its derived comparison, but cannot rewrite its
+    # original observations or comparator output.
+    "evidence/material-improvements/original-resource-reporting/q046-repeat-20270101/observations.json",
+    "evidence/material-improvements/original-resource-reporting/q046-repeat-20270101/comparison.json",
 )
 SOURCE_PATHS = CAPTURE_PATHS + REPLAY_PATHS
 

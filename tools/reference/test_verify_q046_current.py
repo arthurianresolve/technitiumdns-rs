@@ -11,9 +11,11 @@ from compare_q046_resource_reporting import EvidenceError, validate_sample
 from committed_sources import source_blobs
 from verify_q046_current import (
     FOLDER,
+    ORIGINAL_OBSERVER_SOURCE_PATHS,
     verify,
     verify_candidate_lockfile_bindings,
     verify_current_mapping_version,
+    verify_original_source_bindings,
 )
 from q046_source_scope import (
     ROOT,
@@ -163,6 +165,14 @@ class CurrentQ046VerificationTests(unittest.TestCase):
         self.assertIn("vendor/hickory-resolver/src/resolver.rs", SOURCE_PATHS)
         self.assertIn("crates/tdnsd/src/main.rs", SOURCE_PATHS)
         self.assertIn("crates/tdnsd/tests/q046_resource_comparison.rs", SOURCE_PATHS)
+        self.assertIn(
+            "evidence/material-improvements/original-resource-reporting/q046-repeat-20270101/observations.json",
+            SOURCE_PATHS,
+        )
+        self.assertIn(
+            "evidence/material-improvements/original-resource-reporting/q046-repeat-20270101/comparison.json",
+            SOURCE_PATHS,
+        )
         self.assertEqual(
             SCOPED_PATHS,
             {
@@ -1077,6 +1087,22 @@ fn write_dnscrypt_resource_report(
         recipe = (ROOT / "tools/reference/capture_q046_candidate_resource.sh").read_text()
         self.assertIn("export CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_PROFILE_TEST_DEBUG=0", recipe)
 
+    def test_supplemental_original_inputs_reopen_the_resource_pair(self):
+        paths = (
+            "evidence/material-improvements/original-resource-reporting/q046-repeat-20270101/observations.json",
+            "evidence/material-improvements/original-resource-reporting/q046-repeat-20270101/comparison.json",
+        )
+        for path in paths:
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                source_commit = source_fixture(root)
+                check_source_freshness(root, source_commit)
+                (root / path).write_text("updated independent reference input\n")
+                with self.assertRaisesRegex(
+                    SourceScopeError, "replay input differs from HEAD: .*q046-repeat-20270101"
+                ):
+                    check_source_freshness(root, source_commit)
+
     def test_dirty_revert_cannot_mask_committed_owner_change(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -1138,6 +1164,49 @@ fn write_dnscrypt_resource_report(
                 },
             )
             self.assertEqual(result["independent_review"], "pending")
+
+    def test_supplemental_original_binding_requires_the_complete_observer_inventory(self):
+        observations_path = (
+            FOLDER / "original-resource-reporting/q046-repeat-20270101/observations.json"
+        )
+        observations = json.loads(observations_path.read_bytes())
+        self.assertEqual(
+            set(observations["source_digests"]["observer_sources"]),
+            ORIGINAL_OBSERVER_SOURCE_PATHS,
+        )
+        self.assertEqual(
+            verify_original_source_bindings(ROOT, observations),
+            observations["source_commit"],
+        )
+        capture_recipe = (ROOT / "tools/reference/capture_original_resource_reporting.sh").read_text()
+        source_block = re.search(r"source_paths=\(\n(.*?)\n\)", capture_recipe, re.DOTALL)
+        self.assertIsNotNone(source_block)
+        self.assertEqual(
+            set(re.findall(r"^\s+([^\s]+)$", source_block.group(1), re.MULTILINE)),
+            ORIGINAL_OBSERVER_SOURCE_PATHS,
+        )
+
+        incomplete = json.loads(json.dumps(observations))
+        incomplete["source_digests"]["observer_sources"] = {
+            "evidence/material-improvements/original-resource-input.json": "0" * 64
+        }
+        unexpected = json.loads(json.dumps(observations))
+        unexpected["source_digests"]["observer_sources"][
+            "tools/reference/unreviewed-observer.py"
+        ] = "0" * 64
+        for changed in (incomplete, unexpected):
+            with self.subTest(paths=sorted(changed["source_digests"]["observer_sources"])), \
+                    self.assertRaisesRegex(ValueError, "observer source inventory differs"):
+                verify_original_source_bindings(ROOT, changed)
+
+    def test_capture_recipe_refreshes_the_supplemental_comparison(self):
+        recipe = (ROOT / "tools/reference/capture_q046_candidate_resource.sh").read_text()
+        self.assertIn('"$repeat_dir/observations.json"', recipe)
+        self.assertIn('"$repeat_dir/comparison.json"', recipe)
+        self.assertIn('--output-dir "$repeat_output" --controls', recipe)
+        self.assertIn(
+            'cp "$repeat_output/candidate-resource-comparison.json"', recipe
+        )
 
     def test_current_gate_requires_v7_capture_and_full_mapping(self):
         routes = ("native_udp", "native_dot", "iterative", "deadline_rejoin")

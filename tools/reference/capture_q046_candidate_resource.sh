@@ -58,3 +58,13 @@ python3 -B tools/reference/compare_q046_resource_reporting.py \
     --original "$evidence_dir/original-resource-reporting/observations.json" \
     --original-comparison "$evidence_dir/original-resource-reporting/comparison.json" \
     --output-dir "$evidence_dir" --controls
+
+repeat_dir="$evidence_dir/original-resource-reporting/q046-repeat-20270101"
+repeat_output="$record/supplemental-repeat"
+python3 -B tools/reference/compare_q046_resource_reporting.py \
+    "$record/candidate-a.json" "$record/candidate-b.json" \
+    --original "$repeat_dir/observations.json" \
+    --original-comparison "$repeat_dir/comparison.json" \
+    --output-dir "$repeat_output" --controls
+cp "$repeat_output/candidate-resource-comparison.json" \
+    "$repeat_dir/candidate-resource-comparison.json"

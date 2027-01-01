@@ -74,7 +74,9 @@ jobs:
               tools/reference/q046_source_scope.py \
               tools/reference/verify_q046_current.py \
               evidence/material-improvements/original-resource-reporting/observations.json \
-              evidence/material-improvements/original-resource-reporting/comparison.json
+              evidence/material-improvements/original-resource-reporting/comparison.json \
+              evidence/material-improvements/original-resource-reporting/q046-repeat-20270101/observations.json \
+              evidence/material-improvements/original-resource-reporting/q046-repeat-20270101/comparison.json
           } > .reference/q046-resource-capture/source.txt
 
       - name: Capture and replay the paired Q046 schedule
@@ -88,6 +90,7 @@ jobs:
             evidence/material-improvements/candidate-resource-report-a.json \
             evidence/material-improvements/candidate-resource-report-b.json \
             evidence/material-improvements/candidate-resource-comparison.json \
+            evidence/material-improvements/original-resource-reporting/q046-repeat-20270101/candidate-resource-comparison.json \
             > .reference/q046-resource-capture/outputs.sha256
           cat .reference/q046-resource-capture/verification.json >> "$GITHUB_STEP_SUMMARY"
           printf '%s\n' 'Both isolated Q046 captures and current-source replay passed. Independent review remains pending.' \
@@ -176,6 +179,7 @@ jobs:
             evidence/material-improvements/candidate-resource-report-a.json
             evidence/material-improvements/candidate-resource-report-b.json
             evidence/material-improvements/candidate-resource-comparison.json
+            evidence/material-improvements/original-resource-reporting/q046-repeat-20270101/candidate-resource-comparison.json
             evidence/material-improvements/q046-native-quiescence-shutdown-live.json
             evidence/material-improvements/q046-native-quiescence-shutdown-replay.json
             evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-current.json

@@ -17,6 +17,15 @@ ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "evidence/material-improvements"
 CURRENT_NATIVE_VERSION = 7
 CURRENT_CANDIDATE_ONLY_MAPPINGS = 26
+ORIGINAL_OBSERVER_SOURCE_PATHS = frozenset({
+    "tools/reference/OriginalResourceReporting/OriginalResourceReporting.csproj",
+    "tools/reference/OriginalResourceReporting/Program.cs",
+    "tools/reference/capture_original_resource_reporting.sh",
+    "tools/reference/compare_original_resource_reporting.py",
+    "evidence/material-improvements/original-resource-input.json",
+    "evidence/s00/review-2026-12-15/reproduction.json",
+    "evidence/s04/core-wire-reference.json",
+})
 
 
 def verify_current_mapping_version(expected: dict, captures: tuple[dict, ...]) -> int:
@@ -71,6 +80,8 @@ def verify_original_source_bindings(root: Path, observations: dict) -> str:
     sources = observations["source_digests"].get("observer_sources")
     require(type(sources) is dict and bool(sources),
             "Q046 supplemental original observer source inventory is missing")
+    require(set(sources) == ORIGINAL_OBSERVER_SOURCE_PATHS,
+            "Q046 supplemental original observer source inventory differs")
     for path, expected in sources.items():
         require(
             isinstance(path, str) and not Path(path).is_absolute() and ".." not in Path(path).parts,
