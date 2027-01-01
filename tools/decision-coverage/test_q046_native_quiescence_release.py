@@ -11,6 +11,17 @@ import q046_native_quiescence_release as collector
 
 
 class ProfileExportTests(unittest.TestCase):
+    def test_export_digest_ignores_snapshot_root(self):
+        left = json.dumps({'filename': '/worktree-a/crates/tdns-resolver/src/native_sockets.rs'})
+        right = json.dumps({'filename': '/worktree-b/crates/tdns-resolver/src/native_sockets.rs'})
+
+        self.assertNotEqual(hashlib.sha256(left.encode()).hexdigest(),
+                            hashlib.sha256(right.encode()).hexdigest())
+        self.assertEqual(
+            collector.stable_export_sha256(left, Path('/worktree-a')),
+            collector.stable_export_sha256(right, Path('/worktree-b')),
+        )
+
     def test_export_creates_missing_scratch_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

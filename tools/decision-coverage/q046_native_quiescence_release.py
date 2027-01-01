@@ -343,7 +343,16 @@ def export_profile(binary: Path, llvm: Path, profile: Path, work: Path) -> dict:
          str(ROOT / NATIVE_SOURCE), str(ROOT / DAEMON_SOURCE)], cwd=ROOT, text=True,
     )
     data = json.loads(exported)
-    return {"data": data["data"], "export_sha256": hashlib.sha256(exported.encode()).hexdigest()}
+    return {
+        "data": data["data"],
+        "export_sha256": stable_export_sha256(exported),
+    }
+
+
+def stable_export_sha256(exported: str, root: Path = ROOT) -> str:
+    """Fingerprint LLVM output without binding it to a temporary worktree path."""
+    normalized = exported.replace(str(root.resolve()), "<ROOT>")
+    return hashlib.sha256(normalized.encode()).hexdigest()
 
 
 def mapped_quiescent(export: dict) -> dict:
