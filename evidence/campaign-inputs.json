@@ -3530,7 +3530,7 @@
         "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING",
         "S01-RESOURCE-001-Q046-QUIESCENCE-SHUTDOWN_TCP_CONNECTING"
       ],
-      "baseline": "2c956a2ad39257fa645f79fb91d89a6d4ee5c1c3",
+      "baseline": "03c358bb8807cf697cd959fb69450619b13653f5",
       "inputs": [
         "Cargo.lock",
         "crates/tdns-resolver/src/native_sockets.rs",

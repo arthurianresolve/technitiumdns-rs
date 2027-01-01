@@ -610,10 +610,12 @@ all nine negative controls. The verifier now binds the condition-mapper digest
 to the capture commit and compares the recorded compiled-function count with
 the mapped LLVM count. LLVM emitted zero MC/DC records, so the three pairs
 remain unreviewed candidates without coverage credit. The previous `0b2292b4`
-record is [archived](q046-native-quiescence-integrated-0b2292b4.md). The clean
-snapshot replay at `e525d833` passed against the previous verifier inputs; the
-final audit changes require a fresh campaign replay. Earlier path-mapping
-failures remain preserved in the [first](replay-q046-native-snapshot-406853dd.json),
+record is [archived](q046-native-quiescence-integrated-0b2292b4.md). The clean snapshot replay at `e525d833` passed against the previous verifier
+inputs. The audited-input replay at `03c358bb` passed with
+`inputs=requalification_required`; its [replay record](replay-q046-native-snapshot-03c358bb.json)
+identifies the changed capture and verifier inputs. The campaign baseline is
+advanced to `03c358bb`; the unchanged-input confirmation replay is pending.
+Earlier path-mapping failures remain preserved in the [first](replay-q046-native-snapshot-406853dd.json),
 [second](replay-q046-native-snapshot-912ee5c3.json) and
 [third](replay-q046-native-snapshot-462cbe79.json) records. A clean replay of
 the final audited capture remains pending. Other resource owners,

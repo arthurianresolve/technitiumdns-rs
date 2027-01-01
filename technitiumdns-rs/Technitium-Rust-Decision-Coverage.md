@@ -108,8 +108,10 @@ condition-mapper digest to the capture commit and compares the recorded
 compiled-function count with LLVM's mapped count. The preceding `0b2292b4`
 record is [archived](../evidence/material-improvements/q046-native-quiescence-integrated-0b2292b4.md).
 The earlier clean snapshot replay at `e525d833` passed against the former
-verifier inputs; final audit changes require a fresh campaign replay. The
-first replay with the updated inputs remains pending. Earlier path-mapping
+verifier inputs. The audited-input replay at `03c358bb` passed with
+`inputs=requalification_required`; its [replay record](../evidence/material-improvements/replay-q046-native-snapshot-03c358bb.json)
+identifies the changed capture and verifier inputs. The campaign baseline is
+advanced to `03c358bb`; the unchanged-input confirmation replay is pending. Earlier path-mapping
 failures remain preserved in the [replay records](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json),
 [second](../evidence/material-improvements/replay-q046-native-snapshot-912ee5c3.json)
 and [third](../evidence/material-improvements/replay-q046-native-snapshot-462cbe79.json).

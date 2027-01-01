@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "candidate": "03c358bb8807cf697cd959fb69450619b13653f5",
+  "campaigns": [
+    {
+      "id": "q046-native-snapshot-source-scope",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ],
+  "freshness": {
+    "changed": [
+      "evidence/material-improvements/q046-native-quiescence-integrated.json",
+      "tools/decision-coverage/q046_integrated_condition_capture.py"
+    ],
+    "uncommitted": [],
+    "missing_inputs": []
+  }
+}
