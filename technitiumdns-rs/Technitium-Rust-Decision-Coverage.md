@@ -110,8 +110,9 @@ record is [archived](../evidence/material-improvements/q046-native-quiescence-in
 The earlier clean snapshot replay at `e525d833` passed against the former
 verifier inputs. The audited-input replay at `03c358bb` passed with
 `inputs=requalification_required`; its [replay record](../evidence/material-improvements/replay-q046-native-snapshot-03c358bb.json)
-identifies the changed capture and verifier inputs. The campaign baseline is
-advanced to `03c358bb`; the unchanged-input confirmation replay is pending. Earlier path-mapping
+identifies the changed capture and verifier inputs. The campaign baseline
+advanced to `03c358bb`. A second clean snapshot replay at `17e4b2ae` passed with `unchanged_inputs`; the [confirmation record](../evidence/material-improvements/replay-q046-native-snapshot-17e4b2ae.json)
+reports no changed, uncommitted or missing inputs. Earlier path-mapping
 failures remain preserved in the [replay records](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json),
 [second](../evidence/material-improvements/replay-q046-native-snapshot-912ee5c3.json)
 and [third](../evidence/material-improvements/replay-q046-native-snapshot-462cbe79.json).
