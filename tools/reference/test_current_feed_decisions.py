@@ -1,12 +1,16 @@
 """Current S04 feed observations must belong to this daemon and branch map."""
 import copy
+import gzip
+import hashlib
 import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 import s03_cohort
+import verify_feed_decisions as feed_decisions
 from runtime_test_fixture import CACHE, checkout
 from verify_feed_decisions import refresh_spans, validate_current
 
@@ -23,6 +27,38 @@ class CurrentFeedTests(unittest.TestCase):
 
     def test_recorded_feed_trials(self):
         validate_current(ROOT, self.report)
+
+    def test_feed_producer_revision_is_separate_from_daemon_revision(self):
+        report = copy.deepcopy(self.report)
+        inventory = json.loads(gzip.decompress(s03_cohort.INVENTORY.read_bytes()))
+        daemon_commit = inventory['build']['source_commit']
+        producer_commit = subprocess.check_output(
+            ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        self.assertNotEqual(producer_commit, daemon_commit)
+        report['producer_commit'] = producer_commit
+        for field, path in (
+                ('collector_sha256', ROOT / 'tools/decision-coverage/s04_feed.py'),
+                ('inputs_sha256', ROOT / 'tools/reference/verify_feed_decisions.py')):
+            content = subprocess.check_output(['git', 'show', f'{producer_commit}:{path.relative_to(ROOT)}'],
+                                              cwd=ROOT)
+            report[field] = hashlib.sha256(content).hexdigest()
+        validate_current(ROOT, report, require_current=False)
+
+    def test_current_source_credit_requires_matching_producer_inputs(self):
+        report = copy.deepcopy(self.report)
+        for field, path in (
+                ('source_sha256', ROOT / 'crates/tdns-policy/src/refresh.rs'),
+                ('collector_sha256', ROOT / 'tools/decision-coverage/s04_feed.py'),
+                ('inputs_sha256', ROOT / 'tools/reference/verify_feed_decisions.py')):
+            report[field] = hashlib.sha256(path.read_bytes()).hexdigest()
+        with patch.object(feed_decisions, 'validate_current', return_value=True) as strict:
+            self.assertTrue(feed_decisions.current_source_matches(ROOT, report))
+        strict.assert_called_once_with(ROOT, report, require_current=False)
+
+        report['collector_sha256'] = '0' * 64
+        with patch.object(feed_decisions, 'validate_current', return_value=True) as strict:
+            self.assertFalse(feed_decisions.current_source_matches(ROOT, report))
+        strict.assert_called_once_with(ROOT, report, require_current=False)
 
     def test_operand_positions_follow_the_source_and_must_be_unique(self):
         source = ROOT / 'crates/tdns-policy/src/refresh.rs'

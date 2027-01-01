@@ -11,12 +11,15 @@ from check_signed_ecs_overlap import (
     verify as verify_signed_ecs_overlap,
 )
 from check_original_signed_ecs import verify as verify_original_signed_ecs
-from runtime_source import validate_runtime_source
+from runtime_source import same_runtime_source, validate_runtime_source
 from reviewed_evidence import verify_group
 
 
 def verify():
     s05 = ROOT / 'evidence/s05'
+    latest_source_commit = json.loads(
+        (s05 / 'pq-dnssec-cross-zone-846eb95-a.json').read_bytes())['source_commit']
+    latest_source_current = same_runtime_source(ROOT, latest_source_commit, 'HEAD')
     bind_ecs_paths = [s05 / f'pq-dnssec-bind-family-{family}-09e2f5f.json' for family in (0, 4, 6)]
     bind_ecs_paths += [s05 / f'pq-dnssec-bind-views-{family}-415bd15.json' for family in (4, 6)]
     verify_group(ROOT, bind_ecs_paths, 'bbb5498818cc0cde4b892297ba5be78e718e20af63fb420c8045bcbba66714f8',
@@ -88,7 +91,8 @@ def verify():
         replay = json.loads(path.read_bytes())
         validate_runtime_source(replay['runtime_source'], ROOT, replay['source_commit'], require_current=False)
 
-    for revision, digest, current in (
+    requalification_required = False
+    for revision, digest, expected_current in (
             ('f81a7e3', 'f6844b35863af2aed07457c8d69ebb1963c78749c7e739dc557356ee2d2e88c7', False),
             ('68700e9', 'efdc339167c6e4f6dc0b117ec9874a786e6f31d15823fcbcdbc68a77c6041ac5', False),
             ('06127c1', '50cbfb02491986a3308ca8d7be7de981eadea20c4bd49ab777b04fe7d92b34dd', False),
@@ -105,10 +109,12 @@ def verify():
             ('ee75756', '26d0f89a47e95ab8fb9e3f75dfa017a12b1cf31e939db4ef36f3537e9ee6ad65', False),
             ('846eb95', '82c158a676934f1e161111bd663cd579b4c73672993da7d395c43ffe01cc1387', True)):
         current_cross_zone_paths = [s05 / f'pq-dnssec-cross-zone-{revision}-{run}.json' for run in ('a', 'b')]
+        current = expected_current and latest_source_current
+        requalification_required |= expected_current and not current
         verify_group(ROOT, current_cross_zone_paths, digest,
                      'S05 source-bound PowerDNS and Rust cross-zone DNSSEC aliases')
         verify_cross_zone(*(json.loads(path.read_bytes()) for path in current_cross_zone_paths),
-                          require_refresh=current)
+                          require_refresh=expected_current)
         print('S05 source-bound cross-zone runs matched 120 typed replies and repeated the peer observations.')
         for path in current_cross_zone_paths:
             replay = json.loads(path.read_bytes())
@@ -164,7 +170,9 @@ def verify():
         ('68700e9a678ef7210f8fe5c0a155d46631fb4cff', ('overlap', 'exact', 'zero-cap'),
          '5d2e974d0108d07bb68810f9e0ab2a4edd4fda7d077c6d02aadb1f1cf786809d', False),
     )
-    for revision, schedules, digest, current in signed_ecs_profiles:
+    for revision, schedules, digest, expected_current in signed_ecs_profiles:
+        current = expected_current and latest_source_current
+        requalification_required |= expected_current and not current
         profiles = [(transport, schedule) for transport in ('dot', 'doh') for schedule in schedules]
         paths = [s05 / f'resolver-signed-ecs-{transport}-{schedule}-{revision[:7]}.json'
                  for transport, schedule in profiles]
@@ -208,3 +216,4 @@ def verify():
                  'S05 pinned Technitium signed encrypted ECS zero-cap comparison')
     verify_original_signed_ecs(json.loads(original_signed_ecs_zero_cap.read_bytes()))
     print('S05 pinned Technitium verified 48 signed zero-cap replies and cache observations.')
+    return requalification_required

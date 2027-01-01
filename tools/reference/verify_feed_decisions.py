@@ -77,8 +77,19 @@ def inventory_for_binary(root, binary):
 
 
 def current_source_matches(root, report):
-    _, inventory = inventory_for_binary(root, report['binary_sha256'])
-    return same_runtime_source(root, inventory['build']['source_commit'], 'HEAD')
+    # First validate the report against the daemon and producer revisions it
+    # names. Only then decide whether those observations still describe this
+    # checkout closely enough to receive current-source credit.
+    source_current = validate_current(root, report, require_current=False)
+    current_hashes = {
+        'source_sha256': root / 'crates/tdns-policy/src/refresh.rs',
+        'collector_sha256': root / 'tools/decision-coverage/s04_feed.py',
+        'inputs_sha256': root / 'tools/reference/verify_feed_decisions.py',
+    }
+    producer_current = all(
+        report.get(field) == sha256(path.read_bytes()).hexdigest()
+        for field, path in current_hashes.items())
+    return source_current and producer_current
 
 
 def validate_current(root, report, *, require_current=True):
@@ -99,8 +110,15 @@ def validate_current(root, report, *, require_current=True):
         source = subprocess.check_output(
             ['git', 'show', f"{build['source_commit']}:crates/tdns-policy/src/refresh.rs"], cwd=root)
     spans = refresh_spans(source)
+    producer_commit = report.get('producer_commit', build['source_commit'])
+    require(type(producer_commit) is str and re.fullmatch(r'[0-9a-f]{40}', producer_commit),
+            'feed producer revision is missing or malformed')
+    require(subprocess.run(['git', 'merge-base', '--is-ancestor', producer_commit, 'HEAD'],
+                           cwd=root, check=False, capture_output=True).returncode == 0,
+            'feed producer revision is not an ancestor')
     _validate(root, report, build['binary_sha256'], spans,
-              source_commit=None if require_current else build['source_commit'])
+              source_commit=build['source_commit'], producer_commit=producer_commit,
+              require_current=require_current)
     symbol = report['trials'][0]['cold']['occurrence']
     sites = [site for site in inventory['sites']
              if site['path'] == 'crates/tdns-policy/src/refresh.rs' and site['span'] in spans]
@@ -117,14 +135,19 @@ def validate(root, report):
     _validate(root, report, base['binary_sha256'], SPANS)
 
 
-def _validate(root, report, binary, spans, *, source_commit=None):
+def _validate(root, report, binary, spans, *, source_commit=None, producer_commit=None,
+              require_current=False):
     require(report['binary_sha256'] == binary and len(report['trials']) == 2,
             'feed daemon or trial count differs')
     for key, path in [('source', 'crates/tdns-policy/src/refresh.rs'), ('collector', 'tools/decision-coverage/s04_feed.py'),
                       ('inputs', 'tools/reference/verify_feed_decisions.py')]:
-        content = ((root / path).read_bytes() if source_commit is None else
-                   subprocess.check_output(['git', 'show', f'{source_commit}:{path}'], cwd=root))
+        commit = source_commit if key == 'source' else (producer_commit or source_commit)
+        content = ((root / path).read_bytes() if commit is None else
+                   subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=root))
         require(report[key + '_sha256'] == sha256(content).hexdigest(), 'feed inputs changed')
+        if require_current:
+            require(report[key + '_sha256'] == sha256((root / path).read_bytes()).hexdigest(),
+                    'feed inputs changed')
     profiles, symbols = set(), set()
     for trial in report['trials']:
         require(trial.keys() == CASES.keys(), 'feed cases differ')

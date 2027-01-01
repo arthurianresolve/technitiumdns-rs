@@ -4,7 +4,7 @@ import hashlib
 import json
 from compare import ROOT
 from compare_policy_lists import require
-from runtime_source import validate_runtime_source
+from runtime_source import same_runtime_source, validate_runtime_source
 from reviewed_evidence import verify_group
 from compare_resolver_multi_target import validate_report as validate_multi_target_report
 from compare_resolver_multi_ede_bound import validate_report as validate_multi_ede_bound_reference
@@ -31,6 +31,7 @@ from compare_resolver_dot_sni import validate_report as validate_dot_sni_report
 
 def verify():
     s05 = ROOT / 'evidence/s05'
+    requalification_required = False
     multi_input_path = s05 / 'resolver-multi-target-inputs.json'
     multi_report_path = s05 / 'resolver-multi-target-reference.json'
     multi_inputs = json.loads(multi_input_path.read_bytes())
@@ -210,7 +211,7 @@ def verify():
     multi_option_candidate_path = s05 / 'resolver-multi-target-option-sharing-candidate.json'
     verify_group(ROOT, [multi_option_candidate_path], 'f4b5ac2e013fa2d46840a33851b011efe9a0e93059daa0f0ae753c21cc74a599',
                  'S05 historical multi-target distinct EDNS option sharing regression')
-    for revision, digest, current in (
+    for revision, digest, expected_current in (
             ('502ece5a', 'c7d30905642b68d61e1146fcb18dc3f3ec215cf28bde68de67606f207b3d59bf', False),
             ('current-0901609b', '0846a9fa31dc637c101703124931383e52d9b185c9f8b543897fa2be11adfd6b', False),
             ('current-a6c4c725', '2a494282387a2dc053b128baac00a9fdfb670ca9959729784c612020794e9e45', False),
@@ -231,6 +232,9 @@ def verify():
         verify_group(ROOT, [multi_option_candidate_path], digest,
                      f'S05 multi-target distinct EDNS option sharing regression at {revision}')
         multi_option_candidate = json.loads(multi_option_candidate_path.read_bytes())
+        current = expected_current and same_runtime_source(
+            ROOT, multi_option_candidate['source_commit'], 'HEAD')
+        requalification_required |= expected_current and not current
         require(multi_option_candidate['schema'] == 'technitiumdns-rs.s05-sharing-option-candidate.v1'
                 and multi_option_candidate['case_id'] == multi_option_inputs['case_id']
                 and multi_option_candidate['route_case_id'] == multi_option_inputs['route_case_id']
@@ -293,3 +297,4 @@ def verify():
                  '92d80345855c9af37df15769e3defd57daf595a6abd05e2187ea8aef9e8213f6',
                  'S05 original outbound DoT ClientHello SNI reference')
     print('S05 original outbound DoT sent the configured TLS name in each ClientHello; five SNI controls were rejected.')
+    return requalification_required

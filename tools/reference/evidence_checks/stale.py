@@ -13,6 +13,7 @@ from compare_resolver_stale import (
     validate_trials as validate_stale_trials,
 )
 from compare_resolver_stale_referral import validate_reference as validate_stale_referral_reference
+from runtime_source import same_runtime_source
 from .sources import verify_historical_source, verify_pre_positive_pair
 
 
@@ -168,7 +169,8 @@ def verify(expected, reply_provenance):
                     stale_referral_f516_stock['provenance']['daemon_executable_sha256'])
     print('S05 f516029 stale-referral replay is verified as historical; cache retry publication and both deadline-order recovery states verified.')
 
-    for revision, publication_digest, recovery_digest, current in (
+    requalification_required = False
+    for revision, publication_digest, recovery_digest, expected_current in (
             ('380dab5', '26aef942f143718bf568f541d72443523584f12af893fde20b5f803689442e06',
              '22f932dc49ee0653706eba0644f9440eb9465b2c8577240ebf74503cab7129b7', False),
             (ARCHIVED_STALE_REFERRAL_REPLAY[:7], 'b78de997530d4b3582532538afc98b2ab0d462bb17b3d492be2bec09677861d7',
@@ -229,6 +231,9 @@ def verify(expected, reply_provenance):
              '274299be5c321a2dde4656833faf607a473a00019f6f169f211958fab30cb099', True)):
         stock_paths = [s05 / f'resolver-stale-referral-daemon-current-{revision}-{run}.json'
                        for run in ('a', 'b')]
+        source_commit = json.loads(stock_paths[0].read_bytes())['provenance']['source_commit']
+        current = expected_current and same_runtime_source(ROOT, source_commit, 'HEAD')
+        requalification_required |= expected_current and not current
         compare_native_stale_referral(*stock_paths, require_current=current)
         publication_path = s05 / f'resolver-stale-referral-cache-{revision}.json'
         verify_group(ROOT, [publication_path], publication_digest,
@@ -244,3 +249,4 @@ def verify(expected, reply_provenance):
         print(f'S05 {revision} {status} stale-referral replay verified cache retry publication and both deadline orders.')
         if publication['schema'] == 2:
             print(f'S05 {revision} stale-referral reads retained the published generation, active retry and zero flights in two daemons.')
+    return requalification_required

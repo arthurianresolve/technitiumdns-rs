@@ -1374,6 +1374,7 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-281598fe",
+        "evidence/s03/current-refresh-b882dd79",
         "tools/reference/verify_s03_release_scope_mapping.py",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/actions/reference-python/action.yml"
@@ -3204,7 +3205,8 @@
         "evidence/s05/native-route-pairs-6dff0228",
         "evidence/s05/native-route-pairs-b142287c",
         "evidence/s05/native-route-pairs-d8bcf338",
-        "evidence/s05/native-route-pairs-9a2530b8"
+        "evidence/s05/native-route-pairs-9a2530b8",
+        "evidence/s05/native-route-pairs-299a8fc3"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     },

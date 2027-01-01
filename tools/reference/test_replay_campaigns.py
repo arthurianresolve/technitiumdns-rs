@@ -44,6 +44,14 @@ class CampaignReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unexpected checker'):
             campaigns.command(dict(item, checker='qualification/other.py'))
 
+    def test_native_route_campaign_reports_stale_capture_as_requalification(self):
+        item = row(campaigns.S05_NATIVE_ROUTE)
+        self.assertEqual(campaigns.command(item),
+                         [sys.executable, '-B', campaigns.S05_NATIVE_ROUTE_CHECKER])
+        run = Mock(return_value=subprocess.CompletedProcess([], 3, 'source current: False', ''))
+        result, = campaigns.replay([item], run)
+        self.assertEqual(result['result'], 'requalification_required')
+
     def test_q042_udp_turn_campaign_runs_its_registered_offline_suite(self):
         item = row(campaigns.UDP_TURN)
         self.assertEqual(item['checker'], campaigns.UDP_TURN_CHECKER)

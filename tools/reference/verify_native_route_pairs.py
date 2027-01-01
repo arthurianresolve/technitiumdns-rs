@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import sys
 
 import check_iterative_ecs_candidate as ecs
 import check_iterative_nxdomain as negative
@@ -41,6 +42,7 @@ COHORTS = (
     ('b142287c1796e412e798a9d43461815f23a2f7a1', '4f3792a428c26f3155fc32f7a817846be2f560dc89bac19e67d222ee02f52b55'),
     ('d8bcf33829fd3b5b3b27526a07a62fa59c6da715', '3bb998837031d8efdcc6fc4d2d237edcfc1d414110d33478f1de3bfa2b4a75d3'),
     ('9a2530b827f6bbdf1ec7ceddc45d728fc22bbdf8', 'e938851d5dceb63e57c2ec45207e8ad2a0bc7c483f973e45a12f4e8271fce202'),
+    ('299a8fc34a884943aabfd43ec9ebae48ad55aa14', 'd83e96d1e10c0ac3189fff96946608e9910bf4270fbeb1bda547612733c86504'),
 )
 PAIRS = ('cap-zero', 'iterative-ecs', 'iterative-nxdomain')
 
@@ -91,5 +93,11 @@ def verify():
     return latest_source_current
 
 
+def main():
+    current = verify()
+    print('S05 native route source current:', current)
+    return 0 if current else 3
+
+
 if __name__ == '__main__':
-    print(verify())
+    sys.exit(main())

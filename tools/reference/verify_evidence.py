@@ -31,12 +31,12 @@ def verify(*, diagnose_followups=False):
     ecs_requalification_required = not ecs_privacy.verify()
     wire_fallbacks.verify()
     reply_assemblies, reply_provenance = sharing.verify(core, blocking_assemblies, forwarding_report)
-    stale.verify(reply_assemblies, reply_provenance)
+    stale_requalification_required = stale.verify(reply_assemblies, reply_provenance)
     validation_provenance = validation.verify(reply_assemblies)
     signed_stale.verify(validation_provenance)
     views_ecs.verify()
-    forwarding.verify()
-    dnssec.verify()
+    forwarding_requalification_required = forwarding.verify()
+    dnssec_requalification_required = dnssec.verify()
     authority.verify()
     # Run independent S06 and S07 comparisons even when S05 needs new captures.
     # Stale follow-ups still fail the combined evidence check.
@@ -48,6 +48,8 @@ def verify(*, diagnose_followups=False):
         followup_status = verify_s05_followups.verify()
     return 3 if (requalification_required or periodic_requalification_required
                  or feed_requalification_required or ecs_requalification_required
+                 or stale_requalification_required or forwarding_requalification_required
+                 or dnssec_requalification_required
                  or followup_status == 3) else 0
 
 

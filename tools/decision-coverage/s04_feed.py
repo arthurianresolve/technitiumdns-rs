@@ -85,8 +85,16 @@ def capture(binary, work):
         raise ValueError('use a fresh unshare -Urn namespace')
     run('ip', 'link', 'set', 'lo', 'up')
     work.mkdir(mode=0o700)
-    record = dict(binary_sha256=sha(binary), source_sha256=sha(SOURCE), collector_sha256=sha(Path(__file__)),
-                  inputs_sha256=sha(ROOT / 'tools/reference/verify_feed_decisions.py'), trials=[{}, {}])
+    producer_paths = ('tools/decision-coverage/s04_feed.py',
+                      'tools/reference/verify_feed_decisions.py')
+    if subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', *producer_paths],
+                      cwd=ROOT, check=False).returncode:
+        raise ValueError('commit feed collector and verifier before capture')
+    producer_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    record = dict(binary_sha256=sha(binary), source_sha256=sha(SOURCE),
+                  collector_sha256=sha(Path(__file__)),
+                  inputs_sha256=sha(ROOT / 'tools/reference/verify_feed_decisions.py'),
+                  producer_commit=producer_commit, trials=[{}, {}])
     with HTTPServer(('127.0.0.1', 0), Handler) as server:
         worker = threading.Thread(target=server.serve_forever)
         worker.start()

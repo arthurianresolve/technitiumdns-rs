@@ -173,7 +173,8 @@ def verify():
                      f'S05 native ECS zero-cap daemon replay at {revision}')
     native_route_current = verify_native_route_pairs()
     print('S05 native route source current:', native_route_current)
-    print('S05 current native ECS zero-cap replay accepted both routes, sent explicit source /0 upstream, echoed client /24 with scope /0 and reused warm answers with no second peer work.')
+    route_status = 'current-source' if native_route_current else 'historical; current-source requalification required'
+    print(f'S05 {route_status} native ECS zero-cap replay accepted both routes, sent explicit source /0 upstream, echoed client /24 with scope /0 and reused warm answers with no second peer work.')
     zero_cap_cache_path = s05 / 'resolver-ecs-cap-zero-cache-7d7a80e.json'
     verify_group(ROOT, [zero_cap_cache_path],
                  'd9f96bbeb5a1237e6f37270408b26ad59b2dc9bf5f1a0375a1a854c6b6accd4c',

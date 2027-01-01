@@ -30,6 +30,7 @@ class VerifyEvidenceTests(unittest.TestCase):
         core, blocking, forwarding = object(), object(), object()
         expected, reply, validation = object(), object(), object()
         results = {'policy': (core, blocking, forwarding), 'ecs_privacy': True,
+                   'stale': False, 'forwarding': False, 'dnssec': False,
                    'sharing': (expected, reply), 'validation': validation}
 
         def section(name):
@@ -61,9 +62,16 @@ class VerifyEvidenceTests(unittest.TestCase):
         }
 
     def test_deferred_requalification_is_returned_after_all_comparisons(self):
-        cases = ((3, True, True, True), (0, False, True, True),
-                 (0, True, False, True), (0, True, True, False), (0, True, True, True))
-        for current_status, periodic_current, feed_current, route_current in cases:
+        cases = ((3, True, True, True, False, False, False),
+                 (0, False, True, True, False, False, False),
+                 (0, True, False, True, False, False, False),
+                 (0, True, True, False, False, False, False),
+                 (0, True, True, True, True, False, False),
+                 (0, True, True, True, False, True, False),
+                 (0, True, True, True, False, False, True),
+                 (0, True, True, True, False, False, False))
+        for current_status, periodic_current, feed_current, route_current, stale_current, \
+                forwarding_current, dnssec_current in cases:
             calls = []
             core, blocking, forwarding = object(), object(), object()
             expected, reply, validation = object(), object(), object()
@@ -71,6 +79,9 @@ class VerifyEvidenceTests(unittest.TestCase):
                 'current': current_status,
                 'policy': (core, blocking, forwarding),
                 'ecs_privacy': route_current,
+                'stale': stale_current,
+                'forwarding': forwarding_current,
+                'dnssec': dnssec_current,
                 'sharing': (expected, reply),
                 'validation': validation,
             }
@@ -90,10 +101,13 @@ class VerifyEvidenceTests(unittest.TestCase):
             modules = {'evidence_checks': package, 'verify_s05_followups': followups,
                        'verify_feed_periodic_edits': periodic, 'verify_feed_decisions': feed}
             with self.subTest(current_status=current_status, periodic_current=periodic_current,
-                             feed_current=feed_current, route_current=route_current), \
+                             feed_current=feed_current, route_current=route_current,
+                             stale_current=stale_current, forwarding_current=forwarding_current,
+                             dnssec_current=dnssec_current), \
                     patch.dict(sys.modules, modules):
                 expected = 0 if (current_status == 0 and periodic_current and feed_current
-                                 and route_current) else 3
+                                 and route_current and not stale_current and not forwarding_current
+                                 and not dnssec_current) else 3
                 self.assertEqual(verify_evidence.main(['--comparisons-only']), expected)
             self.assertEqual(calls, list(SECTIONS))
 
@@ -102,6 +116,7 @@ class VerifyEvidenceTests(unittest.TestCase):
         expected, reply, validation = object(), object(), object()
         results = {
             'policy': (core, blocking, forwarding),
+            'ecs_privacy': True, 'stale': False, 'forwarding': False, 'dnssec': False,
             'sharing': (expected, reply),
             'validation': validation,
         }

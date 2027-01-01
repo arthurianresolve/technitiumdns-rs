@@ -1,6 +1,8 @@
 """Cross-check source, build and process ownership beyond the individual S05 pairs."""
 
 import copy
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -51,6 +53,10 @@ class NativeRouteTests(unittest.TestCase):
             self.assertFalse(routes.verify())
         self.assertEqual([(call.args[1], call.kwargs['current']) for call in compare.call_args_list],
                          [('first', False), ('second', False)])
+
+    def test_stale_cli_uses_requalification_exit_status(self):
+        with patch.object(routes, 'verify', return_value=False), redirect_stdout(StringIO()):
+            self.assertEqual(routes.main(), 3)
 
 
 class RouteReplayTests(unittest.TestCase):

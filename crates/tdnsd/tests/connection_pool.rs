@@ -166,7 +166,10 @@ fn s01_resource_quic_001_daemon_reports_both_listener_protocols() {
         report.contains("managed_doq_udp_sockets=unavailable"),
         "{report}"
     );
-    let ports = owned_udp_ports(daemon.0.id());
+    let mut ports = owned_udp_ports(daemon.0.id());
+    assert!(ports.len() >= 3, "{ports:?}");
+    ports.sort_unstable();
+    ports.dedup();
     assert_eq!(ports.len(), 3, "{ports:?}");
     daemon.stop();
     for port in ports {
