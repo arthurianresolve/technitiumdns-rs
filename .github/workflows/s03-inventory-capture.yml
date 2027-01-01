@@ -57,6 +57,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/s03-tmp"
           export TMPDIR="$RUNNER_TEMP/s03-tmp"
           python3 -B tools/decision-coverage/s03_build_inventory.py "$work"
+          CARGO_TARGET_DIR="$work/parser-target" cargo +1.99.1 test --locked --offline \
+            --manifest-path tools/decision-coverage/source-inventory/Cargo.toml
+          CARGO_TARGET_DIR="$work/parser-target" cargo +1.99.1 build --locked --offline \
+            --manifest-path tools/decision-coverage/source-inventory/Cargo.toml
           python3 -B tools/decision-coverage/s03_refresh_inventory.py \
             "$work" "$work/inventory.json.gz"
           python3 -B tools/reference/verify_s03_refresh_inventory.py \

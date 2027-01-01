@@ -138,13 +138,12 @@ jobs:
             ip link set lo up
             python3 -B tools/decision-coverage/q046_forwarder_shutdown.py \
               --binary "$2" --profile-dir "$3" --build-receipt "$4" \
-              --output "$5/forwarder-report.json" --outer-namespace "$1"
-          ' sh "$outer_namespace" "$target/release/tdnsd" "$profiles" "$receipt" "$forwarder_work"
+              --output "$5" --outer-namespace "$1"
+          ' sh "$outer_namespace" "$target/release/tdnsd" "$profiles" "$receipt" "$forwarder_report"
           python3 -B tools/decision-coverage/q046_forwarder_shutdown.py \
             --binary "$target/release/tdnsd" --profile-dir "$profiles" \
-            --replay "$forwarder_work/forwarder-report.json" \
+            --replay "$forwarder_report" \
             --output "$forwarder_work/forwarder-replay.json"
-          cp "$forwarder_work/forwarder-report.json" "$forwarder_report"
           cp "$forwarder_work/forwarder-replay.json" "$forwarder_replay"
 
           python3 -B tools/reference/verify_q046_shutdown_live.py \
