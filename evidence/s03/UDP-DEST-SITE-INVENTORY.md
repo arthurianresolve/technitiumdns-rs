@@ -100,14 +100,16 @@ the printed run directory with `--replay`. Raw profiles remain ignored under
 ## Current-source release requalification
 
 The [current-source record](udp-destination-daemon-current.json)
-builds the default-feature `tdnsd` in optimized release mode with the isolated
-`nightly-2026-11-09` condition instrumentation. Incremental compilation and
-release debug info are disabled to match the measured S03 inventory build and
-bound evidence-build resource use. Two independent wildcard and
-concrete IPv4 repetitions returned the same 30-byte REFUSED response from the
-queried address and port and exited cleanly. The collector maps the current
-source lines and compiled occurrences for D01–D03:
-
+was recaptured at `86f043a2` after the recorded source and binary at
+`f9a82a1a` became stale and its binary artifact disappeared. The replaced
+record is preserved in the [archive](udp-destination-daemon-current-f9a82a1a.md).
+The new record builds default-feature `tdnsd` in optimized release mode with
+isolated `nightly-2026-11-09` condition instrumentation. Incremental
+compilation and release debug info are disabled to bound evidence-build
+resources. Two independent wildcard and concrete IPv4 repetitions returned
+the same 30-byte REFUSED response with the queried destination address and
+port preserved as the reply source, and exited cleanly. The collector maps
+current source lines and compiled occurrences D01–D03:
 | Site | Wildcard | Concrete | Observations |
 | --- | ---: | ---: | --- |
 | D01 · `Destination::new` | 2/0 | 0/2 | Two evaluations per daemon in each repetition |
