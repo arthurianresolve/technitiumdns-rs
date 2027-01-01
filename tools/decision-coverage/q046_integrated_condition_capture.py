@@ -116,7 +116,11 @@ def git(*args: str) -> str:
 
 
 def committed_collector_sha(commit: str) -> str:
-    relative = Path(__file__).resolve().relative_to(ROOT).as_posix()
+    return committed_file_sha(commit, Path(__file__).resolve())
+
+
+def committed_file_sha(commit: str, path: Path) -> str:
+    relative = path.resolve().relative_to(ROOT).as_posix()
     source = subprocess.check_output(["git", "show", f"{commit}:{relative}"], cwd=ROOT)
     return hashlib.sha256(source).hexdigest()
 
@@ -157,6 +161,8 @@ def capture(binary: Path, profile_dir: Path, output: Path, target_dir: Path) -> 
     require(same_runtime_source(ROOT, commit, "HEAD"), "runtime source differs from HEAD")
     require(committed_collector_sha(commit) == sha(Path(__file__).resolve()),
             "Q046 integrated capture tool must match its committed source revision")
+    require(committed_file_sha(commit, Path(q046.__file__)) == sha(Path(q046.__file__).resolve()),
+            "Q046 condition mapper must match its committed source revision")
     binary = binary.resolve()
     target_dir = target_dir.resolve()
     require(binary == (target_dir / "release/tdnsd").resolve(),
@@ -286,6 +292,9 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
             "integrated Q046 runtime source is no longer current")
     require(record["collector_sha256"] == committed_collector_sha(commit),
             "integrated Q046 collector differs from its capture commit")
+    require(record["condition_mapper_sha256"]
+            == committed_file_sha(commit, Path(q046.__file__).resolve()),
+            "integrated Q046 condition mapper differs from its capture commit")
     q046.clean_runtime_source()
     require(sha(binary.resolve()) == record.get("binary_sha256"),
             "integrated Q046 binary digest differs")
@@ -375,6 +384,7 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
                 f"{name}: integrated Q046 LLVM export changed")
         mapped = q046.mapped_quiescent(exported, Path(build_source_root))
         require(mapped["compiled_occurrence"] == expected_map["compiled_occurrence"]
+                and mapped["function_count"] == expected_map["function_count"]
                 and mapped["conditions"] == expected_map["conditions"]
                 and mapped["mcdc_records"] == 0
                 and q046.mapped_shutdown(exported, Path(build_source_root))
@@ -392,12 +402,16 @@ def rejection_controls(record: dict, binary: Path, profile_dir: Path) -> list[st
         ("binary digest", lambda value: value.__setitem__("binary_sha256", "0" * 64)),
         ("build source root", lambda value: value.__setitem__(
             "build_source_root", "/invalid,q046/source/root")),
+        ("condition mapper digest", lambda value: value.__setitem__(
+            "condition_mapper_sha256", "0" * 64)),
         ("instrumentation flags", lambda value: value["compiler_environment"].__setitem__(
             "RUSTFLAGS", "-C instrument-coverage")),
         ("owner state", lambda value: value["cases"]["udp_owner"]["owner_state"].__setitem__(
             "tcp_streams", 1)),
         ("condition counts", lambda value: value["profiles"]["udp_owner"]["conditions"][0].__setitem__(
             "false_count", 0)),
+        ("function count", lambda value: value["profiles"]["zero"].__setitem__(
+            "function_count", 99999999)),
         ("pair promotion", lambda value: value["candidate_pairs"][0].__setitem__(
             "verdict", "accepted MC/DC")),
         ("review promotion", lambda value: value.__setitem__("review_status", "approved")),

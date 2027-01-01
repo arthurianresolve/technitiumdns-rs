@@ -113,9 +113,7 @@ records. The replaced `3274589a`, `f26e39a7` and `097914ab` captures are
 [archived](../evidence/material-improvements/q046-native-quiescence-integrated-3274589a.md),
 [archived](../evidence/material-improvements/q046-native-quiescence-integrated-f26e39a7.md)
 and [archived](../evidence/material-improvements/q046-native-quiescence-integrated-097914ab.md).
-The first clean snapshot replay at `2c956a2a` passed with `inputs=requalification_required`; its [replay record](../evidence/material-improvements/replay-q046-native-snapshot-2c956a2a.json) preserves the result. The campaign baseline advanced to `2c956a2a`. A second clean snapshot replay at `e525d833` passed with `unchanged_inputs`; the [confirmation record](replay-q046-native-snapshot-e525d833.json) reports no changed, uncommitted or missing inputs. Other
-resource owners, targets, feature configurations, the S01 denominator and
-independent review remain open.
+A preliminary verifier audit found that the recorded compiled-function count was not compared during replay and that the condition-mapper digest was not bound to the capture commit. It also found a broken link to the second clean replay record; that link is now corrected. The verifier now checks the function count and mapper commit digest and adds mutation controls for both. The `0b2292b4` capture predates these fixes; a new capture and clean replay are pending. Its earlier snapshot replay at `e525d833` passed with `unchanged_inputs`; the [confirmation record](../evidence/material-improvements/replay-q046-native-snapshot-e525d833.json) reports no changed, uncommitted or missing inputs. Other resource owners, targets, feature configurations, the S01 denominator and independent review remain open.
 
 The historical condition counts from the source-scoped capture are:
 
