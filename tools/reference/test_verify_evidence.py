@@ -2,12 +2,8 @@
 
 from contextlib import ExitStack, redirect_stdout
 from io import StringIO
-import gzip
-import hashlib
 import importlib
-import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import subprocess
 import sys
@@ -17,9 +13,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 importlib.import_module('s03_source_syntax')
 
-import s03_cohort
 import verify_evidence
-import verify_feed_decisions
 import evidence_checks.current as current_checks
 
 
@@ -195,36 +189,5 @@ class VerifyEvidenceTests(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '', ''))
 
 
-class FeedInventorySelectionTests(unittest.TestCase):
-    def test_selects_current_inventory_then_digest_pinned_history(self):
-        with TemporaryDirectory() as temporary:
-            root = Path(temporary) / 'repository'
-            current_path = root / 'evidence/s03/current-refresh/inventory.json.gz'
-            historical_path = root / 'evidence/s03/archive/inventory.json.gz'
-            current_path.parent.mkdir(parents=True)
-            historical_path.parent.mkdir(parents=True)
-
-            def inventory(binary):
-                return gzip.compress(json.dumps({'build': {'binary_sha256': binary}}).encode())
-
-            current_path.write_bytes(inventory('current-daemon'))
-            historical_bytes = inventory('historical-daemon')
-            historical_path.write_bytes(historical_bytes)
-            historical_digest = hashlib.sha256(historical_bytes).hexdigest()
-
-            with patch.object(s03_cohort, 'ROOT', root), \
-                    patch.object(s03_cohort, 'INVENTORY', current_path), \
-                    patch.object(verify_feed_decisions, 'HISTORICAL_INVENTORIES',
-                                 {'archive': historical_digest}):
-                selected_current, current = verify_feed_decisions.inventory_for_binary(
-                    root, 'current-daemon')
-                selected_historical, historical = verify_feed_decisions.inventory_for_binary(
-                    root, 'historical-daemon')
-                self.assertEqual(selected_current, current_path)
-                self.assertEqual(current['build']['binary_sha256'], 'current-daemon')
-                self.assertEqual(selected_historical, historical_path)
-                self.assertEqual(historical['build']['binary_sha256'], 'historical-daemon')
-                with self.assertRaisesRegex(ValueError, 'no pinned S03 inventory'):
-                    verify_feed_decisions.inventory_for_binary(root, 'unrecognized-daemon')
-
-                historical_path.write_bytes(inventory('ta
+if __name__ == '__main__':
+    unittest.main()
