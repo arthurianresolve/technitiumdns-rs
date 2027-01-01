@@ -293,7 +293,8 @@ def verify_archive(folder=ARCHIVE_FOLDER):
     return validate(json.loads((folder / 'report.json').read_bytes()), require_current=False)
 
 
-def verify():
+def verify(*, require_current=True):
+    require(type(require_current) is bool, 'runtime qualification mode must be boolean')
     from reviewed_evidence import verify_group
     for archived in ARCHIVES:
         require(verify_archive(archived) == 56, 'retry deadline historical matrix incomplete')
@@ -301,7 +302,7 @@ def verify():
     verify_group(case.ROOT, [FOLDER / 'inputs.json', FOLDER / 'report.json'], GROUP_SHA, 'default-worker caller retry deadlines')
     require(json.loads((FOLDER / 'inputs.json').read_bytes()) == case.spec(),
             'retry deadline refresh changed the frozen inputs')
-    return validate(json.loads((FOLDER / 'report.json').read_bytes()))
+    return validate(json.loads((FOLDER / 'report.json').read_bytes()), require_current=require_current)
 
 
 if __name__ == '__main__':

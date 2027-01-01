@@ -12,7 +12,7 @@ from verify_waiter_deadlines import verify as verify_waiter_deadlines
 from doq_views_evidence import verify as verify_doq_views_lifecycle
 from cache_maintenance_evidence import verify as verify_cache_maintenance_lifecycle
 from native_integration_evidence import verify as verify_native_integration_lifecycle
-from verify_waiter_retry_deadlines import verify as verify_waiter_retry_deadlines
+import verify_waiter_retry_deadlines
 from verify_s03_client_admission_cli import verify as verify_s03_client_admission_cli
 from verify_s03_listener_socket import verify as verify_s03_listener_socket
 from verify_s03_http_physical import verify as verify_s03_http_physical
@@ -40,6 +40,17 @@ def verify_s03_harness(module, label):
     current = same_runtime_source(ROOT, commit, 'HEAD')
     result = module.verify(require_current=current)
     print(result, f'{label} candidate evidence verified; '
+          f'{"current source" if current else "source requalification required"}; independent review remains open.')
+    return current
+
+
+def verify_waiter_retry():
+    """Keep retry evidence valid for its source while exposing stale runtime inputs."""
+    report = json.loads((verify_waiter_retry_deadlines.FOLDER / 'report.json').read_bytes())
+    commit = report['build']['source_commit']
+    current = same_runtime_source(ROOT, commit, 'HEAD')
+    result = verify_waiter_retry_deadlines.verify(require_current=current)
+    print(result, 'default-worker retry deadline candidate evidence verified; '
           f'{"current source" if current else "source requalification required"}; independent review remains open.')
     return current
 
@@ -77,7 +88,7 @@ def verify():
                    udp_folder/'report-after-client-admission.json', s03_ordinary):
         subprocess.run([sys.executable, '-B', str(ROOT / 'tools/transport/multi_interface_udp.py'),
                         'verify', str(report)], check=True)
-    print(verify_waiter_retry_deadlines(), 'current-source default-worker retry deadlines verified; independent review remains open.')
+    waiter_retry_current = verify_waiter_retry()
     print(verify_native_waiter_lifecycle(), 'current-source native library waiter limits/cancellation and the frozen prior matrix verified.')
     print(verify_waiter_deadlines(), 'current-source paired daemon deadlines and the frozen prior matrix verified.')
     print(verify_doq_views_lifecycle(), 'current-source DoQ view replay verified; independent review remains open.')
@@ -86,4 +97,4 @@ def verify():
     print(verify_forwarding_index(), 'current-source forwarding-index comparison verified; independent review remains open.')
     print(verify_admission_cache_refresh(), 'current-source positive/negative cache-admission replay verified; independent review remains open.')
     print(verify_cache_state_refresh(), 'current-source cache-state schedules verified; signed integration and independent review remain open.')
-    return 3 if requalification_required or not all(s03_harnesses_current) else 0
+    return 3 if requalification_required or not all(s03_harnesses_current) or not waiter_retry_current else 0
