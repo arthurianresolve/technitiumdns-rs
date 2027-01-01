@@ -369,7 +369,8 @@ def stable_export_sha256(exported: str, root: Path = ROOT,
     return hashlib.sha256(normalized.encode()).hexdigest()
 
 
-def mapped_quiescent(export: dict) -> dict:
+def mapped_quiescent(export: dict, build_source_root: Path = ROOT) -> dict:
+    source_path = (build_source_root / NATIVE_SOURCE).resolve()
     line = next(number for number, text in enumerate((ROOT / NATIVE_SOURCE).read_text().splitlines(), 1)
                 if text.strip() == "self.udp_sockets == 0 && self.tcp_streams == 0 && self.tcp_connecting == 0")
     matches = []
@@ -377,7 +378,7 @@ def mapped_quiescent(export: dict) -> dict:
         for function in unit["functions"]:
             for branch in function["branches"]:
                 filename = Path(function["filenames"][branch[6]]).resolve()
-                if (filename == (ROOT / NATIVE_SOURCE).resolve() and branch[0] == line
+                if (filename == source_path and branch[0] == line
                         and "NativeSocketSnapshot" in function["name"] and "quiescent" in function["name"]):
                     matches.append((function, branch))
     require(len(matches) == 3, f"quiescent release mapping is missing or ambiguous: {len(matches)} branches")
@@ -413,14 +414,15 @@ def shutdown_spans() -> list[tuple[int, int]]:
     return spans
 
 
-def mapped_shutdown(export: dict) -> list[dict]:
+def mapped_shutdown(export: dict, build_source_root: Path = ROOT) -> list[dict]:
+    source_path = (build_source_root / DAEMON_SOURCE).resolve()
     spans = shutdown_spans()
     rows = []
     for unit in export["data"]:
         for function in unit["functions"]:
             for branch in function["branches"]:
                 filename = Path(function["filenames"][branch[6]]).resolve()
-                if filename == (ROOT / DAEMON_SOURCE).resolve() and any(
+                if filename == source_path and any(
                     start <= branch[0] <= end for start, end in spans
                 ):
                     rows.append({"compiled_occurrence": function["name"], "line": branch[0],

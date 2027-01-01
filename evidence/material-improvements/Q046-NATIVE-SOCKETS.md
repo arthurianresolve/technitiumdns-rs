@@ -607,15 +607,17 @@ versions, `RUSTFLAGS`, `CARGO_TARGET_DIR`, effective `TMPDIR`, lockfile, binary
 digest and build source root. Raw profiles and instrumented binary remain
 under ignored `.reference/`. Capture and raw-profile replay passed, rejecting
 all seven negative controls. LLVM emitted zero MC/DC records, so the three
-pairs remain unreviewed candidates without coverage credit. Earlier clean
-snapshot failures at `406853dd` and `912ee5c3` preserve the source-filter and
-fingerprint mismatches in their [first](replay-q046-native-snapshot-406853dd.json)
-and [second](replay-q046-native-snapshot-912ee5c3.json) records. The replaced
-`3274589a` and `f26e39a7` captures remain in their
+pairs remain unreviewed candidates without coverage credit. Clean snapshot
+replays at `406853dd` and `912ee5c3` exposed the source-filter and fingerprint
+mismatches in their [first](replay-q046-native-snapshot-406853dd.json) and
+[second](replay-q046-native-snapshot-912ee5c3.json) records. The replay at
+`462cbe79` matched the export but failed because the branch mapper still
+expected replay-root filenames; its [record](replay-q046-native-snapshot-462cbe79.json)
+preserves that failure. The mapper now uses the recorded build source root.
+The replaced `3274589a` and `f26e39a7` captures remain in their
 [archives](q046-native-quiescence-integrated-3274589a.md) and
-[archives](q046-native-quiescence-integrated-f26e39a7.md). The source-root map
-and both-root hash normalization are now implemented; schema-v2 clean
-snapshot replay remains pending. Other resource owners, configurations,
+[archives](q046-native-quiescence-integrated-f26e39a7.md). A fresh capture and
+clean snapshot replay remain pending. Other resource owners, configurations,
 independent review and S01 acceptance remain open.
 ## Explicit-forwarder shutdown and deadline expiry
 

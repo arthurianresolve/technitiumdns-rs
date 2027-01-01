@@ -1,0 +1,16 @@
+{
+  "schema": "technitiumdns-rs.campaign-replay.v1",
+  "candidate": "462cbe792d1d767473c6482a6235fce0b86d457f",
+  "campaigns": [
+    {
+      "id": "q046-native-snapshot-source-scope",
+      "inputs": "requalification_required",
+      "result": "failed"
+    }
+  ],
+  "first_failure": {
+    "case": "zero",
+    "message": "quiescent release mapping is missing or ambiguous: 0 branches"
+  },
+  "diagnosis": "LLVM export and fingerprint matched after path equivalence, but the branch mapper compared capture-root filenames to the replay root"
+}

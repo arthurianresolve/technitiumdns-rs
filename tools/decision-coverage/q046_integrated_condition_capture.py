@@ -194,7 +194,7 @@ def capture(binary: Path, profile_dir: Path, output: Path, target_dir: Path) -> 
         row = q046.capture_case(name, binary, profile_dir, scratch)
         profile = profile_dir / row["profile"]
         exported = q046.export_profile(binary, llvm, profile, scratch)
-        mapped = q046.mapped_quiescent(exported)
+        mapped = q046.mapped_quiescent(exported, Path(build_source_root))
         require(mapped.get("mcdc_records") == 0,
                 f"{name}: coverage tooling emitted unexpected native MC/DC records")
         if name in CASE_CONDITION_OUTCOMES:
@@ -377,7 +377,8 @@ def validate(record: dict, binary: Path, profile_dir: Path) -> None:
         require(mapped["compiled_occurrence"] == expected_map["compiled_occurrence"]
                 and mapped["conditions"] == expected_map["conditions"]
                 and mapped["mcdc_records"] == 0
-                and q046.mapped_shutdown(exported) == expected_map["shutdown_sites"],
+                and q046.mapped_shutdown(exported, Path(build_source_root))
+                == expected_map["shutdown_sites"],
                 f"{name}: integrated Q046 compiled mapping changed")
         if name in CASE_CONDITION_OUTCOMES:
             require_condition_outcomes(name, mapped["conditions"])

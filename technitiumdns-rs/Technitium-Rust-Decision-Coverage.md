@@ -104,15 +104,18 @@ pairs observe each owner predicate both ways while holding the other owner
 fields constant. LLVM emitted zero MC/DC records. The pairs remain pending
 independent review and receive no coverage credit. Capture and raw-profile
 replay passed, rejecting all seven negative controls. The record binds the
-build source root; export fingerprints normalize both capture and replay
-roots. The earlier clean replay failures at `406853dd` and `912ee5c3` are
-preserved in their [records](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json)
-and [records](../evidence/material-improvements/replay-q046-native-snapshot-912ee5c3.json).
-The replaced `3274589a` and `f26e39a7` captures are [archived](../evidence/material-improvements/q046-native-quiescence-integrated-3274589a.md)
+build source root; export fingerprints normalize capture and replay roots.
+Clean replay at `406853dd` found a source-filter mismatch; replay at `912ee5c3`
+found the capture root in the fingerprint. Both [failed runs](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json)
+and [the second](../evidence/material-improvements/replay-q046-native-snapshot-912ee5c3.json)
+are preserved. The next replay at `462cbe79` matched the export but the branch
+mapper still assumed the replay root; its [failed run](../evidence/material-improvements/replay-q046-native-snapshot-462cbe79.json)
+is preserved. The mapper now uses the recorded build source root. A fresh
+capture and clean snapshot replay remain pending. The replaced `3274589a` and
+`f26e39a7` captures are [archived](../evidence/material-improvements/q046-native-quiescence-integrated-3274589a.md)
 and [archived](../evidence/material-improvements/q046-native-quiescence-integrated-f26e39a7.md).
-The schema-v2 clean snapshot replay remains pending. Other resource owners,
-targets, feature configurations, the S01 denominator and independent review
-remain open.
+Other resource owners, targets, feature configurations, the S01 denominator
+and independent review remain open.
 
 The historical condition counts from the source-scoped capture are:
 
