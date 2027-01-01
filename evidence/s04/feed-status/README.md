@@ -7,12 +7,11 @@
 
 <!-- end replay status -->
 
-The selected daemon profile was recaptured and replayed against the current
-runtime inventory at `5963cd6d`; the focused S04 policy verifier passes.
-
-The current [`5963cd6d` report](decisions-5963cd6d.json) uses the
-[instrumented S03 daemon](../../s03/current-refresh-b882dd79/build.json), whose
-runtime inputs match the current checkout. Two passes of the nine synthetic
+The `5963cd6d` report is pinned to the instrumented S03 daemon at `b882dd79`
+and replays against that historical inventory. Its daemon inputs differ from
+the current `281598fe` runtime in `crates/tdns-resolver/src/pool.rs`, so it
+receives no current-source credit until recaptured. Historical S04 replay
+passes. Two passes of the nine synthetic
 S04-LISTS-001 cases reproduced the expected publication state, validator and
 branch counts. All 18 profiles replayed against the five compiled conditions.
 Four candidate pairs remain pending independent review; the byte-limit guard

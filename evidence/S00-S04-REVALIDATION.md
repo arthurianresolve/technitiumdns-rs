@@ -202,9 +202,9 @@ varies cache presence. Identical and changed content isolate digest
 equality. Equal content with a changed Last-Modified header isolates
 validator equality. Comment-only and usable changed bodies isolate
 nonempty rules. Invalid UTF-8 and HTTP 503 retain the active generation.
-The capture was requalified against the current runtime inventory and its
-focused S04 policy replay passed. Four candidate pairs remain pending
-independent review; the previous `44e29645` report is archived.
+Historical replay at `b882dd79` passed. Runtime inputs changed at `281598fe`
+(`pool.rs`), so current-source credit is open. Four pairs still await
+independent review; `44e29645` is archived.
 The cache byte-limit guard has no observed true outcome. The downloader
 applies a size limit before handing off to the cache. Other source-only
 decisions, concurrent edits and durability faults remain outside this
