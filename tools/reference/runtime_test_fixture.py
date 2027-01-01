@@ -38,7 +38,7 @@ ROUTE_FIXTURES = {
 
 
 @cache
-def checkout(commit):
+def checkout(commit, profile=None):
     """Share one test checkout per revision and discard partial checkouts immediately."""
     folder = ROOT / '.reference'
     folder.mkdir(exist_ok=True)
@@ -49,13 +49,20 @@ def checkout(commit):
                        cwd=ROOT, check=True, capture_output=True)
         # A failed reset can leave untracked files in this private, disposable tree.
         cleanup.callback(subprocess.run, ['git', 'worktree', 'remove', '--force', str(root)], cwd=ROOT)
-        _populate(root, commit)
+        _populate(root, commit, profile)
         atexit.register(cleanup.pop_all().close)
     return root
 
 
-def _populate(root, commit):
-    if commit == CACHE:
+def _populate(root, commit, profile=None):
+    if profile == 'signed_zero_denial':
+        subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates/tdns-resolver/src',
+                        'tools/reference', 'evidence/s05/signed-zero-denial',
+                        'evidence/s00/review-2026-12-15', 'evidence/s04/core-wire-reference.json'],
+                       cwd=root, check=True, capture_output=True)
+    elif profile is not None:
+        raise ValueError(f'unknown runtime fixture profile: {profile}')
+    elif commit == CACHE:
         # Feed decision tests also need their compiled inventory and historical reports.
         subprocess.run(['git', 'sparse-checkout', 'set', '--cone', 'crates', 'vendor', '.cargo',
                         'tools/reference', 'tools/decision-coverage', 'evidence/s04/feed-status',
@@ -103,9 +110,9 @@ def _populate(root, commit):
 
 
 @contextmanager
-def recorded_runtime(commit, *modules):
+def recorded_runtime(commit, *modules, profile=None):
     """Use today's checker code with the pinned sources and evidence paths."""
-    root = checkout(commit)
+    root = checkout(commit, profile)
     # Import before patching so imports cannot retain another module's temporary paths.
     checkers = [import_module(name) for name in dict.fromkeys(modules)]
     # Collectors loaded by filename prepend their own tools/reference directory.
@@ -133,9 +140,10 @@ def verify_routes(verify):
     # their own modules. Pass the folder explicitly as defaults bind at import.
     modules = (verify.__module__, 'verify_short_source_ecs', 'verify_zero_coexistence',
                'verify_encrypted_zero_denial', 'native_stock_build', 'zero_coexist_case',
-               'short_source_ecs_case', 'source_zero_routes_case')
+               'short_source_ecs_case', 'source_zero_routes_case', 'signed_zero_denial_case')
     fixture = ROUTE_FIXTURES.get(verify.__module__, REPLAY_FIXTURE)
-    with recorded_runtime(fixture, *modules):
+    profile = 'signed_zero_denial' if verify.__module__ == 'verify_signed_zero_denial' else None
+    with recorded_runtime(fixture, *modules, profile=profile):
         return verify(import_module(verify.__module__).FOLDER)
 
 

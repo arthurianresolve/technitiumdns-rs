@@ -25,6 +25,7 @@ class FixtureIsolationTests(unittest.TestCase):
             ('verify_source_zero_routes', 290),
             ('verify_zero_coexistence', 128),
             ('verify_original_zero_coexistence', 64),
+            ('verify_signed_zero_denial', 48),
         )
         with patch.object(Path, 'open', guarded_open):
             for name, count in checks:
@@ -33,7 +34,7 @@ class FixtureIsolationTests(unittest.TestCase):
                     self.assertEqual(fixture.verify_routes(checker.verify), count)
 
     def test_failed_checkout_releases_files_and_git_registration_before_retry(self):
-        def partial_checkout(root, commit):
+        def partial_checkout(root, commit, profile=None):
             (root / 'unfinished').write_text(commit)
             raise OSError('checkout interrupted')
 
