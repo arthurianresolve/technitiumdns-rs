@@ -93,24 +93,70 @@ S03_SUPPLEMENTS = {
     'udp-destination-daemon-current-b142287c.json': 'e72573c1971934a59e812e43295d52e839b8dd6a5e41fa8a376b48401c4935f8',
     'udp-destination-daemon-current-ee75756b.json': '72f86beaa7f3204d079ad84ec7535ceaa358a5d3af9e3fd88bd5c4e3134e4444',
     'udp-destination-daemon-current-e23d4817.json': '0935a40d53486b9524f748c5706b6063cab9457ddfbbd74b6f003086dbf50725',
-    'udp-destination-daemon-current.json': 'd6ecfce2f224990f43c7de011b01cbb958a5df5bd6c4055b7a0984b63ef98528',
+    'udp-destination-daemon-current.json': '0fba12bd6740f8b521150f1d1c8b123b6b82852bc78e308b9ea878a078d07c8d',
+    'udp-destination-daemon-current-f9a82a1a.json': 'd6ecfce2f224990f43c7de011b01cbb958a5df5bd6c4055b7a0984b63ef98528',
     's03-q045-current-source.json': '7ab1930a732c8e0525974774ddfbd63e208a01fd5f87ac2146e0db48b6aec434',
     'canonical-peer-condition-pairs.json': '0e24c203e29b8fe242f52ca8a18770dd111be07c2fd891afc4e10f1096920088',
     'evidence-qualification-validation.json': '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
+    'replay-udp-destination-current-15a12ee8.json': '72ee3cfd4b072ac37300f069c8d45a79a8ea6b101f9d444053761effab814728',
+    'replay-udp-destination-current-d205ab35.json': '682a64869bf78b4d4fb11ba0330bb091336ca3521c969aa95811181e3ed0a537',
 }
+
+S03_DESTINATION_REPLAYS = {
+    'replay-udp-destination-current-15a12ee8.json': {
+        'candidate': '15a12ee8cd2ff5acc39a694356832f034cc0a438',
+        'inputs': 'unchanged_inputs',
+        'changed': [],
+    },
+    'replay-udp-destination-current-d205ab35.json': {
+        'candidate': 'd205ab3572fb1934048d63325ded5d12efeff8d8',
+        'inputs': 'requalification_required',
+        'changed': [
+            'crates/tdns-resolver/src/pool.rs',
+            'crates/tdns-resolver/src/pool/tests.rs',
+            'crates/tdnsd/src/dns.rs',
+            'crates/tdnsd/src/main.rs',
+            'evidence/s03/udp-destination-daemon-current.json',
+            'qualification/s03_udp_destination_current_release.py',
+        ],
+    },
+}
+
+
+def read_s03_supplement(root, name, digest):
+    data = (root / 'evidence/s03' / name).read_bytes()
+    require(hashlib.sha256(data).hexdigest() == digest, f'S03 supplement changed: {name}')
+    return json.loads(data)
+
+
+def check_s03_destination_replay(name, record):
+    expected = S03_DESTINATION_REPLAYS[name]
+    require(record == {
+        'schema': 1,
+        'candidate': expected['candidate'],
+        'campaigns': [{
+            'id': 's03-udp-destination-current-release',
+            'inputs': expected['inputs'],
+            'result': 'passed',
+        }],
+        'freshness': {
+            'changed': expected['changed'],
+            'uncommitted': [],
+            'missing_inputs': [],
+        },
+    }, 'S03 UDP destination replay scope or freshness classification changed')
 
 
 def verify_s03_supplements(root):
     from runtime_source import validate_runtime_source
 
     for name, digest in S03_SUPPLEMENTS.items():
-        data = (root / 'evidence/s03' / name).read_bytes()
-        require(hashlib.sha256(data).hexdigest() == digest, f'S03 supplement changed: {name}')
-        record = json.loads(data)
+        record = read_s03_supplement(root, name, digest)
         if name.startswith('udp-destination-daemon-current'):
             # The release campaign separately replays the retained binary and profiles.
             version = (1 if name == 'udp-destination-daemon-current-3bec03e0.json'
-                       else 3 if name == 'udp-destination-daemon-current.json' else 2)
+                       else 3 if name in {'udp-destination-daemon-current.json',
+                                          'udp-destination-daemon-current-f9a82a1a.json'} else 2)
             require(record['schema'] == f'technitiumdns-rs.s03-udp-destination-current-release.v{version}'
                     and len(record['observations']) == 4 and len(record['pairs']) == 6
                     and record['review_status'] == 'pending independent review',
@@ -163,6 +209,8 @@ def verify_s03_supplements(root):
             require(record['scope'] == 'S03-UDP-DEST' and len(record['daemon_observations']) == 3
                     and len(record['daemon_pairs']) == 2 and record['daemon_release_credit'] is False,
                     'S03 canonical peer observations or credit differ')
+        elif name.startswith('replay-udp-destination-current-'):
+            check_s03_destination_replay(name, record)
         else:
             require(record['case'] == 'S03-EVIDENCE-QUALIFICATION-001'
                     and record['accepted_pair_credit_delta'] == 0 and record['independent_review'] == 'pending'

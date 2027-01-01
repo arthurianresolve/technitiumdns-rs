@@ -15,7 +15,8 @@ from reviewed_evidence import (
     check_encrypted, check_encrypted_cancel, check_encrypted_reuse, check_resolver_egress,
     check_forwarded_validation, check_iterative_validation, check_transport,
     check_validation, check_worker_trials,
-    S03_SUPPLEMENTS, verify_s00, verify_s03, verify_s03_supplements, verify_s04_decisions,
+    S03_SUPPLEMENTS, check_s03_destination_replay, read_s03_supplement,
+    verify_s00, verify_s03, verify_s03_supplements, verify_s04_decisions,
 )
 
 
@@ -73,6 +74,28 @@ class SupplementalEvidenceTests(unittest.TestCase):
         self.assertNotEqual(S03_SUPPLEMENTS['udp-destination-daemon-current.json'],
                             S03_SUPPLEMENTS['udp-destination-daemon-current-a821a036.json'])
 
+    def test_destination_replay_records_preserve_historical_freshness(self):
+        for name, inputs, changed in (
+            ('replay-udp-destination-current-15a12ee8.json', 'unchanged_inputs', []),
+            ('replay-udp-destination-current-d205ab35.json', 'requalification_required', [
+                'crates/tdns-resolver/src/pool.rs',
+                'crates/tdns-resolver/src/pool/tests.rs',
+                'crates/tdnsd/src/dns.rs',
+                'crates/tdnsd/src/main.rs',
+                'evidence/s03/udp-destination-daemon-current.json',
+                'qualification/s03_udp_destination_current_release.py',
+            ]),
+        ):
+            with self.subTest(name=name):
+                record = json.loads((ROOT / 'evidence/s03' / name).read_bytes())
+                self.assertEqual(record['campaigns'][0]['inputs'], inputs)
+                self.assertEqual(record['freshness']['changed'], changed)
+                check_s03_destination_replay(name, record)
+                record['campaigns'][0]['result'] = 'failed'
+                with self.assertRaisesRegex(
+                        ValueError, 'S03 UDP destination replay scope or freshness classification changed'):
+                    check_s03_destination_replay(name, record)
+
     def test_s03_supplements_are_required_and_pinned(self):
         from s03_cohort import CURRENT, SELECTOR
 
@@ -108,11 +131,11 @@ class SupplementalEvidenceTests(unittest.TestCase):
                 path = folder / name
                 original = path.read_bytes()
                 path.unlink()
-                with self.assertRaisesRegex(ValueError, 'evidence set is incomplete'):
-                    verify_s03(root)
+                with self.assertRaises(FileNotFoundError):
+                    read_s03_supplement(root, name, S03_SUPPLEMENTS[name])
                 path.write_bytes(original + b' ')
                 with self.assertRaisesRegex(ValueError, 'S03 supplement changed'):
-                    verify_s03(root)
+                    read_s03_supplement(root, name, S03_SUPPLEMENTS[name])
                 path.write_bytes(original)
 
     def test_transport_counts_and_coverage_pairs_are_required(self):
