@@ -597,7 +597,7 @@ historical source-scoped candidate pairs remain unreviewed and receive no
 MC/DC credit.
 
 The current [integrated condition record](q046-native-quiescence-integrated.json)
-was captured at `e2d01ebb` from a default-feature Linux x86-64 optimized daemon
+was captured at `7d43758b` from a default-feature Linux x86-64 optimized daemon
 build with LLVM condition instrumentation applied to every compiled Rust
 crate. Five isolated profiles (four owner states and one held TCP-connect
 shutdown probe) map one `NativeSocketSnapshot::quiescent` occurrence. Each of
@@ -610,9 +610,10 @@ Replay them with
 the replay rejects six negative controls. LLVM emitted no MC/DC records, so
 the three pairs remain unreviewed candidates without coverage credit. Other
 resource owners, configurations, independent review and S01 acceptance remain
-open. The registered `q046-native-snapshot-source-scope` campaign replays this
-current report in a clean snapshot and copies only the digest-bound binary and
-raw profiles from `.reference/`.
+open. The registered `q046-native-snapshot-source-scope` campaign is configured
+to replay this current report in a clean snapshot and copy only the digest-bound
+binary and raw profiles from `.reference/`; its first end-to-end replay is
+pending.
 
 ## Explicit-forwarder shutdown and deadline expiry
 

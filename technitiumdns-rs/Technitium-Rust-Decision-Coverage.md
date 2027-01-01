@@ -96,7 +96,7 @@ instrumented binary is no longer retained, so raw-profile replay is not
 available. Its build also omitted the Cargo flag environment and it does not
 qualify the current integrated daemon. The current
 [integrated release record](../evidence/material-improvements/q046-native-quiescence-integrated.json)
-was captured at `e2d01ebb` with LLVM condition instrumentation on every
+was captured at `7d43758b` with LLVM condition instrumentation on every
 compiled Rust crate in a default-feature Linux x86-64 `tdnsd` release. Five
 profiles (four owner states and one held TCP-connect shutdown probe) map to
 one resolver occurrence. Three candidate pairs observe each owner predicate
@@ -105,9 +105,10 @@ MC/DC records. The pairs remain pending independent review and receive no
 coverage credit. Reproduce the local raw-profile replay with
 `python3 -B tools/decision-coverage/q046_integrated_condition_capture.py --replay`.
 It rejects six negative controls. The registered
-`q046-native-snapshot-source-scope` campaign now verifies this current
-integrated record in a clean snapshot and copies only its digest-bound binary
-and five profiles from ignored `.reference/` artifacts. Other resource owners,
+`q046-native-snapshot-source-scope` campaign is configured to verify this
+current integrated record in a clean snapshot and copy only its digest-bound
+binary and five profiles from ignored `.reference/` artifacts; its first
+end-to-end replay is pending. Other resource owners,
 targets, feature configurations, the S01 denominator and independent review
 remain open.
 
