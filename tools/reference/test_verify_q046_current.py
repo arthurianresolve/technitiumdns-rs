@@ -1125,6 +1125,18 @@ fn write_dnscrypt_resource_report(
             self.assertEqual(result["candidate_captures"], 2)
             self.assertEqual(result["candidate_controls_rejected"], 67)
             self.assertEqual(result["original_controls_rejected"], 14)
+            self.assertEqual(
+                result["supplemental_original_repeat"],
+                {
+                    "original_source_commit": "219313987868119a2a1ddae6e630e54dec25df67",
+                    "original_captures": 2,
+                    "field_mappings": 13,
+                    "candidate_only_field_mappings": 26,
+                    "candidate_controls_rejected": 67,
+                    "original_controls_rejected": 14,
+                    "independent_review": "pending",
+                },
+            )
             self.assertEqual(result["independent_review"], "pending")
 
     def test_current_gate_requires_v7_capture_and_full_mapping(self):

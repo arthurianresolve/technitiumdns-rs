@@ -59,6 +59,14 @@ at `eed03bdb` are historical after the native failure-cache source update.
 The earlier route pair is preserved in
 [the `98f5bf63` archive](q046-configured-98f5bf63/README.md).
 
+The [supplemental original repeat](original-resource-reporting/q046-repeat-20270101/README.md)
+adds two fresh pinned-original processes and replays the selected Rust pair
+against those new observations. It matches the same 13 original fields while
+keeping the existing selected baseline unchanged. The Rust captures remain
+bound to `044c1f6a`; no candidate daemon was recaptured. Independent review,
+unmeasured resource owners, structural coverage, and S01 acceptance remain
+open.
+
 The feature-enabled DNSCrypt lifecycle was recaptured from `8faca37c` in two
 isolated daemon processes. Its 14 lifecycle samples, four peer requests, four
 client replies and 24 listener observations pass the candidate and pinned
