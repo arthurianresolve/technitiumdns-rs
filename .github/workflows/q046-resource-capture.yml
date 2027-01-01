@@ -15,9 +15,14 @@ on:
       - 'evidence/material-improvements/original-resource-reporting/**'
       - 'evidence/material-improvements/original-resource-input.json'
       - 'tools/reference/capture_q046_candidate_resource.sh'
+      - 'tools/reference/capture_dnscrypt_resources.py'
       - 'tools/reference/compare_q046_resource_reporting.py'
       - 'tools/reference/q046_source_scope.py'
+      - 'tools/reference/verify_dnscrypt_resources.py'
       - 'tools/reference/verify_q046_current.py'
+      - 'tools/reference/runtime_qualification.py'
+      - 'tools/reference/runtime_source.py'
+      - 'crates/tdnsd/tests/dnscrypt_resources.rs'
 
 concurrency:
   group: q046-resource-capture-${{ github.ref }}
@@ -87,6 +92,18 @@ jobs:
           printf '%s\n' 'Both isolated Q046 captures and current-source replay passed. Independent review remains pending.' \
             >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Capture feature-enabled DNSCrypt ownership lifecycle
+        run: |
+          set -euo pipefail
+          export TMPDIR=/var/tmp
+          python3 -B tools/reference/capture_dnscrypt_resources.py \
+            --target-dir "$RUNNER_TEMP/q046-dnscrypt-target" \
+            --output-dir .reference/q046-dnscrypt-ownership \
+            > .reference/q046-dnscrypt-capture.json
+          cat .reference/q046-dnscrypt-capture.json >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' 'Two isolated feature-enabled DNSCrypt lifecycle captures passed; original counters and independent review remain open.' \
+            >> "$GITHUB_STEP_SUMMARY"
+
       - name: Retain capture inputs, reports and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -95,6 +112,9 @@ jobs:
           path: |
             .reference/q046-resource-capture/
             .reference/q046-candidate-runs/
+            .reference/q046-dnscrypt-capture.json
+            .reference/q046-dnscrypt-ownership/
+            .reference/dnscrypt-captures/
             evidence/material-improvements/candidate-resource-report-a.json
             evidence/material-improvements/candidate-resource-report-b.json
             evidence/material-improvements/candidate-resource-comparison.json
