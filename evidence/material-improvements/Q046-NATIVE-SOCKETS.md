@@ -26,6 +26,9 @@ separate scopes. Broader residency and pressure qualification remain open.
 - The [replay at `c0a58dcd`](replay-c0a58dcd.json) passed for its then-registered
   DNSCrypt inputs. It predates the selected pair at `1b5115e8`; campaign
   requalification for the selected pair remains pending.
+- The [replay at `6379fd28`](replay-q046-dnscrypt-6379fd28.json) passed with
+  `requalification_required`; the registry baseline now points to `6379fd28`.
+  A fresh replay against that baseline remains pending.
 
 <!-- end replay status -->
 
@@ -109,6 +112,10 @@ current-source verifier, and the [registered replay at `808d3ae0`](replay-q046-d
 recorded `requalification_required` against its then-current baseline. The
 baseline was updated before the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f15f9.json),
 which passed with `unchanged_inputs`. These runs predate the current pair.
+The first replay of the current pair at `6379fd28` passed while reporting
+`requalification_required` for the changed capture workflow. The campaign
+baseline now points to the tested candidate; a second replay will check that
+the inputs remain unchanged.
 
 ## Historical configured-route pair at `b28217e9`
 
