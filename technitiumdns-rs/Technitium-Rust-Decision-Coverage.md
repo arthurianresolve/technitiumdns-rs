@@ -249,14 +249,44 @@ denominator or overall S03 coverage percentage.
 
 ### DNS policy and resolver decisions
 
-The following transport counts belong to earlier builds. The `b83dc4c1` ledgers predate shared client admission. Keep their source slots and candidate counts separate from the `1773846f` and `4ca5ab89` observations.
+The following transport counts belong to earlier builds. The `b83dc4c1`
+ledgers predate shared client admission; keep their source slots and candidate
+counts separate from the `1773846f` and `4ca5ab89` observations.
 
-Use the [DNS policy and resolver cases](Technitium-Rust-DNS-Checks.md) for Q021–Q028 and Q043–Q045. Split each variant used for a pair into separately identified inputs. Establish independence at each evaluated condition in the compiled decision.
+Use the [DNS policy and resolver cases](Technitium-Rust-DNS-Checks.md) for
+Q021–Q028 and Q043–Q045. Split each variant used for a pair into separately
+identified inputs. Establish independence at each evaluated condition in the
+compiled decision.
 
-For Q045, the [Linux UDP destination inventory](../evidence/s03/UDP-DEST-SITE-INVENTORY.md) identifies ten adapter guards. The historical [default Linux daemon inventory](../evidence/s03/current/README.md#additional-boundary-cases) has 12 compiled slots assigned to this scope, with eleven candidate pairs. The [instrumented release run](../evidence/s03/udp-destination-daemon-current.json) maps D01–D03 to the compiled default-feature `tdnsd` and observes both outcomes twice. D02 has three evaluations per daemon and no invocation attribution. LLVM emitted zero MC/DC records; no pair is accepted for coverage. D04 used a simulated short send and D10 used simulated `EIO` and `EAGAIN` results. D07 used [simulated packet information](../evidence/s03/current/pktinfo.json) to vary the destination between loopback and the unspecified address. The historical slot `106.0` combined the family and mapped-address checks. The [three daemon cases](../evidence/s03/canonical-peer-condition-pairs.md) used base `6ab07300` with the `ingress.rs` change published in `67c47cd1`. Independent review accepted one pair for each separate decision in that binary. Keep the historical ledger unchanged. The release denominator, [source-only obligations](../evidence/s03/SOURCE-ONLY-OBLIGATIONS.md) and independent coverage review remain open. The [Q045 disposition](../evidence/s03/Q045-DEVIATION-DISPOSITION-REVIEW.md) approved endpoint preservation only.
+For Q045, the [Linux UDP destination inventory](../evidence/s03/UDP-DEST-SITE-INVENTORY.md)
+identifies ten adapter guards. The historical [default Linux daemon inventory](../evidence/s03/current/README.md#additional-boundary-cases)
+assigns twelve compiled slots and eleven candidate pairs to this scope. The
+current [instrumented release run](../evidence/s03/udp-destination-daemon-current.json)
+recaptures D01–D03 in two wildcard and concrete repetitions. Each site has
+both outcomes; D02 has three evaluations per daemon and no invocation
+attribution. LLVM emitted zero MC/DC records, so these pairs have no accepted
+coverage credit. D04 used a simulated short send, D10 simulated `EIO` and
+`EAGAIN`, and D07 used [simulated packet information](../evidence/s03/current/pktinfo.json)
+to vary the destination between loopback and the unspecified address. The
+historical slot `106.0` combined family and mapped-address checks. The [three
+daemon cases](../evidence/s03/canonical-peer-condition-pairs.md) used base
+`6ab07300` with the `ingress.rs` change published in `67c47cd1`; an independent
+review accepted one pair for each separate decision in that binary. Keep that
+historical ledger unchanged.
 
-The [source-flow report](../evidence/s03/s03-q045-current-source.json) reconstructs two candidate pairs in the default-feature release daemon: D01 (`Destination::new`) and D03 (`Destination::send`). Its proof links D01's two evaluations per daemon to the one UDP socket initialized in `bind_dns` and then dispatched through `serve_datagrams`. Both pairs remain pending independent review; accepted credit is zero. The current [release report at `86f043a2`](../evidence/s03/udp-destination-daemon-current.json) records six candidate branch pairs across D01–D03 over two wildcard/concrete repetitions. LLVM emitted zero MC/DC records; accepted credit remains zero. It does not set a release denominator or percentage, and Q045 remains open. The replaced `f9a82a1a` record is [archived](../evidence/s03/udp-destination-daemon-current-f9a82a1a.md).
-
+The [source-flow report](../evidence/s03/s03-q045-current-source.json)
+reconstructs two candidate pairs in the default-feature release daemon: D01
+(`Destination::new`) and D03 (`Destination::send`). Its proof ties D01's two
+evaluations per daemon to the UDP socket initialized in `bind_dns` and then
+dispatched through `serve_datagrams`. Both source-flow pairs remain pending
+independent review and receive zero credit. The current [release report at
+`86f043a2`](../evidence/s03/udp-destination-daemon-current.json) records six
+candidate pairs across D01–D03 over two wildcard/concrete repetitions. LLVM
+emitted zero MC/DC records. The registered [snapshot replay](../evidence/s03/replay-udp-destination-current-d205ab35.json)
+passed at `d205ab35` with `inputs=requalification_required`; its record lists
+the changed runtime, capture and verifier inputs. Q045 remains open with no
+release denominator or overall coverage percentage. The replaced `f9a82a1a`
+record is [archived](../evidence/s03/udp-destination-daemon-current-f9a82a1a.md).
 The `25cdaf3` test build isolated D01 and D03. A [separate harness](../evidence/s03/udp-destination-harness-pairs-2ea9ffb.json) isolated D02 and D05. The earlier daemon has separate [D01 call-site attribution](../evidence/s03/udp-d01-callsite-pair-d43ed0b.json) and [D03 release cases](../evidence/s03/udp-destination-daemon-pairs-804d233.json). Its [release matrix](../evidence/s03/RELEASE-SOURCE-CLASSIFICATION.md) also attributes D02, D05, D06, D08 and D09. Each pair belongs to its measured binary.
 
 The [release mapping at `a7dd593`](../evidence/s03/release-instrumentation-a7dd593.json) found the same ten locations with nightly. The MSRV export emitted no branch records. The `--help` run never entered the adapter.

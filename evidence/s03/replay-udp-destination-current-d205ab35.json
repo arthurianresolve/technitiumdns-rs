@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "candidate": "d205ab3572fb1934048d63325ded5d12efeff8d8",
+  "campaigns": [
+    {
+      "id": "s03-udp-destination-current-release",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ],
+  "freshness": {
+    "changed": [
+      "crates/tdns-resolver/src/pool.rs",
+      "crates/tdns-resolver/src/pool/tests.rs",
+      "crates/tdnsd/src/dns.rs",
+      "crates/tdnsd/src/main.rs",
+      "evidence/s03/udp-destination-daemon-current.json",
+      "qualification/s03_udp_destination_current_release.py"
+    ],
+    "uncommitted": [],
+    "missing_inputs": []
+  }
+}

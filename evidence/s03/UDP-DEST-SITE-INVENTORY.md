@@ -119,9 +119,12 @@ current source lines and compiled occurrences D01–D03:
 Each row names one compiled occurrence across both listener modes and both
 repetitions. These are candidate branch pairs only. LLVM emitted no MC/DC
 records, independent review is pending, and this focused run is not the full
-release denominator. D04–D10, other compiled paths in the adapter, source-only
-obligations and non-Linux configurations remain open. Replay the committed
-record while its ignored binary and profiles are present with:
+release denominator. The registered snapshot campaign passed at `d205ab35`
+with `inputs=requalification_required`; its [replay record](replay-udp-destination-current-d205ab35.json)
+identifies changed runtime, capture and verifier inputs. D04–D10, other
+compiled paths in the adapter, source-only obligations and non-Linux
+configurations remain open. Replay the committed record while its ignored
+binary and profiles are present with:
 
 ```sh
 python3 -B qualification/s03_udp_destination_current_release.py \
