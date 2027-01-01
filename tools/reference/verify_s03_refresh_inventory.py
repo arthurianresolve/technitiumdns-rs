@@ -53,18 +53,32 @@ def validate(report, *, require_current=True):
     require(build['flags'] == '-C instrument-coverage -Z coverage-options=condition' and
             build['configuration'] == 'Linux x86_64 default-feature optimized tdnsd; optional condition mapper; no pair or denominator credit' and
             build['compiler'].startswith('rustc 1.102.0-nightly (5b7b37aef 2026-11-08)'), 'configuration or compiler differs')
-    require(report['collector_sha256'] == sha256((ROOT/'tools/decision-coverage/s03_refresh_inventory.py').read_bytes()).hexdigest(),
+    def tool_bytes(path):
+        """Use current tool inputs for qualification and pinned inputs for archives."""
+        return (ROOT/path).read_bytes() if require_current else source(commit, path)
+
+    require(report['collector_sha256'] == sha256(tool_bytes('tools/decision-coverage/s03_refresh_inventory.py')).hexdigest(),
             'collector source differs')
     expected_helpers = {'tools/decision-coverage/s03_reconcile.py', 'tools/reference/s03_linked_counters.py',
                         'tools/reference/s03_source_syntax.py', 'tools/reference/runtime_source.py'}
-    parser_root = ROOT/'tools/decision-coverage/source-inventory'
-    expected_parser = {str(p.relative_to(ROOT)) for p in parser_root.rglob('*') if p.is_file()
-                       and 'target' not in p.relative_to(parser_root).parts and p.suffix in ('.rs', '.toml', '.lock')}
+    if require_current:
+        parser_root = ROOT/'tools/decision-coverage/source-inventory'
+        expected_parser = {str(p.relative_to(ROOT)) for p in parser_root.rglob('*') if p.is_file()
+                           and 'target' not in p.relative_to(parser_root).parts
+                           and p.suffix in ('.rs', '.toml', '.lock')}
+    else:
+        parser_paths = subprocess.check_output(
+            ['git', 'ls-tree', '-r', '--name-only', commit, '--',
+             'tools/decision-coverage/source-inventory'], cwd=ROOT, text=True
+        ).splitlines()
+        expected_parser = {path for path in parser_paths
+                           if 'target' not in Path(path).parts
+                           and Path(path).suffix in ('.rs', '.toml', '.lock')}
     require(set(report['helper_sha256']) == expected_helpers and set(report['parser_source_sha256']) == expected_parser,
             'tool source inventory missing')
     for group in ('helper_sha256', 'parser_source_sha256'):
         for path, digest in report[group].items():
-            require(digest == sha256((ROOT/path).read_bytes()).hexdigest(), 'tool source input differs')
+            require(digest == sha256(tool_bytes(path)).hexdigest(), 'tool source input differs')
     paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', commit, '--', 'crates'], cwd=ROOT, text=True).splitlines()
     require(set(report['files']) == {p for p in paths if p.endswith('.rs')}, 'source file universe differs')
     retained = report['retained_compiler_inputs']

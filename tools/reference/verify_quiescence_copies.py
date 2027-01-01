@@ -23,7 +23,7 @@ from runtime_source import same_runtime_source, validate_runtime_source
 REPORT = CURRENT / 'quiescence-copies.json'
 REPORT_SHAS = {
     'current-refresh-b882dd79': 'ccbfdd7f72d143dd07121ee4efaa600349bc7c2084cd531cf25ed6d7db386b39',
-    'current-refresh-281598fe': '9e81d862b3ba3559cd68d5c7c0275486128bb53bc8d6a6797e2939642f32a774',
+    'current-refresh-281598fe': 'f2265882beb1e7a9abe9ffea26b29c9bc2f9ba47d708514fb3a8f69f1eeb9049',
 }
 IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
 RECORDS = dict(explicit=14269, native=19241)

@@ -1,7 +1,11 @@
 """Keep full-file LLVM aliases, counter absence and layout faults distinct."""
 from pathlib import Path
+import gzip
+import json
 import sys
 import unittest
+
+from verify_s03_refresh_inventory import validate as validate_inventory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'decision-coverage'))
 from s03_refresh_inventory import FUNCTION, PROFILE, linked_inventory
@@ -23,6 +27,14 @@ def ref(name):
 
 
 class FreshLinkedInventoryControls(unittest.TestCase):
+    def test_archived_inventory_uses_its_pinned_tool_sources(self):
+        root = Path(__file__).resolve().parents[2]
+        path = root/'evidence/s03/current-refresh-0af69deb/inventory.json.gz'
+        report = json.loads(gzip.decompress(path.read_bytes()))
+        summary = validate_inventory(report, require_current=False)
+        self.assertEqual(summary['source_facts'], 31090)
+        self.assertEqual(report['build']['source_commit'], '0af69debcbb78ac4adff14f9b963bcb38573bd2d')
+
     def test_single_mapping_and_actual_block(self):
         result = linked_inventory({ref(11): 'owner'}, sections([(11, 3)], [(11, 3, 0, 2)], 2))
         self.assertEqual((result['profile_records'], result['counters']), (1, 2))

@@ -24,7 +24,7 @@ import s03_http_physical as capture
 REPORT = CURRENT/'http-physical.json'
 REPORT_HASHES = {
     'current-refresh-b882dd79': '1e6ed8dd1ad3ce3b7accb97a509f4072e9460c823135dfbf303935290187daf6',
-    'current-refresh-281598fe': 'fabb2352348396b352d967f1e70f51cddcd5a42c2da1a3ad943326ff9509a8ad',
+    'current-refresh-281598fe': 'de49766134bee727a561c3ef34d7bc744a4e8062898e07d60abe472c818e7520',
 }
 ARCHIVE = ROOT/'evidence/s03/http-physical-pairs/report.json'
 ARCHIVE_HASH = '2bd5f9028b1fd1cb6cb43f19a205a730e9f4a70bb19ab4131348dd4df0f40aa4'

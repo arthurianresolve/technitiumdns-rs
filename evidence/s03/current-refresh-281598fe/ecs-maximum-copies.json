@@ -332,8 +332,8 @@
     "crates/tdnsd/src/dns.rs": "c704ee94860ae2254db564876c209b8bb41c57cd888c7ec77fb0e2e0ff948b6d",
     "crates/tdnsd/src/main.rs": "eb17060e23873335466df3b85df968e48e320afed27322c082cdfcc2cb1683c3"
   },
-  "inventory_sha256": "041e46412ad1a3fc64f2efd9143b618e412f64cecd09bd50ee1fd04dded8ac1c",
-  "mapping_sha256": "38396762c44f1c7726bbee3768b7a6bf824b7ec6e1f842b1167427fcf4a06ae6",
+  "inventory_sha256": "c36a758efdd070ac114ec34929393150cefee96cdc72ff03f79dd58e0adaf59d",
+  "mapping_sha256": "7924e32c9e202a5a508fcdb9f470863325448829fe602c8abde8151d1905f4d7",
   "ordinary_record_sha256": "f89c636b314cf95509256e7f2fca6c16ae60248b4fd007267cd11744d7db33ed",
   "symbol": "_RNvMs7_NtNtCs6qcjVi07Aoj_13tdns_resolver6native4poolNtB5_4Pool11ecs_maximum",
   "physical_records": [

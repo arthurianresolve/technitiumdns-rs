@@ -26,6 +26,15 @@ That exposes the exact `if answer.secure` source condition at
 unmapped condition-fact count from one to zero. This is source classification;
 it adds no coverage or pair credit.
 
+The ECS, listener, and quiescence normalized reports' inventory and mapping
+digests, the client admission report's inventory digest, and the HTTP report's
+mapping digest are bound to this regenerated cohort. Their captured source and
+executable bindings remain unchanged. The ECS function mapping and recorded
+physical blocks are unchanged; the client admission, listener, quiescence, and
+HTTP validators recheck their compiled sites and counts against the new map.
+These metadata rebinds do not replay private raw profiles; raw-profile replay
+and independent review remain open.
+
 These are candidate observations. The reports claim zero accepted pair credit;
 the release critical denominator and coverage percentage remain unset.
 Independent source, mapping, observer, and evidence review remains pending.
