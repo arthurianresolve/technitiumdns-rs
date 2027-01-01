@@ -1411,6 +1411,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn s01_admin_cli_default_is_private_ipv4_loopback() {
+        let config = arguments(std::iter::empty::<String>())
+            .expect("default daemon arguments should be valid")
+            .expect("no CLI control flag was supplied");
+
+        assert_eq!(config.admin.admin_addr(), "127.0.0.1:8053".parse().unwrap());
+        assert!(config.admin.admin_addr().ip().is_loopback());
+    }
+
+    #[test]
     fn native_persistent_cache_report_separates_its_budget_and_live_charge() {
         let config = br#"{
             "limits": {"entries": 17, "cache_bytes": 65536},
