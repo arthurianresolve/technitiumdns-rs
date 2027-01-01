@@ -600,7 +600,7 @@ historical source-scoped candidate pairs remain unreviewed and receive no
 MC/DC credit.
 
 The current [integrated condition record](q046-native-quiescence-integrated.json)
-was captured at `43b2986d` from a default-feature Linux x86-64 optimized
+was recaptured at `18816809` from a default-feature Linux x86-64 optimized
 daemon build with schema-v2 LLVM condition instrumentation applied to every
 compiled Rust crate. Five isolated profiles (four owner states and one held
 TCP-connect shutdown probe) map to one `NativeSocketSnapshot::quiescent`
@@ -608,11 +608,11 @@ occurrence. Three candidate pairs vary one owner field while the other two
 remain zero. The build record binds the exact Cargo command, Rust and Cargo
 versions, `RUSTFLAGS`, `CARGO_TARGET_DIR`, effective `TMPDIR`, lockfile, binary
 digest and build source root. Raw profiles and instrumented binary remain
-under ignored `.reference/`. Capture and raw-profile replay passed, rejecting
-all nine negative controls. The verifier now binds the condition-mapper digest
-to the capture commit and compares the recorded compiled-function count with
-the mapped LLVM count. LLVM emitted zero MC/DC records, so the three pairs
-remain unreviewed candidates without coverage credit. The previous `0b2292b4`
+under ignored `.reference/`. The current-source raw-profile replay passed and
+rejected all nine negative controls. The verifier binds the condition-mapper
+digest to the capture commit and compares each recorded compiled-function
+count with the mapped LLVM count. LLVM emitted zero MC/DC records, so the three
+pairs remain unreviewed candidates without coverage credit. The previous `0b2292b4`
 record is [archived](q046-native-quiescence-integrated-0b2292b4.md). The clean
 snapshot replay at `e525d833` passed against the previous verifier inputs. The audited-input replay at `03c358bb` passed with
 `inputs=requalification_required`; its [replay record](replay-q046-native-snapshot-03c358bb.json)
