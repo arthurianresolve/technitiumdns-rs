@@ -112,8 +112,11 @@ verifier inputs. The audited-input replay at `03c358bb` passed with
 `inputs=requalification_required`; its [replay record](../evidence/material-improvements/replay-q046-native-snapshot-03c358bb.json)
 identifies the changed capture and verifier inputs. The campaign baseline
 advanced to `03c358bb`. A second clean snapshot replay at `17e4b2ae` passed with `unchanged_inputs`; the [confirmation record](../evidence/material-improvements/replay-q046-native-snapshot-17e4b2ae.json)
-reports no changed, uncommitted or missing inputs. Earlier path-mapping
-failures remain preserved in the [replay records](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json),
+reports no changed, uncommitted or missing inputs. After the final narrative
+and link correction, replay at `445ea220` also passed with unchanged inputs;
+its [record](../evidence/material-improvements/replay-q046-native-snapshot-445ea220.json)
+confirms no campaign input drift. Earlier path-mapping failures remain
+preserved in the [replay records](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json),
 [second](../evidence/material-improvements/replay-q046-native-snapshot-912ee5c3.json)
 and [third](../evidence/material-improvements/replay-q046-native-snapshot-462cbe79.json).
 Other resource owners, targets, feature configurations, the S01 denominator
