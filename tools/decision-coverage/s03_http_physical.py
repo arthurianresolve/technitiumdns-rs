@@ -98,7 +98,7 @@ def bindings():
             [[238, 8, 238, 25], [241, 8, 241, 22]], 'HTTP size mapping differs')
     tools = ('tools/decision-coverage/s03_http_physical.py', 'tools/reference/s03_physical_profile.py',
              'tools/decision-coverage/s03_listener_socket.py', 'tools/transport/multi_interface_udp.py',
-             'tools/reference/s03_cohort.py')
+             'tools/reference/s03_cohort.py', 'tools/reference/requirements-s03-capture.txt')
     metadata = dict(schema=1, case='S03-HTTP-PHYSICAL-001', symbol=name, peers=PEERS,
         build_source_commit=inventory['build']['source_commit'], mapping_sha256=listener.sha(listener.mapping.REPORT),
         sources={**http.inputs(ROOT), **{p: listener.sha(ROOT/p) for p in tools}},

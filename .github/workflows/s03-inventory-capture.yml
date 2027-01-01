@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/actions/cargo-downloads/**'
       - '.github/workflows/s03-inventory-capture.yml'
+      - 'tools/reference/requirements-s03-capture.txt'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rust-toolchain.toml'
@@ -56,6 +57,10 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/reference-python
+
+      - name: Install pinned S03 HTTP peers
+        run: |
+          python3 -m pip install --only-binary=:all: -r tools/reference/requirements-s03-capture.txt
 
       - name: Check isolated network namespace support
         run: |
