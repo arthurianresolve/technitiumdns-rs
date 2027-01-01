@@ -1374,6 +1374,7 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-281598fe",
+        "tools/reference/verify_s03_release_scope_mapping.py",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/actions/reference-python/action.yml"
       ],
@@ -1427,6 +1428,7 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-281598fe",
+        "tools/reference/verify_s03_release_scope_mapping.py",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/actions/reference-python/action.yml"
       ],
@@ -1478,6 +1480,7 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-281598fe",
+        "tools/reference/verify_s03_release_scope_mapping.py",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/workflows/s03-inventory-capture.yml",
         ".github/actions/reference-python/action.yml"
@@ -1531,6 +1534,7 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-281598fe",
+        "tools/reference/verify_s03_release_scope_mapping.py",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/workflows/s03-inventory-capture.yml",
         ".github/actions/reference-python/action.yml"
@@ -1584,6 +1588,7 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-281598fe",
+        "tools/reference/verify_s03_release_scope_mapping.py",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/workflows/s03-inventory-capture.yml",
         ".github/actions/reference-python/action.yml"
@@ -1638,6 +1643,7 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-281598fe",
+        "tools/reference/verify_s03_release_scope_mapping.py",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/workflows/s03-inventory-capture.yml",
         ".github/actions/reference-python/action.yml"
@@ -2777,6 +2783,7 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-281598fe",
+        "tools/reference/verify_s03_release_scope_mapping.py",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/workflows/s03-inventory-capture.yml",
         ".github/actions/reference-python/action.yml"
@@ -2873,6 +2880,7 @@
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
         "evidence/s03/current-refresh-281598fe",
+        "tools/reference/verify_s03_release_scope_mapping.py",
         "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_current_policy.py",

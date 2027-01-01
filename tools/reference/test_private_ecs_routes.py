@@ -54,27 +54,29 @@ class PrivateEcsRoutesTests(unittest.TestCase):
         self.assertEqual(record['daemon_sha256'], forward['signed']['binary_sha256'])
         self.assertEqual(cache['producer_commit'], 'eca66a1b169ddd06a95428edec28a457f4f1d5d0')
 
-    def test_collector_commit_with_same_runtime_inputs_binds_to_reviewed_builds(self):
+    def test_collector_commit_with_runtime_drift_cannot_borrow_reviewed_builds(self):
         commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-        self.assertTrue(same_runtime_source(ROOT, commit, CURRENT_SOURCE_COMMIT))
+        self.assertFalse(same_runtime_source(ROOT, commit, CURRENT_SOURCE_COMMIT))
         forward = json.loads(CURRENT_AUTHORITY_BUILD.read_bytes())
         cache = json.loads(CURRENT_CACHE_REPORT.read_bytes())['build']
-        for variant, binary in (('stock', forward['daemon']), ('observer', cache['observer'])):
-            record = dict(
-                source_commit=commit,
-                peer_sha256=forward['peer']['binary_sha256'],
-                daemon_sha256=binary['binary_sha256'],
-                overlay_sha256=binary.get('overlay_sha256'),
-            )
-            with self.subTest(variant=variant):
-                bound_forward, _ = check_binding(record, variant)
-                self.assertEqual(bound_forward['peer_commit'], CURRENT_SOURCE_COMMIT)
+        record = dict(
+            source_commit=commit,
+            peer_sha256=forward['peer']['binary_sha256'],
+            daemon_sha256=forward['daemon']['binary_sha256'],
+            overlay_sha256=None,
+        )
+        with self.assertRaisesRegex(ValueError, 'signed cache executable or overlay differs'):
+            check_binding(record, 'stock')
 
     def test_paired_matrix(self):
         self.assertEqual(verify(require_current=False), 92)
 
     def test_requalified_current_paired_matrix(self):
-        self.assertEqual(verify(require_current=True), 92)
+        if same_runtime_source(ROOT, CURRENT_SOURCE_COMMIT, 'HEAD'):
+            self.assertEqual(verify(require_current=True), 92)
+        else:
+            with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+                verify(require_current=True)
 
     def test_paired_tcp_matrix(self):
         self.assertEqual(verify(FOLDER.parent / 'private-tcp-routes', require_current=False), 42)

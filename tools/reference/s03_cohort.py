@@ -10,6 +10,7 @@ PREVIOUS = ROOT / 'evidence/s03/current-refresh-68dc24e0'
 SELECTOR = 'evidence/s03/current-cohort.json'
 COHORT_FILES = (
     'build.json', 'inventory.json.gz', 'summary.json', 'mapping-dispositions.json',
+    'release-scope-mapping.json', 'release-scope-summary.json',
     'multi-interface-udp.json', 'client-admission-cli.json', 'listener-socket.json',
     'http-physical.json', 'ecs-maximum-copies.json', 'quiescence-copies.json',
 )

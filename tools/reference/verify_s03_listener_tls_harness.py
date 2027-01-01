@@ -231,7 +231,8 @@ def validate_repetition(reports, *, current=True):
                 accepted_pairs=0)
 
 
-def verify():
+def verify(*, require_current=True):
+    require(type(require_current) is bool, 'runtime qualification mode must be boolean')
     require(GROUP_SHA is not None, 'current listener TLS capture is not pinned')
     from reviewed_evidence import verify_group
     for folder, digest in ((PRE_TTL, PRE_TTL_SHA), (PRE_EXPIRY, PRE_EXPIRY_SHA), (PRE_Q046, PRE_Q046_SHA),
@@ -255,7 +256,7 @@ def verify():
         validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)
     paths = [FOLDER / name for name in ('a.json', 'b.json')]
     verify_group(ROOT, paths, GROUP_SHA, 'current listener TLS harness')
-    return validate_repetition([json.loads(path.read_bytes()) for path in paths])
+    return validate_repetition([json.loads(path.read_bytes()) for path in paths], current=require_current)
 
 
 def main():

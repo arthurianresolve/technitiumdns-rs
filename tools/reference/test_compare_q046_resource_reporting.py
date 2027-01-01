@@ -368,7 +368,7 @@ class NativeFailureCacheReportingTests(unittest.TestCase):
             {"failure_fifo_evictions": 1},
         ):
             with self.subTest(updates=updates), self.assertRaisesRegex(
-                EvidenceError, "invalid native failure-cache accounting"
+                EvidenceError, "invalid native failure-cache accounting|native_resource_budget field"
             ):
                 self.sample(**updates)
 

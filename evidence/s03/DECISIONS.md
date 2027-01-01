@@ -1,20 +1,24 @@
 # S03 decision observations
 
-## Last six-scope release mapping
+## Current six-scope release mapping
 
-The archived [`b882dd79` cohort](current-refresh-b882dd79/README.md) contains
-the last release-bound six-scope function-anchor map at
-[`release-scope-mapping.json`](current-refresh-b882dd79/release-scope-mapping.json).
-It predates the selected [`281598fe` transport cohort](current-refresh-281598fe/README.md),
-which includes a runtime change in `crates/tdns-resolver/src/pool.rs`. The
-six-scope map therefore remains historical pending current-source requalification.
+The selected [`281598fe` cohort](current-refresh-281598fe/README.md) contains a
+release-bound six-scope map at
+[`release-scope-mapping.json`](current-refresh-281598fe/release-scope-mapping.json).
+The capture workflow verified the report against the exact release binary,
+profile, and inventory. It maps 889 candidate source spans and preserves six
+scope-specific inventories. Its source crosswalk finds 1,348 exact condition
+facts and 828 exact decision facts. These are candidates, not an accepted
+critical denominator or coverage percentage.
+
+Source classification, shared S03/S05 ownership, exact condition-to-occurrence
+attribution, per-case release pairs, and the complete critical denominator
+remain open. The previous [`b882dd79` map](current-refresh-b882dd79/release-scope-mapping.json)
+is retained as historical evidence.
 The older [`critical-coverage-status.json`](critical-coverage-status.json)
-is tied to source `25cdaf3c` and must be treated as historical. The current map
-relocates candidate functions and carries forward file-owner proposals for its
-captured revision,
-but leaves source classification, shared S03/S05 ownership, exact
-condition-to-occurrence attribution, per-case release pairs, and the complete
-critical denominator open. It grants no pair credit or coverage percentage.
+is tied to source `25cdaf3c` and must be treated as historical. The selected
+map remains a source and occurrence crosswalk; it grants no pair credit or
+coverage percentage.
 
 The optional probe measured the compiled `Dispatcher::route` guard on the
 source and tests in `d9d20cc5c5a9a734053afe33a28c72cfb21317c1`. Its

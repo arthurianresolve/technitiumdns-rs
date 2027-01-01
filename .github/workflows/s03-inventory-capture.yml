@@ -151,7 +151,8 @@ jobs:
                       http-physical.json ecs-maximum-copies.json quiescence-copies.json; do
             cp "$GITHUB_WORKSPACE/$previous/$name" "$GITHUB_WORKSPACE/$cohort/$name"
           done
-          for name in build.json inventory.json.gz summary.json mapping-dispositions.json; do
+          for name in build.json inventory.json.gz summary.json mapping-dispositions.json \
+                      release-scope-mapping.json release-scope-summary.json; do
             cp "$work/$name" "$GITHUB_WORKSPACE/$cohort/$name"
           done
           export TDNS_S03_COHORT="$cohort"

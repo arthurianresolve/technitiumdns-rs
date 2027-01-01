@@ -176,7 +176,8 @@ def validate_repetition(reports, *, current=True):
                 release_critical_denominator=None, release_coverage_percent=None)
 
 
-def verify():
+def verify(*, require_current=True):
+    require(type(require_current) is bool, 'runtime qualification mode must be boolean')
     require(GROUP_SHA is not None, 'receive current campaign is not qualified')
     from reviewed_evidence import verify_group
     # The previous capture embedded its checkout path in the compiled
@@ -207,7 +208,7 @@ def verify():
         validate_repetition([json.loads(path.read_bytes()) for path in previous], current=False)
     paths = [FOLDER / name for name in ('a.json', 'b.json')]
     verify_group(ROOT, paths, GROUP_SHA, 'current receive harness qualification')
-    return validate_repetition([json.loads(path.read_bytes()) for path in paths])
+    return validate_repetition([json.loads(path.read_bytes()) for path in paths], current=require_current)
 
 
 def main():

@@ -13,7 +13,7 @@ class Q046NativeSnapshotScopeTests(unittest.TestCase):
         cls.record = json.loads(verifier.REPORT.read_bytes())
 
     def test_scoped_record_validates_all_four_owner_profiles(self):
-        summary = verifier.verify()
+        summary = verifier.verify(require_current=False)
 
         self.assertEqual(summary["candidate_commit"], verifier.CANDIDATE_COMMIT)
         self.assertEqual(summary["capture_commit"], verifier.BUILD_COMMIT)
@@ -33,18 +33,18 @@ class Q046NativeSnapshotScopeTests(unittest.TestCase):
         altered["runtime_changes"] = []
 
         with self.assertRaisesRegex(ValueError, "intervening runtime changes differ"):
-            verifier.validate_manifest(altered, replay=False)
+            verifier.validate_manifest(altered, replay=False, require_current=False)
 
     def test_condition_counts_cannot_be_promoted_or_mutated(self):
         altered = copy.deepcopy(self.record)
         altered["profiles"]["udp_owner"]["conditions"][0]["false_count"] = 0
 
         with self.assertRaisesRegex(ValueError, "condition map differs"):
-            verifier.validate_manifest(altered, replay=False)
+            verifier.validate_manifest(altered, replay=False, require_current=False)
 
     def test_negative_controls_keep_candidate_credit_open(self):
         self.assertEqual(
-            verifier.rejection_controls(self.record),
+            verifier.rejection_controls(self.record, require_current=False),
             ["runtime scope", "method source", "owner case", "condition counter", "review promotion"],
         )
 

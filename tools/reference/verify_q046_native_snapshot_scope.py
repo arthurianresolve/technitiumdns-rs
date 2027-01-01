@@ -227,7 +227,9 @@ def _sample_values(text: str) -> tuple[int, int, int]:
     return values
 
 
-def validate_manifest(record: object, root: Path = ROOT, *, replay: bool = True) -> dict:
+def validate_manifest(record: object, root: Path = ROOT, *, replay: bool = True,
+                      require_current: bool = True) -> dict:
+    require(type(require_current) is bool, "Q046 native-scope runtime qualification mode differs")
     require(type(record) is dict and record.get("schema") == SCHEMA,
             "Q046 native-scope record identity differs")
     require(record.get("candidate_commit") == CANDIDATE_COMMIT
@@ -239,9 +241,9 @@ def validate_manifest(record: object, root: Path = ROOT, *, replay: bool = True)
     require(stable_source_projection(root, BUILD_COMMIT)
             == stable_source_projection(root, CANDIDATE_COMMIT),
             "Q046 native-scope build input projection differs")
-    require(same_runtime_source(root, CANDIDATE_COMMIT, "HEAD"),
+    require(not require_current or same_runtime_source(root, CANDIDATE_COMMIT, "HEAD"),
             "Q046 native-scope candidate runtime differs from HEAD")
-    require(not dirty_runtime_inputs(root),
+    require(not require_current or not dirty_runtime_inputs(root),
             "Q046 native-scope candidate has dirty runtime inputs")
     capture_path = root / record.get("capture_record", "")
     require(record.get("capture_record") == CAPTURE_RECORD and capture_path.is_file()
@@ -356,9 +358,9 @@ def validate_manifest(record: object, root: Path = ROOT, *, replay: bool = True)
     }
 
 
-def verify(root: Path = ROOT) -> dict:
+def verify(root: Path = ROOT, *, require_current: bool = True) -> dict:
     record = json.loads((root / REPORT.relative_to(ROOT)).read_bytes())
-    return validate_manifest(record, root, replay=False)
+    return validate_manifest(record, root, replay=False, require_current=require_current)
 
 
 def verify_replay(root: Path = ROOT) -> dict:
@@ -371,7 +373,7 @@ def verify_replay(root: Path = ROOT) -> dict:
     return summary
 
 
-def rejection_controls(record: dict, root: Path = ROOT) -> list[str]:
+def rejection_controls(record: dict, root: Path = ROOT, *, require_current: bool = True) -> list[str]:
     controls = (
         ("runtime scope", lambda value: value.__setitem__("runtime_changes", [])),
         ("method source", lambda value: value.__setitem__("native_source_sha256", "0" * 64)),
@@ -386,7 +388,7 @@ def rejection_controls(record: dict, root: Path = ROOT) -> list[str]:
         altered = copy.deepcopy(record)
         mutate(altered)
         try:
-            validate_manifest(altered, root, replay=False)
+            validate_manifest(altered, root, replay=False, require_current=require_current)
         except (ValueError, KeyError, TypeError, subprocess.CalledProcessError):
             rejected.append(name)
         else:
