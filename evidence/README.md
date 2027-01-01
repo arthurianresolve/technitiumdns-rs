@@ -66,7 +66,7 @@ The configured-route Q046 check runs separately.
 | Selected report | Producer |
 | --- | --- |
 | [Q046 configured routes](material-improvements/candidate-resource-comparison.json) | `044c1f6a` |
-| [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-current/manifest.json) | `f04f2270` |
+| [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-current/manifest.json) | `8faca37c` |
 | [S03 transport inventory](s03/current-refresh-281598fe/summary.json) | `281598fe` |
 | [S04 policy feed](s04/feed-status/decisions-5963cd6d.json) | `5963cd6d` |
 | [S05 integrated forwarding](s05/integrated-forwarder-0ef9624d/build.json) | `0ef9624d` |

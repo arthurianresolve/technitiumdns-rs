@@ -22,7 +22,7 @@ separate scopes. Broader residency and pressure qualification remain open.
 <!-- replay status -->
 
 - Selected [Q046 configured routes](candidate-resource-comparison.json) from `044c1f6a`.
-- Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `373ca3bc`.
+- Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `8faca37c`.
 - [Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded `q046-dnscrypt-ownership` as **passed**.
 
 <!-- end replay status -->
@@ -59,7 +59,7 @@ at `eed03bdb` are historical after the native failure-cache source update.
 The earlier route pair is preserved in
 [the `98f5bf63` archive](q046-configured-98f5bf63/README.md).
 
-The feature-enabled DNSCrypt lifecycle was recaptured from `373ca3bc` in two
+The feature-enabled DNSCrypt lifecycle was recaptured from `8faca37c` in two
 isolated daemon processes. Its 14 lifecycle samples, four peer requests, four
 client replies and 24 listener observations pass the candidate and pinned
 current-source verifier. Original DNSCrypt counters remain unmeasured, and
@@ -93,7 +93,7 @@ The two isolated configured-route runs at `b28217e9` bind to daemon source
 reproduces 13 original field mappings, 25 candidate-only fields, and all 63
 candidate plus 14 original rejection controls. The separate
 [feature-enabled lifecycle pair](dnscrypt-ownership-current/manifest.json)
-binds its daemon and compiled observer to `373ca3bc`, records 14 lifecycle
+binds its daemon and compiled observer to `8faca37c`, records 14 lifecycle
 samples, four peer requests, four client replies and 24 listener observations
 across two daemons. Schema 3 binds the observer source and capture helpers and
 retains clean and compiler logs by digest. Original DNSCrypt counters remain
