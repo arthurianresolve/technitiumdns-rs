@@ -597,23 +597,25 @@ historical source-scoped candidate pairs remain unreviewed and receive no
 MC/DC credit.
 
 The current [integrated condition record](q046-native-quiescence-integrated.json)
-was captured at `3274589a` from a default-feature Linux x86-64 optimized
-daemon build with LLVM condition instrumentation applied to every compiled
-Rust crate. Five isolated profiles (four owner states and one held TCP-connect
-shutdown probe) map to one `NativeSocketSnapshot::quiescent` occurrence.
-Three candidate pairs vary one owner field while the other two remain zero.
-The build record binds the exact Cargo command, Rust and Cargo versions,
-`RUSTFLAGS`, `CARGO_TARGET_DIR`, effective `TMPDIR`, lockfile and binary digest.
-Raw profiles and instrumented binary remain under ignored `.reference/`.
-The capture-time raw-profile replay passed and rejected six negative controls.
-LLVM emitted zero MC/DC records, so the three pairs remain unreviewed
-candidates without coverage credit. The previous `7d43758b` report remains
-available in its [archive](q046-native-quiescence-integrated-7d43758b.md).
-The first clean snapshot replay at `406853dd` failed on the zero profile
-because its LLVM source filter used the replay worktree path while the binary
-recorded the capture worktree path. The [failed run](replay-q046-native-snapshot-406853dd.json)
-preserves the first mismatch. The path-equivalence fix and regression checks
-are in progress; a fresh capture and clean snapshot replay remain pending.
+was recaptured at `f26e39a7` from a default-feature Linux x86-64 optimized
+daemon build with schema-v2 LLVM condition instrumentation applied to every
+compiled Rust crate. Five isolated profiles (four owner states and one held
+TCP-connect shutdown probe) map to one `NativeSocketSnapshot::quiescent`
+occurrence. Three candidate pairs vary one owner field while the other two
+remain zero. The build record binds the exact Cargo command, Rust and Cargo
+versions, `RUSTFLAGS`, `CARGO_TARGET_DIR`, effective `TMPDIR`, lockfile, binary
+digest and build source root. Raw profiles and instrumented binary remain
+under ignored `.reference/`. Capture and raw-profile replay passed, rejecting
+all seven negative controls. LLVM emitted zero MC/DC records, so the three
+pairs remain unreviewed candidates without coverage credit. The previous
+`3274589a` report is [archived](q046-native-quiescence-integrated-3274589a.md),
+and the earlier `7d43758b` report remains in its
+[archive](q046-native-quiescence-integrated-7d43758b.md). The first clean
+snapshot replay at `406853dd` failed on the zero profile because its LLVM
+source filter used the replay worktree path while the binary recorded the
+capture worktree path; the [failed run](replay-q046-native-snapshot-406853dd.json)
+preserves the first mismatch. Schema v2 now supplies a path-equivalence map
+from capture root to replay root. Its clean snapshot replay remains pending.
 Other resource owners, configurations, independent review and S01 acceptance
 remain open.
 ## Explicit-forwarder shutdown and deadline expiry

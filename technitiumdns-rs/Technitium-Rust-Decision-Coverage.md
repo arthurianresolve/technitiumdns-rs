@@ -96,21 +96,21 @@ instrumented binary is no longer retained, so raw-profile replay is not
 available. Its build also omitted the Cargo flag environment and it does not
 qualify the current integrated daemon. The current
 [integrated release record](../evidence/material-improvements/q046-native-quiescence-integrated.json)
-was captured at `3274589a` with LLVM condition instrumentation on every
-compiled Rust crate in a default-feature Linux x86-64 `tdnsd` release. Five
-profiles (four owner states and one held TCP-connect shutdown probe) map to
-one resolver occurrence. Three candidate pairs observe each owner predicate
-both ways while holding the other owner fields constant. LLVM emitted zero
-MC/DC records. The pairs remain pending independent review and receive no
-coverage credit. Its capture-time raw-profile replay passed and rejected six
-negative controls. The first clean snapshot replay at `406853dd` failed on the
-zero profile because the LLVM source filter used the replay worktree path
-while the binary recorded the capture worktree path; the [failed run](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json)
-preserves the first mismatch. A path-equivalence fix and regression checks are
-in progress; a fresh capture and clean snapshot replay remain pending. The
-previous `7d43758b` capture is preserved in its archive. Other resource owners,
-targets, feature configurations, the S01 denominator and independent review
-remain open.
+was recaptured at `f26e39a7` with the schema-v2 integrated verifier and LLVM
+condition instrumentation on every compiled Rust crate in a default-feature
+Linux x86-64 `tdnsd` release. Five profiles (four owner states and one held
+TCP-connect shutdown probe) map to one resolver occurrence. Three candidate
+pairs observe each owner predicate both ways while holding the other owner
+fields constant. LLVM emitted zero MC/DC records. The pairs remain pending
+independent review and receive no coverage credit. Capture and raw-profile
+replay passed, rejecting all seven negative controls. The capture records the
+build source root so `llvm-cov` can map it to a replay worktree. The previous
+clean replay at `406853dd` exposed the source-filter mismatch; the [failed
+run](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json)
+is preserved, and the `3274589a` capture is [archived](../evidence/material-improvements/q046-native-quiescence-integrated-3274589a.md).
+The first clean snapshot replay of schema v2 remains pending. Other resource
+owners, targets, feature configurations, the S01 denominator and independent
+review remain open.
 
 The historical condition counts from the source-scoped capture are:
 
