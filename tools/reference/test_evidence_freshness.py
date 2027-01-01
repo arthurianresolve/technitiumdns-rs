@@ -352,6 +352,7 @@ class CampaignManifestInputs(unittest.TestCase):
             (FOLDER.parent / 'dnscrypt-ownership-83de0832').relative_to(ROOT).as_posix(),
             'tools/reference/runtime_qualification.py', 'tools/reference/committed_sources.py',
             'tools/reference/compare_policy_lists.py', '.github/workflows/verify.yml',
+            '.github/workflows/q046-resource-capture.yml',
             '.github/actions/cargo-downloads/action.yml',
         ])
 
@@ -372,6 +373,14 @@ class CampaignManifestInputs(unittest.TestCase):
         root = evidence_freshness.ROOT
         folders = [inventory.REPORT.parent, *(folder for folder, _ in inventory.ARCHIVES)]
         self.check_inputs('transport-inventory', [folder.relative_to(root).as_posix() for folder in folders])
+        self.check_inputs('transport-inventory', [
+            '.github/workflows/s03-inventory-capture.yml',
+            '.github/actions/cargo-downloads/action.yml',
+        ])
+        self.check_inputs('transport-mapping', [
+            '.github/workflows/s03-inventory-capture.yml',
+            '.github/actions/cargo-downloads/action.yml',
+        ])
         for name, checker in (('transport-release-harness', verify_s03_release_harness),
                               ('transport-receive-harness', verify_s03_receive_harness),
                               ('transport-listener-tls-current', verify_s03_listener_tls_harness)):

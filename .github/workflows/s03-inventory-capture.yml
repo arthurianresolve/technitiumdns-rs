@@ -1,0 +1,115 @@
+name: Capture current S03 source inventory
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/actions/cargo-downloads/**'
+      - '.github/workflows/s03-inventory-capture.yml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - 'crates/**'
+      - 'vendor/**'
+      - 'tools/decision-coverage/s03_build_inventory.py'
+      - 'tools/decision-coverage/s03_current_release_scopes.py'
+      - 'tools/decision-coverage/s03_reconcile.py'
+      - 'tools/decision-coverage/s03_refresh_inventory.py'
+      - 'tools/decision-coverage/source-inventory/**'
+      - 'tools/reference/committed_sources.py'
+      - 'tools/reference/runtime_source.py'
+      - 'tools/reference/s03_linked_counters.py'
+      - 'tools/reference/s03_mapping_dispositions.py'
+      - 'tools/reference/s03_mapping_payload.py'
+      - 'tools/reference/s03_source_syntax.py'
+      - 'tools/reference/verify_s03_refresh_inventory.py'
+
+concurrency:
+  group: s03-inventory-capture-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pinned compilers
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal
+          rustup toolchain install nightly-2026-11-09 --profile minimal --component llvm-tools
+
+      - uses: ./.github/actions/cargo-downloads
+      - run: cargo +1.99.1 fetch --locked
+
+      - name: Build and verify current release inventory
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/s03-inventory"
+          mkdir -p "$RUNNER_TEMP/s03-tmp"
+          export TMPDIR="$RUNNER_TEMP/s03-tmp"
+          python3 -B tools/decision-coverage/s03_build_inventory.py "$work"
+          python3 -B tools/decision-coverage/s03_refresh_inventory.py \
+            "$work" "$work/inventory.json.gz"
+          python3 -B tools/reference/verify_s03_refresh_inventory.py \
+            "$work/inventory.json.gz" --work "$work" --controls
+          python3 -B tools/reference/s03_mapping_dispositions.py \
+            --work "$work" --inventory "$work/inventory.json.gz" \
+            --output "$work/mapping-dispositions.json" --write
+          python3 -B tools/decision-coverage/s03_current_release_scopes.py \
+            --binary "$work/target/release/tdnsd" --profile "$work/inventory.profdata" \
+            --inventory "$work/inventory.json.gz" --output "$work/release-scope-mapping.json" \
+            --controls > "$work/release-scope-summary.json"
+          python3 -B - "$work" <<'PY'
+          import gzip
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+
+          work = Path(sys.argv[1])
+          report_path = work / 'inventory.json.gz'
+          report = json.loads(gzip.decompress(report_path.read_bytes()))
+          build = report['build']
+          summary = {key: report[key] for key in (
+              'schema', 'status', 'review_status', 'occurrence_status',
+              'release_critical_denominator', 'release_coverage_percent',
+              'historical_pair_credit', 'new_pair_credit', 'linked_totals', 'totals',
+          )}
+          summary.update(
+              source_commit=build['source_commit'],
+              binary_sha256=build['binary_sha256'],
+              inventory_sha256=hashlib.sha256(report_path.read_bytes()).hexdigest(),
+          )
+          (work / 'summary.json').write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n')
+
+          retained = Path(sys.argv[1]).parent / 's03-inventory-retained'
+          (retained / 'target/release').mkdir(parents=True)
+          for name in ('build.json', 'inventory.json.gz', 'summary.json',
+                       'mapping-dispositions.json', 'release-scope-mapping.json',
+                       'release-scope-summary.json'):
+              (retained / name).write_bytes((work / name).read_bytes())
+          for name in build['retained_sha256']:
+              target = retained / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes((work / name).read_bytes())
+          (retained / 'target/release/tdnsd').write_bytes(
+              (work / 'target/release/tdnsd').read_bytes())
+          PY
+
+      - name: Retain current-source inventory and raw build
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: s03-inventory-${{ github.sha }}
+          path: ${{ runner.temp }}/s03-inventory-retained/
+          include-hidden-files: true
+          if-no-files-found: warn
