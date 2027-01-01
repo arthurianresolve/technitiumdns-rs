@@ -21,8 +21,8 @@ separate scopes. Broader residency and pressure qualification remain open.
 
 <!-- replay status -->
 
-- Selected [Q046 configured routes](candidate-resource-comparison.json) from `e0ab8770`.
-- Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `cf9c8da0`.
+- Selected [Q046 configured routes](candidate-resource-comparison.json) from `044c1f6a`.
+- Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `f04f2270`.
 - [Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded `q046-dnscrypt-ownership` as **passed**.
 
 <!-- end replay status -->
@@ -58,9 +58,14 @@ comparison.
 The previous configured-route pair at `b28217e9` and DNSCrypt lifecycle pair
 at `eed03bdb` are historical after the native failure-cache source update.
 The earlier route pair is preserved in
-[the `98f5bf63` archive](q046-configured-98f5bf63/README.md). The
-feature-enabled DNSCrypt pair still needs a fresh capture and current-source
-replay. No full 36-campaign replay has been published.
+[the `98f5bf63` archive](q046-configured-98f5bf63/README.md).
+
+The feature-enabled DNSCrypt lifecycle was recaptured from `f04f2270` in two
+isolated daemon processes. Its 14 lifecycle samples, four peer requests, four
+client replies and 24 listener observations pass the candidate and pinned
+current-source verifier. Original DNSCrypt counters remain unmeasured, and
+independent review and S01 acceptance remain open. No full 36-campaign replay
+has been published.
 
 Native failure-cache ownership now has a charged-byte budget derived from the
 configured answer-cache byte budget and capped at 1 MiB. The native resource
@@ -85,7 +90,7 @@ The two isolated configured-route runs at `b28217e9` bind to daemon source
 reproduces 13 original field mappings, 25 candidate-only fields, and all 63
 candidate plus 14 original rejection controls. The separate
 [feature-enabled lifecycle pair](dnscrypt-ownership-current/manifest.json)
-binds its daemon and compiled observer to `eed03bdb`, records 14 lifecycle
+binds its daemon and compiled observer to `f04f2270`, records 14 lifecycle
 samples, four peer requests, four client replies and 24 listener observations
 across two daemons. Schema 3 binds the observer source and capture helpers and
 retains clean and compiler logs by digest. Original DNSCrypt counters remain
