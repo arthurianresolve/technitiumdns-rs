@@ -209,7 +209,7 @@ class HourlyPublicationTests(unittest.TestCase):
             shutil.copytree(publication.PERIODIC, folder)
             (folder / 'parser-1.json').write_text('{}\n')
             with self.assertRaisesRegex(ValueError, 'observation or completed execution'):
-                publication.verify(folder, trigger='periodic')
+                publication.verify(folder, trigger='periodic', require_current=False)
 
 
 if __name__ == '__main__':
