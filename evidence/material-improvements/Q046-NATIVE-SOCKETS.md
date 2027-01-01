@@ -625,7 +625,9 @@ changed, uncommitted or missing inputs. After the current-source refresh, the
 clean snapshot replay at `49a22dd5` passed with
 `inputs=requalification_required`; its [record](replay-q046-native-snapshot-49a22dd5.json)
 identifies the changed daemon source and integrated profile. The campaign
-baseline has advanced to `49a22dd5`. Earlier path-mapping failures remain
+baseline has advanced to `49a22dd5`. The clean snapshot replay at `aad915c0`
+passed with `unchanged_inputs`; its [confirmation record](replay-q046-native-snapshot-aad915c0.json)
+reports no changed, uncommitted or missing inputs. Earlier path-mapping failures remain
 preserved in the [first](replay-q046-native-snapshot-406853dd.json),
 [second](replay-q046-native-snapshot-912ee5c3.json) and
 [third](replay-q046-native-snapshot-462cbe79.json) records. Other resource
