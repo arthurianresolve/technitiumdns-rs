@@ -50,7 +50,8 @@ class IntegratedForwarderTests(unittest.TestCase):
                                                   forwarding_tests=134, supplemental_denial_daemons=4,
                                                   denial_refresh_daemons=2,
                                                   supplemental_denial_publications=16,
-                                                  current_process_matrix_daemons=162))
+                                                  current_process_matrix_daemons=162,
+                                                  pending_rrsig_differences=32))
 
     def test_current_process_matrix_rejects_build_provenance_mutations(self):
         matrix = integrated.current_matrix
@@ -88,6 +89,16 @@ class IntegratedForwarderTests(unittest.TestCase):
                     patch.object(matrix, 'read', side_effect=altered_read), \
                     self.assertRaisesRegex(ValueError, message):
                 check(matrix.CAPTURE_COMMIT)
+
+    def test_current_process_matrix_counts_the_pending_rrsig_differences(self):
+        matrix = integrated.current_matrix
+        reports = [dict(results=[f'Pending RRSIG difference {index}' for index in range(32)])
+                   for _ in range(2)]
+        self.assertEqual(matrix.pending_rrsig_differences(reports), 32)
+        reports[1]['results'].pop()
+        with self.assertRaisesRegex(
+                ValueError, 'current integrated authority RRSIG difference observations differ'):
+            matrix.pending_rrsig_differences(reports)
 
     def test_superseded_current_denial_pair_remains_archive_qualified(self):
         integrated.verify_archived_denial()

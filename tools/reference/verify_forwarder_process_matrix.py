@@ -51,6 +51,20 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def pending_rrsig_differences(records):
+    require(type(records) is list and len(records) == 2,
+            'current integrated authority replay count differs')
+    differences = [
+        [line for line in record['results']
+         if type(line) is str and line.startswith('Pending RRSIG difference ')]
+        for record in records
+    ]
+    require(len(differences[0]) == len(differences[1]) == 32
+            and differences[0] == differences[1],
+            'current integrated authority RRSIG difference observations differ')
+    return len(differences[0])
+
+
 def _check_manifest_inventory(manifest):
     expected = manifest.get('files_sha256')
     require(type(expected) is dict and expected and
@@ -152,7 +166,8 @@ def _check_authority(source_commit):
             and first['peer_sha256'] == second['peer_sha256']
             and first['results'] == second['results'],
             'independent current integrated authority runs differ')
-    return [pid for record in records for pid in record['process_ids']]
+    return dict(process_ids=[pid for record in records for pid in record['process_ids']],
+                pending_rrsig_differences=pending_rrsig_differences(records))
 
 
 def _check_signed_ecs(source_commit):
@@ -280,10 +295,10 @@ def process_ids():
     authority = _check_authority(CAPTURE_COMMIT)
     signed_ecs = _check_signed_ecs(CAPTURE_COMMIT)
     denial = _check_denial(CAPTURE_COMMIT)
-    result = authority + signed_ecs + denial
+    result = authority['process_ids'] + signed_ecs + denial
     require(len(result) == len(set(result)) == 162,
             'current integrated forwarder process matrix is incomplete or reused')
-    return result
+    return result, authority['pending_rrsig_differences']
 
 
 def verify(capture, *, expected_source, excluded_pids=()):
@@ -321,12 +336,13 @@ def verify(capture, *, expected_source, excluded_pids=()):
             'integrated-forwarder process matrix runtime source is stale')
     qualify_runtime_source(manifest.get('runtime_source'), ROOT, CAPTURE_COMMIT,
                            require_current=False)
-    ids = process_ids()
+    ids, pending_rrsig_differences = process_ids()
     require(set(ids).isdisjoint(excluded_pids),
             'current integrated forwarder process matrix reuses another campaign process')
     return dict(capture_commit=CAPTURE_COMMIT, processes=len(ids),
                 authority_controls=94, signed_ecs_replies=512,
                 signed_ecs_snapshots=256, denial_publications=16,
+                pending_rrsig_differences=pending_rrsig_differences,
                 review_status='independent review pending')
 
 

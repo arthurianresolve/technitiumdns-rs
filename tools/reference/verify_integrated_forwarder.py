@@ -153,7 +153,8 @@ def verify():
                 denial_refresh_daemons=denial_refresh_daemons,
                 supplemental_denial_daemons=supplement['processes'],
                 supplemental_denial_publications=supplement['cache_publications'],
-                current_process_matrix_daemons=process_matrix['processes'])
+                current_process_matrix_daemons=process_matrix['processes'],
+                pending_rrsig_differences=process_matrix['pending_rrsig_differences'])
 
 
 if __name__ == '__main__':

@@ -430,6 +430,8 @@ class CampaignManifestInputs(unittest.TestCase):
                        for name in ('candidate-a', 'candidate-b', 'comparison'))
         current_matrix = verify_forwarder_process_matrix.FOLDER
         self.check_inputs('integrated-forwarder', [current_matrix.relative_to(root).as_posix()])
+        self.check_inputs('integrated-forwarder', [
+            'technitiumdns-rs/Technitium-Rust-Compatibility-Deviations.tsv'])
         forward.update(path.relative_to(root).as_posix()
                        for path in current_matrix.rglob('*') if path.is_file())
         self.check_inputs('integrated-forwarder', forward)
