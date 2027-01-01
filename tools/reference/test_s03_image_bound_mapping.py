@@ -35,12 +35,15 @@ class ImageBoundMappingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'mapping or physical records differ'):
             ecs_maximum_copies.bound_layout(disposition, 'symbol')
 
-    def test_current_native_quiescence_report_version_is_registered(self):
+    def test_quiescence_schema_uses_historical_pin_and_current_source(self):
         self.assertEqual(
             verify_quiescence_copies.NATIVE_RESOURCE_VERSIONS[
                 'be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14'],
-            7,
+            6,
         )
+        build = {'binary_sha256': '0' * 64, 'source_commit': 'source-is-supplied'}
+        self.assertEqual(verify_quiescence_copies.native_resource_version(
+            build, b'native_resource_budget version=7 sampling=best_effort'), 7)
 
 
 if __name__ == '__main__':

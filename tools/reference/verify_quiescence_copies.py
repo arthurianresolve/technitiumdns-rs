@@ -41,7 +41,7 @@ SHARED_RECORDS = {
     '708e4528f7d450af890b1feebe7b56a8dcda741d894a3aa6d33e2adbe4741636': 14854,
 }
 NATIVE_RESOURCE_VERSIONS = {
-    'be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14': 7,
+    'be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14': 6,
     '50a3a033dfa1f7d9c1ba36cfe74878b4a7a93d28693eaecd35b0fb0e1e2293b5': 6,
     '88ee76e017e3d32bcd627222def87afc2536f88531d2a49c216e9ab4cb388fd6': 6,
     '5f259ecb3f5ede5bb2aae4938e665497de2095fa350f3d9b7d21264924d7267b': 6,
@@ -56,6 +56,20 @@ NATIVE_RESOURCE_VERSIONS = {
     'ae904043342ddc3d00c36e7554c9d7ae01ab2ab3253613be6e6a92ec65481431': 6,
     'dbcfacb4ba7878a056ba0ef8448e9a0b34dfa30fc1000e30d0d838a3c87af47c': 6,
 }
+
+
+def native_resource_version(build, source=None):
+    """Use a pinned historical schema or derive the current schema from its source."""
+    binary = build['binary_sha256']
+    if binary in NATIVE_RESOURCE_VERSIONS:
+        return NATIVE_RESOURCE_VERSIONS[binary]
+    if source is None:
+        source = subprocess.check_output(
+            ['git', 'show', build['source_commit'] + ':crates/tdns-resolver/src/pool.rs'],
+            cwd=ROOT, text=False)
+    versions = re.findall(rb'native_resource_budget version=(\d+)', source)
+    require(len(versions) == 1, 'native quiescence resource schema is not uniquely bound to source')
+    return int(versions[0])
 
 
 def raw_profile_digest(row):
@@ -210,7 +224,7 @@ def validate(report, *, cohort=CURRENT, require_current=True):
                 if row['mode'] != mode:
                     require(value is None, 'unconfigured quiescence mode was reported as measured')
                 else:
-                    version = NATIVE_RESOURCE_VERSIONS.get(build['binary_sha256'], 4) if mode == 'native' else 3
+                    version = native_resource_version(build) if mode == 'native' else 3
                     require(type(value) is dict and set(value) == {'version', 'quiescent', 'owners'} and
                             type(value['version']) is int and value['version'] == version and
                             value['quiescent'] == 'true' and isinstance(value.get('owners'), dict) and
