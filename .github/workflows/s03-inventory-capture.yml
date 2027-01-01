@@ -53,7 +53,8 @@ jobs:
       - name: Build and verify current release inventory
         run: |
           set -euo pipefail
-          work="$RUNNER_TEMP/s03-inventory"
+          work="$GITHUB_WORKSPACE/.reference/s03-inventory"
+          mkdir -p "$(dirname "$work")"
           mkdir -p "$RUNNER_TEMP/s03-tmp"
           export TMPDIR="$RUNNER_TEMP/s03-tmp"
           python3 -B tools/decision-coverage/s03_build_inventory.py "$work"
@@ -114,6 +115,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: s03-inventory-${{ github.sha }}
-          path: ${{ runner.temp }}/s03-inventory-retained/
+          path: .reference/s03-inventory-retained/
           include-hidden-files: true
           if-no-files-found: warn
