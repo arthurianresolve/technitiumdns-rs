@@ -616,8 +616,7 @@ are preserved in their [first](replay-q046-native-snapshot-406853dd.json),
 `3274589a`, `f26e39a7` and `097914ab` captures remain in their
 [archives](q046-native-quiescence-integrated-3274589a.md),
 [archives](q046-native-quiescence-integrated-f26e39a7.md) and
-[archives](q046-native-quiescence-integrated-097914ab.md). The first clean
-snapshot replay of the current capture remains pending. Other resource owners,
+[archives](q046-native-quiescence-integrated-097914ab.md). The first clean snapshot replay at `2c956a2a` passed with `inputs=requalification_required`; its [replay record](replay-q046-native-snapshot-2c956a2a.json) preserves the result. The campaign baseline is advanced to `2c956a2a`; a second clean replay confirming `unchanged_inputs` is pending. Other resource owners,
 configurations, independent review and S01 acceptance remain open.
 ## Explicit-forwarder shutdown and deadline expiry
 

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "candidate": "2c956a2ad39257fa645f79fb91d89a6d4ee5c1c3",
+  "campaigns": [
+    {
+      "id": "q046-native-snapshot-source-scope",
+      "inputs": "requalification_required",
+      "result": "passed"
+    }
+  ]
+}
