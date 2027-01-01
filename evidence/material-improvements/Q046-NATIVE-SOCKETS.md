@@ -597,7 +597,7 @@ historical source-scoped candidate pairs remain unreviewed and receive no
 MC/DC credit.
 
 The current [integrated condition record](q046-native-quiescence-integrated.json)
-was recaptured at `f26e39a7` from a default-feature Linux x86-64 optimized
+was recaptured at `097914ab` from a default-feature Linux x86-64 optimized
 daemon build with schema-v2 LLVM condition instrumentation applied to every
 compiled Rust crate. Five isolated profiles (four owner states and one held
 TCP-connect shutdown probe) map to one `NativeSocketSnapshot::quiescent`
@@ -607,18 +607,16 @@ versions, `RUSTFLAGS`, `CARGO_TARGET_DIR`, effective `TMPDIR`, lockfile, binary
 digest and build source root. Raw profiles and instrumented binary remain
 under ignored `.reference/`. Capture and raw-profile replay passed, rejecting
 all seven negative controls. LLVM emitted zero MC/DC records, so the three
-pairs remain unreviewed candidates without coverage credit. The previous
-`3274589a` report is [archived](q046-native-quiescence-integrated-3274589a.md),
-and the earlier `7d43758b` report remains in its
-[archive](q046-native-quiescence-integrated-7d43758b.md). The first clean
-snapshot replay at `406853dd` failed because the LLVM source filter used the
-replay worktree path; the [failed run](replay-q046-native-snapshot-406853dd.json)
-preserves that mismatch. The path-equivalence fix selected the right source
-files, but the second replay at `912ee5c3` still failed because the export
-fingerprint retained the capture root; that [failed run](replay-q046-native-snapshot-912ee5c3.json)
-is preserved too. The fingerprint now normalizes both paths, with a regression
-test. A fresh capture and clean snapshot replay remain pending. Other resource
-owners, configurations, independent review and S01 acceptance remain open.
+pairs remain unreviewed candidates without coverage credit. Earlier clean
+snapshot failures at `406853dd` and `912ee5c3` preserve the source-filter and
+fingerprint mismatches in their [first](replay-q046-native-snapshot-406853dd.json)
+and [second](replay-q046-native-snapshot-912ee5c3.json) records. The replaced
+`3274589a` and `f26e39a7` captures remain in their
+[archives](q046-native-quiescence-integrated-3274589a.md) and
+[archives](q046-native-quiescence-integrated-f26e39a7.md). The source-root map
+and both-root hash normalization are now implemented; schema-v2 clean
+snapshot replay remains pending. Other resource owners, configurations,
+independent review and S01 acceptance remain open.
 ## Explicit-forwarder shutdown and deadline expiry
 
 The [supplemental release capture](q046-native-quiescence-forwarder-shutdown-a1be0a80.json)

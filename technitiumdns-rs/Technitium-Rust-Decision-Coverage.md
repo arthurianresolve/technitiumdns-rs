@@ -96,25 +96,23 @@ instrumented binary is no longer retained, so raw-profile replay is not
 available. Its build also omitted the Cargo flag environment and it does not
 qualify the current integrated daemon. The current
 [integrated release record](../evidence/material-improvements/q046-native-quiescence-integrated.json)
-was captured at `f26e39a7` with the schema-v2 integrated verifier and LLVM
+was recaptured at `097914ab` with the schema-v2 integrated verifier and LLVM
 condition instrumentation on every compiled Rust crate in a default-feature
 Linux x86-64 `tdnsd` release. Five profiles (four owner states and one held
 TCP-connect shutdown probe) map to one resolver occurrence. Three candidate
 pairs observe each owner predicate both ways while holding the other owner
 fields constant. LLVM emitted zero MC/DC records. The pairs remain pending
 independent review and receive no coverage credit. Capture and raw-profile
-replay passed, rejecting all seven negative controls. The capture records the
-build source root so `llvm-cov` can map it to a replay worktree. The first
-clean replay at `406853dd` found a source-filter mismatch; the [failed
-run](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json)
-is preserved. The next replay at `912ee5c3` selected the right files but still
-failed because the fingerprint retained the capture root; its [failed
-run](../evidence/material-improvements/replay-q046-native-snapshot-912ee5c3.json)
-is also preserved. A fingerprint fix and regression test now normalize both
-roots. A fresh capture and clean snapshot replay remain pending. The replaced
-`3274589a` report is [archived](../evidence/material-improvements/q046-native-quiescence-integrated-3274589a.md).
-Other resource owners, targets, feature configurations, the S01 denominator
-and independent review remain open.
+replay passed, rejecting all seven negative controls. The record binds the
+build source root; export fingerprints normalize both capture and replay
+roots. The earlier clean replay failures at `406853dd` and `912ee5c3` are
+preserved in their [records](../evidence/material-improvements/replay-q046-native-snapshot-406853dd.json)
+and [records](../evidence/material-improvements/replay-q046-native-snapshot-912ee5c3.json).
+The replaced `3274589a` and `f26e39a7` captures are [archived](../evidence/material-improvements/q046-native-quiescence-integrated-3274589a.md)
+and [archived](../evidence/material-improvements/q046-native-quiescence-integrated-f26e39a7.md).
+The schema-v2 clean snapshot replay remains pending. Other resource owners,
+targets, feature configurations, the S01 denominator and independent review
+remain open.
 
 The historical condition counts from the source-scoped capture are:
 
