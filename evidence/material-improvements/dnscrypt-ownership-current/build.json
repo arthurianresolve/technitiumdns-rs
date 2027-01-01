@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "source_commit": "eed03bdb38b77c33288c2c2f46c836df1ca559ab",
+  "source_commit": "cf9c8da0e864bee5d2f7f91d6f82e8e53d578f5e",
   "runtime_source": {
     "schema": 3,
     "objects": {
@@ -71,7 +71,7 @@
       "crates/tdns-resolver/src/native.rs": "100644 1741e0c4a54075f140bc01c92d6adeaf3a5f35e1",
       "crates/tdns-resolver/src/native_sockets.rs": "100644 7354f276c1eb63df069c8e62c5e17d5ac6052f15",
       "crates/tdns-resolver/src/persistent_cache.rs": "100644 713e998563e30bafd37416e448d75f56870fda71",
-      "crates/tdns-resolver/src/pool.rs": "100644 686e0153233a2a14fb2313f0a08d88b374c86f4f",
+      "crates/tdns-resolver/src/pool.rs": "100644 ef2b2872b272ff1e3175ced20602b58089502d25",
       "crates/tdns-resolver/src/pool/tests/native_admission.rs": "100644 05fde5f5a09354c15e53406903b30eb7af060187",
       "crates/tdns-resolver/src/pool/tests/retry.rs": "100644 c62f5e51e2c6e6b74d90c42eb0e3f9ee2feae7fb",
       "crates/tdns-resolver/src/reply.rs": "100644 1be697acbfa58771f3e198c2fa5ab53afda6ab66",
@@ -322,7 +322,7 @@
   "capture_inputs_sha256": {
     "tools/reference/capture_dnscrypt_resources.py": "fa57be6e40126b52f973c505de9b41406137ca9f6c667fd1ff226dbb2058ad75",
     "tools/run_workspace_tests.py": "3fee81877d8f7c1b1bef67b64fd55ba0bddfab442b77522f2058b3085550ee29",
-    "tools/reference/verify_dnscrypt_resources.py": "442da99033be335a3fbc16fb31c33f0b3f945fe0c179b1e7015514b80ef62d64",
+    "tools/reference/verify_dnscrypt_resources.py": "56b1a55877adfd87be2ae890cba900feadcc7f10d9dac519ad2dff7f477ebee3",
     "tools/reference/committed_sources.py": "96d6f54ff582a83d0aecf57550141769a7e1d5ebb97535c1c5529e42938f9b35",
     "tools/reference/runtime_source.py": "e3fcc8e56bce4e556d1d59bfa5529d1eaa4c8b6ac66a3a2c5a6010385e8fe66d",
     "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
@@ -338,8 +338,8 @@
   "profile": "test-unoptimized-debug0-incremental0",
   "locked": true,
   "offline": true,
-  "daemon_sha256": "61e2e932ca3796ad268b55faadfb5033183128035dc64527a81b2ad38d1a7e46",
-  "observer_sha256": "996c0966406a8c61894329a20864630104af5ae64f003d6bbadbf2f52d64d5e8",
+  "daemon_sha256": "2264a312ae3f00b5317eb8d800c3f25e7284baabdb224c5c1ed5010e0639c963",
+  "observer_sha256": "f5fb865abdd57e43354128bd6dbab0d6ab818bbba31f37d636bb9e91dad40d8e",
   "artifacts": {
     "daemon": {
       "target": "tdnsd",
@@ -347,7 +347,7 @@
         "bin"
       ],
       "fresh": false,
-      "sha256": "61e2e932ca3796ad268b55faadfb5033183128035dc64527a81b2ad38d1a7e46"
+      "sha256": "2264a312ae3f00b5317eb8d800c3f25e7284baabdb224c5c1ed5010e0639c963"
     },
     "observer": {
       "target": "dnscrypt_resources",
@@ -355,10 +355,10 @@
         "test"
       ],
       "fresh": false,
-      "sha256": "996c0966406a8c61894329a20864630104af5ae64f003d6bbadbf2f52d64d5e8"
+      "sha256": "f5fb865abdd57e43354128bd6dbab0d6ab818bbba31f37d636bb9e91dad40d8e"
     }
   },
-  "compiler_log_sha256": "2fc31c1e69480481b55d5d2920ebe9db186f5ff76a8d169bf8db21f46435b5b2",
+  "compiler_log_sha256": "ddb8edaae878461b3e74d2d61d1f0e211104dc6ef679884090d584afb456b3c7",
   "clean_log_sha256": "0bdaeb2aa6a92a0fdfec2d2cc4d0ab71946de5d0654e08c526e4629130ae0f28",
   "clean_command": [
     "cargo",

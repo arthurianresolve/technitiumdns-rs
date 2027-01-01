@@ -3457,6 +3457,7 @@
         "evidence/material-improvements/dnscrypt-ownership-f61434e2",
         "evidence/material-improvements/dnscrypt-ownership-9849ac02",
         "evidence/material-improvements/dnscrypt-ownership-98f5bf63",
+        "evidence/material-improvements/dnscrypt-ownership-eed03bdb",
         "evidence/material-improvements/dnscrypt-ownership-current"
       ],
       "checker": "tools/reference/verify_dnscrypt_resources.py"

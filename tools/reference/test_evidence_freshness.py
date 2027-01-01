@@ -350,6 +350,7 @@ class CampaignManifestInputs(unittest.TestCase):
             (FOLDER.parent / 'dnscrypt-ownership-f743a539').relative_to(ROOT).as_posix(),
             (FOLDER.parent / 'dnscrypt-ownership-f61434e2').relative_to(ROOT).as_posix(),
             (FOLDER.parent / 'dnscrypt-ownership-83de0832').relative_to(ROOT).as_posix(),
+            (FOLDER.parent / 'dnscrypt-ownership-eed03bdb').relative_to(ROOT).as_posix(),
             'tools/reference/runtime_qualification.py', 'tools/reference/committed_sources.py',
             'tools/reference/compare_policy_lists.py', '.github/workflows/verify.yml',
             '.github/workflows/q046-resource-capture.yml',
