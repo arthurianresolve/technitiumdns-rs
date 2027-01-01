@@ -401,8 +401,9 @@ off and debug info disabled. The new two-peer case also has its own focused
 pass. At that revision, no pinned-original resource telemetry or independent Q046
 review had been produced. The later paired captures are recorded in the
 [Q046 original report](original-resource-reporting/README.md) and
-[candidate comparison](candidate-resource-comparison.json); independent review
-remains pending. At that revision, the resolver and wire changes reopened
+[candidate comparison](candidate-resource-comparison.json); the current
+schema-7 pair is at `553787de`, and independent review remains pending. At
+that revision, the resolver and wire changes reopened
 18 registered S03–S06 campaigns. The integrated verifier stopped at the
 earlier forwarding build.
 

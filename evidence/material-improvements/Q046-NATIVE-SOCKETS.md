@@ -21,51 +21,55 @@ separate scopes. Broader residency and pressure qualification remain open.
 
 <!-- replay status -->
 
-- Selected [Q046 configured routes](candidate-resource-comparison.json) from `044c1f6a`.
+- Selected [Q046 configured routes](candidate-resource-comparison.json) from `553787de`.
 - Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `8faca37c`.
 - [Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded `q046-dnscrypt-ownership` as **passed**.
 
 <!-- end replay status -->
 
 <a name="current-schema-7-pair"></a>
-## Current schema-7 pair at `044c1f6a`
+## Current schema-7 pair at `553787de`
 
 The two isolated candidate captures bind to source
-`044c1f6a33109d5f31befc65e0b3089759009b54`. Both use Rust 1.99.1,
-`x86_64-unknown-linux-gnu`, the default feature set and the same daemon
-SHA-256. Their distinct network namespaces and process IDs are retained in the
-reports. The earlier hosted workflow artifact `18378975695` at `e0ab8770` is
-historical; its archive SHA-256 was
+`553787de4508d558085d3d74853987e10249ec53`. Both use Rust 1.99.1,
+`x86_64-unknown-linux-gnu`, the default feature set and daemon SHA-256
+`39a49b782f4513179339f55971d63c7a591abc8f0fd0f1fe392331e23e139a68`.
+Their distinct network namespaces and process IDs are retained in the reports.
+The earlier hosted workflow artifact `18378975695` at `e0ab8770` is historical;
+its archive SHA-256 was
 `3cfb31b1cfb209df82e8122884f13515ec167c564547e7f845eb36b323ab99a4`.
 
 The pair maps all 13 original configured-route fields and records 26
 candidate-only fields. It checked 42 samples in each capture and rejected all
-67 candidate plus 14 original negative controls. Its source-bound verifier
-reproduces the comparison. The original does not expose equivalent native
-socket-owner or Hickory cache gauges, so those observations remain
-candidate-only. Independent review is pending; this evidence does not close
-Q046 or S01.
+67 candidate plus 14 original negative controls against both retained original
+cohorts. The source-bound verifier regenerates both comparisons from the same
+two candidate reports and checks the exact seven-file original observer
+inventory. The original does not expose equivalent native socket-owner or
+Hickory cache gauges, so those observations remain candidate-only. Independent
+review is pending; this evidence does not close Q046 or S01.
 
-Committed report SHA-256 values are
-`5d1b60b2fe8507e6553d7733ac3eb1a50c8b0c06f243bc5e0cf2439e540dc489` for
-candidate A,
-`cf54834882bd6ae66d45a566a413328fd091c21714f1b0ff76c1d03e7f92b764` for
-candidate B and
-`1377a530a7f4560a3b5daecd2417c338969ad41e3e65627aeef356d6aa50de1f` for the
-comparison.
+Committed candidate A and candidate B SHA-256 values are
+`645a5c1ae6611271238067e842037cedc53027eb647b9276fb85fa21feedea9e` and
+`41984c68e07cd3da716cf1f15449365456a8993d9bf731ab3b4426e0b6f0545d`. The
+baseline comparison SHA-256 is
+`a5368080eb1b9f97a0e71062fc4b794ce859fe2bfb7c3432ce6591a4c5683522`; the
+supplemental-original comparison SHA-256 is
+`be21d8cb0cc8214c2d80b6f2a46068d6defcb65d45b5a5a8ad9050b61e37286e`.
 
 The previous configured-route pair at `b28217e9` and DNSCrypt lifecycle pair
 at `eed03bdb` are historical after the native failure-cache source update.
-The earlier route pair is preserved in [the `98f5bf63` archive](q046-configured-98f5bf63/README.md).
+The immediately prior route pair at `044c1f6a` is preserved in the
+[`044c1f6a` archive](q046-configured-044c1f6a/README.md); the older
+[`98f5bf63` archive](q046-configured-98f5bf63/README.md) remains available.
 
 ## Supplemental original resource repeat
 
 The [supplemental original repeat](original-resource-reporting/q046-repeat-20270101/README.md)
-adds two fresh pinned-original processes and replays the selected Rust pair
-against those observations. It matches the same 13 original fields while
-leaving the selected baseline unchanged. The Rust captures remain bound to
-`044c1f6a`; no candidate daemon was recaptured. Independent review, unmeasured
-resource owners, structural coverage, and S01 acceptance remain open.
+adds two fresh pinned-original processes. The selected Rust reports at
+`553787de` replay against this cohort as well as the earlier pinned-original
+baseline, mapping the same 13 original fields. Both comparisons use the same
+candidate report pair. Independent review, unmeasured resource owners,
+structural coverage and S01 acceptance remain open.
 
 ## DNSCrypt lifecycle evidence
 
@@ -635,9 +639,10 @@ python3 -B tools/decision-coverage/q046_forwarder_shutdown.py \
 
 The prior configured-route pair at `7a4cb808` and DNSCrypt pair at `9849ac02`
 are historical because `crates/tdnsd/src/main.rs` changed in shutdown-drain
-commits `504c6fe1` and `43505a77`. The route pair was refreshed at `b28217e9`,
-and the DNSCrypt pair at `eed03bdb`. Both current-source verifiers pass.
-These refreshes do not requalify the separate native-socket condition map,
+commits `504c6fe1` and `43505a77`. At that stage, the route pair was refreshed
+at `b28217e9` and the DNSCrypt pair at `eed03bdb`; both passed their
+then-current source verifiers. The later selected pairs are listed at the top
+of this record. These refreshes do not requalify the separate native-socket condition map,
 complete critical decision coverage, or close independent review and S01
 acceptance.
 
