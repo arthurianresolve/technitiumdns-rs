@@ -4,6 +4,7 @@ import unittest
 
 import ecs_maximum_copies
 import verify_s03_http_physical
+import verify_quiescence_copies
 
 
 class ImageBoundMappingTests(unittest.TestCase):
@@ -33,6 +34,13 @@ class ImageBoundMappingTests(unittest.TestCase):
         disposition['functions']['symbol']['physical_counter_records'][1]['physical_record'] = 5259
         with self.assertRaisesRegex(ValueError, 'mapping or physical records differ'):
             ecs_maximum_copies.bound_layout(disposition, 'symbol')
+
+    def test_current_native_quiescence_report_version_is_registered(self):
+        self.assertEqual(
+            verify_quiescence_copies.NATIVE_RESOURCE_VERSIONS[
+                'be94763140c7c795cdc37310c979f7259e3c6091c7faed5e02941d41dcf52d14'],
+            7,
+        )
 
 
 if __name__ == '__main__':
