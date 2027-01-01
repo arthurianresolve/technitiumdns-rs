@@ -64,8 +64,14 @@ The feature-enabled DNSCrypt lifecycle was recaptured from `f04f2270` in two
 isolated daemon processes. Its 14 lifecycle samples, four peer requests, four
 client replies and 24 listener observations pass the candidate and pinned
 current-source verifier. Original DNSCrypt counters remain unmeasured, and
-independent review and S01 acceptance remain open. No full 36-campaign replay
+independent review and S01 acceptance remain open. No full 37-campaign replay
 has been published.
+
+The selected DNSCrypt campaign [replay at `397dc100`](replay-q046-dnscrypt-397dc100.json)
+passed with `unchanged_inputs` after its baseline was moved to the successfully
+requalified capture commit `53536b49`. The earlier replay at `53536b49` is
+retained with `requalification_required` inputs. These runs cover this
+registered campaign only, not the full registry.
 
 Native failure-cache ownership now has a charged-byte budget derived from the
 configured answer-cache byte budget and capped at 1 MiB. The native resource
