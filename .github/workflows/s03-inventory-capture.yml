@@ -183,12 +183,13 @@ jobs:
             --instrumented "$instrumented" --ordinary "$ordinary"
           cp "$work/http/report.json" "$GITHUB_WORKSPACE/$cohort/http-physical.json"
 
+          outer_ecs_namespace=$(readlink /proc/self/ns/net)
           # shellcheck disable=SC2016
           unshare --user --map-root-user --net -- sh -euc '
             ip link set lo up
-            python3 -B tools/reference/ecs_maximum_copies.py "$1" \
-              --instrumented "$2" --ordinary "$3"
-          ' sh "$work/ecs" "$instrumented" "$ordinary"
+            TDNS_ECS_PARENT_NETNS="$1" python3 -B tools/reference/ecs_maximum_copies.py "$2" \
+              --instrumented "$3" --ordinary "$4"
+          ' sh "$outer_ecs_namespace" "$work/ecs" "$instrumented" "$ordinary"
           cp "$work/ecs/report.json" "$GITHUB_WORKSPACE/$cohort/ecs-maximum-copies.json"
 
           outer_namespace=$(readlink /proc/self/ns/net)
