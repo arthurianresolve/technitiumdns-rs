@@ -22,7 +22,10 @@ sys.path.insert(0, str(ROOT/'tools/decision-coverage'))
 import s03_http_physical as capture
 
 REPORT = CURRENT/'http-physical.json'
-REPORT_HASH = '1e6ed8dd1ad3ce3b7accb97a509f4072e9460c823135dfbf303935290187daf6'
+REPORT_HASHES = {
+    'current-refresh-b882dd79': '1e6ed8dd1ad3ce3b7accb97a509f4072e9460c823135dfbf303935290187daf6',
+    'current-refresh-281598fe': 'fabb2352348396b352d967f1e70f51cddcd5a42c2da1a3ad943326ff9509a8ad',
+}
 ARCHIVE = ROOT/'evidence/s03/http-physical-pairs/report.json'
 ARCHIVE_HASH = '2bd5f9028b1fd1cb6cb43f19a205a730e9f4a70bb19ab4131348dd4df0f40aa4'
 AUTHORITY = 'fdeecd1832ef73e69c05c1397e2d6f7356b32897eba3b56e65f1dbea230d75e4'
@@ -175,7 +178,9 @@ def verify(work=None, *, require_current=True, report_path=None, binary=None):
         path = Path(report_path)
         digest = None
     else:
-        path, digest = (REPORT, REPORT_HASH) if require_current else (ARCHIVE, ARCHIVE_HASH)
+        digest = REPORT_HASHES.get(REPORT.parent.name) if require_current else ARCHIVE_HASH
+        path = REPORT if require_current else ARCHIVE
+        require(digest is not None, 'selected HTTP physical report has no pinned digest')
     data = path.read_bytes()
     if digest is not None:
         require(sha256(data).hexdigest() == digest, 'HTTP physical report changed')

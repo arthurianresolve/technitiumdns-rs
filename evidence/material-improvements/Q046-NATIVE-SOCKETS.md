@@ -19,6 +19,14 @@ listener socket; this monitor does not attribute daemon transport sockets.
 The default-feature schema-7 pair and the feature-enabled lifecycle pair have
 separate scopes. Broader residency and pressure qualification remain open.
 
+<!-- replay status -->
+
+- Selected [Q046 configured routes](candidate-resource-comparison.json) from `e0ab8770`.
+- Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `cf9c8da0`.
+- [Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded `q046-dnscrypt-ownership` as **passed**.
+
+<!-- end replay status -->
+
 <a name="current-schema-7-pair"></a>
 ## Current schema-7 pair at `e0ab8770`
 

@@ -21,7 +21,10 @@ from runtime_source import same_runtime_source
 cases = capture.cases
 from s03_cohort import CURRENT
 REPORT = CURRENT/'listener-socket.json'
-REPORT_SHA256 = 'fd3066a97096b7d53b897662efea057dd255c6dcd0dc051ddf94b963b920b69c'
+REPORT_SHA256 = {
+    'current-refresh-b882dd79': 'fd3066a97096b7d53b897662efea057dd255c6dcd0dc051ddf94b963b920b69c',
+    'current-refresh-281598fe': '9ab0b50e95bad967f2b266b61ef960b16d936281010b779c25e47221aada3c91',
+}
 
 
 def require(value, message):
@@ -237,7 +240,9 @@ def read_report(path=None):
     path = REPORT if path is None else Path(path)
     data = path.read_bytes()
     if pinned_selection:
-        require(sha256(data).hexdigest() == REPORT_SHA256, 'submitted listener report digest differs')
+        expected = REPORT_SHA256.get(path.parent.name)
+        require(expected is not None and sha256(data).hexdigest() == expected,
+                'submitted listener report digest differs')
     return json.loads(data)
 
 

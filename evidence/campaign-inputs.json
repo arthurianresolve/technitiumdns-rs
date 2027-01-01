@@ -1373,7 +1373,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
-        "evidence/s03/current-refresh-b882dd79",
+        "evidence/s03/current-refresh-281598fe",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/actions/reference-python/action.yml"
       ],
@@ -1426,7 +1426,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
-        "evidence/s03/current-refresh-b882dd79",
+        "evidence/s03/current-refresh-281598fe",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/actions/reference-python/action.yml"
       ],
@@ -1477,7 +1477,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
-        "evidence/s03/current-refresh-b882dd79",
+        "evidence/s03/current-refresh-281598fe",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/workflows/s03-inventory-capture.yml",
         ".github/actions/reference-python/action.yml"
@@ -1530,7 +1530,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
-        "evidence/s03/current-refresh-b882dd79",
+        "evidence/s03/current-refresh-281598fe",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/workflows/s03-inventory-capture.yml",
         ".github/actions/reference-python/action.yml"
@@ -1583,7 +1583,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
-        "evidence/s03/current-refresh-b882dd79",
+        "evidence/s03/current-refresh-281598fe",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/workflows/s03-inventory-capture.yml",
         ".github/actions/reference-python/action.yml"
@@ -1637,7 +1637,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
-        "evidence/s03/current-refresh-b882dd79",
+        "evidence/s03/current-refresh-281598fe",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/workflows/s03-inventory-capture.yml",
         ".github/actions/reference-python/action.yml"
@@ -2776,7 +2776,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
-        "evidence/s03/current-refresh-b882dd79",
+        "evidence/s03/current-refresh-281598fe",
         "evidence/s03/current-refresh-dd8d505c",
         ".github/workflows/s03-inventory-capture.yml",
         ".github/actions/reference-python/action.yml"
@@ -2872,7 +2872,7 @@
         "evidence/s03/current-refresh-44e29645",
         "evidence/s03/current-cohort.json",
         "evidence/s03/current-refresh-4d5426ec",
-        "evidence/s03/current-refresh-b882dd79",
+        "evidence/s03/current-refresh-281598fe",
         "evidence/s03/current-refresh-dd8d505c"
       ],
       "checker": "tools/reference/verify_current_policy.py",

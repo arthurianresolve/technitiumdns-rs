@@ -130,7 +130,7 @@ class QuiescenceCopiesTests(unittest.TestCase):
             for frame in row['observations']['frames']:
                 if frame['native'] is not None:
                     frame['native']['version'] = 6
-        with self.assertRaisesRegex(ValueError, 'idle quiescence ownership or decision differs'):
+        with self.assertRaisesRegex(ValueError, 'idle quiescence schema version differs from its source'):
             validate(report, cohort=cohort, require_current=False)
 
     def test_schema_six_image_cannot_borrow_an_older_native_report(self):
@@ -141,7 +141,7 @@ class QuiescenceCopiesTests(unittest.TestCase):
                     if frame['native'] is not None:
                         frame['native']['version'] = version
             with self.subTest(version=version):
-                with self.assertRaisesRegex(ValueError, 'idle quiescence ownership or decision differs'):
+                with self.assertRaisesRegex(ValueError, 'idle quiescence schema version differs from its source'):
                     validate(report, require_current=False)
 
 

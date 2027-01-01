@@ -1,13 +1,17 @@
 # S03 decision observations
 
-## Current release scope mapping
+## Last six-scope release mapping
 
-The current-source [`b882dd79` cohort](current-refresh-b882dd79/README.md)
-now has a release-bound six-scope function-anchor map at
+The archived [`b882dd79` cohort](current-refresh-b882dd79/README.md) contains
+the last release-bound six-scope function-anchor map at
 [`release-scope-mapping.json`](current-refresh-b882dd79/release-scope-mapping.json).
+It predates the selected [`281598fe` transport cohort](current-refresh-281598fe/README.md),
+which includes a runtime change in `crates/tdns-resolver/src/pool.rs`. The
+six-scope map therefore remains historical pending current-source requalification.
 The older [`critical-coverage-status.json`](critical-coverage-status.json)
 is tied to source `25cdaf3c` and must be treated as historical. The current map
-relocates candidate functions and carries forward current file-owner proposals,
+relocates candidate functions and carries forward file-owner proposals for its
+captured revision,
 but leaves source classification, shared S03/S05 ownership, exact
 condition-to-occurrence attribution, per-case release pairs, and the complete
 critical denominator open. It grants no pair credit or coverage percentage.

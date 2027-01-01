@@ -21,7 +21,10 @@ from runtime_source import same_runtime_source, validate_runtime_source
 
 
 REPORT = CURRENT / 'quiescence-copies.json'
-REPORT_SHA = 'ccbfdd7f72d143dd07121ee4efaa600349bc7c2084cd531cf25ed6d7db386b39'
+REPORT_SHAS = {
+    'current-refresh-b882dd79': 'ccbfdd7f72d143dd07121ee4efaa600349bc7c2084cd531cf25ed6d7db386b39',
+    'current-refresh-281598fe': '9e81d862b3ba3559cd68d5c7c0275486128bb53bc8d6a6797e2939642f32a774',
+}
 IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
 RECORDS = dict(explicit=14269, native=19241)
 SHARED_IMAGE = '4e1300a7763cd3c56c54f9e07573f3652d7d2f3e6cd7fe11d3f1848a755cd18b'
@@ -293,7 +296,8 @@ def validate(report, *, cohort=CURRENT, require_current=True):
 
 def verify(*, require_current=True):
     """Verify the archive identity and, by default, require current source."""
-    require(REPORT_SHA is not None and sha(REPORT) == REPORT_SHA, 'quiescence archive is not pinned or changed')
+    expected = REPORT_SHAS.get(REPORT.parent.name)
+    require(expected is not None and sha(REPORT) == expected, 'quiescence archive is not pinned or changed')
     return validate(json.loads(REPORT.read_bytes()), require_current=require_current)
 
 

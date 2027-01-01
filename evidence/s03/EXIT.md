@@ -50,7 +50,7 @@ The prerequisite references are the [S00 source build](../s00/build.json),
 
 <!-- replay status -->
 
-- Selected [S03 transport inventory](current-refresh-b882dd79/summary.json) from `b882dd79`.
+- Selected [S03 transport inventory](current-refresh-281598fe/summary.json) from `281598fe`.
 - [Replay at `c0a58dcd`](../material-improvements/replay-c0a58dcd.json) recorded `transport-inventory` as **failed**.
 
 <!-- end replay status -->
@@ -64,11 +64,12 @@ undetermined.
 
 The [release](release-harness-current-035e6622/README.md),
 [UDP receive](receive-harness-035e6622/README.md) and
-[listener TLS](listener-tls-current-035e6622/README.md) harnesses were
-requalified against source commit `035e6622` after the daemon input files
-changed. Their current-source audit replays pass and retain zero accepted
-pairs. The previous `63a2c9c9` captures remain archived; independent review,
-the release denominator and overall coverage remain open.
+[listener TLS](listener-tls-current-035e6622/README.md) harnesses bind to
+`035e6622`. They are historical now that the selected `281598fe` cohort
+includes a runtime change in `crates/tdns-resolver/src/pool.rs`. Their source
+requalification is open; the archived harnesses retain zero accepted pair
+credit. Independent review, the release denominator and overall coverage
+remain open.
 
 ### Structural evidence at `a7330b6f`
 

@@ -209,7 +209,8 @@ jobs:
           python3 -B tools/transport/multi_interface_udp.py verify \
             "$GITHUB_WORKSPACE/$cohort/multi-interface-udp.json"
           python3 -B tools/reference/verify_s03_client_admission_cli.py \
-            "$GITHUB_WORKSPACE/$cohort/client-admission-cli.json"
+            "$GITHUB_WORKSPACE/$cohort/client-admission-cli.json" \
+            --work "$work/client" --binary "$instrumented"
           python3 -B tools/reference/verify_s03_listener_socket.py \
             "$GITHUB_WORKSPACE/$cohort/listener-socket.json" \
             --work "$work/listener" --binary "$instrumented"
