@@ -14,8 +14,10 @@ from verify_s05_gap_evidence import validate_integrated_build
 from verify_integrated_denial_supplement import verify as verify_denial_supplement
 
 FOLDER = trials.FOLDER
-CURRENT_DENIAL = trials.ROOT / 'evidence/s05/denial-current-22c13e01'
-CURRENT_DENIAL_SHA = '7632437a9f928edb2e561ba3caed6de3fb75f08c10484101d44b118fcbb710eb'
+CURRENT_DENIAL = trials.ROOT / 'evidence/s05/denial-current-fde05d41'
+CURRENT_DENIAL_SHA = 'b8e1a76389394626d26177a32d7247f52676bc743dfe73e8e35156789c52d6b4'
+ARCHIVED_CURRENT_DENIAL = trials.ROOT / 'evidence/s05/denial-current-22c13e01'
+ARCHIVED_CURRENT_DENIAL_SHA = '7632437a9f928edb2e561ba3caed6de3fb75f08c10484101d44b118fcbb710eb'
 ARCHIVED_DENIAL_SHA = '471df26de07d950c2068f74a2aaf270a9fccf633987a9a4dca59fe6de003f392'
 
 
@@ -41,13 +43,16 @@ def check_processes(seen, pids):
 
 
 def verify_archived_denial():
-    """Keep the superseded current-source pair independently integrity-checked."""
+    """Keep both superseded denial captures independently archive-qualified."""
     folder = trials.FOLDER / 'current-denial-refresh'
     spec, original = denial.inputs_and_reference()
     denial.check_fixture(spec, original)
     verify_group(trials.ROOT, sorted(folder.glob('*.json')), ARCHIVED_DENIAL_SHA,
                  'archived integrated forwarder denial refresh')
     denial.verify_export(folder, spec, original, require_current=False)
+    verify_group(trials.ROOT, sorted(ARCHIVED_CURRENT_DENIAL.glob('*.json')),
+                 ARCHIVED_CURRENT_DENIAL_SHA, 'archived current-source denial pair')
+    denial.verify_export(ARCHIVED_CURRENT_DENIAL, spec, original, require_current=False)
 
 
 def check_matrix(build, seen):

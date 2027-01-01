@@ -17,5 +17,5 @@ python3 -B tools/reference/verify_integrated_forwarder.py
 
 This refresh covers wire and upstream-work observations. The parent integrated
 bundle's cache-publication reports remain tied to their original source and
-build. The newer [current-source pair](../../denial-current-22c13e01/README.md)
-is bound to `22c13e01`. Independent review remains pending.
+build. The newer [current-source pair](../../denial-current-fde05d41/README.md)
+is bound to the `fde05d41` runtime. Independent review remains pending.

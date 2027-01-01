@@ -29,9 +29,13 @@ class CurrentIntegratedAuthorityTests(unittest.TestCase):
     def write(self, name, record):
         (self.folder / name).write_text(json.dumps(record))
 
-    def test_pinned_authority_pair_passes(self):
-        result = self.run_verifier()
+    def test_pinned_authority_pair_remains_archive_qualified(self):
+        result = self.run_verifier(require_current=False)
         self.assertEqual((result['runs'], result['authority_controls']), (2, 94))
+
+    def test_current_source_mode_rejects_the_stale_pool_snapshot(self):
+        with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+            self.run_verifier(require_current=True)
 
     def test_archive_mode_accepts_the_pinned_capture_without_current_source_credit(self):
         result = self.run_verifier(require_current=False)
@@ -45,21 +49,21 @@ class CurrentIntegratedAuthorityTests(unittest.TestCase):
     def test_results_must_match_the_frozen_baseline(self):
         with patch.object(verifier, 'same_record', return_value=False), \
                 self.assertRaisesRegex(ValueError, 'frozen baseline'):
-            self.run_verifier()
+            self.run_verifier(require_current=False)
 
     def test_validation_peer_tree_substitution_is_rejected(self):
         build = self.read('build.json')
         build['peer']['tree'] = '0' * 40
         self.write('build.json', build)
         with self.assertRaisesRegex(ValueError, 'build identity'):
-            self.run_verifier()
+            self.run_verifier(require_current=False)
 
     def test_peer_binary_substitution_is_rejected(self):
         record = self.read('build.json')
         record['peer']['binary_sha256'] = '0' * 64
         self.write('build.json', record)
         with self.assertRaisesRegex(ValueError, 'binary lacks'):
-            self.run_verifier()
+            self.run_verifier(require_current=False)
 
     def test_shared_process_identity_across_repetitions_is_rejected(self):
         first = self.read('integrated-a.json')
@@ -70,7 +74,7 @@ class CurrentIntegratedAuthorityTests(unittest.TestCase):
         build['reports']['integrated-b.json'] = verifier.sha256(self.folder / 'integrated-b.json')
         self.write('build.json', build)
         with self.assertRaisesRegex(ValueError, 'independent current integrated authority runs differ'):
-            self.run_verifier()
+            self.run_verifier(require_current=False)
 
     def test_missing_signed_control_is_rejected(self):
         record = self.read('integrated-a.json')
@@ -80,7 +84,7 @@ class CurrentIntegratedAuthorityTests(unittest.TestCase):
         build['reports']['integrated-a.json'] = verifier.sha256(self.folder / 'integrated-a.json')
         self.write('build.json', build)
         with self.assertRaisesRegex(ValueError, 'integrated route coverage differs|integrated proof controls missing'):
-            self.run_verifier()
+            self.run_verifier(require_current=False)
 
 
 if __name__ == '__main__':

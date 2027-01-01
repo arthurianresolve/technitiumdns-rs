@@ -114,9 +114,9 @@
         "evidence/s05/native-waiter-lifecycle-06311073/report.json",
         "evidence/s05/native-waiter-lifecycle-dff63aee/inputs.json",
         "evidence/s05/native-waiter-lifecycle-dff63aee/report.json",
-"evidence/s05/native-waiter-lifecycle-dff63aee/README.md",
-"evidence/s05/native-waiter-lifecycle-94451ca0/inputs.json",
-"evidence/s05/native-waiter-lifecycle-94451ca0/report.json"
+        "evidence/s05/native-waiter-lifecycle-dff63aee/README.md",
+        "evidence/s05/native-waiter-lifecycle-94451ca0/inputs.json",
+        "evidence/s05/native-waiter-lifecycle-94451ca0/report.json"
       ],
       "checker": "tools/reference/verify_native_waiter_lifecycle.py",
       "exclude_inputs": [
@@ -1303,10 +1303,14 @@
         "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/raw-a.json",
         "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/raw-b.json",
         "evidence/s05/integrated-forwarder-0ef9624d/current-denial-refresh/README.md",
+        "evidence/s05/denial-current-fde05d41/candidate-a.json",
+        "evidence/s05/denial-current-fde05d41/candidate-b.json",
+        "evidence/s05/denial-current-fde05d41/comparison.json",
         "evidence/s05/denial-current-22c13e01/candidate-a.json",
         "evidence/s05/denial-current-22c13e01/candidate-b.json",
         "evidence/s05/denial-current-22c13e01/comparison.json",
         "evidence/s05/integrated-forwarder-0ef9624d/README.md",
+        "evidence/s05/forwarder-regressions-4e8cfc50/report.json",
         "evidence/s05/integrated-forwarder-current-source-requalification.json",
         "evidence/s05/integrated-forwarder-current-source-requalification.md",
         "evidence/material-improvements/q046-native-quiescence-integrated.json"
@@ -3175,8 +3179,8 @@
         "evidence/s05/native-route-pairs-83de0832",
         "evidence/s05/native-route-pairs-6dff0228",
         "evidence/s05/native-route-pairs-b142287c",
-"evidence/s05/native-route-pairs-d8bcf338",
-"evidence/s05/native-route-pairs-9a2530b8"
+        "evidence/s05/native-route-pairs-d8bcf338",
+        "evidence/s05/native-route-pairs-9a2530b8"
       ],
       "checker": "tools/reference/verify_native_route_pairs.py"
     },

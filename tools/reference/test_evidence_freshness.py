@@ -410,6 +410,8 @@ class CampaignManifestInputs(unittest.TestCase):
         for path in sorted(forward):
             if path.endswith('/build.json'):
                 forward.update(json.loads((root / path).read_bytes()).get('inputs_sha256', {}))
+        forward.update(f'evidence/s05/denial-current-fde05d41/{name}.json'
+                       for name in ('candidate-a', 'candidate-b', 'comparison'))
         forward.update(f'evidence/s05/denial-current-22c13e01/{name}.json'
                        for name in ('candidate-a', 'candidate-b', 'comparison'))
         self.check_inputs('integrated-forwarder', forward)

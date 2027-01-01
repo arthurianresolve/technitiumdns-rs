@@ -2,12 +2,10 @@
 
 import copy
 import json
-from pathlib import Path
-import shutil
 import unittest
 from unittest.mock import patch
 
-from runtime_test_fixture import ROOT as WORKSPACE_ROOT, S05_FORWARDER_FIXTURE, checkout, recorded_runtime
+from runtime_test_fixture import ROOT as WORKSPACE_ROOT, S05_FORWARDER_FIXTURE, recorded_runtime
 import verify_integrated_forwarder as integrated
 import verify_forwarder_trials as trials
 
@@ -21,9 +19,6 @@ class IntegratedForwarderTests(unittest.TestCase):
                                                'verify_s05_gap_evidence', 'check_signed_ecs_overlap',
                                                'replay_native_ecs_zero_denial', 'verify_integrated_denial_supplement',
                                                'verify_integrated_forwarder'))
-        shutil.copytree(WORKSPACE_ROOT / 'evidence/s05/denial-current-22c13e01',
-                        checkout(S05_FORWARDER_FIXTURE) / 'evidence/s05/denial-current-22c13e01',
-                        dirs_exist_ok=True)
         trials.CURRENT_SOURCE_REQUALIFICATION = (
             WORKSPACE_ROOT / 'evidence/s05/integrated-forwarder-current-source-requalification.json')
         cls.build = integrated.read('build.json')
@@ -36,8 +31,14 @@ class IntegratedForwarderTests(unittest.TestCase):
                                                           trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes())['current_source_commit'],
                                                       current_denial_source_commit=json.loads(
                                                           trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes())['current_denial_source_commit'],
-                                                      runtime_changed_paths=['crates/tdnsd/src/main.rs'],
+                                                      runtime_changed_paths=[
+                                                          'crates/tdns-resolver/src/pool.rs',
+                                                          'crates/tdnsd/src/main.rs',
+                                                      ],
                                                       forwarding_tests=134, q046_shutdown_tests=1,
+                                                      resolver_pool_tests=json.loads(
+                                                          trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes()
+                                                      )['current_pool_regression']['test_result']['passed'],
                                                       full_process_matrix_replayed=False,
                                                       review_status='candidate source-scope requalification; independent review pending'),
                                                   authority_controls=94, signed_ecs_replies=512,
@@ -56,19 +57,24 @@ class IntegratedForwarderTests(unittest.TestCase):
             return sorted((*original(root, before, after), 'crates/tdns-policy/src/lib.rs'))
 
         with patch.object(trials, 'runtime_changes', side_effect=changed):
-            with self.assertRaisesRegex(ValueError, 'runtime changes exceed the shutdown-only scope'):
+            with self.assertRaisesRegex(ValueError, 'runtime changes exceed the requalified source inventory'):
                 integrated.verify()
 
     def test_source_requalification_rejects_scope_and_result_mutations(self):
         record = json.loads(trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes())
         mutations = (
             (lambda item: item.update(runtime_changed_paths=['crates/tdns-resolver/src/pool.rs']),
-             'runtime changes exceed the shutdown-only scope'),
-            (lambda item: item.update(main_diff_sha256='0' * 64), 'shutdown diff changed'),
+             'runtime changes exceed the requalified source inventory'),
+            (lambda item: item['runtime_source_changes'][0].update(diff_sha256='0' * 64),
+             'source delta changed'),
+            (lambda item: item['runtime_source_changes'][0].update(path='crates/tdns-policy/src/lib.rs'),
+             'runtime changes exceed the requalified source inventory'),
             (lambda item: item['current_forwarding_test_run']['test_result'].update(passed=133),
-             'current-source forwarding test replay is incomplete'),
+             'current-source forwarding test receipt differs from the release capture'),
             (lambda item: item['current_forwarding_test_run'].update(test_binary_sha256='0'*64),
-             'current-source forwarding test replay is incomplete'),
+             'current-source forwarding test receipt differs from the release capture'),
+            (lambda item: item['current_pool_regression']['test_result'].update(failed=1),
+             'current-source resolver pool receipt differs from the release capture'),
             (lambda item: item['q046_integrated_condition_capture'].update(path='../outside.json'),
              'Q046 integrated condition capture path differs'),
             (lambda item: item['q046_integrated_condition_capture'].update(sha256='0' * 64),

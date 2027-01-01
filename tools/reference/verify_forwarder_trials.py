@@ -18,6 +18,7 @@ from runtime_source import (
     VERIFICATION_PATHS,
     dirty_runtime_inputs,
     dirty_verification_inputs,
+    is_runtime_input,
     runtime_changes,
     runtime_objects,
     same_runtime_source,
@@ -64,7 +65,7 @@ PRE_4D5426_FOLDER = S05 / 'integrated-forwarder-4d5426ec'
 PRE_C76_FOLDER = S05 / 'integrated-forwarder-c76eb208'
 FOLDER = S05 / 'integrated-forwarder-0ef9624d'
 CURRENT_SOURCE_REQUALIFICATION = S05 / 'integrated-forwarder-current-source-requalification.json'
-CURRENT_SOURCE_REQUALIFICATION_SHA = '98341fc34505859fec09bee540a07e89723d5e92ec295b971a3aa547caadb539'
+CURRENT_SOURCE_REQUALIFICATION_SHA = 'dfe7bd8f0156e168499bbc29ac267f82cea06c85a980a1cf19d1a6aaa2828150'
 Q046_INTEGRATED_PATH = 'evidence/material-improvements/q046-native-quiescence-integrated.json'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
@@ -169,7 +170,7 @@ def _git_text(*args):
 
 
 def validate_current_source_requalification(build, record=None):
-    """Verify the narrowly scoped Q046 shutdown change after the S05 capture."""
+    """Verify the Q046 shutdown and resolver-pool changes after the S05 capture."""
     if record is None:
         raw = CURRENT_SOURCE_REQUALIFICATION.read_bytes()
         require(sha256(raw).hexdigest() == CURRENT_SOURCE_REQUALIFICATION_SHA,
@@ -177,7 +178,7 @@ def validate_current_source_requalification(build, record=None):
         record = json.loads(raw)
     base = build['source_commit']
     current = record['current_source_commit']
-    require(record.get('schema') == 'technitiumdns-rs.integrated-forwarder-source-requalification.v1'
+    require(record.get('schema') == 'technitiumdns-rs.integrated-forwarder-source-requalification.v2'
             and record.get('base_source_commit') == base
             and re.fullmatch('[a-f0-9]{40}', current) is not None
             and subprocess.run(['git', 'merge-base', '--is-ancestor', current, 'HEAD'],
@@ -194,9 +195,55 @@ def validate_current_source_requalification(build, record=None):
             and not dirty_runtime_inputs(ROOT) and not dirty_verification_inputs(ROOT)
             and not ignored_config,
             'integrated-forwarder current runtime source is dirty or mismatched')
-    require(record['runtime_changed_paths'] == ['crates/tdnsd/src/main.rs']
-            and runtime_changes(ROOT, base, current) == record['runtime_changed_paths'],
-            'integrated-forwarder runtime changes exceed the shutdown-only scope')
+    expected_paths = ['crates/tdns-resolver/src/pool.rs', 'crates/tdnsd/src/main.rs']
+    source_changes = record.get('runtime_source_changes')
+    require(record['runtime_changed_paths'] == expected_paths
+            and runtime_changes(ROOT, base, current) == expected_paths
+            and isinstance(source_changes, list)
+            and [change.get('path') for change in source_changes] == expected_paths,
+            'integrated-forwarder runtime changes exceed the requalified source inventory')
+    for change in source_changes:
+        path = change['path']
+        diff = subprocess.check_output(
+            ['git', 'diff', '--no-ext-diff', '--no-color', '--unified=0',
+             f'{base}..{current}', '--', path], cwd=ROOT,
+        )
+        require(change.get('base_git_blob') == _git_text('rev-parse', f'{base}:{path}')
+                and change.get('current_git_blob') == _git_text('rev-parse', f'{current}:{path}')
+                and re.fullmatch('[a-f0-9]{64}', change.get('diff_sha256', '')) is not None
+                and sha256(diff).hexdigest() == change['diff_sha256'],
+                f'integrated-forwarder source delta changed: {path}')
+    release_capture = record.get('release_regression_capture')
+    require(type(release_capture) is dict
+            and set(release_capture) == {
+                'path', 'sha256', 'workflow_run_id', 'workflow_artifact', 'source_commit',
+            }
+            and re.fullmatch(r'evidence/s05/forwarder-regressions-[a-f0-9]{8}/report\.json',
+                             release_capture.get('path', '')) is not None
+            and type(release_capture.get('workflow_run_id')) is int
+            and release_capture['workflow_run_id'] > 0
+            and release_capture.get('source_commit') == current,
+            'integrated-forwarder release regression capture identity differs')
+    release_path = ROOT / release_capture['path']
+    require(re.fullmatch('[a-f0-9]{64}', release_capture.get('sha256', '')) is not None
+            and sha256(release_path.read_bytes()).hexdigest() == release_capture['sha256'],
+            'integrated-forwarder release regression capture digest differs')
+    release_report = json.loads(release_path.read_bytes())
+    require(release_report.get('schema') == 'technitiumdns-rs.forwarding-regression-capture.v1'
+            and release_report.get('source_commit') == current
+            and release_report.get('current_runtime_source_sha256') == runtime_digest
+            and set(release_report.get('tests', {})) == {
+                'forwarding_config', 'q046_shutdown', 'resolver_pool',
+            },
+            'integrated-forwarder release regression capture source differs')
+    current_test_inputs = record.get('current_forwarding_test_inputs')
+    require(type(current_test_inputs) is dict
+            and current_test_inputs.get('source_commit') == current
+            and type(current_test_inputs.get('inputs_sha256')) is dict
+            and set(current_test_inputs['inputs_sha256']) == forwarding_test_inputs(ROOT, current)
+            and current_test_inputs['inputs_sha256']
+            == source_digests(ROOT, current, current_test_inputs['inputs_sha256']),
+            'current-source forwarding test input inventory differs')
     denial_source = record.get('current_denial_source_commit')
     denial_source_valid = (isinstance(denial_source, str)
                            and re.fullmatch('[a-f0-9]{40}', denial_source) is not None)
@@ -210,25 +257,14 @@ def validate_current_source_requalification(build, record=None):
         and subprocess.run(['git', 'merge-base', '--is-ancestor', current, denial_source],
                            cwd=ROOT).returncode == 0
     )
-    require(denial_source_valid and (denial_is_archived or denial_is_current),
-            'integrated-forwarder denial source is outside the requalified runtime')
-
-    main_path = 'crates/tdnsd/src/main.rs'
-    main_source = record['main_source']
-    require(main_source == {
-                'path': main_path,
-                'base_git_blob': '5b0b5334e9b03150c09d79b854f191435978377a',
-                'current_git_blob': '676120faeb60425f5cb71a78e894d1c2d56e56ac',
-            }
-            and _git_text('rev-parse', f'{base}:{main_path}') == main_source['base_git_blob']
-            and _git_text('rev-parse', f'{current}:{main_path}') == main_source['current_git_blob'],
-            'integrated-forwarder shutdown source blobs differ')
-    main_diff = subprocess.check_output(
-        ['git', 'diff', '--no-ext-diff', '--no-color', '--unified=0', f'{base}..{current}', '--', main_path],
-        cwd=ROOT,
+    denial_is_same_runtime_ancestor = denial_source_valid and (
+        same_runtime_source(ROOT, current, denial_source)
+        and subprocess.run(['git', 'merge-base', '--is-ancestor', denial_source, current],
+                           cwd=ROOT).returncode == 0
     )
-    require(sha256(main_diff).hexdigest() == record['main_diff_sha256'],
-            'integrated-forwarder shutdown diff changed')
+    require(denial_source_valid and
+            (denial_is_archived or denial_is_current or denial_is_same_runtime_ancestor),
+            'integrated-forwarder denial source is outside the requalified runtime')
 
     test_source = record['forwarding_test_source']
     test_path = 'crates/tdnsd/tests/forwarding_reload.rs'
@@ -240,14 +276,21 @@ def validate_current_source_requalification(build, record=None):
             'Q046 forwarding regression source binding differs')
 
     forwarding = record['current_forwarding_test_run']
+    require(forwarding == dict(source_commit=current,
+                               **release_report['tests']['forwarding_config']),
+            'current-source forwarding test receipt differs from the release capture')
     expected_names = build['forwarding_tests']['passed']
     expected_names_sha = sha256(json.dumps(sorted(expected_names), separators=(',', ':')).encode()).hexdigest()
+    forwarding_result = forwarding['test_result']
     require(forwarding['source_commit'] == current
             and forwarding['command'] == [
                 'cargo', '+1.99.1', 'test', '--release', '--locked', '--offline',
                 '-p', 'tdnsd', '--test', 'forwarding_config',
             ]
-            and forwarding['test_result'] == dict(status='ok', passed=134, failed=0, ignored=0)
+            and forwarding_result.get('status') == 'ok'
+            and forwarding_result.get('passed') == 134
+            and forwarding_result.get('failed') == 0
+            and forwarding_result.get('ignored') == 0
             and all(re.fullmatch('[a-f0-9]{64}', forwarding[key])
                     and forwarding[key] != '0' * 64
                     for key in ('test_binary_sha256', 'log_sha256')),
@@ -256,26 +299,66 @@ def validate_current_source_requalification(build, record=None):
             'current-source forwarding test coverage differs')
 
     shutdown = record['current_q046_shutdown_regression']
+    require(shutdown == dict(source_commit=current,
+                             **release_report['tests']['q046_shutdown']),
+            'current-source Q046 shutdown receipt differs from the release capture')
+    shutdown_result = shutdown['test_result']
     require(shutdown['source_commit'] == current
             and shutdown['command'] == [
                 'cargo', '+1.99.1', 'test', '--release', '--locked', '--offline',
                 '-p', 'tdnsd', '--test', 'forwarding_reload',
                 's05_multi_cap_004_reload_can_create_the_first_forwarder',
             ]
-            and shutdown['test_result'] == dict(status='ok', passed=1, failed=0, ignored=0)
+            and shutdown_result.get('status') == 'ok'
+            and shutdown_result.get('passed') == 1
+            and shutdown_result.get('failed') == 0
+            and shutdown_result.get('ignored') == 0
             and all(re.fullmatch('[a-f0-9]{64}', shutdown[key])
                     and shutdown[key] != '0' * 64
                     for key in ('test_binary_sha256', 'log_sha256')),
             'current-source Q046 shutdown regression is incomplete')
+
+    pool = record['current_pool_regression']
+    require(pool == dict(source_commit=current,
+                         **release_report['tests']['resolver_pool']),
+            'current-source resolver pool receipt differs from the release capture')
+    require(pool['source_commit'] == current
+            and pool['build_command'] == [
+                'cargo', '+1.99.1', 'test', '--release', '--locked', '--offline',
+                '-p', 'tdns-resolver', '--no-run', '--message-format=json',
+            ]
+            and pool['command'] == [
+                'cargo', '+1.99.1', 'test', '--release', '--locked', '--offline',
+                '-p', 'tdns-resolver', 'pool',
+            ]
+            and pool['test_result'] == dict(
+                status='ok', passed=59, failed=0, ignored=1, measured=0, filtered=119,
+            )
+            and all(re.fullmatch('[a-f0-9]{64}', pool[key])
+                    and pool[key] != '0' * 64
+                    for key in ('test_names_sha256', 'test_binary_sha256', 'log_sha256')),
+            'current-source resolver pool regression is incomplete')
 
     q046 = record['q046_integrated_condition_capture']
     require(q046['path'] == Q046_INTEGRATED_PATH,
             'Q046 integrated condition capture path differs')
     q046_path = ROOT / q046['path']
     q046_record = json.loads(q046_path.read_bytes())
+    q046_source = q046_record['source_commit']
+    q046_source_paths = q046_record['source_sha256']
+    q046_decision_paths = (
+        'crates/tdns-resolver/src/native_sockets.rs',
+        'crates/tdnsd/src/main.rs',
+        'Cargo.lock',
+    )
     require(sha256(q046_path.read_bytes()).hexdigest() == q046['sha256']
-            and q046_record['source_commit'] == q046['source_commit']
-            and same_runtime_source(ROOT, q046['source_commit'], current)
+            and q046_source == q046['source_commit']
+            and runtime_changes(ROOT, q046_source, current) == ['crates/tdns-resolver/src/pool.rs']
+            and set(q046_source_paths) == set(q046_decision_paths)
+            and all(_git_text('rev-parse', f'{q046_source}:{path}')
+                    == _git_text('rev-parse', f'{current}:{path}')
+                    and q046_source_paths[path] == sha256((ROOT / path).read_bytes()).hexdigest()
+                    for path in q046_decision_paths)
             and q046['candidate_pairs'] == 3 and q046['mcdc_records'] == 0
             and len(q046_record['profiles']) == 5
             and set(q046_record['cases']) == {
@@ -294,6 +377,7 @@ def validate_current_source_requalification(build, record=None):
         runtime_changed_paths=record['runtime_changed_paths'],
         forwarding_tests=forwarding['test_result']['passed'],
         q046_shutdown_tests=shutdown['test_result']['passed'],
+        resolver_pool_tests=pool['test_result']['passed'],
         full_process_matrix_replayed=False,
         review_status=record['review_status'],
     )
@@ -330,6 +414,11 @@ def validate_build(build, previous):
                 'forwarder source is outside the candidate history')
         qualify_runtime_source(build['runtime_source'], ROOT, commit, require_current=False)
     source_requalification = validate_current_source_requalification(build)
+    # The validated record binds current test inputs to the requalification
+    # source. These inputs are separate from the original capture inventory.
+    current_record = json.loads(CURRENT_SOURCE_REQUALIFICATION.read_bytes())
+    current = current_record['current_source_commit']
+    current_test_inputs = current_record['current_forwarding_test_inputs']
     # Expected observations remain immutable. Build inputs and collector sources
     # can change, and the loop below binds each to the actual committed producer.
     validate_input_inventory(build['inputs_sha256'], previous['inputs_sha256'])
@@ -354,8 +443,18 @@ def validate_build(build, previous):
         # Snapshot validation binds the committed verifier and historical schema.
         # Offline verifier updates and the narrow signed-ECS scratch-tree trim
         # do not change the measured workload. The latter is AST-checked above.
-        require(committed[path] == digest and
-                unchanged_or_checkout_only(path, digest, committed, build['peer_commit']),
+        captured_input_valid = (committed[path] == digest and
+                                unchanged_or_checkout_only(path, digest, committed, build['peer_commit']))
+        current_test_input_valid = (
+            path in current_test_inputs['inputs_sha256']
+            and not is_runtime_input(path)
+            and committed[path] == digest
+            and source_digests(ROOT, current, [path])[path]
+            == current_test_inputs['inputs_sha256'][path]
+            and sha256((ROOT / path).read_bytes()).hexdigest()
+            == current_test_inputs['inputs_sha256'][path]
+        )
+        require(captured_input_valid or current_test_input_valid,
                 f'forwarder trial input changed: {path}')
     for role, profile, features in [('stock', 'release', []), ('signed', 'dev', ['tdns-resolver/fixture-roots']),
                                     ('matrix_observer_build', 'dev', ['tdns-resolver/fixture-roots']),
@@ -382,7 +481,9 @@ def validate_build(build, previous):
             and build['matrix_observer_build']['binary_sha256'] == build['matrix']['observer']
             and len({build[k]['binary_sha256'] for k in ('stock', 'signed', 'observer', 'peer')} |
                     {build['matrix']['observer']}) == 5, 'forwarder role separation differs')
-    require(build['signed']['pool_sha256'] == sha256((ROOT / 'crates/tdns-resolver/src/pool.rs').read_bytes()).hexdigest(),
+    historical_pool_sha = source_digests(
+        ROOT, build['source_commit'], ['crates/tdns-resolver/src/pool.rs'])['crates/tdns-resolver/src/pool.rs']
+    require(build['signed']['pool_sha256'] == historical_pool_sha,
             'signed stock pool source differs')
     tests = build['forwarding_tests']
     baseline_tests = json.loads((BASELINE_FOLDER / 'build.json').read_bytes())['forwarding_tests']['passed']

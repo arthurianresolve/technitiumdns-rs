@@ -1,17 +1,55 @@
 {
-  "schema": "technitiumdns-rs.integrated-forwarder-source-requalification.v1",
+  "schema": "technitiumdns-rs.integrated-forwarder-source-requalification.v2",
   "base_source_commit": "0ef9624d0329a7646549caeaf776870ec897cfcc",
-  "current_source_commit": "252b8925f318ba603909acdff5932bd9f350869f",
+  "current_source_commit": "4e8cfc5057f68801129fef313baab7bddb28d4f9",
   "runtime_changed_paths": [
+    "crates/tdns-resolver/src/pool.rs",
     "crates/tdnsd/src/main.rs"
   ],
-  "main_diff_sha256": "41586db88c585e12088171b10128cb07f053d6bcc273782147c95d5fa7a31535",
+  "runtime_source_changes": [
+    {
+      "path": "crates/tdns-resolver/src/pool.rs",
+      "base_git_blob": "686e0153233a2a14fb2313f0a08d88b374c86f4f",
+      "current_git_blob": "ef2b2872b272ff1e3175ced20602b58089502d25",
+      "diff_sha256": "415e27f0d364a7839721176e73f37090c9b000f5ac11f291e821ee9497e3935f"
+    },
+    {
+      "path": "crates/tdnsd/src/main.rs",
+      "base_git_blob": "5b0b5334e9b03150c09d79b854f191435978377a",
+      "current_git_blob": "676120faeb60425f5cb71a78e894d1c2d56e56ac",
+      "diff_sha256": "41586db88c585e12088171b10128cb07f053d6bcc273782147c95d5fa7a31535"
+    }
+  ],
+  "release_regression_capture": {
+    "path": "evidence/s05/forwarder-regressions-4e8cfc50/report.json",
+    "sha256": "e7115a2b8a7dadbea27a5ab94b92f1dcc91de44e78e7aca9dc4ce42a015f9913",
+    "workflow_run_id": 53089485919,
+    "workflow_artifact": "forwarding-regressions-4e8cfc5057f68801129fef313baab7bddb28d4f9",
+    "source_commit": "4e8cfc5057f68801129fef313baab7bddb28d4f9"
+  },
+  "current_runtime_source_sha256": "1d66b29be1b0dadb83e431f2b5bddf2f96cd057d3dc730c623a914c74db8e3af",
   "forwarding_test_source": {
     "path": "crates/tdnsd/tests/forwarding_reload.rs",
     "base_git_blob": "da50bb7457fd551cc0644dfe4d28779a5fdce446",
     "current_git_blob": "591cd54b4d5b6b1b38145e387dc54107f4167efa"
   },
   "current_forwarding_test_run": {
+    "source_commit": "4e8cfc5057f68801129fef313baab7bddb28d4f9",
+    "build_command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--release",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_config",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "build_log_sha256": "972579849ccb8ca7328eada26acb7426f3b4840e71f0cc941ddf90d3f6133172",
     "command": [
       "cargo",
       "+1.99.1",
@@ -24,18 +62,35 @@
       "--test",
       "forwarding_config"
     ],
-    "source_commit": "252b8925f318ba603909acdff5932bd9f350869f",
     "test_result": {
       "status": "ok",
       "passed": 134,
       "failed": 0,
-      "ignored": 0
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
     },
     "test_names_sha256": "f60bb064c77de8a86bd0bf2d433e6588236bbde3ba44b89f0dcad45ff35ec312",
-    "test_binary_sha256": "a5f33795b64a3f55f36e0334f9de97637652a017c07c1c909b01c4ae635aaeff",
-    "log_sha256": "c1ae5a60ff27832bafa23018a0e4330dc9e385121ae5ae0c9b5b25dc39bc455d"
+    "test_binary_sha256": "246356179d0d4e47e3fc878813458aed021bfbdee026eb788bc700a08b88d7fb",
+    "log_sha256": "ba28826e95db0ced3171d90db8ecfcaf4e9f91169348d209ee1092cf4c795327"
   },
   "current_q046_shutdown_regression": {
+    "source_commit": "4e8cfc5057f68801129fef313baab7bddb28d4f9",
+    "build_command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--release",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdnsd",
+      "--test",
+      "forwarding_reload",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "build_log_sha256": "3873840daa51536bd0598bf2ca433d2579ecbba0c3b09976c2783e188d10d9a0",
     "command": [
       "cargo",
       "+1.99.1",
@@ -49,15 +104,55 @@
       "forwarding_reload",
       "s05_multi_cap_004_reload_can_create_the_first_forwarder"
     ],
-    "source_commit": "252b8925f318ba603909acdff5932bd9f350869f",
     "test_result": {
       "status": "ok",
       "passed": 1,
       "failed": 0,
-      "ignored": 0
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 7
     },
-    "test_binary_sha256": "a19bea6d923d67e618c095957e6129fdddc6cf2f89ff5a66a046cc364fd148fd",
-    "log_sha256": "22b48a4aa075eac9177e39011d5a85cc9cf1fe6d382c253575bdeece05be44e5"
+    "test_names_sha256": "5b4218e2020648b9e22ef75460fce97237cf244ea07db8e35bbf19238f64588d",
+    "test_binary_sha256": "4e672a681f9987e2b295f213230479d42df6f1aede13752e173250e4de7a049e",
+    "log_sha256": "9db20917e2d3eda7fd04a20f79c0a21210c59f1659edff941d5009278a4a4f9b"
+  },
+  "current_pool_regression": {
+    "source_commit": "4e8cfc5057f68801129fef313baab7bddb28d4f9",
+    "build_command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--release",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdns-resolver",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "build_log_sha256": "29fcc3f703f4e5dd81a84729702621d08787e8811399dfd2f0cb9b79c887f8fb",
+    "command": [
+      "cargo",
+      "+1.99.1",
+      "test",
+      "--release",
+      "--locked",
+      "--offline",
+      "-p",
+      "tdns-resolver",
+      "pool"
+    ],
+    "test_result": {
+      "status": "ok",
+      "passed": 59,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 119
+    },
+    "test_names_sha256": "2b330e3003502dd36c01725e626a3985a25bf486de1826524ed25438c7327452",
+    "test_binary_sha256": "e377f608d726d4eb68e7c43b6a1ee9fc42908f385e8fffee6f42f0fb13111adf",
+    "log_sha256": "f53881395d1f9a7c68163d37fbf527ec746c0591b8baa838839052fddf4c99dd"
   },
   "q046_integrated_condition_capture": {
     "path": "evidence/material-improvements/q046-native-quiescence-integrated.json",
@@ -69,17 +164,100 @@
   },
   "full_process_matrix_replayed": false,
   "limits": [
-    "The 162-daemon integrated forwarding process matrix remains bound to its original source commit; it is not relabeled as a current-source capture.",
-    "The sole production-source delta after that capture is Q046 shutdown draining after SIGTERM/SIGINT begins; all 134 locked release forwarding tests were rerun on current source and their case names match the captured inventory.",
-    "The current-source Q046 release regression and integrated condition profile exercise shutdown ownership sampling; candidate pairs receive no MC/DC credit and independent review remains pending.",
+    "The 162-daemon integrated forwarder process matrix remains bound to its original source commit; it is not relabeled as current-source evidence.",
+    "The measured runtime delta is limited to crates/tdns-resolver/src/pool.rs and crates/tdnsd/src/main.rs, each bound by base/current Git blobs and diff hashes.",
+    "Current-source locked release forwarding, Q046 shutdown, and resolver pool test suites passed; these tests do not replace the integrated process matrix.",
+    "The prior Q046 integrated condition profile maps NativeSocketSnapshot::quiescent. Its native_sockets.rs and main.rs source files and Cargo.lock are identical at current source; only pool.rs differs. Its three pairs remain candidates with no MC/DC credit.",
+    "The current-source denial pair is captured at fde05d41 and has no direct cache-state observations.",
     "Original comparisons, full process-matrix recapture, independent review and S05 acceptance remain separate."
   ],
   "review_status": "candidate source-scope requalification; independent review pending",
-  "current_denial_source_commit": "22c13e01dc336ea75a16a4d84a96a908d3acb51b",
-  "current_runtime_source_sha256": "2830577575ed7dfe810dac3d3b1e41b31cb128b87f8c7d53f0977bf8a68b21a7",
-  "main_source": {
-    "path": "crates/tdnsd/src/main.rs",
-    "base_git_blob": "5b0b5334e9b03150c09d79b854f191435978377a",
-    "current_git_blob": "676120faeb60425f5cb71a78e894d1c2d56e56ac"
+  "current_denial_source_commit": "fde05d4196160915c85a027fed6e9d5ae2833e0d",
+  "current_forwarding_test_inputs": {
+    "source_commit": "4e8cfc5057f68801129fef313baab7bddb28d4f9",
+    "inputs_sha256": {
+      "evidence/s05/resolver-ecs-overlap-concurrent-reference.json": "cb623fc46df384a823d66040726a27309be15d049e41e20fce8afb45316aebc3",
+      "evidence/s05/resolver-multi-stale-disconnect-reference.json": "538e7e77b63a20c7af89017503d6928bf69f39bdcd46efabd023a34ea4472050",
+      "evidence/s05/resolver-multi-stale-disconnect-inputs.json": "cb3ae010e66db37441364fc8814c2b8456f1eee7ebeb60d162522ebafc079640",
+      "evidence/s05/resolver-ecs-overlap-expiry-inputs.json": "5e0c163cf5abbffc8ad76325679812587a1f16c15ef5a9b3bcb6ff641513e8c2",
+      "evidence/s05/resolver-ecs-overlap-live-inputs.json": "4e15ad38d8dfe3ca90b76e8a5f68683507cfa1ce5632d935dd995bd376a44aa1",
+      "evidence/s05/resolver-multi-stale-failure-reference.json": "777cf77b9e72100e3d78b4873589ec3edd3974cf2790143cd00d60d8731bc02a",
+      "evidence/s05/resolver-multi-target-inputs.json": "e0172d6ff8fce93992036a2aeb2f84bf7ba1f3bcb09334ca6c3ba2fd9d49572d",
+      "evidence/s05/resolver-ecs-v6-cap-wire-reference.json": "7d06a5a08e72c53616bfca88eb2b998132aa147b3d89d5c740ae6724a0b184bd",
+      "evidence/s05/resolver-ecs-unsolicited-dot-inputs.json": "6dfa31bfded4b5f0c7846baa71ca3e31fd18dd8acb1132c2fbe52f75251db923",
+      "evidence/s05/resolver-ecs-joint-inputs.json": "16b558a865a4cd01152c91b9a959cf891065ef66a9f7c3ccdf705635a86eba23",
+      "evidence/s05/resolver-ecs-v6-overlap-live-inputs.json": "ffb9aecdbf0794d9d4745343ac1a543ce181b8f029ff6ae03d6963f303aa5be0",
+      "evidence/s05/resolver-multi-stale-views-inputs.json": "ae0ae787726a182e47885ab7fd91b8df481b4af6c8297e2878c7a4fb5bb8612c",
+      "crates/tdnsd/tests/forwarding_config/edns.rs": "03a62f575d6e80fd79bfcaa8dfd3e0e4fdb80bba2577676b650eff59b4df36ff",
+      "evidence/s05/resolver-ecs-v6-overlap-concurrent-reference.json": "f138139bf0f54fa00e206313fff4b8ddcd05a8aa894dac2d319a8f76d7927ec8",
+      "evidence/s05/resolver-mixed-case-reference.json": "2431b40cdd92fb0a0f7b1ca30849b64e054270a5ac3b30d0d41bccd9b2e4cc44",
+      "evidence/s05/resolver-ecs-overlap-narrow-expiry-reference.json": "8806a0e2abff323f384342e01b7498fb548e4dac18eec6957bf59bc3e01977cc",
+      "evidence/s05/resolver-multi-stale-reference.json": "adfadb481249c3bb7732d1879393747baad54bc43b486f30c77f516220bfb28c",
+      "evidence/s05/resolver-ecs-zero-coexist-wire-reference.json": "ca6244ceeba354cc2ac1c35dc83508f4431e2f03b37ae83151274e6f21af01e3",
+      "crates/tdnsd/tests/support/udp_observation.rs": "c07ec71c2b218e612f749700a61bf033c99fb508b58e244798199e0655d18196",
+      "crates/tdnsd/tests/forwarding_config/doh_udp_observation.rs": "3801aef925d24ee4807d66dfcf34d325e7af31d0adf1983c9012a29bf15805b2",
+      "evidence/s05/resolver-cache-admission-inputs.json": "faaf271d09ad9e708562d47fca6087dec64bcfe1eb32fd5b7481c3bb272f3c71",
+      "evidence/s05/resolver-multi-stale-joined-disconnect-reference.json": "449d47a603752beda86b1ce8114cf910b3d8189fee4e59f34c09a69d4abc73b8",
+      "evidence/s05/resolver-ecs-chronological-reference.json": "d6962425059e6ecd1d9042d385b47cc2f8d56752c6b7794b5df3af59bf8ed803",
+      "evidence/s05/resolver-cache-admission-reference.json": "0a3cef5bf6fdf476c78f762741335e22d5f3cdfa8f85069f4450f223fead765f",
+      "evidence/s05/resolver-ecs-unsolicited-dot-reference.json": "57cac27a126315e41115ee1ca5960edc7ff7eb7a8116aa5d856c9da1c506036d",
+      "evidence/s05/resolver-ecs-overlap-narrow-expiry-inputs.json": "f5e20f84f627ade96e91c38ac8c287f45f207732173fafa11be288a2a25f9688",
+      "crates/tdnsd/tests/forwarding_config/doh_sessions.rs": "54ba82c5d9c005c0e35b639013a5513832915bf972fdd823cb197ed9791296a6",
+      "evidence/s05/resolver-ecs-refused-inputs.json": "4a7fe04d9cb94e4c3322ff5756ea3ed8936c96474adf5601989e96851e879f39",
+      "evidence/s05/resolver-ecs-v6-overlap-concurrent-inputs.json": "a5233bec59322c28f5d8f836d3b0ce691462a24259fa5491958d64a6a58bf7e6",
+      "crates/tdnsd/tests/forwarding_config/doh_peer.rs": "f09f8c11bdf1519c0d467899d4cf2ace6a52d44de39a50ccfb832ca6d2c001ab",
+      "crates/tdnsd/tests/forwarding_config/doh_raw_peer/stream.rs": "1835cdc1ee5cee2c59d8ed9ceec328231aac8235a6748e3676da97bff3497c9b",
+      "evidence/s05/resolver-ecs-refused-reference.json": "2574b225d39f97c57ade445b5e24741a19dc822f3d5c8a0c42b6f94223e429b3",
+      "evidence/s05/resolver-dot-forwarding-inputs.json": "6ca93f4943044439d49d692f3aafd2b38af643c0fba465b1691d186a2bf01c25",
+      "evidence/s05/resolver-doh-forwarding-reference.json": "ae2fc38249424af8aecf54863cdec296637ffbc7ce0ae5f9958258e68ac3a7be",
+      "evidence/s05/resolver-ecs-overlap-expiry-reference.json": "f5090c2683ea1af8bc8001ab7153548d50fca63569498f2974353a8a35becbc5",
+      "evidence/s05/resolver-ecs-overlap-reverse-inputs.json": "d9b3f998b03910dae9035c91410af429165c22265975c52650c9b8dccdc39620",
+      "crates/tdnsd/tests/forwarding_config/doh_lifecycle.rs": "6468fbc5f4b23215dea4fa9d3d16662ad2a5b70ad53d022ce45cdfe2d0c94339",
+      "evidence/s05/encrypted-options/cases.json": "a53744ca53d6c4f6923424f4354ba993d0f468d540d604556682571eb3790845",
+      "crates/tdnsd/tests/forwarding_config/doh_resumption/tcp_fin.rs": "001fc968328869365ef8b67565b9d85ed1a7bfd74f1c3324ec66fb5d872688ae",
+      "evidence/s05/resolver-ecs-chronological-inputs.json": "39f68938bba7fa5970f8c91f67e71270f0228a0fdffad30906c64507977dba8b",
+      "evidence/s05/resolver-multi-target-reference.json": "2ca40783a616c063ca057cca8266aab3262e795e1a4c64d19a52a10025f00a13",
+      "evidence/s05/resolver-multi-stale-joined-disconnect-inputs.json": "8cf956b9d05f31f1568f6319e5763f61507319227b751cd85ceda23301b7b86e",
+      "evidence/s05/resolver-cache-maintenance-inputs.json": "2876c419783a5ad9c0344edda0dc5d706b93cf3b30dc2a0fb19d6d5dbcc265c9",
+      "crates/tdnsd/tests/forwarding_config/doh_signal.py": "f4b0ac0ab6f558d610615fb39145acd14a29e673145f36711d15f32d17378fa4",
+      "evidence/s05/resolver-mixed-case-inputs.json": "024653aa1ceaa91fdc6bc44d15cb2520022cde17b86730427d4bb66a629192b2",
+      "evidence/s05/resolver-multi-target-option-sharing-reference.json": "e687ab4e805873edb19caacfca0056d67ffaec01639d2d1015b883fff18d493b",
+      "evidence/s05/resolver-ecs-special-covering-live-reference.json": "9d4598e39b7c6fa549a83e91d8ac9231ab92255eca473fd2b333931c3b84e085",
+      "evidence/s05/resolver-multi-stale-views-reference.json": "719524fb2072cd82f7f0915360fcdcf162773db31d5619090c3c5a5632e83213",
+      "evidence/s05/resolver-multi-cap-inputs.json": "60229f93c2541d022859bf9dba4ada8c19d861c77e7661c64102dde44d40ee5f",
+      "evidence/s05/resolver-ecs-cap-wire-inputs.json": "110623d98388cf0993b29152b430ce6be8e870a3196ea84fa980f3247e2c3642",
+      "evidence/s05/resolver-multi-stale-negative-inputs.json": "748fc4c44eac03acb0c564aacdc5df7bf36bc172e8118114f3ac49672c4facc9",
+      "evidence/s05/resolver-ecs-overlap-concurrent-inputs.json": "31eecff7fa3a4d63b6468bb44953426ba6dfddf50cd93b660e0f1fe95a521e8e",
+      "evidence/s05/resolver-doh-forwarding-inputs.json": "e75e13d62afb94f56d91e53c16a81b380979c66e2cdf4b36df71205a3c112d91",
+      "evidence/s05/resolver-ecs-cap-wire-reference.json": "d98e840fe2f2d12738b528a818bec96a6ff6387333f10b45acc57862f1392c9e",
+      "evidence/s05/resolver-multi-target-edns-sharing-inputs.json": "c944968e441595ee29948a0ac13dc49665e14adb367c874934ce712a14b1df9f",
+      "evidence/s05/resolver-multi-target-sharing-reference.json": "73faa54d203f94ffad3b2f136f6f39271bcb59a326512404e9ef1636b1065f59",
+      "crates/tdnsd/tests/forwarding_config/doh_resumption.rs": "ba57f92229140ec0242506565647790e10d8deff9ae891f1054e0dec0283a28b",
+      "evidence/s05/resolver-ecs-zero-wire-reference.json": "afaba904fc092225b15a3373965d7637c25285deb33bd312f4601dc4de4e13f3",
+      "evidence/s05/resolver-ecs-max-source-wire-reference.json": "1f4079e2d5c5f02d46e990142b1341ef0811547e56c3d62f490c0956abfd9f31",
+      "evidence/s05/resolver-ecs-overlap-live-reference.json": "6f79adfa435b4fc175e1994bf63f2342b3a98e39f412b0fe91c3c65b857fc103",
+      "evidence/s05/resolver-ecs-special-wire-reference.json": "78ff2fb74e4fedb2ce326da6d04077d9db6161642e03aba86144f203760c0157",
+      "evidence/s05/resolver-ecs-joint-reference.json": "47ff3ccd53b117f2a49388995cccaef0dfa139e136dbbaa2e159d7e45a86bb4a",
+      "crates/tdnsd/tests/forwarding_config.rs": "fe83467c581774415a0a903e8e23a5750de7360c9e643404b7d52bc4b5bb1635",
+      "evidence/s05/resolver-ecs-zero-wire-inputs.json": "c121b1e4e90003fe9160bf885957bc4c1ccab24d4048ab14e1826ec4f6013d9d",
+      "evidence/s05/resolver-doq-reuse-reference.json": "44c38b3aefa15cb8ff1177081d96ec1fdd2faaefa8739ff5da516611b19fa4b2",
+      "evidence/s05/resolver-ecs-v6-overlap-live-reference.json": "257008c526ec7b463f06fa99cb28356b72a1070f4a7cfcd07ef8c5400157b639",
+      "evidence/s05/resolver-multi-cap-reference.json": "7f9beb65e8579066419cfd915529e735f557c4b5fbaea45ba00a26b2771ca034",
+      "evidence/s05/resolver-dot-forwarding-reference.json": "4167c72620ff0ebb516c6af2b01c002f150fdec302fa5ca0c17b029fd4992a6e",
+      "evidence/s05/resolver-ecs-special-covering-live-inputs.json": "eb07fa473474bad77f242638d4429ff22b272f584018a11296f699fa32ee42ff",
+      "evidence/s05/resolver-ecs-unsolicited-doh2-reference.json": "b9928128d8e8ecd71071c1ed6b70699d47fc8a51c98701aa81511ea702063d1c",
+      "evidence/s05/resolver-multi-stale-negative-reference.json": "46e1da8fa5390ff665676a46e71bcac54edc6cc250fcaa6477f4ccc39ed6b7f7",
+      "evidence/s05/resolver-ecs-v6-cap-wire-inputs.json": "90bf51c332f89f4232ad431ae87a560ce88e89548c25457427955230cbd76379",
+      "evidence/s05/resolver-multi-stale-failure-inputs.json": "142910ef16cf83659a34c10c0a1018e94144a00e3180756eb0cc14f11a361a9d",
+      "evidence/s05/resolver-ecs-unsolicited-doq-reference.json": "ef159e07f15da28631285fb8fbfad75ad7c2de7abcf9faa84316bb7a127d5952",
+      "evidence/s05/resolver-multi-target-edns-sharing-reference.json": "68d6aefa413abecf0f025976475d9daf3e45c96289fc4e3bcf1038b3b28f8c8f",
+      "evidence/s05/resolver-ecs-overlap-reverse-reference.json": "f67e5a5fae049cfb4ae9dd4bf9d98eaf3b62d9df1b94e259fff745f0b1e49e99",
+      "evidence/s05/resolver-multi-stale-inputs.json": "537844e0b2ab4fdc6b92efbe7ddb3d957998420628e8839447e3db41a6a7f08b",
+      "evidence/s05/resolver-doh-hostname-reference.json": "52c1ea63c30dee9443a420afa908a30513c59b312aeaec8d90071db0bd85415e",
+      "evidence/s05/resolver-ecs-max-source-wire-inputs.json": "369a39366312cd12457a420a198cf49666dada160a7076dfcb62e663a8ee589f",
+      "evidence/s05/resolver-cache-maintenance-reference.json": "1d719add7b33dbcf63c16b0d505396b51a3e29c3625327d2951c441f7ea7f5bc",
+      "crates/tdnsd/tests/forwarding_config/doh_raw_peer.rs": "0cd34a976b1e9df8cb4b101461376a129fc0e09a4b3020fd61dc1fc477f09a46",
+      "evidence/s05/resolver-multi-target-option-sharing-inputs.json": "2025852d4c6844be55e1eb70a5c4123b2f8b5388fd8531d748722d56a169a1bb"
+    }
   }
 }

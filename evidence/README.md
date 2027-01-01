@@ -70,7 +70,7 @@ The configured-route Q046 check runs separately.
 | [S03 transport inventory](s03/current-refresh-b882dd79/summary.json) | `b882dd79` |
 | [S04 policy feed](s04/feed-status/decisions-5963cd6d.json) | `5963cd6d` |
 | [S05 integrated forwarding](s05/integrated-forwarder-0ef9624d/build.json) | `0ef9624d` |
-| [S05 current-source requalification](s05/integrated-forwarder-current-source-requalification.json) | `252b8925` |
+| [S05 current-source requalification](s05/integrated-forwarder-current-source-requalification.json) | `4e8cfc50` |
 | [S05 current signed ECS matrix](s05/signed-ecs-current-d38f800a/builds.json) | `d38f800a` |
 | [S05 current signed authority pair](s05/integrated-current-e9f2c737/build.json) | `e9f2c737` |
 | [S06 routing and referrals](s06/native-integration-5751d66b/report.json) | `5751d66b` |
@@ -565,12 +565,14 @@ passes twice against the new release stock build and verifies 16 replies. The
 adds eight isolated stock/observer processes and direct cache snapshots for
 both client DO settings. The [current signed ECS matrix](s05/signed-ecs-current-d38f800a/README.md)
 adds 512 replies and 256 observer snapshots, and the [current integrated authority pair](s05/integrated-current-e9f2c737/README.md)
-adds two runs with 94 local-authority controls. The [current denial pair](s05/denial-current-22c13e01/README.md)
+adds two runs with 94 local-authority controls. The [current denial pair](s05/denial-current-fde05d41/README.md)
 adds two current-source daemons. The [current private ECS route packages](s05/cache-signed-e9f2c737/README.md)
 add 720 process identities across standard, TCP and additional routes. The
 current [signed UDP and iterative cache packages](s05/cache-signed-4a6d7a9b/README.md)
-add another 56 process identities. The aggregate verifies 1,016 distinct
-daemons across these scopes. Independent review and S05 acceptance remain open.
+add another 56 process identities. The aggregate archive-mode replay verifies
+1,016 distinct daemons across these scopes. Stale source-bound cohorts keep the
+aggregate count archive-qualified while current-source aggregate qualification
+remains open. Independent review and S05 acceptance remain open.
 The [current-source signed comparison cohort](s05/signed-original-f2f1054b/README.md)
 requalifies the original-reference, shape and reporting-off integrated Q027/Q040
 schedules with 334 total processes, 890 replies and 192 local-authority controls.

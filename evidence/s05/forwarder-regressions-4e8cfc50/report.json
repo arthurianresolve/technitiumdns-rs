@@ -1,0 +1,125 @@
+{
+  "schema": "technitiumdns-rs.forwarding-regression-capture.v1",
+  "source_commit": "4e8cfc5057f68801129fef313baab7bddb28d4f9",
+  "current_runtime_source_sha256": "1d66b29be1b0dadb83e431f2b5bddf2f96cd057d3dc730c623a914c74db8e3af",
+  "tests": {
+    "forwarding_config": {
+      "build_command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--release",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd",
+        "--test",
+        "forwarding_config",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "build_log_sha256": "972579849ccb8ca7328eada26acb7426f3b4840e71f0cc941ddf90d3f6133172",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--release",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd",
+        "--test",
+        "forwarding_config"
+      ],
+      "test_result": {
+        "status": "ok",
+        "passed": 134,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "test_names_sha256": "f60bb064c77de8a86bd0bf2d433e6588236bbde3ba44b89f0dcad45ff35ec312",
+      "test_binary_sha256": "246356179d0d4e47e3fc878813458aed021bfbdee026eb788bc700a08b88d7fb",
+      "log_sha256": "ba28826e95db0ced3171d90db8ecfcaf4e9f91169348d209ee1092cf4c795327"
+    },
+    "q046_shutdown": {
+      "build_command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--release",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd",
+        "--test",
+        "forwarding_reload",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "build_log_sha256": "3873840daa51536bd0598bf2ca433d2579ecbba0c3b09976c2783e188d10d9a0",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--release",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdnsd",
+        "--test",
+        "forwarding_reload",
+        "s05_multi_cap_004_reload_can_create_the_first_forwarder"
+      ],
+      "test_result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 7
+      },
+      "test_names_sha256": "5b4218e2020648b9e22ef75460fce97237cf244ea07db8e35bbf19238f64588d",
+      "test_binary_sha256": "4e672a681f9987e2b295f213230479d42df6f1aede13752e173250e4de7a049e",
+      "log_sha256": "9db20917e2d3eda7fd04a20f79c0a21210c59f1659edff941d5009278a4a4f9b"
+    },
+    "resolver_pool": {
+      "build_command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--release",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdns-resolver",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "build_log_sha256": "29fcc3f703f4e5dd81a84729702621d08787e8811399dfd2f0cb9b79c887f8fb",
+      "command": [
+        "cargo",
+        "+1.99.1",
+        "test",
+        "--release",
+        "--locked",
+        "--offline",
+        "-p",
+        "tdns-resolver",
+        "pool"
+      ],
+      "test_result": {
+        "status": "ok",
+        "passed": 59,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 119
+      },
+      "test_names_sha256": "2b330e3003502dd36c01725e626a3985a25bf486de1826524ed25438c7327452",
+      "test_binary_sha256": "e377f608d726d4eb68e7c43b6a1ee9fc42908f385e8fffee6f42f0fb13111adf",
+      "log_sha256": "f53881395d1f9a7c68163d37fbf527ec746c0591b8baa838839052fddf4c99dd"
+    }
+  }
+}

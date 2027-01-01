@@ -32,9 +32,12 @@ is still unqualified.
 The [current-source authority pair](../s05/integrated-current-e9f2c737/README.md)
 passed independently: 94 local-authority controls across two distinct 47-case
 process runs, with 109 ordered result lines in each. Its build and source
-bindings are checked by a separate verifier. The previously selected
-integrated bundle and current-source shutdown-only record remain intact; this
-pair does not qualify the stale default-cache or denial schedules.
+bindings are checked by a separate verifier. The integrated bundle remains
+pinned to its original source. The current-source requalification binds the
+resolver pool and shutdown changes to their source diffs and locked release
+regressions. A fresh denial pair covers current wire and peer-work observations.
+The 162-daemon process matrix remains unqualified; no current signed authority
+or ECS matrix is inferred from this scoped evidence.
 
 ## Latest recorded 46-check follow-up replay
 

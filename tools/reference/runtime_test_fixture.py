@@ -25,7 +25,7 @@ INDEXED_CACHE_FIXTURE = 'de46f69ef187ecfa7e3bd1107e4f2c58d246b399'
 REQUALIFIED_EVIDENCE_FIXTURE = 'a668dfba91c8dda5f47dc69ad4215e4973161ecc'
 SIGNED_EVIDENCE_FIXTURE = '8475bd9efe10c773a0aaae8e72f3b03ef7057293'
 S03_COHORT_FIXTURE = '7778424261582ee16d837b58ffbc061315510df6'
-S05_FORWARDER_FIXTURE = '22c13e01dc336ea75a16a4d84a96a908d3acb51b'
+S05_FORWARDER_FIXTURE = '4e8cfc5057f68801129fef313baab7bddb28d4f9'
 CURRENT_S05_EVIDENCE_FIXTURE = '72b2ad105c48faf73a24567872c77e587c8e57b4'
 ROUTE_FIXTURE = '6dcc2eaa99fc09acbcb934dbdfaf8ecc9cea0bd9'
 ZERO_COEXISTENCE_FIXTURE = ROUTE_FIXTURE
@@ -111,6 +111,10 @@ def _populate(root, commit, profile=None):
     if commit == CURRENT_S05_EVIDENCE_FIXTURE:
         for relative in ('evidence/s05/cache-default-72b2ad10', 'evidence/s05/encrypted-padding',
                          'evidence/s05/plain-retry-cache'):
+            shutil.copytree(ROOT / relative, root / relative, dirs_exist_ok=True)
+    if commit == S05_FORWARDER_FIXTURE:
+        for relative in ('evidence/s05/denial-current-fde05d41',
+                         'evidence/s05/forwarder-regressions-4e8cfc50'):
             shutil.copytree(ROOT / relative, root / relative, dirs_exist_ok=True)
     if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip() != commit:
         raise ValueError('test checkout differs from the pinned revision')
