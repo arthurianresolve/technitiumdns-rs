@@ -8,6 +8,7 @@ import check_iterative_nxdomain as negative
 from compare_policy_lists import require
 import replay_native_ecs_cap_zero as cap
 from reviewed_evidence import verify_group
+from runtime_source import same_runtime_source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -74,12 +75,20 @@ def compare(folder, commit, *, current=True):
 
 
 def verify():
+    """Replay every cohort and return current-source qualification.
+
+    Historical cohorts are always validated against their recorded source.
+    The latest cohort receives current-source qualification only when its
+    daemon inputs still match the checked-out runtime.
+    """
+    latest_source_current = same_runtime_source(ROOT, COHORTS[-1][0], 'HEAD')
     for index, (commit, digest) in enumerate(COHORTS):
         folder = ROOT / 'evidence/s05' / f'native-route-pairs-{commit[:8]}'
         paths = [folder / f'{name}-{part}.json' for name in PAIRS for part in 'ab']
         verify_group(ROOT, paths, digest, f'S05 native route pairs at {commit[:8]}')
-        compare(folder, commit, current=index == len(COHORTS) - 1)
-    return 'S05 cap-zero, unsolicited ECS and minimized NS denial pairs verified.'
+        is_latest = index == len(COHORTS) - 1
+        compare(folder, commit, current=is_latest and latest_source_current)
+    return latest_source_current
 
 
 if __name__ == '__main__':

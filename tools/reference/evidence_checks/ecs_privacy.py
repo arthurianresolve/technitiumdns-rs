@@ -171,7 +171,8 @@ def verify():
             raise ValueError('S05 native ECS zero-cap pair changed')
         verify_group(ROOT, [*native_ecs_cap_zero_paths, native_ecs_cap_zero_pair_path], digest,
                      f'S05 native ECS zero-cap daemon replay at {revision}')
-    print(verify_native_route_pairs())
+    native_route_current = verify_native_route_pairs()
+    print('S05 native route source current:', native_route_current)
     print('S05 current native ECS zero-cap replay accepted both routes, sent explicit source /0 upstream, echoed client /24 with scope /0 and reused warm answers with no second peer work.')
     zero_cap_cache_path = s05 / 'resolver-ecs-cap-zero-cache-7d7a80e.json'
     verify_group(ROOT, [zero_cap_cache_path],
@@ -461,3 +462,4 @@ def verify():
                  '301237ed2f5ff9e98ce291849344b76b0dd8baffbc71e18c1d884b9dded4ea65',
                  'S05 source-dependent native Benchmarking ECS answer pair')
     print('S05 source-dependent Benchmarking peer returned A85 to the original disjoint client and A84 to Rust after inferred ECS was withheld; privacy policy approval remains open.')
+    return native_route_current

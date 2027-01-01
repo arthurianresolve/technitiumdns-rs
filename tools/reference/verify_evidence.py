@@ -28,7 +28,7 @@ def verify(*, diagnose_followups=False):
     feed_path = ROOT / 'evidence/s04/feed-status' / f'decisions-{CURRENT_FEED[0]}.json'
     feed_requalification_required = not current_source_matches(ROOT, json.loads(feed_path.read_bytes()))
     cache_denials.verify()
-    ecs_privacy.verify()
+    ecs_requalification_required = not ecs_privacy.verify()
     wire_fallbacks.verify()
     reply_assemblies, reply_provenance = sharing.verify(core, blocking_assemblies, forwarding_report)
     stale.verify(reply_assemblies, reply_provenance)
@@ -47,7 +47,7 @@ def verify(*, diagnose_followups=False):
     else:
         followup_status = verify_s05_followups.verify()
     return 3 if (requalification_required or periodic_requalification_required
-                 or feed_requalification_required
+                 or feed_requalification_required or ecs_requalification_required
                  or followup_status == 3) else 0
 
 

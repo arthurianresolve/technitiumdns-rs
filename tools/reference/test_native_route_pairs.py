@@ -36,11 +36,21 @@ class NativeRouteTests(unittest.TestCase):
     def test_only_latest_cohort_is_current_and_all_are_pinned(self):
         cohorts = (('first', 'old'), ('second', 'new'))
         with patch.object(routes, 'COHORTS', cohorts), patch.object(routes, 'verify_group') as pins, \
-                patch.object(routes, 'compare') as compare:
-            routes.verify()
+                patch.object(routes, 'compare') as compare, \
+                patch.object(routes, 'same_runtime_source', return_value=True):
+            self.assertTrue(routes.verify())
         self.assertEqual([call.args[2] for call in pins.call_args_list], ['old', 'new'])
         self.assertEqual([(call.args[1], call.kwargs['current']) for call in compare.call_args_list],
                          [('first', False), ('second', True)])
+
+    def test_stale_latest_cohort_replays_historically_and_returns_requalification(self):
+        cohorts = (('first', 'old'), ('second', 'new'))
+        with patch.object(routes, 'COHORTS', cohorts), patch.object(routes, 'verify_group'), \
+                patch.object(routes, 'compare') as compare, \
+                patch.object(routes, 'same_runtime_source', return_value=False):
+            self.assertFalse(routes.verify())
+        self.assertEqual([(call.args[1], call.kwargs['current']) for call in compare.call_args_list],
+                         [('first', False), ('second', False)])
 
 
 class RouteReplayTests(unittest.TestCase):

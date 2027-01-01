@@ -29,7 +29,7 @@ class VerifyEvidenceTests(unittest.TestCase):
         calls = []
         core, blocking, forwarding = object(), object(), object()
         expected, reply, validation = object(), object(), object()
-        results = {'policy': (core, blocking, forwarding),
+        results = {'policy': (core, blocking, forwarding), 'ecs_privacy': True,
                    'sharing': (expected, reply), 'validation': validation}
 
         def section(name):
@@ -61,14 +61,16 @@ class VerifyEvidenceTests(unittest.TestCase):
         }
 
     def test_deferred_requalification_is_returned_after_all_comparisons(self):
-        cases = ((3, True, True), (0, False, True), (0, True, False), (0, True, True))
-        for current_status, periodic_current, feed_current in cases:
+        cases = ((3, True, True, True), (0, False, True, True),
+                 (0, True, False, True), (0, True, True, False), (0, True, True, True))
+        for current_status, periodic_current, feed_current, route_current in cases:
             calls = []
             core, blocking, forwarding = object(), object(), object()
             expected, reply, validation = object(), object(), object()
             results = {
                 'current': current_status,
                 'policy': (core, blocking, forwarding),
+                'ecs_privacy': route_current,
                 'sharing': (expected, reply),
                 'validation': validation,
             }
@@ -87,9 +89,11 @@ class VerifyEvidenceTests(unittest.TestCase):
             feed = SimpleNamespace(current_source_matches=lambda root, report: feed_current)
             modules = {'evidence_checks': package, 'verify_s05_followups': followups,
                        'verify_feed_periodic_edits': periodic, 'verify_feed_decisions': feed}
-            with self.subTest(current_status=current_status, periodic_current=periodic_current), \
+            with self.subTest(current_status=current_status, periodic_current=periodic_current,
+                             feed_current=feed_current, route_current=route_current), \
                     patch.dict(sys.modules, modules):
-                expected = 0 if current_status == 0 and periodic_current and feed_current else 3
+                expected = 0 if (current_status == 0 and periodic_current and feed_current
+                                 and route_current) else 3
                 self.assertEqual(verify_evidence.main(['--comparisons-only']), expected)
             self.assertEqual(calls, list(SECTIONS))
 
