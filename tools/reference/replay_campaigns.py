@@ -4,6 +4,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -25,6 +26,9 @@ S03_DESTINATION_CHECKER = 'qualification/s03_udp_destination_current_release.py'
 S03_DESTINATION_RECORD = 'evidence/s03/udp-destination-daemon-current.json'
 S05_NATIVE_ROUTE = 's05-native-route-pairs'
 S05_NATIVE_ROUTE_CHECKER = 'tools/reference/verify_native_route_pairs.py'
+Q046_NATIVE_SNAPSHOT = 'q046-native-snapshot-source-scope'
+Q046_NATIVE_SNAPSHOT_CHECKER = 'tools/decision-coverage/q046_integrated_condition_capture.py'
+Q046_NATIVE_SNAPSHOT_RECORD = 'evidence/material-improvements/q046-native-quiescence-integrated.json'
 INTEGRATED_FORWARDER = 'integrated-forwarder'
 RUNTIME_SOURCE_STALE = 'runtime source differs from current committed source'
 SNAPSHOT_ARTIFACT_ROOTS = frozenset({'.reference', 'target'})
@@ -39,6 +43,7 @@ COMMANDS = {
     UDP_TURN: UDP_TURN_CHECKER,
     S03_DESTINATION: S03_DESTINATION_CHECKER,
     S05_NATIVE_ROUTE: S05_NATIVE_ROUTE_CHECKER,
+    Q046_NATIVE_SNAPSHOT: Q046_NATIVE_SNAPSHOT_CHECKER,
 }
 
 
@@ -51,6 +56,8 @@ def command(row):
         args = [sys.executable, '-B', path]
         if name == S03_DESTINATION:
             args.extend(['--replay', S03_DESTINATION_RECORD])
+        if name == Q046_NATIVE_SNAPSHOT:
+            args.append('--replay')
         return args
     if not re.fullmatch(r'tools/reference/[a-z][a-z0-9_]*\.py', path):
         raise ValueError(f'invalid checker path for {name}')
@@ -160,6 +167,76 @@ def materialize_replay_artifacts(source_root, snapshot_root, record):
         shutil.copy2(source, destination)
 
 
+def q046_integrated_replay_artifacts(record):
+    """Return the binary and raw profiles bound by the current Q046 record."""
+    if not isinstance(record, dict):
+        raise ValueError('Q046 integrated record is malformed')
+    environment = record.get('compiler_environment')
+    if not isinstance(environment, dict):
+        raise ValueError('Q046 integrated compiler environment is missing')
+    profile_directory = record.get('profile_directory')
+    target_directory = environment.get('CARGO_TARGET_DIR')
+    if not isinstance(profile_directory, str) or not isinstance(target_directory, str):
+        raise ValueError('Q046 integrated artifact directories are missing')
+
+    def artifact_path(value):
+        path = Path(value)
+        if (path.is_absolute() or not path.parts or '..' in path.parts
+                or path.parts[0] != '.reference'):
+            raise ValueError(f'Q046 integrated artifact path is unsafe: {value}')
+        return path
+
+    binary = artifact_path(str(Path(target_directory) / 'release/tdnsd'))
+    binary_digest = record.get('binary_sha256')
+    if not isinstance(binary_digest, str) or re.fullmatch(r'[0-9a-f]{64}', binary_digest) is None:
+        raise ValueError('Q046 integrated binary digest is malformed')
+    cases = record.get('cases')
+    expected_cases = {'zero', 'udp_owner', 'tcp_stream', 'tcp_connecting', 'shutdown_tcp_connecting'}
+    if not isinstance(cases, dict) or set(cases) != expected_cases:
+        raise ValueError('Q046 integrated case artifact inventory differs')
+    artifacts = [(binary, binary_digest)]
+    for name in sorted(cases):
+        row = cases[name]
+        if not isinstance(row, dict) or not isinstance(row.get('profile'), str):
+            raise ValueError(f'{name}: Q046 integrated profile path is missing')
+        profile_name = row['profile']
+        if Path(profile_name).name != profile_name:
+            raise ValueError(f'{name}: Q046 integrated profile path is unsafe')
+        profile = artifact_path(str(Path(profile_directory) / profile_name))
+        digest = row.get('profile_sha256')
+        if not isinstance(digest, str) or re.fullmatch(r'[0-9a-f]{64}', digest) is None:
+            raise ValueError(f'{name}: Q046 integrated profile digest is malformed')
+        artifacts.append((profile, digest))
+    if len({path for path, _ in artifacts}) != len(artifacts):
+        raise ValueError('Q046 integrated artifact paths are duplicated')
+    return tuple(artifacts)
+
+
+def materialize_q046_integrated_artifacts(source_root, snapshot_root, record):
+    """Copy only the digest-bound binary and raw profiles into a replay snapshot."""
+    source_base = source_root.resolve()
+    snapshot_base = snapshot_root.resolve()
+    for relative, expected_digest in q046_integrated_replay_artifacts(record):
+        source = source_root / relative
+        destination = snapshot_root / relative
+        if (source.is_symlink() or not source.is_file()
+                or not source.resolve().is_relative_to(source_base)):
+            raise ValueError(f'Q046 integrated replay artifact is missing or unsafe: {relative}')
+        with source.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if digest != expected_digest:
+            raise ValueError(f'Q046 integrated replay artifact digest differs: {relative}')
+        if (destination.exists() or destination.is_symlink()
+                or not destination.resolve(strict=False).is_relative_to(snapshot_base)):
+            raise ValueError(f'Q046 integrated replay destination is occupied or unsafe: {relative}')
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+        with destination.open('rb') as stream:
+            copied_digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if copied_digest != expected_digest:
+            raise ValueError(f'Q046 integrated replay copy digest differs: {relative}')
+
+
 @contextmanager
 def snapshot(root, candidate, selected_ids=None):
     """Replay against a detached commit with only its recorded local artifacts."""
@@ -176,6 +253,11 @@ def snapshot(root, candidate, selected_ids=None):
                 if record_path.is_file():
                     record = json.loads(record_path.read_bytes())
                     materialize_replay_artifacts(root, tree, record)
+            if selected_ids is None or Q046_NATIVE_SNAPSHOT in selected_ids:
+                record_path = tree / Q046_NATIVE_SNAPSHOT_RECORD
+                if record_path.is_file():
+                    record = json.loads(record_path.read_bytes())
+                    materialize_q046_integrated_artifacts(root, tree, record)
             yield tree
         finally:
             # Only this invocation's temporary checkout is disposable.

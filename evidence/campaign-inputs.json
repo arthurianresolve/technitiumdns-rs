@@ -3527,22 +3527,22 @@
         "S01-RESOURCE-001-Q046-QUIESCENCE-ZERO",
         "S01-RESOURCE-001-Q046-QUIESCENCE-UDP_OWNER",
         "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_STREAM",
-        "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING"
+        "S01-RESOURCE-001-Q046-QUIESCENCE-TCP_CONNECTING",
+        "S01-RESOURCE-001-Q046-QUIESCENCE-SHUTDOWN_TCP_CONNECTING"
       ],
-      "baseline": "ade95c5f1f0b21b7195d148cc21feefef6e7b3d9",
+      "baseline": "e2d01ebb521bff57c28ebf50ae4771e6c040c174",
       "inputs": [
         "Cargo.lock",
         "crates/tdns-resolver/src/native_sockets.rs",
         "crates/tdnsd/src/main.rs",
         "tools/reference/runtime_source.py",
         "tools/decision-coverage/q046_native_quiescence_release.py",
-        "tools/reference/verify_q046_native_snapshot_scope.py",
-        "tools/reference/test_verify_q046_native_snapshot_scope.py",
         "tools/decision-coverage/q046_integrated_condition_capture.py",
-        "evidence/material-improvements/q046-native-quiescence-release-2de1382.json",
-        "evidence/material-improvements/q046-native-quiescence-native-scope.json"
+        "tools/reference/replay_campaigns.py",
+        "tools/reference/test_replay_campaigns.py",
+        "evidence/material-improvements/q046-native-quiescence-integrated.json"
       ],
-      "checker": "tools/reference/verify_q046_native_snapshot_scope.py"
+      "checker": "tools/decision-coverage/q046_integrated_condition_capture.py"
     },
     {
       "id": "q042-udp-turn-diagnostic",

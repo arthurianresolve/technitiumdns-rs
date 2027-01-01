@@ -1,6 +1,7 @@
 """Campaign diagnosis must preserve failures and never infer deployment credit."""
 
 from contextlib import redirect_stderr, redirect_stdout
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -43,6 +44,15 @@ class CampaignReplayTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, 'unexpected checker'):
             campaigns.command(dict(item, checker='qualification/other.py'))
+
+    def test_q046_native_snapshot_campaign_replays_integrated_profiles(self):
+        item = row(campaigns.Q046_NATIVE_SNAPSHOT)
+        self.assertEqual(
+            campaigns.command(item),
+            [sys.executable, '-B', campaigns.Q046_NATIVE_SNAPSHOT_CHECKER, '--replay'],
+        )
+        with self.assertRaisesRegex(ValueError, 'unexpected checker'):
+            campaigns.command(dict(item, checker='tools/reference/verify_example.py'))
 
     def test_native_route_campaign_reports_stale_capture_as_requalification(self):
         item = row(campaigns.S05_NATIVE_ROUTE)
@@ -104,6 +114,60 @@ class CampaignReplayTests(unittest.TestCase):
                     'build_log': 'evidence/unrelated.json', 'binary': paths[1],
                     'observations': [],
                 })
+
+    def test_q046_snapshot_copies_only_digest_bound_integrated_artifacts(self):
+        with tempfile.TemporaryDirectory() as work:
+            source = Path(work) / 'source'
+            tree = Path(work) / 'snapshot'
+            source.mkdir()
+            tree.mkdir()
+            target = '.reference/q046/target'
+            profiles = '.reference/q046/profiles'
+            names = ('zero.profraw', 'udp_owner.profraw', 'tcp_stream.profraw',
+                     'tcp_connecting.profraw', 'shutdown_tcp_connecting.profraw')
+            binary = Path(target) / 'release/tdnsd'
+            binary_path = source / binary
+            binary_path.parent.mkdir(parents=True)
+            binary_path.write_bytes(b'current instrumented daemon')
+            cases = {}
+            paths = [binary]
+            for name in names:
+                path = Path(profiles) / name
+                artifact = source / path
+                artifact.parent.mkdir(parents=True, exist_ok=True)
+                artifact.write_bytes(name.encode())
+                cases[name.removesuffix('.profraw')] = {
+                    'profile': name,
+                    'profile_sha256': hashlib.sha256(artifact.read_bytes()).hexdigest(),
+                }
+                paths.append(path)
+            record = {
+                'compiler_environment': {'CARGO_TARGET_DIR': target},
+                'profile_directory': profiles,
+                'binary_sha256': hashlib.sha256(binary_path.read_bytes()).hexdigest(),
+                'cases': cases,
+            }
+
+            self.assertEqual(
+                {path.as_posix() for path, _ in campaigns.q046_integrated_replay_artifacts(record)},
+                {path.as_posix() for path in paths},
+            )
+            campaigns.materialize_q046_integrated_artifacts(source, tree, record)
+
+            for path in paths:
+                with self.subTest(path=path):
+                    copied = tree / path
+                    self.assertEqual(copied.read_bytes(), (source / path).read_bytes())
+                    self.assertFalse(copied.is_symlink())
+            with self.assertRaisesRegex(ValueError, 'path is unsafe'):
+                campaigns.q046_integrated_replay_artifacts({
+                    **record, 'profile_directory': '../outside',
+                })
+            with self.assertRaisesRegex(ValueError, 'digest differs'):
+                campaigns.materialize_q046_integrated_artifacts(
+                    source, Path(work) / 'other-snapshot',
+                    {**record, 'binary_sha256': '0' * 64},
+                )
 
     def test_failure_does_not_hide_later_results_or_grant_freshness(self):
         run = Mock(side_effect=[subprocess.CompletedProcess([], 1, '', 'stale'),
@@ -268,6 +332,58 @@ class CampaignReplayTests(unittest.TestCase):
                 for value in paths:
                     with self.subTest(path=value):
                         self.assertEqual((tree / value).read_bytes(), (root / value).read_bytes())
+                self.assertEqual(campaigns.clean_revision(tree), candidate)
+
+            self.assertEqual(campaigns.clean_revision(root), candidate)
+
+    def test_snapshot_materializes_hashed_q046_artifacts_without_dirtying_checkout(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+
+            def git(*args):
+                return campaigns.git(root, *args)
+
+            git('init', '--quiet')
+            (root / '.gitignore').write_text('.reference/\n')
+            record_path = root / campaigns.Q046_NATIVE_SNAPSHOT_RECORD
+            record_path.parent.mkdir(parents=True)
+            target = '.reference/q046/target'
+            profiles = '.reference/q046/profiles'
+            binary_rel = Path(target) / 'release/tdnsd'
+            binary = root / binary_rel
+            binary.parent.mkdir(parents=True)
+            binary.write_bytes(b'instrumented daemon')
+            cases = {}
+            artifact_paths = [binary_rel]
+            for case, name in (
+                ('zero', 'zero.profraw'), ('udp_owner', 'udp_owner.profraw'),
+                ('tcp_stream', 'tcp_stream.profraw'), ('tcp_connecting', 'tcp_connecting.profraw'),
+                ('shutdown_tcp_connecting', 'shutdown_tcp_connecting.profraw'),
+            ):
+                path = Path(profiles) / name
+                artifact = root / path
+                artifact.parent.mkdir(parents=True, exist_ok=True)
+                artifact.write_bytes(name.encode())
+                artifact_paths.append(path)
+                cases[case] = {
+                    'profile': name,
+                    'profile_sha256': hashlib.sha256(artifact.read_bytes()).hexdigest(),
+                }
+            record_path.write_text(json.dumps({
+                'compiler_environment': {'CARGO_TARGET_DIR': target},
+                'profile_directory': profiles,
+                'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(),
+                'cases': cases,
+            }))
+            git('add', '.gitignore', campaigns.Q046_NATIVE_SNAPSHOT_RECORD)
+            git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+                'commit', '-qm', 'record integrated Q046 replay artifacts')
+            candidate = campaigns.clean_revision(root)
+
+            with campaigns.snapshot(root, candidate, {campaigns.Q046_NATIVE_SNAPSHOT}) as tree:
+                for path in artifact_paths:
+                    with self.subTest(path=path):
+                        self.assertEqual((tree / path).read_bytes(), (root / path).read_bytes())
                 self.assertEqual(campaigns.clean_revision(tree), candidate)
 
             self.assertEqual(campaigns.clean_revision(root), candidate)

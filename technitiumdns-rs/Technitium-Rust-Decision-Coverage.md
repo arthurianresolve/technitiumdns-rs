@@ -90,21 +90,26 @@ targets remain open. The stable case IDs and remaining S01/Q046 work stay under
 the owning behaviour question.
 
 The [native method source-scope record](../evidence/material-improvements/q046-native-quiescence-native-scope.json)
-replays all four owner-state profiles against one compiled
-`NativeSocketSnapshot::quiescent` occurrence. Its historical binary and
-raw-profile replay do not establish a current integrated daemon build, and
-the capture did not retain its Cargo flag environment. The current
+is historical evidence for four owner-state profiles at candidate `1af5c938`.
+It maps one `NativeSocketSnapshot::quiescent` occurrence, but its original
+instrumented binary is no longer retained, so raw-profile replay is not
+available. Its build also omitted the Cargo flag environment and it does not
+qualify the current integrated daemon. The current
 [integrated release record](../evidence/material-improvements/q046-native-quiescence-integrated.json)
-was captured at `3b22f1c9` with LLVM condition instrumentation on every
+was captured at `e2d01ebb` with LLVM condition instrumentation on every
 compiled Rust crate in a default-feature Linux x86-64 `tdnsd` release. Five
 profiles (four owner states and one held TCP-connect shutdown probe) map to
 one resolver occurrence. Three candidate pairs observe each owner predicate
 both ways while holding the other owner fields constant. LLVM emitted no
 MC/DC records. The pairs remain pending independent review and receive no
 coverage credit. Reproduce the local raw-profile replay with
-`TMPDIR=/tmp python3 -B tools/decision-coverage/q046_integrated_condition_capture.py --replay`.
-It rejects six negative controls. Other resource owners, targets, feature
-configurations, the S01 denominator and independent review remain open.
+`python3 -B tools/decision-coverage/q046_integrated_condition_capture.py --replay`.
+It rejects six negative controls. The registered
+`q046-native-snapshot-source-scope` campaign now verifies this current
+integrated record in a clean snapshot and copies only its digest-bound binary
+and five profiles from ignored `.reference/` artifacts. Other resource owners,
+targets, feature configurations, the S01 denominator and independent review
+remain open.
 
 The historical condition counts from the source-scoped capture are:
 
@@ -115,15 +120,14 @@ The historical condition counts from the source-scoped capture are:
 | TCP stream | 3/0 | 2/1 | 2/0 |
 | TCP connecting | 3/0 | 3/0 | 2/1 |
 
-These supply three historical source-scoped candidate pairs. They remain
-pending independent review and receive no credit. The current integrated
-capture above records the toolchain, command, instrumentation flags, effective
-temporary directory and build configuration. Reproduce the historical
-source-scope replay with
-`python3 -B tools/reference/verify_q046_native_snapshot_scope.py --replay`;
-the registered `q046-native-snapshot-source-scope` campaign runs the offline
-source and claim checks. Four mutation checks are in
-`tools/reference/test_verify_q046_native_snapshot_scope.py`.
+These are historical source-scoped candidate pairs. They remain pending
+independent review and receive no credit. The current integrated capture above
+records the toolchain, command, instrumentation flags, effective temporary
+directory and build configuration. The archived source-scope verifier and its
+four mutation checks remain at
+`tools/reference/verify_q046_native_snapshot_scope.py` and
+`tools/reference/test_verify_q046_native_snapshot_scope.py`; current-source
+qualification uses the integrated capture campaign.
 
 To replay the current shutdown map, retain its raw profile outside Git and run:
 
