@@ -16,7 +16,7 @@ from runtime_qualification import qualify_runtime_source as validate_runtime_sou
 FOLDER = ROOT / 'evidence/s05/private-routes'
 
 
-def validate(record, variant, *, require_current=True):
+def validate(record, variant, *, require_current=True, pinned_package=False):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == 'S05-ECS-001', 'private ECS case identity differs')
     validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
@@ -31,7 +31,7 @@ def validate(record, variant, *, require_current=True):
         require(record['exporter_sha256'] == hashlib.sha256(exporter).hexdigest() and
                 re.fullmatch('[a-f0-9]{64}', record['raw_report_sha256']),
                 'private ECS normalization source differs')
-    validate_build(record, variant, current=require_current)
+    validate_build(record, variant, current=require_current, pinned_package=pinned_package)
     coverage = record.get('coverage', 'standard')
     expected_cases = [(route, validating, recipe[0]) for route, validating, recipe in cases(coverage)]
     if coverage == 'tcp':
@@ -112,17 +112,20 @@ def validate(record, variant, *, require_current=True):
                 require(entry['selected'] is True, 'private ECS warm answer identity differs')
 
 
-def verify(folder=FOLDER, *, require_current=True):
-    runs = reports(folder, current=require_current)
+def verify(folder=FOLDER, *, require_current=True, pinned_package=False):
+    require(type(pinned_package) is bool, 'private ECS pinned package mode must be boolean')
+    runs = reports(folder, current=True if pinned_package else require_current)
     expected = {'private-routes': 'standard', 'private-tcp-routes': 'tcp',
                 'private-additional-routes': 'additional'}[folder.name]
     records, pids = [], set()
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
             record = runs[f'{variant}-{repeat}']
-            validate(record, variant, require_current=require_current)
+            validate(record, variant, require_current=require_current,
+                     pinned_package=pinned_package)
             require(record.get('coverage', 'standard') == expected, 'wrong private ECS route schedule')
-            require(not require_current or 'exporter_sha256' in record, 'private ECS export missing')
+            require(not (require_current or pinned_package) or 'exporter_sha256' in record,
+                    'private ECS export missing')
             ids = {row['pid'] for row in record['results']}
             require(pids.isdisjoint(ids), 'private ECS process reused across captures')
             pids.update(ids)

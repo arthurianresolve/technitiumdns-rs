@@ -33,7 +33,7 @@ def expected_results():
     return lines
 
 
-def validate(record, variant, *, require_current=True):
+def validate(record, variant, *, require_current=True, pinned_package=False):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == 'S05-ECS-001', 'iterative case differs')
     validate_runtime_source(record['runtime_source'], ROOT, commit, require_current=require_current)
@@ -42,7 +42,7 @@ def validate(record, variant, *, require_current=True):
     require(set(record['source_sha256']) == set(SOURCES) and
             all(digest == hashlib.sha256(historical(path)).hexdigest()
                 for path, digest in record['source_sha256'].items()), 'iterative capture source differs')
-    validate_build(record, variant, current=require_current)
+    validate_build(record, variant, current=require_current, pinned_package=pinned_package)
     require(record['rustc'].startswith('rustc 1.99.1 ') and record['admission_features'] ==
             ['dnscrypt', 'tdns-resolver/fixture-roots'], 'iterative admission build differs')
     require(len(record['profiles']) == 2, 'iterative validation profile missing')
@@ -92,11 +92,12 @@ def validate(record, variant, *, require_current=True):
                         entry['unchecked'] is False, 'iterative cached proof metadata differs')
 
 
-def verify(folder=FOLDER, *, require_current=True):
-    runs = reports(folder, current=require_current)
+def verify(folder=FOLDER, *, require_current=True, pinned_package=False):
+    require(type(pinned_package) is bool, 'iterative pinned package mode must be boolean')
+    runs = reports(folder, current=True if pinned_package else require_current)
     build = runs['admission-build']
-    if require_current:
-        native_admission_build.validate(build)
+    if require_current or pinned_package:
+        native_admission_build.validate(build, require_current=require_current)
     else:
         validate_runtime_source(build['runtime_source'], ROOT, build['source_commit'], require_current=False)
         require(build['schema'] == 1 and build['isolated_target'] is True and
@@ -106,7 +107,8 @@ def verify(folder=FOLDER, *, require_current=True):
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
             record = runs[f'{variant}-{repeat}']
-            validate(record, variant, require_current=require_current)
+            validate(record, variant, require_current=require_current,
+                     pinned_package=pinned_package)
             require(record['admission_daemon_sha256'] == build['binary_sha256'],
                     'admission executable differs from the isolated rebuild')
             ids = {row['pid'] for row in record['processes']}

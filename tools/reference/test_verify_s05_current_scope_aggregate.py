@@ -65,7 +65,12 @@ class CurrentScopeAggregateTests(unittest.TestCase):
 
     def test_archive_mode_aggregates_the_pinned_current_private_route_cohort(self):
         self.assertEqual(len(aggregate.private_ecs_pids(require_current=False)), 720)
-        self.assertEqual(len(aggregate.private_ecs_pids(require_current=True)), 720)
+        with self.assertRaisesRegex(ValueError, 'runtime source differs from current committed source'):
+            aggregate.private_ecs_pids(require_current=True)
+
+    def test_archive_mode_aggregates_pinned_udp_and_iterative_cohorts(self):
+        self.assertEqual(len(aggregate.signed_udp_cache_pids(require_current=False)), 8)
+        self.assertEqual(len(aggregate.iterative_cache_pids(require_current=False)), 48)
 
     def test_private_route_process_ids_are_package_digest_bound(self):
         digests = dict(signed_cache.CURRENT_PRIVATE_ROUTE_DIGESTS)

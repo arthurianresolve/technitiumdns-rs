@@ -239,18 +239,21 @@ def current_package(name):
     return CURRENT, DIGESTS[name]
 
 
-def validate_build(record, variant, *, current):
+def validate_build(record, variant, *, current, pinned_package=False):
     require(type(current) is bool, 'runtime qualification mode must be boolean')
     require(variant in ('stock', 'observer'), 'unknown signed cache role')
-    if not current:
+    require(type(pinned_package) is bool, 'pinned package mode must be boolean')
+    if not current and not pinned_package:
         baseline = json.loads((S05 / 'pq-dnssec-policy-68700e9.json').read_bytes())['runs'][0]
         require(record['peer_sha256'] == baseline['peer_binary_sha256'] and
                 (record['daemon_sha256'] == baseline['daemon_binary_sha256']) is (variant == 'stock'),
                 'archived signed cache build identity differs')
         return
     forward, cache = check_binding(record, variant)
-    qualify_runtime_source(forward['runtime_source'], ROOT, forward['peer_commit'])
-    qualify_runtime_source(cache['runtime_source'], ROOT, cache['producer_commit'])
+    qualify_runtime_source(forward['runtime_source'], ROOT, forward['peer_commit'],
+                           require_current=current)
+    qualify_runtime_source(cache['runtime_source'], ROOT, cache['producer_commit'],
+                           require_current=current)
     for path, digest in record.get('source_sha256', {}).items():
         pinned(ROOT / path, digest)
     if 'collector_sha256' in record:

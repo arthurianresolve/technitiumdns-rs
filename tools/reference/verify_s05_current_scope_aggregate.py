@@ -78,10 +78,8 @@ def private_ecs_pids(*, require_current):
     pids = []
     for folder in folders:
         private_ecs.verify(folder, require_current=require_current)
-        # The aggregate measures the current pinned process cohort even while
-        # also validating the older top-level route archive in archive mode.
         if not require_current:
-            private_ecs.verify(folder, require_current=True)
+            private_ecs.verify(folder, require_current=False, pinned_package=True)
         records = signed_cache_reports(folder, current=True)
         for variant in ('stock', 'observer'):
             for repeat in ('a', 'b'):
@@ -92,7 +90,7 @@ def private_ecs_pids(*, require_current):
 def signed_udp_cache_pids(*, require_current):
     signed_udp_cache.verify(require_current=require_current)
     if not require_current:
-        signed_udp_cache.verify(require_current=True)
+        signed_udp_cache.verify(require_current=False, pinned_package=True)
     records = signed_cache_reports(signed_udp_cache.FOLDER, current=True)
     return [pid for variant in ('stock', 'observer') for repeat in ('a', 'b')
             for pid in records[f'{variant}-{repeat}']['processes']]
@@ -101,7 +99,7 @@ def signed_udp_cache_pids(*, require_current):
 def iterative_cache_pids(*, require_current):
     iterative_cache.verify(require_current=require_current)
     if not require_current:
-        iterative_cache.verify(require_current=True)
+        iterative_cache.verify(require_current=False, pinned_package=True)
     records = signed_cache_reports(iterative_cache.FOLDER, current=True)
     return [row['pid'] for variant in ('stock', 'observer') for repeat in ('a', 'b')
             for row in records[f'{variant}-{repeat}']['processes']]

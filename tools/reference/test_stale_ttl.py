@@ -1,13 +1,20 @@
 """Mutation controls for Q027 TTL, retry, cache ownership and operator reports."""
 
 import copy
+import json
+import subprocess
 import unittest
+from unittest.mock import patch
 
 from runtime_test_fixture import check_replay
 from denial_replay import pinned
-from stale_ttl_cases import native_budget, original
-from verify_stale_ttl import (ARCHIVE, ARCHIVE_REPORT, ARCHIVE_REPORT_SHA, ORIGINAL_SHA, REPORT,
-                              REPORT_SHA, SECOND, check_counters, check_original, validate, verify)
+from stale_ttl_cases import ROOT, native_budget, original
+import native_observer_build
+import native_stock_build
+from observe_s05_cache import POOL, PROBE, overlay
+from verify_stale_ttl import (ARCHIVE, ARCHIVE_REPORT, ARCHIVE_REPORT_SHA, CURRENT_BUILDS,
+                              ORIGINAL_SHA, REPORT, REPORT_SHA, SECOND, check_builds,
+                              check_counters, check_original, validate, verify)
 
 
 class NativeBudgetTests(unittest.TestCase):
@@ -52,6 +59,25 @@ class StaleTtlTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'requires native resource budget version 7'):
             check_counters(row, True, False, False, require_current=True)
         check_counters(row, True, False, False, require_current=False)
+
+    def test_archived_current_capture_uses_its_pinned_observer_source(self):
+        builds = json.loads(CURRENT_BUILDS.read_bytes())
+        build_commit = builds['stock']['source_commit']
+        expected = overlay(
+            subprocess.check_output(['git', 'show', f'{build_commit}:{POOL}'],
+                                    cwd=ROOT, text=True),
+            subprocess.check_output(['git', 'show', f'{build_commit}:{PROBE}'],
+                                    cwd=ROOT, text=True),
+        ).encode()
+        captured = {}
+
+        def remember(root, observer, ordinary, rendered, *, current):
+            captured.update(rendered=rendered, current=current)
+
+        with patch.object(native_stock_build, 'validate'), \
+                patch.object(native_observer_build, 'validate', side_effect=remember):
+            check_builds(self.report, require_current=False)
+        self.assertEqual(captured, {'rendered': expected, 'current': False})
 
     def reject(self, change, reason):
         report = copy.deepcopy(self.report)

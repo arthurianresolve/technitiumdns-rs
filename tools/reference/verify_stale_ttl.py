@@ -2,6 +2,7 @@
 
 import copy
 import json
+import subprocess
 
 from capture_original_stale_ttl import inputs
 from compare_policy_lists import require
@@ -130,8 +131,13 @@ def check_builds(report, require_current):
         native_stock_build.validate(stock, require_current=require_current)
         require(same_record(report['runtime_source'], stock['runtime_source']),
                 'stale TTL stock runtime source differs')
-        rendered = observe_s05_cache.overlay((ROOT / observe_s05_cache.POOL).read_text(),
-                                             (ROOT / observe_s05_cache.PROBE).read_text()).encode()
+        build_commit = stock['source_commit']
+        rendered = observe_s05_cache.overlay(
+            subprocess.check_output(
+                ['git', 'show', f'{build_commit}:{observe_s05_cache.POOL}'], cwd=ROOT, text=True),
+            subprocess.check_output(
+                ['git', 'show', f'{build_commit}:{observe_s05_cache.PROBE}'], cwd=ROOT, text=True),
+        ).encode()
         native_observer_build.validate(ROOT, observer, stock, rendered, current=require_current)
         require(same_runtime_source(ROOT, stock['source_commit'], capture),
                 'stale TTL runtime differs from current stock build')

@@ -8,12 +8,16 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from runtime_test_fixture import verify_routes
 from verify_zero_coexistence import (FOLDER, ROOT, load_spec, validate,
                                     rust_reports, validate_cache, validate_capture_environment,
-                                    validate_replies, verify)
+                                    validate_build, validate_replies, verify)
 from zero_coexist_case import ENVIRONMENT_REQUIREMENTS, resolve_capture_path
+import native_observer_build
+import native_stock_build
+from observe_s05_cache import POOL, PROBE, overlay
 
 
 class ZeroCoexistenceEvidenceTests(unittest.TestCase):
@@ -26,6 +30,22 @@ class ZeroCoexistenceEvidenceTests(unittest.TestCase):
     def test_complete_paired_matrix(self):
         self.assertEqual(verify(require_current=False), 128)
         self.assertEqual(verify_routes(verify), 128)
+
+    def test_archived_observer_overlay_uses_its_build_commit(self):
+        captured = {}
+
+        def remember(root, observer, ordinary, rendered, *, current):
+            captured.update(rendered=rendered, current=current)
+
+        build_commit = self.observer['build']['ordinary_build']['source_commit']
+        expected = overlay(
+            subprocess.check_output(['git', 'show', f'{build_commit}:{POOL}'], cwd=ROOT, text=True),
+            subprocess.check_output(['git', 'show', f'{build_commit}:{PROBE}'], cwd=ROOT, text=True),
+        ).encode()
+        with patch.object(native_stock_build, 'validate'), \
+                patch.object(native_observer_build, 'validate', side_effect=remember):
+            validate_build(self.observer, 'observer', require_current=False)
+        self.assertEqual(captured, {'rendered': expected, 'current': False})
 
     def test_capture_paths_are_absolute_before_child_workers_change_directory(self):
         relative = Path('.reference') / 'zero-coexist' / 'daemon'

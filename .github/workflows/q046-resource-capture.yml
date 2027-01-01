@@ -104,6 +104,53 @@ jobs:
           printf '%s\n' 'Two isolated feature-enabled DNSCrypt lifecycle captures passed; original counters and independent review remain open.' \
             >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Capture current release shutdown conditions
+        run: |
+          set -euo pipefail
+          rustup component add llvm-tools-preview --toolchain 1.99.1
+          work="$RUNNER_TEMP/q046-native-shutdown"
+          target="$work/target"
+          profiles="$GITHUB_WORKSPACE/.reference/q046-native-shutdown/profiles"
+          receipt="$GITHUB_WORKSPACE/.reference/q046-native-shutdown/build-receipt.json"
+          report="$GITHUB_WORKSPACE/evidence/material-improvements/q046-native-quiescence-shutdown-live.json"
+          replay="$GITHUB_WORKSPACE/evidence/material-improvements/q046-native-quiescence-shutdown-replay.json"
+          mkdir -p "$work/tmp" "$profiles"
+          export TMPDIR="$work/tmp" CARGO_TARGET_DIR="$target"
+          python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
+            --binary "$target/release/tdnsd" --profile-dir "$profiles" \
+            --build-shutdown --build-receipt "$receipt"
+          python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
+            --binary "$target/release/tdnsd" --profile-dir "$profiles" \
+            --shutdown-capture --build-receipt "$receipt" --output "$report"
+          python3 -B tools/decision-coverage/q046_native_quiescence_release.py \
+            --binary "$target/release/tdnsd" --profile-dir "$profiles" \
+            --shutdown-replay "$report" --output "$replay"
+
+          forwarder_work="$GITHUB_WORKSPACE/.reference/q046-native-shutdown/forwarder"
+          forwarder_report="$GITHUB_WORKSPACE/evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-current.json"
+          forwarder_replay="$GITHUB_WORKSPACE/evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-current-replay.json"
+          mkdir -p "$forwarder_work"
+          outer_namespace=$(readlink /proc/self/ns/net)
+          unshare --user --map-root-user --net -- sh -euc '
+            ip link set lo up
+            python3 -B tools/decision-coverage/q046_forwarder_shutdown.py \
+              --binary "$2" --profile-dir "$3" --build-receipt "$4" \
+              --output "$5/forwarder-report.json" --outer-namespace "$1"
+          ' sh "$outer_namespace" "$target/release/tdnsd" "$profiles" "$receipt" "$forwarder_work"
+          cp "$forwarder_work/forwarder-report.json" "$forwarder_report"
+          python3 -B tools/decision-coverage/q046_forwarder_shutdown.py \
+            --binary "$target/release/tdnsd" --profile-dir "$profiles" \
+            --replay "$forwarder_report" --output "$forwarder_replay"
+
+          python3 -B tools/reference/verify_q046_shutdown_live.py \
+            > .reference/q046-native-shutdown/live-verification.json
+          python3 -B tools/reference/verify_q046_quiescence_record.py \
+            > .reference/q046-native-shutdown/record-verification.json
+          cat .reference/q046-native-shutdown/live-verification.json >> "$GITHUB_STEP_SUMMARY"
+          cat .reference/q046-native-shutdown/record-verification.json >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' 'Current release shutdown maps and raw-profile replays passed; MC/DC and independent review remain open.' \
+            >> "$GITHUB_STEP_SUMMARY"
+
       - name: Retain capture inputs, reports and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -114,9 +161,14 @@ jobs:
             .reference/q046-candidate-runs/
             .reference/q046-dnscrypt-capture.json
             .reference/q046-dnscrypt-ownership/
+            .reference/q046-native-shutdown/
             .reference/dnscrypt-captures/
             evidence/material-improvements/candidate-resource-report-a.json
             evidence/material-improvements/candidate-resource-report-b.json
             evidence/material-improvements/candidate-resource-comparison.json
+            evidence/material-improvements/q046-native-quiescence-shutdown-live.json
+            evidence/material-improvements/q046-native-quiescence-shutdown-replay.json
+            evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-current.json
+            evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-current-replay.json
           include-hidden-files: true
           if-no-files-found: warn

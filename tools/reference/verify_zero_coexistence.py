@@ -92,7 +92,9 @@ def validate_build(record, role, *, require_current=True):
         ordinary = build['ordinary_build']
         observer = {key: value for key, value in build.items()
                     if key not in ('ordinary_build', 'role')}
-        rendered = overlay((ROOT / POOL).read_text(), (ROOT / PROBE).read_text()).encode()
+        build_commit = ordinary['source_commit']
+        rendered = overlay(historical(build_commit, POOL).decode(),
+                           historical(build_commit, PROBE).decode()).encode()
         require(build['role'] == role and build['binary_sha256'] == record['daemon_sha256'] and
                 same_runtime_source(ROOT, ordinary['source_commit'], record['source_commit']) and
                 observer['path'] == str(POOL) and observer['overlay_sha256'] == record['overlay_sha256'],

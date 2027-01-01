@@ -23,7 +23,7 @@ SOURCES = (
 )
 
 
-def validate(record, variant, *, require_current=True):
+def validate(record, variant, *, require_current=True, pinned_package=False):
     commit = record['source_commit']
     require(record['schema'] == 1 and record['case'] == 'S05-ECS-001' and
             record['crypto_version'] == '43.0.0', 'signed UDP capture identity differs')
@@ -33,7 +33,7 @@ def validate(record, variant, *, require_current=True):
     require(set(record['source_sha256']) == set(SOURCES) and
             all(digest == hashlib.sha256(historical(path)).hexdigest()
                 for path, digest in record['source_sha256'].items()), 'signed UDP capture source differs')
-    validate_build(record, variant, current=require_current)
+    validate_build(record, variant, current=require_current, pinned_package=pinned_package)
     reviewed = (ROOT / 'evidence/s05/resolver-validation-ecs-native-candidate-a.json').read_bytes()
     require(hashlib.sha256(reviewed).hexdigest() ==
             'e93bde7d0b39feb41c430258bc622ebc85540594545aff98a0fed1451f2a13f6',
@@ -76,13 +76,15 @@ def validate(record, variant, *, require_current=True):
                         'signed UDP selected the wrong validation or scope entry')
 
 
-def verify(folder=FOLDER, *, require_current=True):
-    runs = reports(folder, current=require_current)
+def verify(folder=FOLDER, *, require_current=True, pinned_package=False):
+    require(type(pinned_package) is bool, 'signed UDP pinned package mode must be boolean')
+    runs = reports(folder, current=True if pinned_package else require_current)
     pids, binaries, outcomes = set(), {}, None
     for variant in ('stock', 'observer'):
         for repeat in ('a', 'b'):
             record = runs[f'{variant}-{repeat}']
-            validate(record, variant, require_current=require_current)
+            validate(record, variant, require_current=require_current,
+                     pinned_package=pinned_package)
             require(pids.isdisjoint(record['processes']), 'signed UDP process reused between captures')
             pids.update(record['processes'])
             require(binaries.setdefault(variant, record['daemon_sha256']) == record['daemon_sha256'],
