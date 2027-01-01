@@ -20,7 +20,7 @@ The default-feature schema-7 pair and the feature-enabled lifecycle pair have
 separate scopes. Broader residency and pressure qualification remain open.
 
 <a name="current-schema-7-pair"></a>
-## Selected schema-7 pair
+## Selected schema-7 pair (historical)
 
 <!-- replay status -->
 
@@ -33,17 +33,20 @@ separate scopes. Broader residency and pressure qualification remain open.
 The configured-route pair was recaptured at `b28217e9` after the shutdown
 settling code changed. The earlier route pair is preserved in
 [the `98f5bf63` archive](q046-configured-98f5bf63/README.md). The DNSCrypt
-pair was recaptured at `eed03bdb`. Both current-source verifiers pass. The
-targeted registered `q046-dnscrypt-ownership` campaign passed at `113eb7ed`
+pair was recaptured at `eed03bdb`. Both source-bound verifiers passed for
+their captured revisions. The native failure-cache update changed resolver
+inputs, so rerun the source checks and recapture any affected pair before
+calling either artifact current. The targeted registered `q046-dnscrypt-ownership` campaign passed at `113eb7ed`
 with unchanged inputs. No full 36-campaign replay has been published.
 
 Native failure-cache ownership now has a charged-byte budget derived from the
 configured answer-cache byte budget and capped at 1 MiB. The native resource
 record reports retained charge and FIFO pressure separately from answer-cache
 bytes. These are estimated retained key and metadata charges, not RSS. The
-selected schema-7 pair predates this runtime change and must be recaptured
-before it can qualify the new fields; S01 acceptance and independent review
-remain open.
+selected schema-7 pair predates this runtime change. Rerun its current-source
+check and recapture it before it can qualify the new fields; recheck the
+feature-enabled DNSCrypt pair against the changed runtime as well. S01
+acceptance and independent review remain open.
 
 The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
 passed the prior selected pair. The schema-3 capture passed its current-source
