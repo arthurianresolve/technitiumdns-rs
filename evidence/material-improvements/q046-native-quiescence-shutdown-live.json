@@ -1,11 +1,11 @@
 {
   "schema": "technitiumdns-rs.q046-native-quiescence-shutdown.v2",
   "case": "S01-RESOURCE-001-Q046-SHUTDOWN-QUIESCENCE",
-  "source_commit": "d276babf624368547a583b359e5e251a2f9619f8",
+  "source_commit": "dd88e4da3365e397f325056a4d05a59e3b4caacb",
   "source_snapshot": {
     "schema": 1,
     "objects": {
-      "crates": "0477b166f4a4b00f093d4e9a2f8ea24600e605ad",
+      "crates": "a58b625b3101789ac59503bcafeb18b17e93f543",
       "vendor": "d07ac8776954fa474d9a7ebd2a910440d2250a9e",
       "Cargo.toml": "f76488204a3528ac2532543dcd0023d675be8981",
       "Cargo.lock": "e12d94df32bcfaa18b193ceb3f7be45cb8536936",
@@ -14,7 +14,7 @@
       "tools/reference/runtime_source.py": "7e0d68c35e8bb7cd6c388a71336b5803ce92d267"
     }
   },
-  "runtime_tree": "0477b166f4a4b00f093d4e9a2f8ea24600e605ad",
+  "runtime_tree": "a58b625b3101789ac59503bcafeb18b17e93f543",
   "configuration": "Linux x86_64; default features; optimized tdnsd target; daemon-only condition instrumentation",
   "toolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
   "compiler_environment": {
@@ -39,14 +39,14 @@
     "-Z",
     "coverage-options=condition"
   ],
-  "binary_sha256": "ca84ea57145e19affd519a1282416fcedc6eed35939669abcc5a5a40873429ba",
-  "collector_sha256": "0d8091220ec30e0756bc53fa593eb4277e541fe2a0ac2ab6abc96196c1eb25b0",
+  "binary_sha256": "a518c046f5836fb5cf871057fbafb2bbe82299b854e3a0ee7aaebfce3e76c241",
+  "collector_sha256": "336da62eb3303272ec5e6406b2001deeca73f1713e5ab3b5b52165e326ea8d59",
   "build_receipt": {
-    "path": ".reference/q046-native-shutdown/build-receipt.json",
-    "sha256": "02dc207af64836c9c4da2481d552a8d3e38e8e563957b8ec8d1276a81a7f0661"
+    "path": ".reference/q046-shutdown-live-dd88e4da/build-receipt.json",
+    "sha256": "b23e415d263284c9f1862bf7c94e6b75a11c178149cf962bc24b0d141cba717e"
   },
   "source_sha256": {
-    "crates/tdnsd/src/main.rs": "eb17060e23873335466df3b85df968e48e320afed27322c082cdfcc2cb1683c3",
+    "crates/tdnsd/src/main.rs": "082c2bb912ca83ea04b4ea1170c73d09d2dd868cd51f004eccc95d7f638c9ada",
     "Cargo.lock": "19b4c7b6ad4af1e6b47c3e390b157665ae61ccd81b9cd46a20e9b8300f46a2ec"
   },
   "case_observation": {
@@ -57,8 +57,8 @@
       "tcp_connecting": 1
     },
     "sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=1 quiescent=false other_transports=unavailable",
-    "profile": "shutdown_tcp_connecting-15306-16326621895819602595_0.profraw",
-    "profile_sha256": "67df5f2ed52dc3f71a2429fb97878f0d0f26112dfd3552f7b6f5dfa7846d5902",
+    "profile": "shutdown_tcp_connecting-1830340-16326621895819602595_0.profraw",
+    "profile_sha256": "3d19cd3b913930f3e720c6a70a08a5b7cc4549034d0c2b95d31e9de7c47691a2",
     "shutdown_state": {
       "udp_sockets": 0,
       "tcp_streams": 0,
@@ -66,7 +66,7 @@
     },
     "shutdown_sample": "native_socket_ownership version=1 sampling=best_effort scope=native_non_pool_udp_tcp udp_sockets=0 tcp_streams=0 tcp_connecting=0 quiescent=true other_transports=unavailable"
   },
-  "llvm_export_sha256": "d0977e94cd36a59d9e3a0da0eed10ab6dea1ca210ab4504bccfe9b6533572b86",
+  "llvm_export_sha256": "421b06332190d5e923d1b9497c90048a2a313c13ca2a8913cdf1b706379b58bd",
   "shutdown": [
     {
       "compiled_occurrence": "_RNCNCNvCs5Hc6s0GFbVO_5tdnsd26settle_monitored_resources00B5_",

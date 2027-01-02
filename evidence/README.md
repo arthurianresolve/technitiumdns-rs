@@ -65,8 +65,8 @@ The configured-route Q046 check runs separately.
 
 | Selected report | Producer |
 | --- | --- |
-| [Q046 configured routes](material-improvements/candidate-resource-comparison.json) | `1b5115e8` |
-| [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-current/manifest.json) | `1b5115e8` |
+| [Q046 configured routes](material-improvements/candidate-resource-comparison.json) | `49bf250a` |
+| [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-current/manifest.json) | `dd88e4da` |
 | [S03 transport inventory](s03/current-refresh-281598fe/summary.json) | `281598fe` |
 | [S04 policy feed](s04/feed-status/decisions-5963cd6d.json) | `5963cd6d` |
 | [S05 integrated forwarding](s05/integrated-forwarder-0ef9624d/build.json) | `0ef9624d` |
@@ -74,15 +74,14 @@ The configured-route Q046 check runs separately.
 | [S05 current integrated process matrix](s05/integrated-forwarder-current-397c3926/manifest.json) | `397c3926` |
 | [S05 current signed ECS matrix](s05/signed-ecs-current-d38f800a/builds.json) | `d38f800a` |
 | [S05 current signed authority pair](s05/integrated-current-e9f2c737/build.json) | `e9f2c737` |
-
-The DNSCrypt capture at `1b5115e8` is the selected current-source pair. Its
-candidate verifier passes. The first replay at `6379fd28` passed with
-`requalification_required` after the capture workflow changed. After advancing
-the campaign baseline, the [replay at `bd5b4aa6`](material-improvements/replay-q046-dnscrypt-bd5b4aa6.json)
-passed with `unchanged_inputs`. Earlier DNSCrypt replay records predate the
-selected pair and do not qualify it.
 | [S06 routing and referrals](s06/native-integration-5751d66b/report.json) | `5751d66b` |
 | [S15 VM108 mixed TTL](s15/vm108-cache-c76eb208/report.json) | `c76eb208` |
+
+The DNSCrypt capture at `dd88e4da` is the selected current-source pair. Its
+current-source verifier passes with 14 lifecycle samples, four peer requests,
+four client replies and 24 listener observations. Original counters remain
+unavailable, not measured zero. Campaign requalification is pending; earlier
+replay records predate this pair.
 
 <!-- end selected reports -->
 
@@ -667,7 +666,7 @@ describe earlier builds.
 | Scope | Entry point | Review status |
 | --- | --- | --- |
 | S00 | [Reference and TTL](s00/review-2026-12-15/ACCEPTANCE.md) | Accepted for the recorded scope. |
-| S01 | [Workspace review](s01/REVIEW.md), [Q046 ownership](material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair), [live shutdown map](material-improvements/Q046-NATIVE-SOCKETS.md#live-shutdown-drain) | Reopened for Q046. The configured-route pair binds to `1b5115e8` and passes both retained-original comparisons. The DNSCrypt lifecycle pair binds to `1b5115e8` and passes its current-source verifier. The DNSCrypt pair records 14 lifecycle samples, four peer requests, four replies and 24 listener observations; original DNSCrypt counters remain unmeasured. The shutdown profile records pre-signal active ownership and final zero native owners. Six compiled shutdown sites now include true and false observations for both general resolver work and native upstream sockets. A supplemental isolated profile observes forwarder-monitor false and true branches and both deadline outcomes with active work. The [historical native-method source-scope record](material-improvements/q046-native-quiescence-native-scope.json) is not current replay evidence because its instrumented binary is absent and its Cargo flag environment was omitted. The [current all-crate integrated profile](material-improvements/q046-native-quiescence-integrated.json) was refreshed at `18816809`, maps five cases to one resolver occurrence, and preserves three candidate branch pairs; raw-profile replay passes and rejects nine controls. LLVM emitted no MC/DC records; candidate pairs await independent review and receive no MC/DC credit. Independent review and S01 acceptance remain open. |
+| S01 | [Scoped acceptance](s01/ACCEPTANCE.md), [workspace review](s01/REVIEW.md), [Q046 ownership](material-improvements/Q046-NATIVE-SOCKETS.md#current-schema-7-pair), [live shutdown map](material-improvements/Q046-NATIVE-SOCKETS.md#live-shutdown-drain) | Accepted for the original S01 scope after the review concluded; Q046 remains open. The configured-route pair binds to `49bf250a` and passes both retained-original comparisons. The DNSCrypt lifecycle pair binds to `dd88e4da` and passes its current-source verifier, with campaign requalification pending and original counters unavailable. The current shutdown profile binds to `dd88e4da`; raw-profile replay and the offline manifest verifier pass. Six daemon shutdown sites have true and false observations for general resolver work and native upstream sockets. The supplemental forwarder profile observes false and true outcomes and both deadline outcomes with active work. The [historical native-method source-scope record](material-improvements/q046-native-quiescence-native-scope.json) is not current replay evidence because its instrumented binary is absent and its Cargo flag environment was omitted. The [integrated profile](material-improvements/q046-native-quiescence-integrated.json) maps five cases to one resolver occurrence and preserves three candidate branch pairs; raw-profile replay passes and rejects nine controls. LLVM emitted no MC/DC records; pairs await independent review and receive no MC/DC credit. |
 | S02 | [Codecs](s02/ACCEPTANCE.md) | Accepted for the recorded scope. |
 | S03 | [Transport review](s03/EXIT.md), [Q045 handoff](s03/Q045-REVIEW-HANDOFF.md), [release inventory](#selected-reports) | Open. Q045, independent pair review and the release MC/DC denominator remain unresolved. |
 | S04 | [Policy review](s04/REVIEW-02.md), [feed publication](s04/FEED-PUBLICATION.md), [feed replay](s04/feed-status/README.md) | Open. Four proposed pairs, Q047 and the internal per-feed clock still need review or evidence. |

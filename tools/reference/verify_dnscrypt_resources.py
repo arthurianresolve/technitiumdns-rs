@@ -87,6 +87,7 @@ MANIFEST_SHAS = frozenset({
     '4ad9b219c44223f8b331319540ab6dfeaa2b91985af7a75c65a0a7291e22eb6a',
     'efe4024bf97ef4bf7df8d3a226f58a70092a8bd9bd2525b03a3897b116be4320',
     '08ccc69d770b2788af9cd1fe477595a53f0441377640b154415711497f6d8d9e',
+    '19b8a7870b506fb3b6f1e556b97a8ab86b52b5caecb389b94ce7dac19b99260f',
 })
 PHASES = (
     ('initial', 0, 1, 0, 0),

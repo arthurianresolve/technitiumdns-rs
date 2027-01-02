@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "source_commit": "1b5115e8d9a227a28b8bc92dcadf1fd0a6c0e3a5",
+  "source_commit": "dd88e4da3365e397f325056a4d05a59e3b4caacb",
   "runtime_source": {
     "schema": 3,
     "objects": {
@@ -130,7 +130,7 @@
       "crates/tdnsd/src/dns.rs": "100644 0da10668677b87301477b44def3b89cb4ece9df5",
       "crates/tdnsd/src/forwarding.rs": "100644 e752a39e85054d011bb6531f29183585e1587926",
       "crates/tdnsd/src/lifecycle.rs": "100644 9bf500b3b77b52f5384ab17168cb0b95c1a8fa00",
-      "crates/tdnsd/src/main.rs": "100644 676120faeb60425f5cb71a78e894d1c2d56e56ac",
+      "crates/tdnsd/src/main.rs": "100644 56db3a028f4e4bbf37e4efe916aa62cac9a189df",
       "rust-toolchain.toml": "100644 57ef39fe93d7c441367e8dc3e5d2956d07289a5a",
       "vendor/hickory-net/Cargo.toml": "100644 c4bdc1e6ddf59fbde4b7b131efd536bb76680432",
       "vendor/hickory-net/Cargo.toml.orig": "100644 84dfc4bf2ae9ea49f522baede18706682493084e",
@@ -322,7 +322,7 @@
   "capture_inputs_sha256": {
     "tools/reference/capture_dnscrypt_resources.py": "c5b49c1a5c84cab5f665b96eeabba91f8dd2b4dbf22ec7d6741721d1495f9857",
     "tools/run_workspace_tests.py": "3fee81877d8f7c1b1bef67b64fd55ba0bddfab442b77522f2058b3085550ee29",
-    "tools/reference/verify_dnscrypt_resources.py": "6fbd8008c8505427cdbf8017da6de11d0251fd11b91d26f754678cf9976c94be",
+    "tools/reference/verify_dnscrypt_resources.py": "cce302860e7869cc15f031db8bde77fe274afbe5827f58cc537f66b76e38d0bd",
     "tools/reference/committed_sources.py": "96d6f54ff582a83d0aecf57550141769a7e1d5ebb97535c1c5529e42938f9b35",
     "tools/reference/runtime_source.py": "e3fcc8e56bce4e556d1d59bfa5529d1eaa4c8b6ac66a3a2c5a6010385e8fe66d",
     "tools/reference/compare_policy_lists.py": "7ec244be1f193dd53614d661ad9dcf9537c9cfdfad29b4fabbc3749b02f83bb2",
@@ -339,7 +339,7 @@
   "locked": true,
   "offline": true,
   "daemon_sha256": "86570ed8ab88cb28071e563910c749a0d7621f3f3a55963e5ab3f2473c778c18",
-  "observer_sha256": "0aa1ba679b32f40518c8138029557f4551e50c43afd0a47f44639cf028dcfd5a",
+  "observer_sha256": "6d8bd1d124694f431e2924510973adb4eec20c8a04cc97705ae8f024f2581ad0",
   "artifacts": {
     "daemon": {
       "target": "tdnsd",
@@ -355,10 +355,10 @@
         "test"
       ],
       "fresh": false,
-      "sha256": "0aa1ba679b32f40518c8138029557f4551e50c43afd0a47f44639cf028dcfd5a"
+      "sha256": "6d8bd1d124694f431e2924510973adb4eec20c8a04cc97705ae8f024f2581ad0"
     }
   },
-  "compiler_log_sha256": "3decd6c267c066cd9a75d193eebe431f996dd4a6163198336ff84422756e6c96",
+  "compiler_log_sha256": "4facf87807ce45ad3ba54870ba6eca66eb91479b38baae8595bc21d401b05595",
   "clean_log_sha256": "0bdaeb2aa6a92a0fdfec2d2cc4d0ab71946de5d0654e08c526e4629130ae0f28",
   "clean_command": [
     "cargo",

@@ -1,5 +1,11 @@
 # Q046 native socket ownership
 
+**Status as of 2027-01-02:** S01 is accepted for its original scope under the
+[scoped acceptance record](../s01/ACCEPTANCE.md). Q046 remains an open
+resource-report extension. The Q046 captures below retain their individual
+scope and review status; this S01 decision grants no Q046 approval or MC/DC
+credit.
+
 MI-073 / S01-RESOURCE-001. The [selected schema-7 comparison](candidate-resource-comparison.json)
 covers native UDP and TCP owners, managed reservations, two Hickory cache-owner
 classes, and direct explicit-peer sockets. The [source policy](../../tools/reference/q046_source_scope.py)
@@ -22,10 +28,14 @@ separate scopes. Broader residency and pressure qualification remain open.
 <!-- replay status -->
 
 - Selected [Q046 configured routes](candidate-resource-comparison.json) from `49bf250a`.
-- Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `1b5115e8`.
+- Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `dd88e4da`.
+- The [current shutdown map](q046-native-quiescence-shutdown-live.json) and
+  [raw-profile replay](q046-native-quiescence-shutdown-replay.json) bind to
+  `dd88e4da`; the [forwarder shutdown pair](q046-native-quiescence-forwarder-shutdown-current.json)
+  and its replay are also current-source at that commit.
 - The [integrated native-condition profile](q046-native-quiescence-integrated.json) was replayed from a clean snapshot at `4db76ecb`; its registered inputs were unchanged.
 - The [replay at `c0a58dcd`](replay-c0a58dcd.json) passed for its then-registered
-  DNSCrypt inputs. It predates the selected pair at `1b5115e8` and does not
+  DNSCrypt inputs. It predates the selected pair at `dd88e4da` and does not
   qualify that pair.
 - The [replay at `6379fd28`](replay-q046-dnscrypt-6379fd28.json) passed with
   `requalification_required`; the registry baseline now points to `6379fd28`.
@@ -83,17 +93,13 @@ structural coverage and S01 acceptance remain open.
 
 ## DNSCrypt lifecycle evidence
 
-The feature-enabled DNSCrypt lifecycle was recaptured from `1b5115e8` in two
+The feature-enabled DNSCrypt lifecycle was recaptured from `dd88e4da` in two
 isolated daemon processes. Its 14 lifecycle samples, four peer requests, four
 client replies, and 24 listener observations pass the candidate and
 current-source verifiers. The previously selected pair at `8faca37c` is
 preserved in the [historical archive](dnscrypt-ownership-8faca37c/README.md).
-The selected DNSCrypt campaign
-[replay at `178feccf`](replay-q046-dnscrypt-178feccf.json) passed
-`unchanged_inputs` after the baseline advanced to the requalified capture at
-`f1716669`; the replay at `f1716669` itself recorded `requalification_required`.
-Those campaign results predate the selected pair at `1b5115e8`; the current
-pair's campaign replay results are recorded below. These runs cover the
+The campaign requalification for this `dd88e4da` capture is pending; prior
+replay records cover earlier selected pairs only. These runs cover the
 registered campaign only, not the full registry.
 
 The pinned-original DNSCrypt gap has a source audit in
@@ -111,15 +117,10 @@ bytes. These are estimated retained key and metadata charges, not RSS. The
 current configured-route pair includes this bounded accounting.
 
 The [registered replay at `0ff90db5`](replay-q046-dnscrypt-0ff90db5.json)
-passed for the prior selected pair. The schema-3 capture passed its
-current-source verifier, and the [registered replay at `808d3ae0`](replay-q046-dnscrypt-808d3ae0.json)
-recorded `requalification_required` against its then-current baseline. The
-baseline was updated before the [replay at `db7f15f9`](replay-q046-dnscrypt-db7f15f9.json),
-which passed with `unchanged_inputs`. These runs predate the current pair.
-The first replay of the current pair at `6379fd28` passed while reporting
-`requalification_required` for the changed capture workflow. The campaign
-baseline now points to the tested candidate. The subsequent replay at
-`bd5b4aa6` passed with `unchanged_inputs`.
+passed for an earlier selected pair. The schema-3 capture at `dd88e4da` passes
+its current-source verifier, but it has not yet been registered in the
+campaign baseline. The [replay at `bd5b4aa6`](replay-q046-dnscrypt-bd5b4aa6.json)
+belongs to the prior selected pair and does not qualify this capture.
 
 ## Historical configured-route pair at `b28217e9`
 
@@ -573,7 +574,7 @@ source.
 
 The [current-source shutdown map](q046-native-quiescence-shutdown-live.json)
 and [raw-profile replay](q046-native-quiescence-shutdown-replay.json) bind to
-source commit `a1be0a80a3e35a36c78b8ee30447f6bbd7de8a99` and one optimized,
+source commit `dd88e4da3365e397f325056a4d05a59e3b4caacb` and one optimized,
 Rust 1.99.1, daemon-only condition-instrumented binary. The probe observes
 `tcp_connecting=1` before SIGTERM and zero native owners in the final report.
 
@@ -634,13 +635,13 @@ preserved in the [first](replay-q046-native-snapshot-406853dd.json),
 owners, configurations, independent review and S01 acceptance remain open.
 ## Explicit-forwarder shutdown and deadline expiry
 
-The [supplemental release capture](q046-native-quiescence-forwarder-shutdown-a1be0a80.json)
-and [raw-profile replay](q046-native-quiescence-forwarder-shutdown-replay-a1be0a80.json)
+The [current supplemental release capture](q046-native-quiescence-forwarder-shutdown-current.json)
+and [raw-profile replay](q046-native-quiescence-forwarder-shutdown-current-replay.json)
 use two separate daemon processes with the same isolated explicit UDP-forwarder
 configuration. With no request, the compiled forwarder condition is false in
 both settling passes. With one synthetic query held by a loopback peer, it is
-true for 73,430 evaluations of the same compiled occurrence. The held request
-also records 73,428 true and two false deadline outcomes. The final forwarder
+true for 73,644 evaluations of the same compiled occurrence. The held request
+also records 73,642 true and two false deadline outcomes. The final forwarder
 sample remains non-quiescent after the bounded wait, so this capture records
 active work at shutdown without claiming that the work drained.
 
@@ -648,7 +649,7 @@ The idle and held cases form a candidate branch pair for the forwarder
 condition. The deadline capture supplies its false outcome while forwarder
 work is active. Both remain pending independent review and receive no MC/DC
 credit. The report and replay use source commit
-`a1be0a80a3e35a36c78b8ee30447f6bbd7de8a99`, the same optimized binary, and
+`dd88e4da3365e397f325056a4d05a59e3b4caacb`, the same optimized binary, and
 distinct daemon processes. The [offline Q046 verifier](../../tools/reference/verify_q046_quiescence_record.py)
 checks provenance and evidence limits; raw-profile replay regenerates LLVM
 exports from ignored profiles.
@@ -657,15 +658,15 @@ exports from ignored profiles.
 outer_namespace=$(readlink /proc/self/ns/net)
 unshare -Urn python3 -B tools/decision-coverage/q046_forwarder_shutdown.py \
   --binary "$CARGO_TARGET_DIR/release/tdnsd" \
-  --profile-dir .reference/q046-forwarder-shutdown-a1be0a80/profiles \
-  --output evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-a1be0a80.json \
-  --build-receipt .reference/q046-native-quiescence-shutdown-a1be0a80/build-receipt.json \
+  --profile-dir .reference/q046-forwarder-shutdown-dd88e4da/profiles \
+  --output evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-current.json \
+  --build-receipt .reference/q046-shutdown-live-dd88e4da/build-receipt.json \
   --outer-namespace "$outer_namespace"
 python3 -B tools/decision-coverage/q046_forwarder_shutdown.py \
   --binary "$CARGO_TARGET_DIR/release/tdnsd" \
-  --profile-dir .reference/q046-forwarder-shutdown-a1be0a80/profiles \
-  --output evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-replay-a1be0a80.json \
-  --replay evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-a1be0a80.json
+  --profile-dir .reference/q046-forwarder-shutdown-dd88e4da/profiles \
+  --output evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-current-replay.json \
+  --replay evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-current.json
 ```
 
 The prior configured-route pair at `7a4cb808` and DNSCrypt pair at `9849ac02`

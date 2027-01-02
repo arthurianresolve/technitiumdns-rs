@@ -3483,6 +3483,7 @@
         "evidence/material-improvements/dnscrypt-ownership-9849ac02",
         "evidence/material-improvements/dnscrypt-ownership-98f5bf63",
         "evidence/material-improvements/dnscrypt-ownership-eed03bdb",
+        "evidence/material-improvements/dnscrypt-ownership-1b5115e8",
         "evidence/material-improvements/dnscrypt-ownership-current"
       ],
       "checker": "tools/reference/verify_dnscrypt_resources.py"
@@ -3513,6 +3514,8 @@
         "evidence/material-improvements/q046-native-quiescence-shutdown-replay.json",
         "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-a1be0a80.json",
         "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-replay-a1be0a80.json",
+        "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-current.json",
+        "evidence/material-improvements/q046-native-quiescence-forwarder-shutdown-current-replay.json",
         "evidence/material-improvements/Q046-NATIVE-SOCKETS.md",
         "technitiumdns-rs/Technitium-Rust-Decision-Coverage.md",
         "technitiumdns-rs/Technitium-Rust-Decision-Scope.tsv",

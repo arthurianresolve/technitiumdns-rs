@@ -1,12 +1,12 @@
 {
   "case": "S01-RESOURCE-DNSCRYPT-LIFECYCLE",
   "client_replies": 2,
-  "daemon_pid": 907072,
+  "daemon_pid": 1825512,
   "daemon_sha256": "86570ed8ab88cb28071e563910c749a0d7621f3f3a55963e5ab3f2473c778c18",
   "listeners_rebound_after_shutdown": true,
   "network_namespace": "net:[4026532769]",
-  "observer_pid": 907068,
-  "observer_sha256": "0aa1ba679b32f40518c8138029557f4551e50c43afd0a47f44639cf028dcfd5a",
+  "observer_pid": 1825508,
+  "observer_sha256": "6d8bd1d124694f431e2924510973adb4eec20c8a04cc97705ae8f024f2581ad0",
   "peer_requests": 2,
   "pointer_bytes": 8,
   "samples": [
