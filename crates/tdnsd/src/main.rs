@@ -1406,6 +1406,10 @@ fn process_descriptor_counts() -> Option<(usize, usize)> {
     None
 }
 
+#[cfg(feature = "mimalloc")]
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -8,6 +8,8 @@ publish = false
 
 [features]
 dnscrypt = ["dep:tdns-dnscrypt", "tdns-resolver/dnscrypt", "dep:subtle", "dep:httparse"]
+mimalloc = ["dep:mimalloc"]
+mimalloc-no-thp = ["mimalloc", "mimalloc/no_thp"]
 
 [dependencies]
 http.workspace = true
@@ -17,6 +19,7 @@ serde_json.workspace = true
 serde.workspace = true
 tdns-dnscrypt = { path = "../tdns-dnscrypt", optional = true }
 ipnet.workspace = true
+mimalloc = { workspace = true, optional = true }
 sha2.workspace = true
 tdns-authority = { path = "../tdns-authority" }
 tdns-cache = { path = "../tdns-cache" }

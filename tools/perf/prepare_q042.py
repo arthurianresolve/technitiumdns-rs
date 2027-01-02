@@ -8,6 +8,7 @@ import re
 import sys
 
 import record_environment as recorder
+import q042_builds as recipes
 import q042_profile as profile
 from q042_results import summarize
 from verify_performance_campaign import DEFAULT_PLAN, require, verify
@@ -32,6 +33,8 @@ def template(comparison=None, *, comparative=None):
     }
     if comparative:
         inputs['comparative'] = dict(comparison=comparative, reserved=False, reservation_sha256=None)
+        if comparative == 'build':
+            inputs['comparative'].update(baseline_recipe=None, candidate_recipe=None)
         del inputs['independent_traffic_observer']
         inputs['traffic_generator'] = dict(generator_host_id=None, generator_sha256=None)
         inputs['service_limits'] = read(DEFAULT_PLAN)['comparative_profile']['engineering_defaults']
@@ -65,8 +68,12 @@ def decode(data):
 def check_inputs(inputs):
     require(isinstance(inputs, dict), 'invalid inputs')
     comparative = 'comparative' in inputs
-    required = template('technitium' if 'reference' in inputs else None,
-                        comparative='technitium' if comparative else None)
+    comparison = None
+    if comparative:
+        require(isinstance(inputs['comparative'], dict), 'incomplete comparative')
+        comparison = inputs['comparative'].get('comparison')
+        require(comparison in ('technitium', 'acceleration', 'build'), 'unknown comparative baseline')
+    required = template('technitium' if 'reference' in inputs else None, comparative=comparison)
     require(inputs.keys() == required.keys(), 'qualification fields differ')
     for section, fields in required.items():
         if fields is not None:
@@ -99,7 +106,10 @@ def check_inputs(inputs):
                 f'invalid {name}')
     require(limits['low_qps'] < limits['target_qps'] < limits['overload_qps'], 'inconsistent workload rates')
     if comparative:
-        require(details['comparison'] in ('technitium', 'acceleration'), 'unknown comparative baseline')
+        if comparison == 'build':
+            names = (details['baseline_recipe'], details['candidate_recipe'])
+            require(all(isinstance(name, str) and name in recipes.RECIPES for name in names)
+                    and names[0] != names[1], 'two distinct named build recipes required')
         require(details['reserved'] is True, 'reserved comparative host required')
         require(limits['low_qps'] < limits['warm_qps'] < limits['overload_qps']
                 and limits['max_cpu_percent'] <= 100 and limits['max_loss_ppm'] == 0,
@@ -124,7 +134,7 @@ def record_original(folder, scope='reference-platform'):
     write_new(folder / 'baseline.json', dict(data, environment_id=digest(data)))
 
 
-def build_identity(folder, role, host, scope='target-host-qualification', original=False):
+def build_identity(folder, role, host, scope='target-host-qualification', original=False, recipe=None):
     """Bind the recorded release build to its on-disk daemon before each run."""
     record = read(folder / f'{role}.json')
     identity = record.pop('environment_id')
@@ -141,16 +151,27 @@ def build_identity(folder, role, host, scope='target-host-qualification', origin
             source['dirty']['path_list_sha256'] == recorder.sha256(b'') and
             all(re.fullmatch('[0-9a-f]{40}', source[k]) for k in ('commit', 'crates_tree', 'vendor_tree')),
             f'{role} needs a clean pinned source')
-    require(build['profile'] == 'release' and build['toolchain'].startswith('rustc 1.99.1 ') and
-            build['cargo'].startswith('cargo 1.99.1 ') and re.fullmatch('[0-9a-f]{64}', build['cargo_lock_sha256']) and
-            any(cmd.split()[:3] == ['cargo', '+1.99.1', 'build'] and '--locked' in cmd.split()
-                and '--release' in cmd.split() for cmd in build['commands']),
+    require(build['toolchain'].startswith('rustc 1.99.1 ') and build['cargo'].startswith('cargo 1.99.1 ')
+            and re.fullmatch('[0-9a-f]{64}', build['cargo_lock_sha256']),
             f'{role} needs a locked release build')
+    settings = {k: build[k] for k in ('toolchain', 'cargo', 'rustflags', 'cargo_lock_sha256')}
+    if recipe is None:
+        require(build['profile'] == 'release' and
+                any(cmd.split()[:3] == ['cargo', '+1.99.1', 'build'] and '--locked' in cmd.split()
+                    and '--release' in cmd.split() for cmd in build['commands']),
+                f'{role} needs a locked release build')
+        settings.update(profile=build['profile'], commands=build['commands'])
+    else:
+        require(scope == 'comparative-benchmark' and build['rustflags'] == ''
+                and build['profile'] == recipes.RECIPES[recipe][0]
+                and build['commands'] == [' '.join(recipes.command(recipe))],
+                f'{role} build recipe differs')
+        settings.update(source={k: source[k] for k in ('commit', 'crates_tree', 'vendor_tree')},
+                        jobs=build.get('cargo_build_jobs'))
     binary = folder / role
     daemon = build['artifacts']['daemon']
     require(binary.stat().st_size == daemon['size_bytes'] > 0 and
             recorder.digest_file(binary) == daemon['sha256'], f'{role} daemon differs')
-    settings = {k: build[k] for k in ('profile', 'commands', 'toolchain', 'cargo', 'rustflags', 'cargo_lock_sha256')}
     machine = machine_identity(env, host, role)
     return dict(commit=source['commit'], environment_id=identity, daemon_sha256=daemon['sha256']), settings, machine
 
@@ -184,8 +205,11 @@ def prepare(folder):
         artifacts['approval'] = inputs['deployment']
     original = schedule.get('comparison') == 'technitium'
     host = inputs['target_hardware']
-    baseline, settings, machine = build_identity(folder, 'baseline', host, scope, original)
-    candidate, other_settings, other_machine = build_identity(folder, 'candidate', host, scope)
+    declared = comparative or {}
+    baseline, settings, machine = build_identity(folder, 'baseline', host, scope, original,
+                                                  recipe=declared.get('baseline_recipe'))
+    candidate, other_settings, other_machine = build_identity(folder, 'candidate', host, scope,
+                                                             recipe=declared.get('candidate_recipe'))
     require((original or digest(settings) == digest(other_settings)) and digest(machine) == digest(other_machine),
             'unmatched build or host settings')
     if reference:
@@ -227,7 +251,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--reference', choices=('technitium', 'acceleration'),
                        help='init only. Use proposed reference limits on a dedicated host')
-    modes.add_argument('--comparative', choices=('technitium', 'acceleration'),
+    modes.add_argument('--comparative', choices=('technitium', 'acceleration', 'build'),
                        help='init only. Compare five pairs on a reserved host with an external generator')
     parser.add_argument('--plan-id', help='independently retained preflight digest for check, assemble or summarize')
     args = parser.parse_args()

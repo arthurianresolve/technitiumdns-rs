@@ -1,0 +1,204 @@
+{
+  "case": "S15-IO-001",
+  "scope": "shared VM, isolated loopback",
+  "target_credit": 0,
+  "build": {
+    "source": {
+      "commit": "d43773844af58f5ae7bd02bf83ca71521d2a8819",
+      "runtime_sha256": "3ac86c192963482c4e0d6bcef297518e36cb3d71c121e37bd15ee4c1de27f850",
+      "lock_sha256": "2b354c4cc87706a89f955c78bf3da08be39ff6864aedfefb1c6037858d2e1856"
+    },
+    "dirty": {
+      "clean": false,
+      "path_count": 6,
+      "path_list_sha256": "ff0ffa8a91c66a55684939de71c05679819ec059d309ebdb55449778fcc091b2"
+    },
+    "builder": "f02fecc2474c0fc2b30bae6571fd62317ccee66c15e179341a19e68554edc4f2",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "incremental": false,
+    "jobs": "6",
+    "builds": {
+      "stock": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--release"
+        ],
+        "sha256": "05e7c0157c5a28e105b7ffba2631869be219a377f10f87548e22d07b402c15c6",
+        "size_bytes": 26523840
+      },
+      "mimalloc": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--release",
+          "--features",
+          "mimalloc"
+        ],
+        "sha256": "9c9542016bc45db48732581ee3fdd0bc5a24ae0c08f688efe8566a0bdc51a592",
+        "size_bytes": 26649944
+      },
+      "no-thp": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--release",
+          "--features",
+          "mimalloc-no-thp"
+        ],
+        "sha256": "1e1c1d394e2df851dac3f4f42499457edb1ed2c895816605dcb1232977003bc2",
+        "size_bytes": 26650064
+      },
+      "lto": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--profile",
+          "release-optimized"
+        ],
+        "sha256": "d74aa4fde8676615d85862f4796abf9e9914507d4aeb40fedc65dd8044595f26",
+        "size_bytes": 18732960
+      },
+      "mimalloc-lto": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--profile",
+          "release-optimized",
+          "--features",
+          "mimalloc"
+        ],
+        "sha256": "0a7775a89b27f21dcdedcfadbbf3bfc269b34fc8fc8cfe3aba7430acc5f57e99",
+        "size_bytes": 18915936
+      },
+      "no-thp-lto": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--profile",
+          "release-optimized",
+          "--features",
+          "mimalloc-no-thp"
+        ],
+        "sha256": "074d961aaf27ecd38b056d78233488bb031f942b190b19fa3ff62f586ee16a7a",
+        "size_bytes": 18918600
+      }
+    }
+  },
+  "series": [
+    {
+      "start": "2027-01-02T08:39:45.475174+00:00",
+      "finish": "2027-01-02T08:45:14.484108+00:00",
+      "capture_sha256": "b2fdc21020e8c0469a8505a251ac3b00fcd3625a7e15923ae3835e6492e0bbad"
+    },
+    {
+      "start": "2027-01-02T08:45:16.944549+00:00",
+      "finish": "2027-01-02T08:50:48.861861+00:00",
+      "capture_sha256": "e53f1b239d2eb4e6b6dac0a00f06168781d38ff4145ce4af5201160f824e8016"
+    }
+  ],
+  "drivers": {
+    "turn_trial.py": "594b316680d296816861f3e2d079cacc8115f0ed90d9fc25d39569cab68f0efb",
+    "first_poll_sizes.py": "74c444d4ab550cc2e30dae83c3f79eb6e289bf7379b73e7b69443ce22933cf38",
+    "idle_trial.py": "0c69a596a7c28cf986afab4ded58294ca1489b0cd9278cb20bce9b0130d0e144",
+    "reuse_trim.py": "e89fe91cceb8ff628adab45ea8cec1344f2c6390b28b9c4ca067cd1c8940abab",
+    "idle_report.py": "8cc9224c1ae782003cb33221cd7f4aed98439ed812eaa43445f177d96d81205a",
+    "burst_report.py": "83482eceb43a81c5fef30f2c3c6609400bb9b568fa035cb8e21a111cf17ecc4e",
+    "allocator_trial.py": "04045107e2b471f23998c82ad8082246e88ce789d402a4f0087f3c8fd4e4cef8"
+  },
+  "thp": {
+    "enabled": "[always] madvise never",
+    "defrag": "always defer defer+madvise [madvise] never",
+    "hpage_pmd_size": "2097152"
+  },
+  "libc": "glibc 2.41",
+  "cpus": [
+    2,
+    3
+  ],
+  "platform": {
+    "os": "Linux",
+    "os_release": "6.12.122+deb13-cloud-amd64",
+    "architecture": "x86_64",
+    "cpu_model": "AMD Ryzen 7 5800U with Radeon Graphics",
+    "logical_cpu_count": 8,
+    "python": "3.13.5"
+  },
+  "packets_sha256": {
+    "mixed": "6733701c7c684b0a883af0b72b5a16188c86ef6ae2a701d0d9de06559364d9c5",
+    "short": "63461cd87af2a9abd9efe9562efb9594fd1d2cf730505f6e7d31158ca5fa4427",
+    "padded": "8d8e792d924f319bbf0766ecd0d658d158fcdeea4f3d74def2255120267f73c1"
+  },
+  "doh": {
+    "driver": "1093a09d12abfbba66f270f75b7b42c42f8f5fd8f64e0554abaebaae0e0bb035",
+    "curl": "curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.10 zlib/1.3.1 brotli/1.1.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.64.0 nghttp3/1.8.0 librtmp/2.3 OpenLDAP/2.6.10",
+    "capture_sha256": "426fc5d81e2385a13cb5d6b2a09839fca34d32184950395b05f0d85cced7e0c5"
+  },
+  "dnscrypt": {
+    "no-thp-lto": {
+      "sha256": {
+        "baseline": "8845d1a1cffecd2cadf54473bbe114ab5b1a37d1abf734529237cf4dd75d0112",
+        "candidate": "43fd441b7b26afe9780fc5f44e5e42f8f884e223b0057a9bb04542b565830f83",
+        "driver": "d61c630d0ed95fe21dcb2b7a15d284e06cb90c7176628d9421fd6d8185d8dc1b",
+        "issuer": "808056cf0d6fd16ad91ac96380e9d6769acf7a6a9a2ec1caca004898b562e737"
+      },
+      "go": "go1.27.5 linux/amd64",
+      "capture_sha256": "feb945d81fe62a9a3da7d6aed7d33e894a4fdeede948d868882afc692a4b3ead",
+      "driver": "dff18163f3813a7dc3398b1183cb3ff0dc4c99e4a071fc6202f8e9bf481fe53c"
+    },
+    "mimalloc-lto": {
+      "sha256": {
+        "baseline": "8845d1a1cffecd2cadf54473bbe114ab5b1a37d1abf734529237cf4dd75d0112",
+        "candidate": "25d8f612d03c2b30085144aac89ffae8fe6584e9dab509911709de25bbfdd71a",
+        "driver": "d61c630d0ed95fe21dcb2b7a15d284e06cb90c7176628d9421fd6d8185d8dc1b",
+        "issuer": "808056cf0d6fd16ad91ac96380e9d6769acf7a6a9a2ec1caca004898b562e737"
+      },
+      "go": "go1.27.5 linux/amd64",
+      "capture_sha256": "6ed799aad67c458a10d25dc7430be2c81d8aeff19728cf61d7de71fdb4531b23",
+      "driver": "dff18163f3813a7dc3398b1183cb3ff0dc4c99e4a071fc6202f8e9bf481fe53c"
+    }
+  }
+}

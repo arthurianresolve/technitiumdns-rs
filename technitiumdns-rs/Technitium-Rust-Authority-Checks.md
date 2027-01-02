@@ -191,6 +191,8 @@ The [ordinary-receive follow-up](../evidence/s15/udp-burst-a5468c69/REUSE.md) co
 
 The [latency trials](../evidence/s15/udp-burst-a5468c69/LATENCY.md) preserve the 512-query low-load check and add a separate 4,096-query check after idle. Across 192 processes testing allocator settings, pooling with a 2 MiB trim threshold finished within the p99 limit twice but retained 2,956 KiB more anonymous memory than stock. In 288 more processes, the listener tried one poll of an admitted request when no handlers were pending, with and without a pool, alongside stock and pool-only controls. Without pooling, mixed low-load p99 fell 5.42% and 9.46% against stock at glibc defaults. Both mixed series passed the full local rule. Short queries exceeded the low-load CPU limit in one series and padded queries exceeded the p99 limit. Test fairness and delayed work alongside ready replies on dedicated hardware. Keep Q042 open.
 
+[MI-074](Technitium-Comparative-Matrix.md#mi-074) separates allocator and fat-LTO effects on the ordinary daemon. The [initial study](../evidence/s15/allocator-lto-32c3731b/README.md) exposed latency and loss regressions alongside faster bursts. The [six-build repeat](../evidence/s15/allocator-lto-d4377384/README.md) measures anonymous huge pages, ingress controls and encrypted workloads separately. Use the [named build comparison](../tools/perf/Q042.md#compare-allocator-and-lto-builds) for a reserved-host repeat. Hold the allocator fixed for socket experiments. Keep Q042 open.
+
 The [loopback diagnostic suite](../tools/perf/README.md) exercises the default
 16-per-IP and 128-total ingress boundaries with held cold requests. It records
 verified replies, unanswered IDs, peer work, CPU ticks, RSS, latency and elapsed

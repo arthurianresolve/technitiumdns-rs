@@ -1,0 +1,7 @@
+phase,offered,matched,listener,observer,slow,admission
+warm,73728,73728,0,0,0,0
+low,147456,147456,0,0,0,0
+saturation,4718592,4718592,0,0,0,0
+overload,2359296,493643,1865653,0,0,0
+recovery,18432,18432,0,0,0,0
+after_idle,1179648,1179648,0,0,0,0

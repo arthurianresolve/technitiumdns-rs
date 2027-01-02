@@ -23,6 +23,7 @@ hyper = { version = "1.11.1", default-features = false, features = ["client", "h
 hyper-util = { version = "0.1.20", default-features = false, features = ["tokio"] }
 idna = "1.1.0"
 ipnet = "2.12.3"
+mimalloc = { version = "=0.1.52", default-features = false, features = ["local_dynamic_tls"] }
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 regex = "1.13.1"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
@@ -45,3 +46,7 @@ hickory-resolver = { path = "vendor/hickory-resolver" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[profile.release-optimized]
+inherits = "release"
+lto = "fat"

@@ -1,0 +1,51 @@
+{
+  "case": "S15-IO-001",
+  "target_credit": 0,
+  "commit": "32c3731bdc84d535647b92ff525e0bae3e68b7cc",
+  "compiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "archives": {
+    "source": {
+      "tree_sha256": "425253b3aefd245d41a3d78c0cc77641d5e9116872b710fdc24f82e1e6e586a9",
+      "lock_sha256": "19b4c7b6ad4af1e6b47c3e390b157665ae61ccd81b9cd46a20e9b8300f46a2ec"
+    },
+    "experiment": {
+      "tree_sha256": "d05ae3f689168b3a15d2d83c5ca6a0790540ceb1fb5031551614db8cc658ada7",
+      "lock_sha256": "2b354c4cc87706a89f955c78bf3da08be39ff6864aedfefb1c6037858d2e1856"
+    }
+  },
+  "binaries": {
+    "A": {
+      "sha256": "9737169bcb00860fa454d374ff48fe0d19644e90c87a1e52425d9574b65f5d40",
+      "bytes": 26523808,
+      "allocator": "system",
+      "lto": "release-default"
+    },
+    "B": {
+      "sha256": "dda48117837a7aff72128a3f0f33ef1c6b8a576947ae8f5ad485e5443627cfe2",
+      "bytes": 26649064,
+      "allocator": "mimalloc",
+      "lto": "release-default"
+    },
+    "C": {
+      "sha256": "d74aa4fde8676615d85862f4796abf9e9914507d4aeb40fedc65dd8044595f26",
+      "bytes": 18732960,
+      "allocator": "system",
+      "lto": "fat"
+    },
+    "D": {
+      "sha256": "4e9a9682f41d454a5ae3c281fcf2050fcb4bdb5903a3cf62252d04d54460276e",
+      "bytes": 18916888,
+      "allocator": "mimalloc",
+      "lto": "fat"
+    }
+  },
+  "packets_sha256": {
+    "mixed": "6733701c7c684b0a883af0b72b5a16188c86ef6ae2a701d0d9de06559364d9c5",
+    "short": "63461cd87af2a9abd9efe9562efb9594fd1d2cf730505f6e7d31158ca5fa4427",
+    "padded": "8d8e792d924f319bbf0766ecd0d658d158fcdeea4f3d74def2255120267f73c1"
+  },
+  "captures_sha256": [
+    "18daa0165f9c06fe6702d56b5a95dc12ce5953103dc912fb4579da2d759a342d",
+    "0bd0ba8f8b1a8d19d3d2b1207874f65de1107889bee27f2e2909d76057ffc9b8"
+  ]
+}

@@ -1,0 +1,7 @@
+build,http2,http3
+stock,1.0,1.0
+mimalloc,1.01433,1.00153
+no-thp,0.98917,1.00752
+lto,0.9544,0.96207
+mimalloc-lto,0.94546,0.96207
+no-thp-lto,0.95367,0.96448

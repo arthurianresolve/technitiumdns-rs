@@ -30,6 +30,11 @@ loopback DNS listener on UDP and TCP. Recursion starts disabled. Local zones and
 policies can still answer locally. Other ordinary queries return REFUSED
 until a resolver is configured.
 
+For [optional allocator and LTO experiments](tools/perf/Q042.md#compare-allocator-and-lto-builds),
+build `tdnsd` with `cargo +1.99.1 build --locked -p tdnsd --profile release-optimized --features mimalloc`.
+This puts the binary in `target/release-optimized/`. The ordinary release and
+packages continue to use the system allocator and default release profile.
+
 To serve a small unsigned primary zone, save this as `zones.json` and add
 `--authority-config zones.json` to a DNS listener. A matching primary zone answers before
 recursive policy and cache lookup. Its NXDOMAIN also ends the lookup.

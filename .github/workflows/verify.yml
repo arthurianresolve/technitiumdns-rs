@@ -84,6 +84,10 @@ jobs:
       - run: cargo +1.99.1 clippy --workspace --all-targets --locked --offline -- -D warnings
       - run: python3 -B -m unittest discover -s tools -p 'test_workspace_runner.py'
       - run: python3 -B tools/run_parallel_workspace_tests.py
+      - name: Check opt-in daemon builds on the MSRV
+        run: |
+          python3 -B tools/run_workspace_tests.py -- -p tdnsd --bin tdnsd --features mimalloc
+          cargo +1.99.1 check --locked --offline -p tdnsd --profile release-optimized --features mimalloc-no-thp,dnscrypt
       - name: Capture current release forwarder and pool regressions
         run: |
           python3 -B tools/reference/capture_forwarding_regressions.py \

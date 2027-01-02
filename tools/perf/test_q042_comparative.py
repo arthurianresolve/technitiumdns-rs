@@ -167,3 +167,71 @@ class ComparativeTests(unittest.TestCase):
         results['runs'].pop()
         with self.assertRaisesRegex(ValueError, 'incomplete paired series'):
             q.summarize(self.plan, results)
+
+    def configure_builds(self):
+        self.settings['comparative'].update(comparison='build', baseline_recipe='stock',
+                                            candidate_recipe='no-thp-lto')
+        self.save('inputs.json', self.settings)
+        source = q.read(self.folder / 'baseline.json')['source']
+        for role in ('baseline', 'candidate'):
+            record = q.read(self.folder / (role + '.json'))
+            name = self.settings['comparative'][role + '_recipe']
+            record['source'] = source
+            record['build'].update(profile=q.recipes.RECIPES[name][0],
+                                   commands=[' '.join(q.recipes.command(name))])
+            self.seal(role, record)
+
+    def test_build_template_declares_no_implicit_recipes(self):
+        self.folder = self.folder / 'build-plan'
+        self.cli('init', 0, '--comparative', 'build')
+        inputs = q.read(self.folder / 'inputs.json')
+        self.assertEqual(inputs['comparative'], dict(comparison='build', reserved=False,
+                         reservation_sha256=None, baseline_recipe=None, candidate_recipe=None))
+        self.cli('freeze', 2)
+        self.assertNotIn('baseline_recipe', q.template(comparative='acceleration')['comparative'])
+        self.assertNotIn('candidate_recipe', q.template('acceleration')['reference'])
+
+    def test_build_comparison_freezes_recipes_and_keeps_zero_credit(self):
+        self.configure_builds()
+        self.plan = q.prepare(self.folder)
+        self.assertEqual(self.plan['protocol']['comparison'], 'build')
+        self.assertEqual(len(self.plan['runs']), 10)
+        self.assertEqual(q.summarize(self.plan, self.exports())['target_qualification_credit'], 0)
+        self.cli('freeze', 0)
+        args = ('--plan-id', self.plan['plan_id'])
+        self.cli('check', 0, *args)
+        self.settings['comparative']['candidate_recipe'] = 'mimalloc'
+        self.save('inputs.json', self.settings)
+        self.assertIn('recipe differs', self.cli('check', 2, *args).stderr)
+
+    def test_build_mode_rejects_unknown_equal_missing_and_undeclared_recipes(self):
+        self.configure_builds()
+        for value in (None, 'stock', 'custom'):
+            changed = copy.deepcopy(self.settings)
+            changed['comparative']['candidate_recipe'] = value
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'distinct named'):
+                q.check_inputs(changed)
+        del self.settings['comparative']['baseline_recipe']
+        with self.assertRaisesRegex(ValueError, 'incomplete comparative'):
+            q.check_inputs(self.settings)
+        del self.settings['comparative']['candidate_recipe']
+        self.settings['comparative']['comparison'] = 'acceleration'
+        self.save('inputs.json', self.settings)
+        with self.assertRaisesRegex(ValueError, 'locked release'):
+            q.prepare(self.folder)
+
+    def test_only_declared_build_differences_allowed(self):
+        self.configure_builds()
+        original = q.read(self.folder / 'candidate.json')
+        for section, key, value in [
+                ('build', 'commands', [' '.join(q.recipes.command('no-thp-lto')) + ' --all-features']),
+                ('build', 'profile', 'release'), ('build', 'rustflags', '-Ctarget-cpu=native'),
+                ('build', 'cargo_lock_sha256', 'f' * 64), ('build', 'cargo_build_jobs', '2'),
+                ('build', 'toolchain', 'rustc 1.99.1 different'), ('build', 'cargo', 'cargo 1.99.1 different'),
+                ('source', 'commit', 'e' * 40), ('source', 'crates_tree', 'e' * 40),
+                ('source', 'vendor_tree', 'e' * 40), ('environment', 'cpu_model', 'other')]:
+            changed = copy.deepcopy(original)
+            changed[section][key] = value
+            self.seal('candidate', changed)
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'recipe differs|unmatched'):
+                q.prepare(self.folder)

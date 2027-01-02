@@ -12,7 +12,7 @@ The [pinned Technitium build](Technitium-Rust-Source-Audit.md#1-scope-and-proven
 | 028–033 | [Cache pressure and stale replies](#cache-pressure-and-stale-replies) | 066–068 | [OxiDNS](#oxidns-supplement) |
 | 034–039 | [Signed denials and persistence](#signed-denials-and-persistence) | 069–072 | [EtchDNS](#etchdns-forwarding-comparison) |
 
-[MI-073 · Resource ownership](#resource-ownership-observation) covers operator diagnostics separately. Check [report producers](../evidence/README.md#selected-reports) before reusing a result.
+[MI-073 · Resource ownership](#resource-ownership-observation) covers operator diagnostics separately. [MI-074 · Daemon builds](#daemon-allocator-and-fat-lto) covers allocator and compiler settings. Check [report producers](../evidence/README.md#selected-reports) before reusing a result.
 
 ## Routing and transport
 
@@ -64,6 +64,12 @@ The [VM108 pilot](../tools/perf/VM108-PILOT.md) derives initial UDP rates from t
 | [First poll on the listener](../evidence/s15/udp-burst-a5468c69/LATENCY.md#first-poll-on-the-listener) | Without pooling, mixed low-load p99 fell 5.42% and 9.46%. Saturation throughput rose 66.60% and 73.63% without extra loss. | On [padded traffic](../evidence/s15/udp-burst-a5468c69/LATENCY.md#fixed-packet-sizes), p99 rose 28.83% in series A and one series B pair lost 222 extra overload replies. |
 
 The [daemon admission check](../evidence/s15/UDP-ADMISSION-RECHECK.md) isolated a separate source of unanswered queries. On a ready burst, the listener could fill the per-IP budget before handlers ran. A single scheduling turn at capacity reduced per-IP rejections from 720 to zero across ten one-IP bursts. Held requests still enforced the 16-per-IP and 128-total limits.
+
+### Daemon allocator and fat LTO
+
+| Task | Motivation and implementation | Evidence and decision |
+|---|---|---|
+| [MI-074] <a name="mi-074"></a>[Compare daemon builds](Technitium-Material-Improvements.md#check-074) | [Appwrite’s Utopia HTTP benchmarks](https://appwrite.io/blog/post/utopia-for-rust-benchmarks) motivated testing allocator and compiler choices independently on DNS traffic. Only [`tdnsd`](../crates/tdnsd/src/main.rs#L1409-L1411) installs the optional allocator. The [workspace profile](../Cargo.toml) enables fat LTO independently. | The [initial four builds](../evidence/s15/allocator-lto-32c3731b/README.md) improved mixed burst throughput with mimalloc and fat LTO but missed latency and loss checks. The [six-build comparison](../evidence/s15/allocator-lto-d4377384/README.md) also measures transparent huge pages. Keep the system allocator and ordinary release profile as defaults pending Q042 review. |
 
 ## Resolution and cache
 

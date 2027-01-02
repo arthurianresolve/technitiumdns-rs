@@ -4,7 +4,7 @@
 
 **S01 and S03–S06 remain open.** Complete the [integrated S05/S06 review](Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff) before advancing to S07. The [slice gates](Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates) distinguish comparison results from acceptance.
 
-The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparative-matrix-recommendation-ledger) tracks 73 items individually, covering 72 comparative tasks and the Q046 resource report.
+The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparative-matrix-recommendation-ledger) tracks 74 items individually, covering 73 comparative tasks and the Q046 resource report.
 
 | Slice | Work | Evidence or implementation | Remaining work |
 |---|---|---|---|
@@ -25,7 +25,7 @@ The 18 work items below cover all 16 slices. The [ledger](#exhaustive-comparativ
 | S12 | Application hooks | [A10](Technitium-Rust-Source-Audit.md#a10-application-loading-and-hook-order) records hook order. | Define versioned contracts, quotas, cancellation and failure handling. |
 | S13 | Replication | Q030 defines selective replication. | Check node-local state, atomic checkpoints, retry, promotion and mixed versions. |
 | S14 | Service recovery | Disposable install-root tests cover rollback and removal. | Verify migration and recovery on booted x86-64 and ARM64 systemd hosts. |
-| S15 | Release qualification | CI checks [Q042 reports](../evidence/s15/q042-7212323b/README.md) under the [reference plan](../tools/perf/Q042.md). | Complete deviation review, measured decision coverage and [target-host qualification](../evidence/performance/q042-qualification-plan.json). |
+| S15 | Release qualification | The [MI-074 build comparison](#check-074) is opt-in. CI checks [Q042 reports](../evidence/s15/q042-7212323b/README.md) under the [reference plan](../tools/perf/Q042.md). | Complete deviation review, measured decision coverage and [target-host qualification](../evidence/performance/q042-qualification-plan.json). |
 
 ## Campaign freshness
 
@@ -118,8 +118,8 @@ Use the [implementation evidence](../evidence/material-improvements/README.md) a
 | [Resolution and cache](#resolution-and-cache) | 021–039 | 17 | 2 | 0 |
 | [DNSSEC and encrypted transport](#dnssec-and-encrypted-transport) | 040–050 | 9 | 2 | 0 |
 | [Authority, filtering and operations](#authority-filtering-and-operations) | 051–065 | 3 | 5 | 7 |
-| [Transport, forwarding and resource follow-up](#transport-forwarding-and-resource-follow-up) | 066–073 | 8 | 0 | 0 |
-| **Total** | **73** | **57** | **9** | **7** |
+| [Transport, forwarding and resource follow-up](#transport-forwarding-and-resource-follow-up) | 066–074 | 9 | 0 | 0 |
+| **Total** | **74** | **58** | **9** | **7** |
 
 ## Exhaustive comparative-matrix recommendation ledger
 
@@ -227,3 +227,4 @@ Select a task for its evidence in the [comparative matrix](Technitium-Comparativ
 | `MI-071` | Implemented | <a name="check-071"></a>[Shared lookups](Technitium-Comparative-Matrix.md#mi-071) | `S05-SHARING-001`<br>`S05-MULTI-SHARE-STRICT`<br>`S05-FORWARD-002` | Review opaque EDNS separation, compare signed requests and measure EDE timing for a shared waiter near its deadline. |
 | `MI-072` | Implemented | <a name="check-072"></a>[DoH response caching](Technitium-Comparative-Matrix.md#mi-072) | `S03-DOH-001`<br>`S03-DOH-NO-STORE`<br>`S03-DOH-002` | Measure a deployed intermediary with daemon-configured views. Check both success and REFUSED for the same URL. |
 | `MI-073` | Implemented | <a name="check-073"></a>[Resource ownership](Technitium-Comparative-Matrix.md#mi-073) | `Q046`<br>`S01-RESOURCE-001`<br>`S01-RESOURCE-NATIVE-REPEAT`<br>`S01-RESOURCE-NATIVE-SOCKETS`<br>`S01-RESOURCE-DNSCRYPT-LIFECYCLE`<br>`S01-RESOURCE-QUIC-001` | Independently review the current-source configured-route, native-socket and forwarder-monitor candidate evidence. The configured-route schema-7 pair was recaptured at `49bf250a`; it includes the bounded native failure-cache accounting and passes its verifier against both retained original cohorts. The release shutdown map observes both outcomes for general resolver work and native upstream sockets; the supplemental capture observes both forwarder-monitor and deadline outcomes with active work. These observations receive no MC/DC credit until review. The daemon-only map has no counters for the internal native snapshot conditions. The [current integrated all-crate profile](../evidence/material-improvements/q046-native-quiescence-integrated.json) was captured at `43b2986d` and maps five cases to one resolver occurrence. Raw-profile replay passes and rejects nine tampering controls, including mapper-digest and compiled-function-count mutations. The clean-snapshot campaign passed at `4db76ecb` with unchanged inputs; its [replay record](../evidence/material-improvements/replay-q046-native-snapshot-4db76ecb.json) reports no changed, uncommitted or missing campaign inputs. The earlier `445ea220` record remains archived. LLVM emitted no MC/DC records, so the three candidate pairs receive no coverage credit pending independent review. Independently review those pairs and map remaining resource-quiescence occurrences. Capture independent QUIC lifecycle pairs and original counterparts. Measure signed-cache residency, opaque native QUIC, outbound DoH3 and remaining explicit-peer paths. |
+| `MI-074` | Implemented | <a name="check-074"></a>[Daemon allocator and fat LTO](Technitium-Comparative-Matrix.md#mi-074) | `Q042`<br>`S15-IO-001` | Compare the [six builds](../tools/perf/Q042.md#compare-allocator-and-lto-builds) on a reserved host. Check low-load and post-idle p99, loss in every pair, CPU and retained memory before considering a default change. |
