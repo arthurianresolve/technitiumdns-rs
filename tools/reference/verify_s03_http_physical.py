@@ -25,6 +25,7 @@ REPORT = CURRENT/'http-physical.json'
 REPORT_HASHES = {
     'current-refresh-b882dd79': '1e6ed8dd1ad3ce3b7accb97a509f4072e9460c823135dfbf303935290187daf6',
     'current-refresh-281598fe': '7ff93a468cebb8e12ea9846bc9ce29199896b1fa95420a544b057c687f429bba',
+    'current-refresh-4c99e593': '1b466b3e2b3d71b386a925d6848cbf7910e039c5a7690052445120db9d29596d',
 }
 ARCHIVE = ROOT/'evidence/s03/http-physical-pairs/report.json'
 ARCHIVE_HASH = '2bd5f9028b1fd1cb6cb43f19a205a730e9f4a70bb19ab4131348dd4df0f40aa4'

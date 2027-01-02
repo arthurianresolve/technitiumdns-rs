@@ -24,6 +24,7 @@ REPORT = CURRENT/'listener-socket.json'
 REPORT_SHA256 = {
     'current-refresh-b882dd79': 'fd3066a97096b7d53b897662efea057dd255c6dcd0dc051ddf94b963b920b69c',
     'current-refresh-281598fe': 'f39677017c8b741c09c2ff3e394cc7c8a8b31f528c073cfec321bad10c2a16d0',
+    'current-refresh-4c99e593': 'bedf3bc301df81471075846a480028569273658e2a87dd196707dbf6614c3ec6',
 }
 
 

@@ -1,0 +1,96 @@
+{
+  "scopes": {
+    "S03-RECURSE": {
+      "compiled_source_spans": 121,
+      "compiled_occurrences": 189,
+      "source_decision_facts": 79,
+      "current_function_bodies": 12,
+      "ambiguous_function_names": 0
+    },
+    "S03-UDP": {
+      "compiled_source_spans": 167,
+      "compiled_occurrences": 323,
+      "source_decision_facts": 132,
+      "current_function_bodies": 18,
+      "ambiguous_function_names": 0
+    },
+    "S03-UDP-DEST": {
+      "compiled_source_spans": 22,
+      "compiled_occurrences": 32,
+      "source_decision_facts": 12,
+      "current_function_bodies": 9,
+      "ambiguous_function_names": 2
+    },
+    "S03-EGRESS": {
+      "compiled_source_spans": 593,
+      "compiled_occurrences": 881,
+      "source_decision_facts": 400,
+      "current_function_bodies": 62,
+      "ambiguous_function_names": 0
+    },
+    "S03-EARLY": {
+      "compiled_source_spans": 197,
+      "compiled_occurrences": 356,
+      "source_decision_facts": 169,
+      "current_function_bodies": 25,
+      "ambiguous_function_names": 0
+    },
+    "S03-TLS-POLICY": {
+      "compiled_source_spans": 199,
+      "compiled_occurrences": 203,
+      "source_decision_facts": 155,
+      "current_function_bodies": 17,
+      "ambiguous_function_names": 0
+    }
+  },
+  "unique_candidate_source_spans": 889,
+  "candidate_site_memberships": 1299,
+  "proposed_source_files": 30,
+  "shared_s03_s05_sources": 58,
+  "single_scope_function_owner_proposals": 64,
+  "shared_function_owner_memberships": 19,
+  "shared_functions_with_open_primary_owner": 15,
+  "unresolved_selectors": 0,
+  "candidate_relocations": 3,
+  "transport_files_with_functions_without_current_anchor": 19,
+  "unmapped_release_sites_in_candidate_files": 0,
+  "shared_source_sites_pending_owner_review": 1040,
+  "unresolved_selected_source_sites": 0,
+  "outside_selected_s03_review_path_sites": 584,
+  "release_source_site_totals": {
+    "inventory_compiled_source_spans": 2796,
+    "selected_s03_review_paths": 91,
+    "selected_s03_review_source_sites": 2212,
+    "outside_selected_s03_review_path_sites": 584,
+    "s03_scope_candidate_sites": 889,
+    "other_slice_candidate_sites": 283,
+    "shared_source_sites_pending_owner_review": 1040,
+    "unresolved_selected_source_sites": 0
+  },
+  "release_source_site_crosswalk": {
+    "compiled_source_spans": 2796,
+    "sites_with_exact_decision_fact": 829,
+    "sites_with_exact_condition_fact": 1349,
+    "sites_with_only_enclosing_or_nested_condition_facts": 1447,
+    "sites_with_only_overlapping_condition_facts": 0,
+    "sites_without_condition_fact_candidate": 0,
+    "sites_with_multiple_exact_condition_facts": 60,
+    "status": "source span crosswalk only; condition identity and critical ownership review remain open"
+  },
+  "source_site_crosswalk": {
+    "compiled_source_spans": 2212,
+    "sites_with_exact_decision_fact": 624,
+    "sites_with_exact_condition_fact": 1022,
+    "sites_with_only_enclosing_or_nested_condition_facts": 1190,
+    "sites_with_only_overlapping_condition_facts": 0,
+    "sites_without_condition_fact_candidate": 0,
+    "sites_with_multiple_exact_condition_facts": 36,
+    "status": "source span crosswalk only; condition identity and critical ownership review remain open"
+  },
+  "compiled_symbols": 348,
+  "counterless_symbols": 53,
+  "accepted_pair_credit": 0,
+  "release_critical_denominator": null,
+  "release_coverage_percent": null,
+  "rejection_controls": 16
+}

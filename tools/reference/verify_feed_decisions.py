@@ -13,6 +13,7 @@ from runtime_source import same_runtime_source
 
 HISTORICAL_INVENTORIES = {
     'current-refresh-b882dd79': '31dde73bddfc043ef90941f8e69c23795f6b0155c8ef02bde52114cbd38202d1',
+    'current-refresh-281598fe': '30de6eb8c9fdf8fddbdc13b5259efaa80274aafa48f2159bf98f0efee56b2327',
 }
 
 OLD = 'Mon, 01 Jan 2024 00:00:00 GMT'

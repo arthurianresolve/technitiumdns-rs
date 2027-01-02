@@ -2,23 +2,26 @@
 
 ## Current six-scope release mapping
 
-The source-bound inventory for `4689c2e4` is the [current refresh](current-refresh-4689c2e4/README.md).
+The source-bound inventory for `4c99e593` is the [current refresh](current-refresh-4c99e593/README.md).
 It binds a fresh optimized condition-instrumented daemon, source inventory,
 and six-scope mapping to that exact `dev` revision. The map contains 889 unique
 candidate spans across 1,299 scope memberships, 1,040 shared sites awaiting
-owner review, and 15 competing owner proposals. It grants no accepted pair
-credit; the release denominator and coverage percentage remain unset.
+owner review, and 15 functions with an open primary owner. It grants no
+accepted pair credit; the release denominator and coverage percentage remain
+unset.
 
 The separate [current-source Q045 release capture](udp-destination-daemon-current-4689c2e4.json)
-uses that exact binary and inventory. It records D01 and D03 candidate pairs
-from repeated wildcard and concrete listener cases. Both remain pending
-independent review and receive zero accepted coverage credit. Q045's full
-structural coverage and S03 acceptance remain open.
+uses the `4689c2e4` binary and inventory recorded in that capture. The 4c99e593
+update changed evidence tooling and records, not Rust runtime inputs, so its
+runtime source remains equivalent to the selected cohort. The capture records
+D01 and D03 candidate pairs from repeated wildcard and concrete listener
+cases. Both remain pending independent review and receive zero accepted
+coverage credit. Q045's full structural coverage and S03 acceptance remain open.
 
 ## Historical six-scope source evidence
 
-The [`281598fe` cohort](current-refresh-281598fe/README.md) contains a
-release-bound six-scope map at
+The [`281598fe` cohort](current-refresh-281598fe/README.md) is historical. It
+contains a release-bound six-scope map at
 [`release-scope-mapping.json`](current-refresh-281598fe/release-scope-mapping.json).
 Its source inventory and map were regenerated from the retained build,
 profile, LLVM export, and source snapshot after the syntax parser gained
@@ -39,8 +42,8 @@ attribution, per-case release pairs, and the complete critical denominator
 remain open. The previous [`b882dd79` map](current-refresh-b882dd79/release-scope-mapping.json)
 is retained as historical evidence. The older
 [`critical-coverage-status.json`](critical-coverage-status.json) is tied to
-source `25cdaf3c` and is historical. The 281598fe map remains a source and
-occurrence crosswalk; it grants no pair credit or coverage percentage.
+source `25cdaf3c` and is historical. The 281598fe map remains a historical
+source and occurrence crosswalk; it grants no pair credit or coverage percentage.
 
 The optional probe measured the compiled `Dispatcher::route` guard on the
 source and tests in `d9d20cc5c5a9a734053afe33a28c72cfb21317c1`. Its

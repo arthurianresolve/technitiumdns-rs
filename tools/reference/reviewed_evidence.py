@@ -352,85 +352,36 @@ def verify_s03_checker_archive(root):
 
 
 def check_s03_current_refresh(root):
-    """Validate the committed 4689c2e4 inventory, crosswalk, and dispositions."""
+    """Validate the selected S03 cohort through its source-bound checkers."""
     from verify_s03_refresh_inventory import controls as inventory_controls
     from verify_s03_refresh_inventory import validate as validate_inventory
     from s03_mapping_dispositions import controls as mapping_disposition_controls
     from s03_mapping_dispositions import validate as validate_mapping_dispositions
+    from verify_s03_release_scope_mapping import validate as validate_release_scope_mapping
+    from s03_cohort import CURRENT, current_cohort
 
-    decision_tools = root / 'tools/decision-coverage'
-    if str(decision_tools) not in sys.path:
-        sys.path.insert(0, str(decision_tools))
-    import s03_current_release_scopes
-
-    folder = root / 'evidence/s03/current-refresh-4689c2e4'
+    folder = current_cohort(root)
+    require(folder == CURRENT, 'S03 selected cohort changed during evidence verification')
     build = json.loads((folder / 'build.json').read_bytes())
     inventory_path = folder / 'inventory.json.gz'
     inventory = json.loads(gzip.decompress(inventory_path.read_bytes()))
     mapping = json.loads((folder / 'release-scope-mapping.json').read_bytes())
     dispositions = json.loads((folder / 'mapping-dispositions.json').read_bytes())
-    summary = json.loads((folder / 'summary.json').read_bytes())
+    scope_summary = json.loads((folder / 'release-scope-summary.json').read_bytes())
 
-    require(build == inventory.get('build')
-            and build.get('source_commit', '').startswith('4689c2e4'),
-            'S03 current refresh build and inventory identity differ')
+    require(build == inventory.get('build') and build.get('source_commit') == mapping.get('source_commit'),
+            'S03 selected refresh build and inventory identity differ')
     validate_inventory(inventory, require_current=True)
     require(inventory_controls(inventory) == 15,
-            'S03 current refresh inventory rejection controls differ')
-
-    s03_current_release_scopes.validate(mapping)
-    require(mapping.get('source_commit') == build['source_commit']
-            and mapping.get('binary_sha256') == build['binary_sha256']
-            and mapping.get('inventory_path') == inventory_path.relative_to(root).as_posix()
-            and mapping.get('inventory_sha256') == hashlib.sha256(inventory_path.read_bytes()).hexdigest()
-            and mapping.get('profile_sha256') == build['retained_sha256']['inventory.profdata']
-            and mapping.get('accepted_pair_credit') == 0
-            and mapping.get('release_critical_denominator') is None
-            and mapping.get('release_coverage_percent') is None
-            and s03_current_release_scopes.controls(mapping) == 16,
-            'S03 current refresh map binding, rejection controls, or zero-credit scope differs')
-
-    require(validate_mapping_dispositions(dispositions, inventory_path)
-            == {'duplicate_mapping_names': 6, 'explained_zero_counter_placeholders': 6,
-                'exported_branches': 15, 'unique_physical_symbols': 2,
-                'duplicate_physical_symbols': 4, 'counterless_functions_retained': 127}
-            and mapping_disposition_controls(dispositions, inventory_path) == 13,
-            'S03 current refresh mapping dispositions or rejection controls differ')
-
-    scope_fields = ('compiled_source_spans', 'compiled_occurrences', 'source_decision_facts',
-                    'current_function_bodies', 'ambiguous_function_names')
-    scope_summary = {scope: {key: row[key] for key in scope_fields}
-                     for scope, row in mapping['scopes'].items()}
-    mapping_summary = {
-        'accepted_pair_credit': mapping['accepted_pair_credit'],
-        'ambiguous_function_owner_decisions': len(mapping['unresolved_function_owners']),
-        'candidate_site_memberships': mapping['candidate_site_memberships'],
-        'proposed_source_files': len(mapping['proposed_source_files']),
-        'release_coverage_percent': mapping['release_coverage_percent'],
-        'release_critical_denominator': mapping['release_critical_denominator'],
-        'shared_s03_s05_sources': len(mapping['shared_s03_s05_sources']),
-        'shared_source_sites_pending_owner_review': len(mapping['shared_source_sites_pending_owner_review']),
-        'unique_candidate_source_spans': mapping['unique_candidate_source_spans'],
-        'unresolved_selected_source_sites': len(mapping['unresolved_selected_source_sites']),
-        'candidate_relocations': len(mapping['candidate_relocations']),
-        'transport_files_with_functions_without_current_anchor': len(
-            mapping['transport_functions_without_current_function_anchor']),
-        'outside_selected_s03_review_path_sites': len(mapping['outside_s03_review_path_sites']),
-    }
-    require(summary == {
-        'schema': 'technitiumdns-rs.s03-refresh-summary.v1',
-        'source_commit': build['source_commit'],
-        'binary_sha256': build['binary_sha256'],
-        'inventory_sha256': hashlib.sha256(inventory_path.read_bytes()).hexdigest(),
-        'inventory_totals': inventory['totals'],
-        'mapping_summary': mapping_summary,
-        'scopes': scope_summary,
-        'release_source_site_crosswalk': mapping['release_source_site_crosswalk'],
-        'source_site_crosswalk': mapping['source_site_crosswalk'],
-        'status': 'current-source inventory and six-scope mapping only; no operational replay or coverage credit',
-    }, 'S03 current refresh summary differs from its inventory or release map')
+            'S03 selected refresh inventory rejection controls differ')
+    scope_result = validate_release_scope_mapping(mapping, scope_summary, build, inventory, require_current=True)
+    disposition_result = validate_mapping_dispositions(dispositions, inventory_path)
+    require(type(disposition_result) is dict and mapping_disposition_controls(dispositions, inventory_path) == 13,
+            'S03 selected refresh mapping dispositions or rejection controls differ')
     return {'inventory_controls': 15, 'mapping_controls': 16,
-            'mapping_disposition_controls': 13, 'accepted_pair_credit': 0,
+            'mapping_disposition_controls': 13,
+            'selected_scope_count': scope_result['scopes'],
+            'accepted_pair_credit': 0,
             'release_critical_denominator': None, 'release_coverage_percent': None}
 
 

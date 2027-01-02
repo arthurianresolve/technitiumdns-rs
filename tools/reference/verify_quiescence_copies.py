@@ -24,6 +24,7 @@ REPORT = CURRENT / 'quiescence-copies.json'
 REPORT_SHAS = {
     'current-refresh-b882dd79': 'ccbfdd7f72d143dd07121ee4efaa600349bc7c2084cd531cf25ed6d7db386b39',
     'current-refresh-281598fe': '47dfe34f68f38da299c3f2dc6b9d5c7f14fb77de55c00f6f95223acef0a6bfa4',
+    'current-refresh-4c99e593': 'bc457f7b03d82e81a1f2e9d3b6fbac0451ef89f06537caf70d16f0f17fd88b3b',
 }
 IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
 RECORDS = dict(explicit=14269, native=19241)

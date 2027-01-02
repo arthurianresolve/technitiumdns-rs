@@ -11,6 +11,13 @@ import verify_feed_decisions as feed
 
 
 class FeedInventorySelectionTests(unittest.TestCase):
+    def test_committed_feed_report_resolves_its_exact_instrumented_daemon(self):
+        root = Path(__file__).resolve().parents[2]
+        report = json.loads((root/'evidence/s04/feed-status/decisions-7f24811a.json').read_bytes())
+        selected, inventory = feed.inventory_for_binary(root, report['binary_sha256'])
+        self.assertEqual(selected, root/'evidence/s03/current-refresh-281598fe/inventory.json.gz')
+        self.assertEqual(inventory['build']['binary_sha256'], report['binary_sha256'])
+
     def test_selects_current_and_digest_pinned_historical_inventory(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary) / 'repository'
