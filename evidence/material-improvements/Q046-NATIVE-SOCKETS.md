@@ -42,8 +42,8 @@ separate scopes. Broader residency and pressure qualification remain open.
 - The [replay at `bd5b4aa6`](replay-q046-dnscrypt-bd5b4aa6.json) passed with
   `unchanged_inputs` against the updated baseline.
 - The [current DNSCrypt replay at `69db1787`](replay-q046-dnscrypt-69db1787.json)
-  and [quiescence replay at `69db1787`](replay-q046-quiescence-release-69db1787.json)
-  both passed with `unchanged_inputs`.
+  passed with `unchanged_inputs`. The quiescence campaign replay is linked at
+  [its current record](replay-q046-quiescence-release-current.json).
 
 <!-- end replay status -->
 
