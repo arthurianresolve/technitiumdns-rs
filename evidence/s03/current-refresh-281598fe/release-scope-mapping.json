@@ -4,7 +4,7 @@
   "binary_sha256": "4a7a784ba7e135c40cf3474d88cc1c38436cf1e9d868e183a638e78c1f3b91a7",
   "profile_sha256": "f3e5fde12d9343a1bba7bb5d2605212f8d0f6e51cc0e5da67ba4c8243cb48515",
   "inventory_path": "evidence/s03/current-refresh-281598fe/inventory.json.gz",
-  "inventory_sha256": "c36a758efdd070ac114ec34929393150cefee96cdc72ff03f79dd58e0adaf59d",
+  "inventory_sha256": "30de6eb8c9fdf8fddbdc13b5259efaa80274aafa48f2159bf98f0efee56b2327",
   "legacy_map_path": "evidence/s03/release-scope-candidates-a7dd593.json",
   "legacy_map_sha256": "a0121b33799e8bd1a5a529a6a3ac95e68320c3fa870c964f621962d32f9c6249",
   "legacy_source_commit": "a7dd593bf357f048fe9b74c53cf5ff91dec10c30",

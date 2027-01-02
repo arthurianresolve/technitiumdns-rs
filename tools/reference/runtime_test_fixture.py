@@ -24,7 +24,7 @@ REPLAY_FIXTURE = 'de162a205507e4ef7831d9bea08c4b2fa227363e'
 INDEXED_CACHE_FIXTURE = 'de46f69ef187ecfa7e3bd1107e4f2c58d246b399'
 REQUALIFIED_EVIDENCE_FIXTURE = 'a668dfba91c8dda5f47dc69ad4215e4973161ecc'
 SIGNED_EVIDENCE_FIXTURE = '8475bd9efe10c773a0aaae8e72f3b03ef7057293'
-S03_COHORT_FIXTURE = '7793a908668103474a09de49e50182c9d6cc2af6'
+S03_COHORT_FIXTURE = '58b5e869d08be0cbd04a8d03e620b0e3192ced41'
 S05_FORWARDER_FIXTURE = '4e8cfc5057f68801129fef313baab7bddb28d4f9'
 CURRENT_S05_EVIDENCE_FIXTURE = '72b2ad105c48faf73a24567872c77e587c8e57b4'
 ROUTE_FIXTURE = '6dcc2eaa99fc09acbcb934dbdfaf8ecc9cea0bd9'
@@ -112,6 +112,9 @@ def _populate(root, commit, profile=None):
         for relative in ('evidence/s05/cache-default-72b2ad10', 'evidence/s05/encrypted-padding',
                          'evidence/s05/plain-retry-cache'):
             shutil.copytree(ROOT / relative, root / relative, dirs_exist_ok=True)
+    if commit == S03_COHORT_FIXTURE:
+        shutil.copytree(ROOT / 'evidence/s03/current-refresh-281598fe',
+                        root / 'evidence/s03/current-refresh-281598fe', dirs_exist_ok=True)
     if commit == S05_FORWARDER_FIXTURE:
         for relative in ('evidence/s05/denial-current-fde05d41',
                          'evidence/s05/integrated-forwarder-current-397c3926',

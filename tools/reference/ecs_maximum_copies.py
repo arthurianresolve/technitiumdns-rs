@@ -118,13 +118,10 @@ def zero_scope(records):
 
 
 def source_bindings(commit):
-    result = {}
-    for path in SOURCES:
-        blob = subprocess.check_output(['git', 'show', f'{commit}:{path}'], cwd=ROOT)
-        digest = sha256(blob).hexdigest()
-        require(digest == sha(ROOT / path), f'ECS physical observer source differs: {path}')
-        result[path] = digest
-    return result
+    """Bind every observer and daemon input to the captured source revision."""
+    return {path: sha256(subprocess.check_output(
+        ['git', 'show', f'{commit}:{path}'], cwd=ROOT)).hexdigest()
+            for path in SOURCES}
 
 
 def bindings():

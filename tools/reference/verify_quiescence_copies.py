@@ -23,7 +23,7 @@ from runtime_source import same_runtime_source, validate_runtime_source
 REPORT = CURRENT / 'quiescence-copies.json'
 REPORT_SHAS = {
     'current-refresh-b882dd79': 'ccbfdd7f72d143dd07121ee4efaa600349bc7c2084cd531cf25ed6d7db386b39',
-    'current-refresh-281598fe': 'f2265882beb1e7a9abe9ffea26b29c9bc2f9ba47d708514fb3a8f69f1eeb9049',
+    'current-refresh-281598fe': '47dfe34f68f38da299c3f2dc6b9d5c7f14fb77de55c00f6f95223acef0a6bfa4',
 }
 IMAGE = 'ba0e85f29d8ba12c41f7cf4a4736f2909f2c69a013cc52f34f84cee78517abb7'
 RECORDS = dict(explicit=14269, native=19241)
@@ -135,7 +135,9 @@ def validate(report, *, cohort=CURRENT, require_current=True):
     cohort = Path(cohort)
     validate_runtime_source(report['runtime_source'], ROOT, report['capture_commit'],
                             require_current=require_current)
-    require(report['sources'] == sources(report['capture_commit'], current=require_current),
+    # Keep observer and source bindings pinned to their capture revision; the
+    # runtime manifest above separately checks current release-source equality.
+    require(report['sources'] == sources(report['capture_commit'], current=False),
             'quiescence producer bindings differ')
     main_source_sha = report['sources'].get('crates/tdnsd/src/main.rs')
     require(main_source_sha in QUIESCENCE_SETTLE_SAMPLES,

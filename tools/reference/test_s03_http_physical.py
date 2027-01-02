@@ -70,13 +70,12 @@ class PhysicalCounterTests(unittest.TestCase):
             verifier.record_ids(metadata)
 
     def test_default_rejects_another_runtime(self):
-        actual = runtime_source.runtime_objects
+        changed_paths = runtime_source.runtime_changes
 
-        def changed(root, commit):
-            original = actual(root, commit)
-            return {**original, 'crates': '0'*40} if commit == 'HEAD' else original
+        def changed(root, before, after):
+            return sorted((*changed_paths(root, before, after), 'crates/tdns-policy/src/lib.rs'))
 
-        with patch.object(runtime_source, 'runtime_objects', side_effect=changed):
+        with patch.object(runtime_source, 'runtime_changes', side_effect=changed):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
                 verifier.verify()
         with self.assertRaisesRegex(ValueError, 'qualification mode'):

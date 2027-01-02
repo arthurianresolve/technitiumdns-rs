@@ -23,7 +23,7 @@ from s03_cohort import CURRENT
 REPORT = CURRENT/'listener-socket.json'
 REPORT_SHA256 = {
     'current-refresh-b882dd79': 'fd3066a97096b7d53b897662efea057dd255c6dcd0dc051ddf94b963b920b69c',
-    'current-refresh-281598fe': '12f2394807b0b013c2ff250c1cfabc62e842e9ebfc21eb93ab4d20a39f3ef070',
+    'current-refresh-281598fe': 'f39677017c8b741c09c2ff3e394cc7c8a8b31f528c073cfec321bad10c2a16d0',
 }
 
 

@@ -32,15 +32,12 @@ class ListenerSocketEvidence(unittest.TestCase):
             self.assertEqual(verifier.verify(path), 4)
 
     def test_stale_runtime(self):
-        objects = runtime_source.runtime_objects
+        changed_paths = runtime_source.runtime_changes
 
-        def changed_runtime(root, commit):
-            actual = objects(root, commit)
-            if commit == 'HEAD':
-                actual['crates'] = '0'*40
-            return actual
+        def changed_runtime(root, before, after):
+            return sorted((*changed_paths(root, before, after), 'crates/tdns-policy/src/lib.rs'))
 
-        with patch.object(runtime_source, 'runtime_objects', side_effect=changed_runtime):
+        with patch.object(runtime_source, 'runtime_changes', side_effect=changed_runtime):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
                 verifier.verify()
 

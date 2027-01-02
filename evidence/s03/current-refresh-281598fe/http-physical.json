@@ -7,7 +7,7 @@
     "aioquic": "1.3.0"
   },
   "build_source_commit": "281598fe1f5f2bb9f3fd38c091adaf248534b2d4",
-  "mapping_sha256": "7924e32c9e202a5a508fcdb9f470863325448829fe602c8abde8151d1905f4d7",
+  "mapping_sha256": "eb4825498a4f87aaadd48c00be01fe8a5969cb81fe2a858d34bb8bdddcf3e482",
   "sources": {
     "tools/decision-coverage/s03_matrix.py": "b4938112ce2e1d247bfb56522f85e6e75376dadb9cf7f36692b78174f5d70268",
     "tools/reference/s03_stimuli.py": "d1d47e35ebcdee5de0ab32e992bca97c4322a79d25f1176a37c42e0de3d97a99",

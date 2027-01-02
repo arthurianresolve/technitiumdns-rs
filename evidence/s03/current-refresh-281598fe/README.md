@@ -35,6 +35,12 @@ HTTP validators recheck their compiled sites and counts against the new map.
 These metadata rebinds do not replay private raw profiles; raw-profile replay
 and independent review remain open.
 
+After the exact S01 `cfg(test)` source exception was added to the shared source
+policy, this cohort's recorded checker digests and inventory references were
+rebound to that committed helper revision. The source inventory, retained
+compiler inputs, counts, and compiled observations are unchanged; this update
+does not add coverage or pair credit.
+
 These are candidate observations. The reports claim zero accepted pair credit;
 the release critical denominator and coverage percentage remain unset.
 Independent source, mapping, observer, and evidence review remains pending.

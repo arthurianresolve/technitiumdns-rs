@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from compare_policy_lists import require
-from runtime_source import same_runtime_source
+from runtime_source import same_release_runtime_source
 from s03_cohort import CURRENT
 from verify_s03_refresh_inventory import validate as validate_inventory
 
@@ -25,7 +25,7 @@ def validate(report, summary, build, inventory, *, require_current=True):
             and report['binary_sha256'] == build['binary_sha256']
             and report['inventory_sha256'] == hashlib.sha256(inventory_bytes).hexdigest(),
             'S03 release scope source, binary or inventory binding differs')
-    require(not require_current or same_runtime_source(ROOT, report['source_commit'], 'HEAD'),
+    require(not require_current or same_release_runtime_source(ROOT, report['source_commit'], 'HEAD'),
             'S03 release scope source differs from current runtime')
 
     scopes = report['scopes']

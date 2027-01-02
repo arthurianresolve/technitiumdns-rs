@@ -44,17 +44,22 @@ def validate(report):
             'acceptance, denominator or source-proof claim differs')
     inventory = json.loads(gzip.decompress(capture.INVENTORY.read_bytes()))
     ordinary = json.loads(capture.ORDINARY.read_bytes())
+    source_commit = report['build_source_commit']
+    source_bytes = subprocess.check_output(
+        ['git', 'show', f'{source_commit}:{capture.SOURCE}'], cwd=ROOT,
+    )
     require(report['inventory_sha256'] == capture.sha(capture.INVENTORY) and
             report['ordinary_record_sha256'] == capture.sha(capture.ORDINARY) and
             report['collector_sha256'] == capture.sha(ROOT/'tools/decision-coverage/s03_client_admission_cli.py') and
             report['helper_sha256'] == capture.cases.inputs(ROOT) and
-            report['source_sha256'] == capture.sha(ROOT/capture.SOURCE), 'collector, source or input binding differs')
+            report['source_sha256'] == sha256(source_bytes).hexdigest(),
+            'collector, source or input binding differs')
     require(report['build_source_commit'] == inventory['build']['source_commit'] and
             same_runtime_source(ROOT, ordinary['source_commit'], inventory['build']['source_commit']) and
             report['binary_sha256'] == dict(instrumented=inventory['build']['binary_sha256'], ordinary=ordinary['binary_sha256']),
             'actual executable or source snapshot differs')
     validate_runtime_source(report['runtime_source'], ROOT, report['build_source_commit'])
-    sites = capture.condition_sites(inventory, (ROOT/capture.SOURCE).read_bytes())
+    sites = capture.condition_sites(inventory, source_bytes)
     name = sites[0]['compiled_occurrences'][0][0]
     require(report['compiled_occurrence'] == name and same(report['indices'], [s['compiled_occurrences'][0][1] for s in sites]) and
             same(report['linked'], inventory['functions'][name]['linked']) and len(report['linked']['mappings']) == 1 and
