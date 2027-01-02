@@ -3494,7 +3494,7 @@
       "cases": [
         "S01-RESOURCE-001"
       ],
-      "baseline": "713735e11cb84f21afb55a3063a4a5f1c6f3ade4",
+      "baseline": "54a6ab4af542e8437893f1ea5b08caaa153cd9af",
       "inputs": [
         "crates/tdns-resolver/src/native_sockets.rs",
         "crates/tdnsd/src/main.rs",
