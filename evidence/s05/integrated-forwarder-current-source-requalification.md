@@ -16,15 +16,15 @@ the resolver pool suite (59 passed, 1 ignored, 0 failed). The
 commands, case-name digests, test binaries and output digests. The hosted
 artifact retains the complete test logs.
 
-The prior integrated Q046 profile has five scenarios and three candidate
-pairs. Its mapped decision occurrence is
-`NativeSocketSnapshot::quiescent`; `native_sockets.rs`, `main.rs` and
-`Cargo.lock` are unchanged between profile source `43b2986d` and test
-requalification source `4e8cfc50`. The only path under `crates/` that changed
-in that comparison is `crates/tdnsd/tests/connection_pool.rs`; there is no
-runtime delta. This source-scoped binding preserves the candidate pairs
-without claiming accepted MC/DC; LLVM emitted no MC/DC records and independent
-review remains pending.
+The Q046 integrated profile has five scenarios and three candidate pairs.
+Its mapped decision occurrence is `NativeSocketSnapshot::quiescent`; the
+refreshed capture is bound to source `18816809`. Compared with S05 test
+requalification source `4e8cfc50`, the only Rust source difference is the
+exact reviewed `cfg(test)` S01 admin-loopback assertion in `main.rs`. The
+release runtime inputs are identical, and the Q046 record binds its source
+digests to `18816809`. The three pairs remain candidates without accepted
+MC/DC credit; LLVM emitted no MC/DC records and independent review remains
+pending.
 
 The fresh matrix contains two authority runs (47 controls per run, 94 total,
 and 109 ordered results per run), six signed ECS schedules (512 replies and 256 cache

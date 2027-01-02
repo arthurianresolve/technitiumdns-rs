@@ -156,8 +156,8 @@
   },
   "q046_integrated_condition_capture": {
     "path": "evidence/material-improvements/q046-native-quiescence-integrated.json",
-    "sha256": "0b50204ecd65c9fd84f54d5a6257b9fae5fd6292b1ad3f25f2fd006fa1669cc2",
-    "source_commit": "43b2986d04b6612022e4ce232bbbe52a1d3b0f93",
+    "sha256": "999f22f70278626fcecab970691066d429504722b1b1cee7365f2e643a0480ce",
+    "source_commit": "18816809e148e0f83cc078e367ea6b48be65c504",
     "candidate_pairs": 3,
     "mcdc_records": 0,
     "review_status": "pending independent review"
@@ -167,7 +167,7 @@
     "The 162-daemon primary integrated forwarder process matrix was freshly replayed at 397c3926, which has the same runtime tree as the current-source requalification commit.",
     "The measured runtime delta from the original matrix source to the current process-matrix source is limited to crates/tdns-resolver/src/pool.rs and crates/tdnsd/src/main.rs, each bound by base/current Git blobs and diff hashes.",
     "Current-source locked release forwarding, Q046 shutdown, and resolver pool test suites passed; these tests supplement the independently captured process matrix.",
-    "The prior Q046 integrated condition profile maps NativeSocketSnapshot::quiescent. Its native_sockets.rs, main.rs, and Cargo.lock inputs are unchanged between profile source 43b2986d and test requalification source 4e8cfc50; the only path under crates that changed is crates/tdnsd/tests/connection_pool.rs. There is no runtime delta in that comparison. Its three pairs remain candidates with no MC/DC credit.",
+    "The Q046 integrated condition profile maps NativeSocketSnapshot::quiescent and its refreshed capture is bound to source 18816809. Compared with S05 test-requalification source 4e8cfc50, the only Rust source difference is the exact reviewed cfg(test) S01 admin-loopback assertion in main.rs; release runtime inputs are identical. Its three pairs remain candidates with no MC/DC credit.",
     "The denial portion of the new matrix includes two ordinary stock runs and two independent cache observers with 16 verified cache-publication observations.",
     "The fresh process matrix preserves the 32 pending RRSIG differences. Independent review, disposition of those differences, structural coverage, and S05 acceptance remain open."
   ],

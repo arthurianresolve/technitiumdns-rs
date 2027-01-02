@@ -14,7 +14,7 @@ from observe_cache import verify_pair
 import replay_native_ecs_zero_denial as denial_replay
 from replay_native_ecs_zero_denial import inputs_and_reference, verify_export
 from runtime_qualification import qualify_runtime_source
-from runtime_source import same_runtime_source
+from runtime_source import same_release_runtime_source, same_runtime_source
 from verify_s05_gap_evidence import FOLDER as FROZEN_RESULTS, validate_integrated_build
 from verify_s05_integrated_authority_current import FIXTURE_PATHS, SOURCE_PATHS
 from verify_s05_signed_ecs_current import PROJECT_TARGETS as ECS_PROJECT_TARGETS
@@ -105,7 +105,7 @@ def _check_authority(source_commit):
             'current integrated authority source or fixture digest differs')
     qualify_runtime_source(build.get('runtime_source'), ROOT, source_commit,
                            require_current=False)
-    require(same_runtime_source(ROOT, source_commit, 'HEAD'),
+    require(same_release_runtime_source(ROOT, source_commit, 'HEAD'),
             'current integrated authority runtime source is stale')
 
     daemon, peer = build.get('daemon'), build.get('peer')
@@ -209,7 +209,7 @@ def _check_signed_ecs(source_commit):
                 'current signed ECS report source or schedule differs')
         qualify_runtime_source(record.get('runtime_source'), ROOT, source_commit,
                                require_current=False)
-        require(same_runtime_source(ROOT, source_commit, 'HEAD'),
+        require(same_release_runtime_source(ROOT, source_commit, 'HEAD'),
                 'current signed ECS runtime source is stale')
         require(record['stock']['daemon_sha256'] == builds[0]['binary_sha256']
                 and record['observer']['daemon_sha256'] == builds[1]['binary_sha256']
@@ -251,7 +251,7 @@ def _check_denial(source_commit):
             'current denial build provenance differs')
     qualify_runtime_source(build.get('runtime_source'), ROOT, source_commit,
                            require_current=False)
-    require(same_runtime_source(ROOT, source_commit, 'HEAD'),
+    require(same_release_runtime_source(ROOT, source_commit, 'HEAD'),
             'current denial runtime source is stale')
     probe, pool = [subprocess.check_output(['git', 'show', f'{source_commit}:{path}'], cwd=ROOT)
                    for path in ('tools/reference/cache_observer.rs',
@@ -332,7 +332,7 @@ def verify(capture, *, expected_source, excluded_pids=()):
     require(subprocess.run(['git', 'merge-base', '--is-ancestor', expected_source, CAPTURE_COMMIT],
                            cwd=ROOT).returncode == 0
             and same_runtime_source(ROOT, expected_source, CAPTURE_COMMIT)
-            and same_runtime_source(ROOT, expected_source, 'HEAD'),
+            and same_release_runtime_source(ROOT, expected_source, 'HEAD'),
             'integrated-forwarder process matrix runtime source is stale')
     qualify_runtime_source(manifest.get('runtime_source'), ROOT, CAPTURE_COMMIT,
                            require_current=False)

@@ -40,6 +40,19 @@ NON_RUNTIME_TEST_MODULES = frozenset({
     'vendor/hickory-resolver/src/recursor/tests/ghost_domain.rs',
     'vendor/hickory-resolver/src/tests.rs',
 })
+INLINE_TEST_SOURCE = 'crates/tdnsd/src/main.rs'
+KNOWN_S01_TEST_ADDITIONS = (
+    '    fn s01_admin_cli_default_is_private_ipv4_loopback() {',
+    '        let config = arguments(std::iter::empty::<String>())',
+    '            .expect("default daemon arguments should be valid")',
+    '            .expect("no CLI control flag was supplied");',
+    '',
+    '        assert_eq!(config.admin.admin_addr(), "127.0.0.1:8053".parse().unwrap());',
+    '        assert!(config.admin.admin_addr().ip().is_loopback());',
+    '    }',
+    '',
+    '    #[test]',
+)
 
 
 def _objects(root, commit):
@@ -121,6 +134,49 @@ def runtime_changes(root, before, after):
                   if path and is_runtime_input(path.decode(errors='surrogateescape')))
 
 
+def known_inline_test_delta(diff):
+    """Recognize only the reviewed S01 test insertion inside the test module."""
+    lines = diff.decode('utf-8').splitlines()
+    hunks = [line for line in lines if line.startswith('@@ ')]
+    additions = [line[1:] for line in lines
+                 if line.startswith('+') and not line.startswith('+++')]
+    removals = [line for line in lines
+                if line.startswith('-') and not line.startswith('---')]
+    return (len(hunks) == 1 and 'mod tests {' in hunks[0] and not removals
+            and tuple(additions) == KNOWN_S01_TEST_ADDITIONS)
+
+
+def runtime_changes_without_known_inline_test(root, before, after):
+    """Exclude only the pinned cfg(test) insertion from release-source deltas."""
+    changed = runtime_changes(root, before, after)
+    if INLINE_TEST_SOURCE not in changed:
+        return changed
+    before_first = subprocess.run(
+        ['git', 'merge-base', '--is-ancestor', before, after], cwd=root,
+    ).returncode == 0
+    after_first = subprocess.run(
+        ['git', 'merge-base', '--is-ancestor', after, before], cwd=root,
+    ).returncode == 0
+    if before_first:
+        older, newer = before, after
+    elif after_first:
+        older, newer = after, before
+    else:
+        return changed
+    diff = subprocess.check_output(
+        ['git', 'diff', '--no-ext-diff', '--no-color', '--unified=0',
+         f'{older}..{newer}', '--', INLINE_TEST_SOURCE], cwd=root,
+    )
+    if known_inline_test_delta(diff):
+        changed.remove(INLINE_TEST_SOURCE)
+    return changed
+
+
+def same_release_runtime_source(root, left, right):
+    """Compare release inputs while retaining strict test-only exception bounds."""
+    return not runtime_changes_without_known_inline_test(root, left, right)
+
+
 def _untracked_paths(root, paths, *, ignored=False):
     args = ['git', '--literal-pathspecs', 'ls-files', '--others']
     if ignored:
@@ -177,7 +233,7 @@ def validate_runtime_source(snapshot, root, commit, *, require_current=True):
     require(snapshot == expected,
             'runtime source snapshot differs from its commit')
     if require_current:
-        require(same_runtime_source(root, commit, 'HEAD'),
+        require(same_release_runtime_source(root, commit, 'HEAD'),
                 'runtime source differs from current committed source')
         dirty = dirty_runtime_inputs(root)
         dirty_verification = dirty_verification_inputs(root)

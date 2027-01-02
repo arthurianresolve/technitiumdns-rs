@@ -21,6 +21,7 @@ from runtime_source import (
     is_runtime_input,
     runtime_changes,
     runtime_objects,
+    same_release_runtime_source,
     same_runtime_source,
 )
 from forwarder_test_inputs import forwarding_test_inputs
@@ -65,7 +66,7 @@ PRE_4D5426_FOLDER = S05 / 'integrated-forwarder-4d5426ec'
 PRE_C76_FOLDER = S05 / 'integrated-forwarder-c76eb208'
 FOLDER = S05 / 'integrated-forwarder-0ef9624d'
 CURRENT_SOURCE_REQUALIFICATION = S05 / 'integrated-forwarder-current-source-requalification.json'
-CURRENT_SOURCE_REQUALIFICATION_SHA = 'a3eda0f4fa9d4b89d17482eb482f14413c2caaf0ea0b39e401eadfd3dc09bfcd'
+CURRENT_SOURCE_REQUALIFICATION_SHA = '2c9e65cc4e9d860ae2a6e3e90cafa43b9ecfc45348794a5b4de24593bfd6f8e6'
 Q046_INTEGRATED_PATH = 'evidence/material-improvements/q046-native-quiescence-integrated.json'
 PREVIOUS_FOLDER = S05 / 'integrated-forwarder-24c7c879'
 BASELINE_FOLDER = S05 / 'integrated-forwarder-9a58c9bb'
@@ -191,7 +192,7 @@ def validate_current_source_requalification(build, record=None):
         cwd=ROOT, text=True,
     ).strip()
     require(record['current_runtime_source_sha256'] == runtime_digest
-            and same_runtime_source(ROOT, current, 'HEAD')
+            and same_release_runtime_source(ROOT, current, 'HEAD')
             and not dirty_runtime_inputs(ROOT) and not dirty_verification_inputs(ROOT)
             and not ignored_config,
             'integrated-forwarder current runtime source is dirty or mismatched')
@@ -353,13 +354,9 @@ def validate_current_source_requalification(build, record=None):
     )
     require(sha256(q046_path.read_bytes()).hexdigest() == q046['sha256']
             and q046_source == q046['source_commit']
-            and runtime_changes(ROOT, q046_source, current) in (
-                [], ['crates/tdns-resolver/src/pool.rs'])
+            and same_release_runtime_source(ROOT, q046_source, current)
             and set(q046_source_paths) == set(q046_decision_paths)
-            and all(_git_text('rev-parse', f'{q046_source}:{path}')
-                    == _git_text('rev-parse', f'{current}:{path}')
-                    and q046_source_paths[path] == sha256((ROOT / path).read_bytes()).hexdigest()
-                    for path in q046_decision_paths)
+            and q046_source_paths == source_digests(ROOT, q046_source, q046_decision_paths)
             and q046['candidate_pairs'] == 3 and q046['mcdc_records'] == 0
             and len(q046_record['profiles']) == 5
             and set(q046_record['cases']) == {

@@ -3,10 +3,12 @@
 import copy
 import json
 from pathlib import Path
+import subprocess
 import unittest
 from unittest.mock import patch
 
 from runtime_test_fixture import ROOT as WORKSPACE_ROOT, S05_FORWARDER_FIXTURE, recorded_runtime
+import runtime_source as source_policy
 import verify_integrated_forwarder as integrated
 import verify_forwarder_trials as trials
 
@@ -52,6 +54,40 @@ class IntegratedForwarderTests(unittest.TestCase):
                                                   supplemental_denial_publications=16,
                                                   current_process_matrix_daemons=162,
                                                   pending_rrsig_differences=32))
+
+    def test_release_source_exception_accepts_only_the_s01_test_insertion(self):
+        record = json.loads(trials.CURRENT_SOURCE_REQUALIFICATION.read_bytes())
+        q046 = json.loads((trials.ROOT / trials.Q046_INTEGRATED_PATH).read_bytes())
+        before = record['current_source_commit']
+        after = q046['source_commit']
+        diff = subprocess.check_output(
+            ['git', 'diff', '--no-ext-diff', '--no-color', '--unified=0',
+             f'{before}..{after}', '--', source_policy.INLINE_TEST_SOURCE],
+            cwd=trials.ROOT,
+        )
+
+        self.assertTrue(source_policy.known_inline_test_delta(diff))
+        self.assertFalse(source_policy.same_runtime_source(trials.ROOT, before, after))
+        self.assertTrue(source_policy.same_release_runtime_source(
+            trials.ROOT, before, after))
+
+        controls = (
+            diff.replace(
+                b'+    fn s01_admin_cli_default_is_private_ipv4_loopback() {',
+                b'+    fn other_admin_cli_test() {',
+                1,
+            ),
+            diff.replace(
+                b'+        assert!(config.admin.admin_addr().ip().is_loopback());',
+                b'+        assert!(config.admin.admin_addr().ip().is_loopback());\n'
+                b'+        assert_eq!(config.admin.admin_addr().port(), 8053);',
+                1,
+            ),
+            diff + b'@@ -100,0 +100,1 @@ production\n+fn production_change() {}\n',
+        )
+        for changed in controls:
+            with self.subTest(diff=changed[-80:]):
+                self.assertFalse(source_policy.known_inline_test_delta(changed))
 
     def test_current_process_matrix_rejects_build_provenance_mutations(self):
         matrix = integrated.current_matrix
