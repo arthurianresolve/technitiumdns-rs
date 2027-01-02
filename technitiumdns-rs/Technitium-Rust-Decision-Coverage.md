@@ -376,6 +376,16 @@ The [previous S03 build](../evidence/s03/RELEASE-SOURCE-CLASSIFICATION.md) had 4
 
 The [S04 revalidation](../evidence/S00-S04-REVALIDATION.md#s04-policy) reproduced 13 unique-cause-compatible pairs across four test suites. The [feed trials](../evidence/s04/feed-status/decisions-5963cd6d.json) cover nine schedules twice on daemon `b882dd79`, isolating cache presence, digest, validator and publication. Current runtime differs at `281598fe` (`pool.rs`), so current-source credit is open. Four pairs await independent review; the byte-limit guard lacks a true outcome.
 
+**Current-source S03 inventory at `16fe690b`.** The [fresh condition build and
+six-scope map](../evidence/s03/current-refresh-16fe690b/README.md) supersede the
+`b882dd79` source inventory for this `dev` revision. They account for 2,796
+compiled spans and 3,700 branch occurrences with no unresolved emitted file
+records. The map retains 889 candidate S03 spans across six scopes, 1,040
+shared-source sites and 127 counterless functions for review. It grants no
+pair or denominator credit and does not refresh operational profiles.
+Independent owner, source-condition and release-occurrence review remains
+required.
+
 | Area | Conditions to vary while holding other inputs fixed |
 |---|---|
 | `S03-UDP` | Vary the advertised size, effective limit, fit after glue removal and signed response handling. In the [public reply trials](../evidence/s03/current/public.json), only the A control reached the client. ANAME, forwarder and application records stopped at the first public check. Only A and ANAME form the candidate pair for slot `158.0`. |
