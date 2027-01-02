@@ -58,12 +58,13 @@ def dep_info_sources_relocated(root, binary, text):
     require(chr(10) not in text and ': ' in text, 'S03 retained dep-info format differs')
     target, body = text.split(': ', 1)
     targets = shlex.split(target)
-    expected_suffix = ('.reference', 's03-inventory', 'target', 'release', 'tdnsd')
+    expected_captured_suffix = ('.reference', 's03-inventory', 'target', 'release', 'tdnsd')
+    expected_local_suffix = ('target', 'release', 'tdnsd')
     require(len(targets) == 1, 'S03 retained dep-info target differs')
     captured_target = Path(targets[0])
     local_binary = binary.resolve()
-    require(captured_target.is_absolute() and captured_target.parts[-5:] == expected_suffix and
-            local_binary.parts[-5:] == expected_suffix,
+    require(captured_target.is_absolute() and captured_target.parts[-5:] == expected_captured_suffix and
+            local_binary.is_relative_to(root/'.reference') and local_binary.parts[-3:] == expected_local_suffix,
             'S03 relocated dep-info build layout differs')
     captured_root = captured_target.parents[4]
     result = []

@@ -1,14 +1,17 @@
 """Keep full-file LLVM aliases, counter absence and layout faults distinct."""
-from pathlib import Path
+import copy
 import gzip
+import hashlib
 import json
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from verify_s03_refresh_inventory import validate as validate_inventory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'decision-coverage'))
-from s03_refresh_inventory import FUNCTION, PROFILE, linked_inventory
+from s03_refresh_inventory import FUNCTION, PARSER_ARTIFACT, PROFILE, linked_inventory, retain_parser_identity
 
 
 def sections(mappings, records, counters):
@@ -27,6 +30,25 @@ def ref(name):
 
 
 class FreshLinkedInventoryControls(unittest.TestCase):
+    def test_parser_executable_identity_is_retained_and_immutable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            build_path = work/'build.json'
+            build_path.write_text(json.dumps({'retained_sha256': {'target/release/tdnsd': 'a'*64}}))
+            parser = work/PARSER_ARTIFACT
+            parser.parent.mkdir(parents=True)
+            parser.write_bytes(b'qualified source parser')
+            parser.chmod(0o755)
+
+            retain_parser_identity(work)
+            recorded = json.loads(build_path.read_bytes())['retained_sha256'][PARSER_ARTIFACT]
+            self.assertEqual(recorded, hashlib.sha256(parser.read_bytes()).hexdigest())
+            retain_parser_identity(work)
+
+            parser.write_bytes(b'different source parser')
+            with self.assertRaisesRegex(ValueError, 'changed after its identity was recorded'):
+                retain_parser_identity(work)
+
     def test_archived_inventory_uses_its_pinned_tool_sources(self):
         root = Path(__file__).resolve().parents[2]
         path = root/'evidence/s03/current-refresh-0af69deb/inventory.json.gz'
@@ -34,6 +56,15 @@ class FreshLinkedInventoryControls(unittest.TestCase):
         summary = validate_inventory(report, require_current=False)
         self.assertEqual(summary['source_facts'], 31090)
         self.assertEqual(report['build']['source_commit'], '0af69debcbb78ac4adff14f9b963bcb38573bd2d')
+
+    def test_archived_parser_digest_cannot_conflict_with_retained_build(self):
+        root = Path(__file__).resolve().parents[2]
+        path = root/'evidence/s03/current-refresh-0af69deb/inventory.json.gz'
+        report = json.loads(gzip.decompress(path.read_bytes()))
+        report = copy.deepcopy(report)
+        report['build']['retained_sha256']['parser-target/debug/tdns-source-inventory'] = '0'*64
+        with self.assertRaisesRegex(ValueError, 'parser executable is not bound'):
+            validate_inventory(report, require_current=False)
 
     def test_single_mapping_and_actual_block(self):
         result = linked_inventory({ref(11): 'owner'}, sections([(11, 3)], [(11, 3, 0, 2)], 2))

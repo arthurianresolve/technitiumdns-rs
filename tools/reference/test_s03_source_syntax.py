@@ -138,7 +138,7 @@ class SourceSyntaxTests(unittest.TestCase):
     def test_downloaded_dep_info_requires_the_known_build_layout_and_source_root(self):
         root = Path('/local/checkout')
         captured_root = Path('/home/runner/work/technitiumdns-rs/technitiumdns-rs')
-        binary = root / '.reference/s03-inventory/target/release/tdnsd'
+        binary = root / '.reference/s03-inventory-retained/target/release/tdnsd'
         captured_binary = captured_root / '.reference/s03-inventory/target/release/tdnsd'
         source = captured_root / 'crates/one.rs'
         text = f'{captured_binary}: {source}\n'
@@ -152,6 +152,9 @@ class SourceSyntaxTests(unittest.TestCase):
         changed_target = text.replace('s03-inventory', 'other-build')
         with self.assertRaisesRegex(ValueError, 'build layout differs'):
             dep_info_sources(root, binary, changed_target, allow_relocated_artifact=True)
+        outside_reference = root / 'replay/target/release/tdnsd'
+        with self.assertRaisesRegex(ValueError, 'build layout differs'):
+            dep_info_sources(root, outside_reference, text, allow_relocated_artifact=True)
 
     def test_changed_tool_inputs_and_premature_acceptance_are_rejected(self):
         for key, value in (('review_status', 'approved'), ('scope_status', 'complete'),

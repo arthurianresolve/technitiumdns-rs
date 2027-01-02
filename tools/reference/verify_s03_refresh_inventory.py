@@ -49,6 +49,16 @@ def validate(report, *, require_current=True):
     build = report['build']; commit = build['source_commit']
     require(type(build['schema']) is int and build['schema'] == 1 and
             type(build['runtime_source']['schema']) is int, 'build schema requires integers')
+    parser_artifact = 'parser-target/debug/tdns-source-inventory'
+    parser_digest = report['parser_sha256']
+    retained_digests = build.get('retained_sha256')
+    require(isinstance(parser_digest, str) and re.fullmatch('[a-f0-9]{64}', parser_digest) and
+            isinstance(retained_digests, dict),
+            'parser executable identity is malformed')
+    retained_parser_digest = retained_digests.get(parser_artifact)
+    require((retained_parser_digest is None and not require_current) or
+            retained_parser_digest == parser_digest,
+            'parser executable is not bound to the retained build')
     validate_runtime_source(build['runtime_source'], ROOT, commit, require_current=require_current)
     require(build['flags'] == '-C instrument-coverage -Z coverage-options=condition' and
             build['configuration'] == 'Linux x86_64 default-feature optimized tdnsd; optional condition mapper; no pair or denominator credit' and

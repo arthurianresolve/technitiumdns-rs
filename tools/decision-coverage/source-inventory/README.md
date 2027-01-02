@@ -89,3 +89,13 @@ Replacement requires reproducing the source facts and reviewing changed
 occurrences and unsupported constructs. Retiring the parser must retain its
 versioned evidence, source inputs and replacement mapping; it cannot retire
 open critical decisions by deleting their records.
+
+## Retained executable identity
+
+The refresh collector binds the parser executable digest into `build.json` and
+the inventory report. The S03 capture artifact retains that exact executable
+at `parser-target/debug/tdns-source-inventory`; raw replay uses it so checkout
+path or compiler rebuild differences cannot silently change the parser input.
+For a downloaded artifact, point `verify_s03_refresh_inventory.py --work` at
+the extracted retained build directory and pass `--relocated-artifact`. The
+replay checks the retained executable digest before parsing the source snapshot.

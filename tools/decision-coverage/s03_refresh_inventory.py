@@ -27,6 +27,26 @@ def sha(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
+PARSER_ARTIFACT = 'parser-target/debug/tdns-source-inventory'
+
+
+def retain_parser_identity(work):
+    """Bind the exact executable that generated source facts to the build record."""
+    build_path = work/'build.json'
+    parser = work/PARSER_ARTIFACT
+    require(parser.is_file() and not parser.is_symlink(), 'source inventory parser is missing or not a regular file')
+    build = json.loads(build_path.read_bytes())
+    retained = build.get('retained_sha256')
+    require(isinstance(retained, dict), 'retained build digest map is missing')
+    digest = sha(parser)
+    recorded = retained.get(PARSER_ARTIFACT)
+    require(recorded is None or recorded == digest, 'source inventory parser changed after its identity was recorded')
+    retained[PARSER_ARTIFACT] = digest
+    staged = build_path.with_suffix('.json.tmp')
+    staged.write_text(json.dumps(build, indent=2)+'\n')
+    staged.replace(build_path)
+
+
 def localize_build_path(path, root, captured_root):
     if path.is_relative_to(root) or captured_root is None:
         return path
@@ -123,6 +143,8 @@ def collect(work, *, allow_relocated_artifact=False):
     for name, digest in build['llvm_sha256'].items():
         require(sha(llvm/name) == digest, 'LLVM identity differs')
     parser = work/'parser-target/debug/tdns-source-inventory'
+    require(build['retained_sha256'].get(PARSER_ARTIFACT) == sha(parser),
+            'retained source inventory parser differs')
     parser_inputs = {str(p.relative_to(ROOT)): sha(p) for p in (ROOT/TOOL).rglob('*')
                      if p.is_file() and ('target' not in p.relative_to(ROOT/TOOL).parts)
                      and p.suffix in ('.rs', '.toml', '.lock')}
@@ -251,7 +273,9 @@ if __name__ == '__main__':
                       help='verify a downloaded CI artifact with its recorded checkout path')
     parsed = args.parse_args()
     require(not parsed.output.exists(), 'preserve an existing inventory')
-    report = collect(parsed.work.resolve(), allow_relocated_artifact=parsed.relocated_artifact)
+    work = parsed.work.resolve()
+    retain_parser_identity(work)
+    report = collect(work, allow_relocated_artifact=parsed.relocated_artifact)
     encoded = json.dumps(report, separators=(',', ':'), sort_keys=True).encode()+b'\n'
     parsed.output.write_bytes(gzip.compress(encoded, compresslevel=6, mtime=0))
     print(json.dumps(report['totals'], sort_keys=True))
