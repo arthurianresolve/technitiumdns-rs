@@ -81,3 +81,8 @@ python3 -m unittest discover -s tools/transport -p 'test_udp_*.py'
 
 These synthetic IPv4 loopback measurements grant no daemon, structural
 coverage or independent review credit. Q042 remains open.
+
+The [four-singleton follow-up](../udp-poll-tuned-192-four-evaluation/README.md)
+also cleared the paired p99 and throughput limits, but failed the zero-extra-
+loss gate against both copy controls in both schedules. It does not supersede
+the deferral above.
