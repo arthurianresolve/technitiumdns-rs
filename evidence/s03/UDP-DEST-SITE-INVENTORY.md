@@ -116,9 +116,13 @@ the printed run directory with `--replay`. Raw profiles remain ignored under
 ## Current-source release requalification
 
 The [current-source record](udp-destination-daemon-current.json)
-was recaptured at `86f043a2` after the recorded source and binary at
-`f9a82a1a` became stale and its binary artifact disappeared. The replaced
-record is preserved in the [archive](udp-destination-daemon-current-f9a82a1a.md).
+was recaptured at `64530ae2` after the source at `86f043a2` became stale.
+The replaced JSON record is preserved in
+[the `86f043a2` archive](udp-destination-daemon-current-86f043a2.json); the
+earlier `f9a82a1a` record remains documented separately. The historical
+`86f043a2` binary occupied the reusable target path and was replaced by the
+new build, so that archive preserves its observations but cannot replay its
+raw profiles against the former binary.
 The new record builds default-feature `tdnsd` in optimized release mode with
 isolated `nightly-2026-11-09` condition instrumentation. Incremental
 compilation and release debug info are disabled to bound evidence-build
@@ -151,7 +155,7 @@ python3 -B qualification/s03_udp_destination_current_release.py \
 ### Current-source edge cases
 
 The [edge release record](udp-destination-edge-current.json) uses the same
-current-source release binary (`caff4a41…`, source commit `86f043a2…`) and
+current-source release binary (`283b089a…`, source commit `64530ae2…`) and
 maps D04, D07 and D10 to their compiled occurrences. It contains two isolated
 repetitions per site:
 

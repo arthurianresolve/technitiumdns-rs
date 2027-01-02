@@ -93,9 +93,10 @@ S03_SUPPLEMENTS = {
     'udp-destination-daemon-current-b142287c.json': 'e72573c1971934a59e812e43295d52e839b8dd6a5e41fa8a376b48401c4935f8',
     'udp-destination-daemon-current-ee75756b.json': '72f86beaa7f3204d079ad84ec7535ceaa358a5d3af9e3fd88bd5c4e3134e4444',
     'udp-destination-daemon-current-e23d4817.json': '0935a40d53486b9524f748c5706b6063cab9457ddfbbd74b6f003086dbf50725',
-    'udp-destination-daemon-current.json': '0fba12bd6740f8b521150f1d1c8b123b6b82852bc78e308b9ea878a078d07c8d',
+    'udp-destination-daemon-current-86f043a2.json': '0fba12bd6740f8b521150f1d1c8b123b6b82852bc78e308b9ea878a078d07c8d',
+    'udp-destination-daemon-current.json': 'b43ea872512ab121559b8b14541e8ec7841552172ff51df214b7c18595346eea',
     'udp-destination-daemon-current-f9a82a1a.json': 'd6ecfce2f224990f43c7de011b01cbb958a5df5bd6c4055b7a0984b63ef98528',
-    'udp-destination-edge-current.json': 'b6975bcd22f826268d9223a423c9022b9fc8d1f6de33cd0089f485dfaee0cc85',
+    'udp-destination-edge-current.json': '00c217c146e9c524d5510fe55807b565b3e2c6efc9023e5f6267e9142dd0d8ae',
     's03-q045-current-source.json': '7ab1930a732c8e0525974774ddfbd63e208a01fd5f87ac2146e0db48b6aec434',
     'canonical-peer-condition-pairs.json': '0e24c203e29b8fe242f52ca8a18770dd111be07c2fd891afc4e10f1096920088',
     'evidence-qualification-validation.json': '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
@@ -238,6 +239,7 @@ def verify_s03_supplements(root):
             # The release campaign separately replays the retained binary and profiles.
             version = (1 if name == 'udp-destination-daemon-current-3bec03e0.json'
                        else 3 if name in {'udp-destination-daemon-current.json',
+                                          'udp-destination-daemon-current-86f043a2.json',
                                           'udp-destination-daemon-current-f9a82a1a.json'} else 2)
             require(record['schema'] == f'technitiumdns-rs.s03-udp-destination-current-release.v{version}'
                     and len(record['observations']) == 4 and len(record['pairs']) == 6
