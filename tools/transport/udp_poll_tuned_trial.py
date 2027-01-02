@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S03-UDP-BATCH-009. Check a 48-microsecond polling window against two copy queue sizes."""
+"""S03-UDP-BATCH-010. Check a 192-microsecond polling window against two copy queue sizes."""
 
 import json
 import os
@@ -18,7 +18,7 @@ import udp_queue_trial as queue
 from udp_queue_trial import affinity, concurrent, trial, require, validate_sample
 
 SCRIPT = Path(__file__).resolve()
-WORK = trial.ROOT/'.reference/udp-poll-tuned'
+WORK = trial.ROOT/'.reference/udp-poll-tuned-192'
 BINARY = WORK/'udp-reply-trial'
 PATCH = SCRIPT.with_name('udp_poll_queue.patch')
 
@@ -49,7 +49,7 @@ def collect(repetition, parent):
     sender, adapter, receiver = sorted(os.sched_getaffinity(0))
     os.sched_setaffinity(0, {sender})
     os.environ['S03_ADAPTER_CPU'] = str(adapter)
-    record = dict(case='S03-UDP-BATCH-009', repetition=repetition, rule=trial.RULE,
+    record = dict(case='S03-UDP-BATCH-010', repetition=repetition, rule=trial.RULE,
                   commit=trial.command('git', 'rev-parse', 'HEAD'), sources=sources(),
                   binary=trial.digest(BINARY), adapter_main=trial.digest(WORK/'adapter/src/main.rs'),
                   compiler=trial.command('rustc', '+1.99.1', '-Vv'), flags=trial.FLAGS,
