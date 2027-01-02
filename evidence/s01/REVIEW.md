@@ -1,7 +1,9 @@
-# S01 acceptance
+# S01 pre-acceptance review
 
 Codex reviewed the Linux x86_64 Rust workspace at
-`cb4080e6abee4b2fb17fec6b788365a38122d7c8` on 2026-12-15 UTC and accepted the slice after the hosted checks passed.
+`cb4080e6abee4b2fb17fec6b788365a38122d7c8`. The review completed on
+2027-01-01 UTC, before the user granted acceptance later that day, after the
+hosted checks passed.
 Its Cargo lockfile SHA-256 was
 `809ba79569a2531d7ab7bfeaf024e7fa84c4e91482d97239169c47edae0ab845`.
 The reviewed [S00 acceptance](../s00/review-2026-12-15/ACCEPTANCE.md) binds

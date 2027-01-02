@@ -4,9 +4,9 @@
 
 S01 is accepted for the original workspace, daemon lifecycle, Linux test
 package, CI, lint, resource-budget, and offline fixture-reader scope reviewed
-at commit `cb4080e6abee4b2fb17fec6b788365a38122d7c8`. The user granted this
-acceptance on 2027-01-01 UTC and clarified on 2027-01-02 UTC that the review
-concluded before the acceptance.
+at commit `cb4080e6abee4b2fb17fec6b788365a38122d7c8`. The pre-acceptance
+review completed on 2027-01-01 UTC, and the user granted acceptance later
+that day. The user confirmed this chronology on 2027-01-02 UTC.
 
 This acceptance does not close the later Q046 resource-report extension.
 Q046 remains an open follow-up with its own evidence, original-comparison,
@@ -22,10 +22,10 @@ current Q046 exit criterion has passed.
 - Toolchain: Rust 1.99.1.
 - Cargo lockfile SHA-256: `809ba79569a2531d7ab7bfeaf024e7fa84c4e91482d97239169c47edae0ab845`.
 - Prerequisite: [S00 acceptance](../s00/review-2026-12-15/ACCEPTANCE.md).
-- Pre-acceptance review: [S01 review](REVIEW.md), completed 2026-12-15 UTC.
-  That review explicitly limits its scope to the original S01 baseline and
-  says the Q046 extension reopens S01. The user-confirmed chronology is
-  recorded above; this record does not convert the historical review into a
+- Pre-acceptance review: [S01 review](REVIEW.md), completed 2027-01-01 UTC
+  before acceptance was granted later that day. That review explicitly
+  limits its scope to the original S01 baseline and says the Q046 extension
+  reopens S01. The chronology does not convert the original review into a
   Q046 review.
 
 ## Recorded verdicts
@@ -51,10 +51,10 @@ The hosted run is linked from that review. The later offline API check used
 
 ## Review and handoff
 
-- Reviewer: Codex; review completed 2026-12-15 UTC, recorded in
+- Reviewer: Codex; review completed 2027-01-01 UTC before acceptance, recorded in
   [REVIEW.md](REVIEW.md).
-- Acceptance authority: user, 2027-01-01 UTC; chronology clarified
-  2027-01-02 UTC.
+- Acceptance authority: user, 2027-01-01 UTC, after the review concluded;
+  chronology confirmed on 2027-01-02 UTC.
 - Decision: accepted for the original S01 scope, with Q046 retained as an
   open extension and no structural-coverage claim.
 - Retest trigger: any change to the original S01 workspace/MSRV, fixture,
