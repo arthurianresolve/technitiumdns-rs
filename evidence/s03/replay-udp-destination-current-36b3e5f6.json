@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "candidate": "36b3e5f6c06bc9b1c8d6e46a877ceaf744281094",
+  "campaigns": [
+    {
+      "id": "s03-udp-destination-current-release",
+      "inputs": "unchanged_inputs",
+      "result": "passed"
+    }
+  ],
+  "freshness": {
+    "changed": [],
+    "uncommitted": [],
+    "missing_inputs": []
+  }
+}

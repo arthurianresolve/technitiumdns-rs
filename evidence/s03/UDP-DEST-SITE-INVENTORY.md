@@ -143,7 +143,10 @@ release denominator. The registered snapshot campaign passed at `d205ab35`
 with `inputs=requalification_required`; its [replay record](replay-udp-destination-current-d205ab35.json)
 identifies changed runtime, capture and verifier inputs. Confirmation replay
 at `15a12ee8` passed with `unchanged_inputs`; its [record](replay-udp-destination-current-15a12ee8.json)
-reports no input drift. D04–D10, other compiled paths in the adapter,
+reports no input drift. After recapture at `64530ae2`, the baseline advanced
+to `7546db5e`; the clean snapshot replay at `36b3e5f6` passed with
+`unchanged_inputs` in the [current replay record](replay-udp-destination-current-36b3e5f6.json).
+D04–D10, other compiled paths in the adapter,
 source-only obligations and non-Linux configurations remain open. Replay the
 committed record while its ignored binary and profiles are present with:
 

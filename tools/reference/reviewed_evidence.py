@@ -102,6 +102,7 @@ S03_SUPPLEMENTS = {
     'evidence-qualification-validation.json': '40ff0ba79ebbd9fe90efb02bdff9f9856234c306c92875639fab042725e9c4b6',
     'replay-udp-destination-current-15a12ee8.json': '72ee3cfd4b072ac37300f069c8d45a79a8ea6b101f9d444053761effab814728',
     'replay-udp-destination-current-d205ab35.json': '682a64869bf78b4d4fb11ba0330bb091336ca3521c969aa95811181e3ed0a537',
+    'replay-udp-destination-current-36b3e5f6.json': '3146a88328fe77c3aac522ba030add221cd98b3efdaa7b33282ec2df9bf35e4a',
 }
 
 S03_DESTINATION_REPLAYS = {
@@ -121,6 +122,11 @@ S03_DESTINATION_REPLAYS = {
             'evidence/s03/udp-destination-daemon-current.json',
             'qualification/s03_udp_destination_current_release.py',
         ],
+    },
+    'replay-udp-destination-current-36b3e5f6.json': {
+        'candidate': '36b3e5f6c06bc9b1c8d6e46a877ceaf744281094',
+        'inputs': 'unchanged_inputs',
+        'changed': [],
     },
 }
 
