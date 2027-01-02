@@ -86,6 +86,8 @@ jobs:
       - name: Build and verify current release inventory
         run: |
           set -euo pipefail
+          cohort="evidence/s03/current-refresh-${GITHUB_SHA:0:8}"
+          printf 'S03_COHORT_FOLDER=%s\n' "$cohort" >> "$GITHUB_ENV"
           work="$GITHUB_WORKSPACE/.reference/s03-inventory"
           mkdir -p "$(dirname "$work")"
           mkdir -p "$RUNNER_TEMP/s03-tmp"
@@ -110,6 +112,7 @@ jobs:
           import gzip
           import hashlib
           import json
+          import shutil
           import sys
           from pathlib import Path
 
@@ -138,17 +141,14 @@ jobs:
           for name in build['retained_sha256']:
               target = retained / name
               target.parent.mkdir(parents=True, exist_ok=True)
-              target.write_bytes((work / name).read_bytes())
-          (retained / 'target/release/tdnsd').write_bytes(
-              (work / 'target/release/tdnsd').read_bytes())
+              shutil.copy2(work / name, target)
+          shutil.copy2(work / 'target/release/tdnsd', retained / 'target/release/tdnsd')
           PY
           python3 -B tools/reference/verify_s03_refresh_inventory.py \
             "$GITHUB_WORKSPACE/.reference/s03-inventory-retained/inventory.json.gz" \
             --work "$GITHUB_WORKSPACE/.reference/s03-inventory-retained" \
             --relocated-artifact --controls
 
-          cohort="evidence/s03/current-refresh-${GITHUB_SHA:0:8}"
-          printf 'S03_COHORT_FOLDER=%s\n' "$cohort" >> "$GITHUB_ENV"
           previous=$(python3 -B -c 'import json; print(json.load(open("evidence/s03/current-cohort.json"))["folder"])')
           mkdir -p "$GITHUB_WORKSPACE/$cohort"
           for name in multi-interface-udp.json client-admission-cli.json listener-socket.json \
