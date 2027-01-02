@@ -2,6 +2,8 @@
 
 from collections import Counter
 import csv
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import sys
@@ -55,7 +57,7 @@ class AllocatorTrial(unittest.TestCase):
         ratios = doh.summarize(rows)
         self.assertEqual(len(rows), 144)
         for version in (2, 3):
-            self.assertEqual(ratios[version]['mimalloc-lto'], 0.9)
+            self.assertEqual(ratios[str(version)]['mimalloc-lto'], 0.9)
         with self.assertRaises(ValueError):
             doh.summarize(rows[:-1])
         with patch.dict(rows[0], version=3), self.assertRaisesRegex(ValueError, 'schedule'):
@@ -63,6 +65,98 @@ class AllocatorTrial(unittest.TestCase):
         rows[-1]['transfer_us'].pop()
         with self.assertRaisesRegex(ValueError, 'timings'):
             doh.summarize(rows)
+
+    def test_persistent_doh_report_check_binds_source_samples_and_summary(self):
+        rows = [dict(pair=i, version=v, actor=a,
+                     transfer_us=[100 if a == 'stock' else 90] * doh.COUNT,
+                     verified_replies=doh.COUNT,
+                     upstream_queries=dict.fromkeys(doh.NAMES, 1), upstream_errors=[])
+                for i, v, a in doh.schedule()]
+        report = dict(
+            schema=1, case='S15-IO-001', target_credit=0, build={},
+            drivers=doh.drivers(), curl='curl 8.0 test',
+            host={'process_affinity': [2]}, daemon_cpu=3, generator_cpu=2,
+            started_at_utc='2027-01-02T10:00:00+00:00',
+            finished_at_utc='2027-01-02T10:01:00+00:00', rows=rows,
+            paired_elapsed_ratios=doh.summarize(rows))
+        with patch.object(doh, 'verify_build') as verify_build:
+            self.assertEqual(doh.validate(report, Path('unused')), report['paired_elapsed_ratios'])
+            verify_build.assert_called_once_with(Path('unused'), {})
+            for mutate, error in (
+                (lambda value: value['drivers'].__setitem__('allocator_doh.py', '0' * 64),
+                 'driver set changed'),
+                (lambda value: value.__setitem__('paired_elapsed_ratios', {}), 'summary differs'),
+                (lambda value: value['rows'][0].__setitem__('verified_replies', 1),
+                 'correctness or peer accounting'),
+                (lambda value: value.__setitem__('finished_at_utc', '2027-01-02T09:00:00+00:00'),
+                 'timestamps are unordered')):
+                changed = json.loads(json.dumps(report))
+                mutate(changed)
+                with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                    doh.validate(changed, Path('unused'))
+
+    def test_persistent_doh_cli_check_avoids_capture(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'build'
+            output = Path(folder) / 'doh.json'
+            source.mkdir()
+            output.write_text('{}\n')
+            with patch.object(doh, 'validate', return_value={'2': {}}) as validate, \
+                    patch.object(doh, 'capture') as capture, redirect_stdout(StringIO()):
+                doh.main([str(source), str(output), '--check'])
+            validate.assert_called_once_with({}, source)
+            capture.assert_not_called()
+
+    def test_persistent_doh_publication_does_not_replace_reports(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'doh.json'
+            doh.publish(output, {'complete': True})
+            self.assertEqual(json.loads(output.read_text()), {'complete': True})
+            self.assertEqual({path.name for path in Path(folder).iterdir()}, {'doh.json'})
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+            with self.assertRaisesRegex(ValueError, 'refusing to overwrite'):
+                doh.publish(output, {'complete': False})
+            self.assertEqual(json.loads(output.read_text()), {'complete': True})
+
+    def test_persistent_doh_capture_requires_private_output(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with patch.object(bench.builds, 'ROOT', root):
+                with self.assertRaisesRegex(ValueError, 'ignored .reference'):
+                    doh.require_private_output(root / 'doh.json')
+                private = root / '.reference'
+                private.mkdir()
+                doh.require_private_output(private / 'doh.json')
+
+    def test_persistent_doh_capture_publishes_checkable_complete_schedule(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'build'
+            private = root / '.reference'
+            source.mkdir()
+            private.mkdir()
+            (source / 'builds.json').write_text('{}\n')
+            output = private / 'doh.json'
+            observation = dict(
+                transfer_us=[100] * doh.COUNT, verified_replies=doh.COUNT,
+                upstream_queries=dict.fromkeys(doh.NAMES, 1), upstream_errors=[])
+            with patch.object(bench.builds, 'ROOT', root), \
+                    patch.object(doh.trial, 'require_loopback'), \
+                    patch.object(doh.os, 'sched_getaffinity', return_value={2, 3}), \
+                    patch.object(doh.os, 'sched_setaffinity'), \
+                    patch.object(doh, 'verify_build'), \
+                    patch.object(doh.subprocess, 'check_output', return_value='curl 8.0 test'), \
+                    patch.object(doh.trial.record_environment, 'host_environment',
+                                 return_value={'process_affinity': [2]}), \
+                    patch.object(doh, 'certificate', return_value=(root / 'cert', root / 'key')), \
+                    patch.object(doh, 'run', return_value=observation) as run, \
+                    redirect_stdout(StringIO()):
+                doh.capture(source, output)
+                doh.main([str(source), str(output), '--check'])
+            self.assertEqual(run.call_count, doh.PAIRS * 2 * len(doh.ACTORS))
+            report = json.loads(output.read_text())
+            self.assertEqual(len(report['rows']), 144)
+            self.assertEqual(sum(row['verified_replies'] for row in report['rows']), 36864)
 
     def test_interleaving_and_order(self):
         for series in (0, 1):
