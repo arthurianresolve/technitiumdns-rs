@@ -3452,7 +3452,7 @@
       "cases": [
         "S01-RESOURCE-DNSCRYPT-LIFECYCLE"
       ],
-      "baseline": "6379fd282ad68b875b9675bbe60bdfc4fa38441e",
+      "baseline": "713735e11cb84f21afb55a3063a4a5f1c6f3ade4",
       "inputs": [
         "crates",
         "vendor",
@@ -3494,7 +3494,7 @@
       "cases": [
         "S01-RESOURCE-001"
       ],
-      "baseline": "300f7e1f1ac2ccc79233e6d447fbd42ff68daef1",
+      "baseline": "713735e11cb84f21afb55a3063a4a5f1c6f3ade4",
       "inputs": [
         "crates/tdns-resolver/src/native_sockets.rs",
         "crates/tdnsd/src/main.rs",
