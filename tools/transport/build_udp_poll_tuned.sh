@@ -1,9 +1,9 @@
 #!/bin/sh
-# S03-UDP-BATCH-011 checks a 384-microsecond polling window and listener headroom.
+# S03-UDP-BATCH-012 checks a longer singleton streak before bounded polling.
 set -eu
 cd "$(dirname "$0")/../.."
 test -z "${RUSTFLAGS:-}${CARGO_ENCODED_RUSTFLAGS:-}${RUSTC_WRAPPER:-}" || exit 1
-dir=.reference/udp-poll-tuned-384
+dir=.reference/udp-poll-tuned-192-four
 mkdir -p .reference
 mkdir "$dir"
 cp -R tools/transport/udp-reply-trial "$dir/adapter"

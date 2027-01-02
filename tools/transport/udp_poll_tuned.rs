@@ -1,9 +1,10 @@
 //! Bound speculative UDP receives by both a single wait and a token bucket.
 use std::time::{Duration, Instant};
 
-const WINDOW: Duration = Duration::from_micros(384);
+const WINDOW: Duration = Duration::from_micros(192);
 const CAPACITY: Duration = Duration::from_millis(6);
 const REFILL_DIVISOR: u32 = 20;
+const SINGLETONS_BEFORE_POLL: u8 = 4;
 
 /// Limits speculative nonblocking polling after consecutive singleton receives.
 pub(super) struct Budget {
@@ -30,7 +31,7 @@ impl Budget {
             0
         };
         self.until = None;
-        if self.consecutive < 2 {
+        if self.consecutive < SINGLETONS_BEFORE_POLL {
             return;
         }
         let refill = now.duration_since(self.last) / REFILL_DIVISOR;
@@ -70,10 +71,15 @@ mod tests {
         budget.after_reply(start, 1);
         assert!(!budget.active(start));
         budget.after_reply(start, 1);
+        assert!(!budget.active(start));
+        budget.after_reply(start, 1);
+        assert!(!budget.active(start));
+        budget.after_reply(start, 1);
         assert!(budget.active(start + WINDOW - Duration::from_nanos(1)));
         assert!(!budget.active(start + WINDOW));
         budget.after_reply(start + WINDOW, 1);
         assert!(!budget.active(start + WINDOW));
+        budget.after_reply(start + WINDOW, 1);
         budget.after_reply(start + WINDOW, 1);
         budget.after_reply(start + WINDOW, 2);
         assert!(!budget.active(start + WINDOW));
@@ -85,17 +91,24 @@ mod tests {
         let mut budget = Budget::new(start);
         budget.after_reply(start, 1);
         for _ in 0..CAPACITY.as_micros() / WINDOW.as_micros() {
-            budget.after_reply(start, 1);
+            for _ in 0..SINGLETONS_BEFORE_POLL {
+                budget.after_reply(start, 1);
+            }
             assert!(budget.active(start));
         }
         budget.reset();
-        budget.after_reply(start, 1);
-        budget.after_reply(start, 1);
+        for _ in 0..SINGLETONS_BEFORE_POLL {
+            budget.after_reply(start, 1);
+        }
         assert!(!budget.active(start));
         let next = start + WINDOW * REFILL_DIVISOR;
-        budget.after_reply(next, 1);
+        for _ in 0..SINGLETONS_BEFORE_POLL {
+            budget.after_reply(next, 1);
+        }
         assert!(budget.active(next));
-        budget.after_reply(next, 1);
+        for _ in 0..SINGLETONS_BEFORE_POLL {
+            budget.after_reply(next, 1);
+        }
         assert!(!budget.active(next));
     }
 }
