@@ -89,26 +89,36 @@ mod tests {
     fn exhausted_budget_cannot_be_reset_by_an_idle_timeout() {
         let start = Instant::now();
         let mut budget = Budget::new(start);
-        budget.after_reply(start, 1);
         for _ in 0..CAPACITY.as_micros() / WINDOW.as_micros() {
-            for _ in 0..SINGLETONS_BEFORE_POLL {
+            // Prime the streak, then reserve exactly one polling window.
+            for _ in 0..SINGLETONS_BEFORE_POLL - 1 {
                 budget.after_reply(start, 1);
             }
+            budget.after_reply(start, 1);
             assert!(budget.active(start));
+            // An idle timeout clears the streak but must not restore credit.
+            budget.reset();
         }
-        budget.reset();
-        for _ in 0..SINGLETONS_BEFORE_POLL {
+
+        for _ in 0..SINGLETONS_BEFORE_POLL - 1 {
             budget.after_reply(start, 1);
         }
+        budget.after_reply(start, 1);
         assert!(!budget.active(start));
+        budget.reset();
+
         let next = start + WINDOW * REFILL_DIVISOR;
-        for _ in 0..SINGLETONS_BEFORE_POLL {
+        for _ in 0..SINGLETONS_BEFORE_POLL - 1 {
             budget.after_reply(next, 1);
         }
+        budget.after_reply(next, 1);
         assert!(budget.active(next));
-        for _ in 0..SINGLETONS_BEFORE_POLL {
+
+        budget.reset();
+        for _ in 0..SINGLETONS_BEFORE_POLL - 1 {
             budget.after_reply(next, 1);
         }
+        budget.after_reply(next, 1);
         assert!(!budget.active(next));
     }
 }
