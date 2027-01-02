@@ -1,4 +1,7 @@
-# Current-source release harness
+# Historical release harness at `035e6622`
+
+This source-stale capture is preserved for audit history and is superseded by
+the [current-source requalification at `a6495687`](../release-harness-current-a6495687/README.md).
 
 Both reports were captured from runtime source commit
 `035e6622293c420fc050de33a775727ca0bf0ef8`. They cover the separate release

@@ -63,8 +63,10 @@ PRE_INDEXED_CACHE = ROOT / 'evidence/s03/release-harness-current-b142287c'
 PRE_INDEXED_CACHE_SHA = '5c70739b5cc2a55512276cf6797c94ad28929fc73729ae2314ef581272ab6fad'
 PRE_63A2 = ROOT / 'evidence/s03/release-harness-current-63a2c9c9'
 PRE_63A2_SHA = 'be2787d33cc09839ae7d4dcddc3d02e1f00a55400a4d259fc037910df6d2488c'
-FOLDER = ROOT / 'evidence/s03/release-harness-current-035e6622'
-GROUP_SHA = 'f217b8ede85976c3a9bcd50ac55043efa1dec098a7715cf4528db4f4d679bf6d'
+PRE_035E = ROOT / 'evidence/s03/release-harness-current-035e6622'
+PRE_035E_SHA = 'f217b8ede85976c3a9bcd50ac55043efa1dec098a7715cf4528db4f4d679bf6d'
+FOLDER = ROOT / 'evidence/s03/release-harness-current-a6495687'
+GROUP_SHA = 'a98b5c48857ebe7bb48440a077a626ab111206f76383163cc33724fb747ed770'
 CONTROLS = ['wrong binary', 'same case', 'reused profile', 'wrong occurrence',
             'lost outcome', 'failed application', 'merged cases']
 SCOPE = ('Separate release-profile harness binary; not tdnsd release coverage '
@@ -204,7 +206,8 @@ def verify(*, require_current=True):
                            (PRE_PERSISTENCE, PRE_PERSISTENCE_SHA),
                            (PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA),
                            (PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA),
-                           (PRE_63A2, PRE_63A2_SHA)):
+                           (PRE_63A2, PRE_63A2_SHA),
+                           (PRE_035E, PRE_035E_SHA)):
         archived = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, archived, digest, folder.name)
         validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)

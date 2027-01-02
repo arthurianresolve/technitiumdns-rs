@@ -62,14 +62,15 @@ had 3,602 occurrences and 132 counterless functions. Neither inventory
 grants pair credit. The release denominator and coverage percentage remain
 undetermined.
 
-The [release](release-harness-current-035e6622/README.md),
-[UDP receive](receive-harness-035e6622/README.md) and
-[listener TLS](listener-tls-current-035e6622/README.md) harnesses bind to
-`035e6622`. They are historical now that the selected `281598fe` cohort
-includes a runtime change in `crates/tdns-resolver/src/pool.rs`. Their source
-requalification is open; the archived harnesses retain zero accepted pair
-credit. Independent review, the release denominator and overall coverage
-remain open.
+The [release](release-harness-current-a6495687/README.md),
+[UDP receive](receive-harness-a6495687/README.md) and
+[listener TLS](listener-tls-current-a6495687/README.md) harnesses were
+requalified against runtime source `a6495687369a7cdc0669f13a57780d267bea6994`.
+Each has two independently built and audited runs. The older `035e6622`
+reports remain archived and are checked as historical evidence. These runs
+replace only the source-stale harness observations: they add no accepted
+MC/DC credit and do not update the incomplete six-scope inventory, release
+denominator or coverage percentage. Independent review remains open.
 
 ### Structural evidence at `a7330b6f`
 

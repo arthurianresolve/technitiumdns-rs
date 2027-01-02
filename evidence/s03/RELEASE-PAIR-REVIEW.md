@@ -36,6 +36,18 @@ connection-rotation observations, and hybrid TLS functional cases remain
 separate from these structural measurements. The six-scope
 [status](critical-coverage-status.json) remains unmeasured.
 
+## Current-source requalification at `a6495687`
+
+The previous `035e6622` harnesses became source-stale after later runtime
+changes. Two new isolated builds of the [egress and TLS policy harness](release-harness-current-a6495687/README.md),
+[UDP receive harness](receive-harness-a6495687/README.md) and
+[listener TLS harness](listener-tls-current-a6495687/README.md) now bind to
+`a6495687369a7cdc0669f13a57780d267bea6994`. Each raw-profile audit passed.
+The release harness rejected seven controls in each run, and the UDP
+receive harness rejected seven controls in each run. These are source-current
+candidates with zero accepted pair credit; independent review and complete
+six-scope release coverage remain open.
+
 Reproduce with `python3 tools/decision-coverage/s03_release_cases.py`; use
 `--replay` with the printed, ignored `.reference` run directory to recompute
 the retained branch profiles. The optional `--target-dir` can reuse a pinned

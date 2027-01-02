@@ -66,8 +66,10 @@ PRE_INDEXED_CACHE = ROOT / 'evidence/s03/receive-harness-b142287c'
 PRE_INDEXED_CACHE_SHA = 'f1a36ed1a9de219d74992bfc4fe95f54cc5d28fb34170f9618794e956cf15a9c'
 PRE_63A2 = ROOT / 'evidence/s03/receive-harness-63a2c9c9'
 PRE_63A2_SHA = '4c702d11ecbab6858474418d53466db28bde88a1f2d7974f4f723a39770ace7c'
-FOLDER = ROOT / 'evidence/s03/receive-harness-035e6622'
-GROUP_SHA = 'f5a84de273a751b7cb2d84639bd9602c8e1787af4faf90c617a08ee3a8d1995b'
+PRE_035E = ROOT / 'evidence/s03/receive-harness-035e6622'
+PRE_035E_SHA = 'f5a84de273a751b7cb2d84639bd9602c8e1787af4faf90c617a08ee3a8d1995b'
+FOLDER = ROOT / 'evidence/s03/receive-harness-a6495687'
+GROUP_SHA = '139ca443c3b7a781b24ad1c72ae008b50027949da0651bce401b52d2ab1347d8'
 RESOURCE_SHA = '4b322909723967c1a7d176cec0f0365af6b6e579741fe8a211934d33c11e23f5'
 
 
@@ -202,7 +204,8 @@ def verify(*, require_current=True):
                            (PRE_PERSISTENCE, PRE_PERSISTENCE_SHA),
                            (PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA),
                            (PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA),
-                           (PRE_63A2, PRE_63A2_SHA)):
+                           (PRE_63A2, PRE_63A2_SHA),
+                           (PRE_035E, PRE_035E_SHA)):
         previous = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, previous, digest, f'archived {folder.name}')
         validate_repetition([json.loads(path.read_bytes()) for path in previous], current=False)

@@ -1,4 +1,7 @@
-# Current-source listener TLS harness
+# Historical listener TLS harness at `035e6622`
+
+This source-stale capture is preserved for audit history and is superseded by
+the [current-source requalification at `a6495687`](../listener-tls-current-a6495687/README.md).
 
 Both reports were captured from runtime source commit
 `035e6622293c420fc050de33a775727ca0bf0ef8`. Each run exercises five DoT and

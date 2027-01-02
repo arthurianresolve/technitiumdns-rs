@@ -56,8 +56,10 @@ PRE_INDEXED_CACHE = ROOT / 'evidence/s03/listener-tls-current-b142287c'
 PRE_INDEXED_CACHE_SHA = '907807748fefeaf7753ddfbf89305b5baa6dddbcdec35fbb8433373274c602db'
 PRE_63A2 = ROOT / 'evidence/s03/listener-tls-current-63a2c9c9'
 PRE_63A2_SHA = 'ef320b9fc74a1bb96ca6267f9e9c268889eb09fe68043a09b25b306425ef51a9'
-FOLDER = ROOT / 'evidence/s03/listener-tls-current-035e6622'
-GROUP_SHA = '8f11fdd77a96af015aa0401c261ef35a7000e7cd8490f0c0e6d7a32b4041d305'
+PRE_035E = ROOT / 'evidence/s03/listener-tls-current-035e6622'
+PRE_035E_SHA = '8f11fdd77a96af015aa0401c261ef35a7000e7cd8490f0c0e6d7a32b4041d305'
+FOLDER = ROOT / 'evidence/s03/listener-tls-current-a6495687'
+GROUP_SHA = '8c8739555013ff17d1d3b42d4a22e6507c47ecb5f50e3baa8e8cc95ce125b348'
 CASES = ('dot-default', 'doq-default', 'dot-required', 'dot-bad-client', 'dot-timeout')
 PEERS = ('accepted TLSv1.2 dot', 'bound QUIC listener',
          'rejected TLSv1.2', 'rejected malformed client',
@@ -250,7 +252,8 @@ def verify(*, require_current=True):
                            (PRE_PERSISTENCE, PRE_PERSISTENCE_SHA),
                            (PRE_NATIVE_QUIC, PRE_NATIVE_QUIC_SHA),
                            (PRE_INDEXED_CACHE, PRE_INDEXED_CACHE_SHA),
-                           (PRE_63A2, PRE_63A2_SHA)):
+                           (PRE_63A2, PRE_63A2_SHA),
+                           (PRE_035E, PRE_035E_SHA)):
         archived = [folder / name for name in ('a.json', 'b.json')]
         verify_group(ROOT, archived, digest, f'archived {folder.name}')
         validate_repetition([json.loads(path.read_bytes()) for path in archived], current=False)
