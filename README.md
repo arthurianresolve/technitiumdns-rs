@@ -4,8 +4,9 @@ Rust-native reimplementation project for Technitium DNS Server.
 
 The project targets Rust 2024 with MSRV 1.99.1. The [migration guide](technitiumdns-rs/README.md)
 links the design, verification guides and evidence. The [slice gates](technitiumdns-rs/Technitium-Rust-Architecture.md#5-implementation-slices-and-release-gates)
-record S00 and S02 as accepted. S01 and S03–S06 remain open for resource reporting,
-transport, policy, resolver and authority review. S07–S15 are planned.
+record S00 and S02 as accepted. [S01 is accepted for its original scope](evidence/s01/ACCEPTANCE.md);
+its Q046 resource-report extension remains open. S03–S06 remain open for transport,
+policy, resolver and authority review. S07–S15 are planned.
 
 The [resolver and authority handoff](technitiumdns-rs/Technitium-Rust-Architecture.md#s05-verification-and-s06-handoff)
 summarises the tested builds and remaining comparisons. Complete the integrated
