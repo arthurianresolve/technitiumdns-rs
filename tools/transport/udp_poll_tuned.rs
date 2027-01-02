@@ -1,7 +1,7 @@
 //! Bound speculative UDP receives by both a single wait and a token bucket.
 use std::time::{Duration, Instant};
 
-const WINDOW: Duration = Duration::from_micros(192);
+const WINDOW: Duration = Duration::from_micros(384);
 const CAPACITY: Duration = Duration::from_millis(6);
 const REFILL_DIVISOR: u32 = 20;
 
