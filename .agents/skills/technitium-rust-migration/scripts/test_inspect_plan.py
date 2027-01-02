@@ -80,6 +80,42 @@ class InspectPlanTests(unittest.TestCase):
         self.assertIn("Q044 [disputed]", output)
         self.assertNotIn("Q003", output)
 
+    def add_scoped_s01_followup(self, *, declared=True, state="open", gate="S01"):
+        suffix = "; open follow-up Q046" if declared else ""
+        current = self.arch.read_text()
+        self.arch.write_text(current.replace(
+            "| S01 | planned | Goal | Verify |",
+            f"| S01 | [accepted{suffix}](s01.md) | Goal | Verify |",
+        ))
+        with self.questions.open("a") as stream:
+            stream.write(
+                f"Q046\t1\t{gate}\t{state}\tS01-RESOURCE-001\tResources?\tmeasure\tcompare\t"
+                "S01-RESOURCE-001\t-\tq046.md\n"
+            )
+
+    def test_scoped_acceptance_preserves_an_explicit_open_followup(self):
+        self.add_scoped_s01_followup()
+        output = self.lookup("--open-questions")
+        self.assertIn("Q046 [open]", output)
+        scoped = self.lookup("Q046")
+        self.assertIn("S01 [accepted]", scoped)
+        self.assertIn("Q046 [open]", scoped)
+
+    def test_accepted_slice_rejects_an_unlisted_open_question(self):
+        self.add_scoped_s01_followup(declared=False)
+        self.assertIn("S01 claims acceptance with Q046 still open",
+                      self.lookup("--open-questions", success=False))
+
+    def test_scoped_followup_must_remain_open(self):
+        self.add_scoped_s01_followup(state="resolved")
+        error = self.lookup("--open-questions", success=False)
+        self.assertIn("S01 open follow-up Q046 is missing, assigned elsewhere or resolved", error)
+
+    def test_scoped_followup_must_belong_to_the_accepted_slice(self):
+        self.add_scoped_s01_followup(gate="S05")
+        error = self.lookup("--open-questions", success=False)
+        self.assertIn("S01 open follow-up Q046 is missing, assigned elsewhere or resolved", error)
+
     def git(self, *args):
         return subprocess.check_output(["git", "-C", str(self.root), *args], text=True)
 

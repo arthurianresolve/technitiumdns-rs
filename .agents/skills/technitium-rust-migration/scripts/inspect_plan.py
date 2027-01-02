@@ -75,6 +75,7 @@ def read_plan(architecture, register):
     if not revision:
         raise ValueError("Missing architecture revision")
     gates = {}
+    scoped_open_questions = {}
     for line in architecture.splitlines():
         if not re.match(r"^\|\s*S\d\d\s*\|", line):
             continue
@@ -83,12 +84,20 @@ def read_plan(architecture, register):
             raise ValueError("Review the slice table format")
         sid, status, goal, criteria = fields
         # The plan links accepted statuses to the corresponding review record.
-        link = re.fullmatch(r"\[(\w+)\]\([^)]+\)", status)
+        link = re.fullmatch(
+            r"\[(\w+)(?:; open follow-up ((?:Q\d{3})(?:,Q\d{3})*))?\]\([^)]+\)", status
+        )
         state = link[1] if link else status
         if sid in gates or state not in {"open", "planned", "blocked", "accepted"}:
             raise ValueError(f"Duplicate slice or unknown status at {sid}")
         if state == "accepted" and not link:
             raise ValueError(f"{sid} lacks an acceptance link")
+        # A scoped acceptance may retain explicitly named open extension questions.
+        if link and link[2]:
+            followups = link[2].split(",")
+            if state != "accepted" or len(set(followups)) != len(followups):
+                raise ValueError(f"Invalid scoped follow-up declaration at {sid}")
+            scoped_open_questions[sid] = set(followups)
         gates[sid] = state, goal, criteria
     if list(gates) != SLICES:
         raise ValueError("Expected S00 through S15 exactly once in order")
@@ -112,12 +121,18 @@ def read_plan(architecture, register):
             raise ValueError(f"{key} has unknown state {state}")
         if state == "resolved" and "-" in (row["support_ids"], row["review_ref"]):
             raise ValueError(f"{key} lacks support or review")
-        if state != "resolved" and gates[gate][0] == "accepted":
+        if (state != "resolved" and gates[gate][0] == "accepted"
+                and key not in scoped_open_questions.get(gate, set())):
             raise ValueError(f"{gate} claims acceptance with {key} still {state}")
         ids = row["case_ids"].split(",")
         if len(set(ids)) != len(ids) or not all(re.fullmatch(r"S\d\d-[\w-]+", c) for c in ids):
             raise ValueError(f"{key} has missing, malformed or repeated case IDs")
         questions[key] = row
+    for sid, followups in scoped_open_questions.items():
+        for key in followups:
+            row = questions.get(key)
+            if row is None or row["gate"] != sid or row["state"] == "resolved":
+                raise ValueError(f"{sid} open follow-up {key} is missing, assigned elsewhere or resolved")
     if not questions:
         raise ValueError("Empty question register")
     for sid, (_, _, criteria) in gates.items():
