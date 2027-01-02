@@ -2,6 +2,7 @@
 """Measure Q045 destination and send decisions on a supplied current release build."""
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
@@ -20,8 +21,6 @@ from runtime_source import validate_runtime_source
 SOURCE = ROOT / 'crates/tdns-transport/src/udp_destination.rs'
 INGRESS_SOURCE = ROOT / 'crates/tdns-transport/src/ingress.rs'
 DAEMON_SOURCE = ROOT / 'crates/tdnsd/src/dns.rs'
-INVENTORY = ROOT / 'evidence/s03/current-refresh-0af69deb/inventory.json.gz'
-INVENTORY_PATH = 'evidence/s03/current-refresh-0af69deb/inventory.json.gz'
 TOOLCHAIN = 'nightly-2026-11-09'
 FLAGS = '-C instrument-coverage -Z coverage-options=condition'
 CASES = ('wildcard', 'concrete')
@@ -124,8 +123,43 @@ def source_flow(ingress=None, daemon=None):
     }
 
 
-def inventory_identity():
-    return {'path': INVENTORY_PATH, 'sha256': sha(INVENTORY)}
+def inventory_identity(inventory, build=None):
+    """Bind Q045 observations to the inventory produced by their exact build."""
+    inventory = Path(inventory).resolve()
+    try:
+        relative = inventory.relative_to(ROOT).as_posix()
+    except ValueError as error:
+        raise ValueError('current destination inventory must be inside the repository') from error
+    parts = Path(relative).parts
+    if (len(parts) != 4 or parts[:2] != ('evidence', 's03')
+            or not parts[2].startswith('current-refresh-') or parts[3] != 'inventory.json.gz'):
+        raise ValueError('current destination inventory path is not a recorded S03 refresh')
+    with gzip.open(inventory, 'rt', encoding='utf-8') as stream:
+        record = json.load(stream)
+    if (type(record) is not dict
+            or record.get('schema') != 'technitiumdns-rs.s03-refresh-inventory.v1'):
+        raise ValueError('current destination inventory schema differs')
+    if build is not None:
+        inventory_build = record.get('build')
+        if type(build) is not dict or type(inventory_build) is not dict or inventory_build != build:
+            raise ValueError('current destination inventory and release build provenance differ')
+    return {'path': relative, 'sha256': sha(inventory)}
+
+
+def recorded_inventory_identity(record, build):
+    if type(record) is not dict:
+        raise ValueError('current destination report is malformed')
+    identity = record.get('inventory')
+    if (type(identity) is not dict or set(identity) != {'path', 'sha256'}
+            or type(identity.get('path')) is not str):
+        raise ValueError('current destination inventory identity is malformed')
+    path = Path(identity['path'])
+    if path.is_absolute() or '..' in path.parts:
+        raise ValueError('current destination inventory path is unsafe')
+    actual = inventory_identity(ROOT / path, build)
+    if actual != identity:
+        raise ValueError('current destination inventory digest or provenance differs')
+    return actual
 
 
 def configure_collector(binary):
@@ -274,7 +308,7 @@ def verify_legacy_report(binary, build_path, work, legacy_path):
     return record, trials
 
 
-def upgrade(binary, build_path, work, legacy_path, output):
+def upgrade(binary, build_path, inventory, work, legacy_path, output):
     if output.exists():
         raise ValueError('preserve existing current destination attribution report')
     legacy, trials = verify_legacy_report(binary, build_path, work, legacy_path)
@@ -285,7 +319,7 @@ def upgrade(binary, build_path, work, legacy_path, output):
         'runtime_source': json.loads(build_path.read_bytes())['runtime_source'],
         'collector_sha256': sha(Path(__file__)),
         'source_flow': source_flow(),
-        'inventory': inventory_identity(),
+        'inventory': inventory_identity(inventory, json.loads(build_path.read_bytes())),
         'parent_report': {'path': legacy_relative, 'sha256': sha(legacy_path)},
         'pairs': validate_pairs(trials),
     })
@@ -308,7 +342,7 @@ def replay(binary, build_path, work, output):
         'build_json_sha256': sha(build_path),
         'source_sha256': sha(SOURCE),
         'source_flow': source_flow(),
-        'inventory': inventory_identity(),
+        'inventory': recorded_inventory_identity(record, build),
         'parent_report': record.get('parent_report'),
         'collector_sha256': sha(Path(__file__)),
         'helper_sha256': sha(Path(pinned.__file__)),
@@ -345,10 +379,11 @@ def replay(binary, build_path, work, output):
     return record
 
 
-def capture(binary, build_path, work, output):
+def capture(binary, build_path, inventory, work, output):
     if work.exists() or output.exists():
         raise ValueError('preserve existing current destination capture inputs')
     build = verify_build(binary, build_path)
+    inventory = inventory_identity(inventory, build)
     namespace = validate_namespace()
     llvm = configure_collector(binary)
     work.mkdir(parents=True, mode=0o700)
@@ -371,7 +406,7 @@ def capture(binary, build_path, work, output):
         'build_json_sha256': sha(build_path),
         'source_sha256': sha(SOURCE),
         'source_flow': source_flow(),
-        'inventory': inventory_identity(),
+        'inventory': inventory,
         'parent_report': None,
         'collector_sha256': sha(Path(__file__)),
         'helper_sha256': sha(Path(pinned.__file__)),
@@ -395,6 +430,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--binary', type=Path, required=True)
     parser.add_argument('--build', type=Path, required=True)
+    parser.add_argument('--inventory', type=Path,
+                        help='required for capture/upgrade; inventory from the same current release build')
     parser.add_argument('--work', type=Path, required=True,
                         help='ignored profile/log directory (created for capture, read for replay)')
     parser.add_argument('--output', type=Path, required=True,
@@ -411,9 +448,14 @@ def main():
                 parser.error('--replay and --upgrade-from are mutually exclusive')
             result = replay(binary, build, work, output)
         elif args.upgrade_from:
-            result = upgrade(binary, build, work, args.upgrade_from.resolve(), output)
+            if args.inventory is None:
+                parser.error('--inventory is required with --upgrade-from')
+            result = upgrade(binary, build, args.inventory.resolve(), work,
+                             args.upgrade_from.resolve(), output)
         else:
-            result = capture(binary, build, work, output)
+            if args.inventory is None:
+                parser.error('--inventory is required for capture')
+            result = capture(binary, build, args.inventory.resolve(), work, output)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f'Current S03 UDP destination evidence: {error}\n')
     print(json.dumps({'source_commit': result['source_commit'],

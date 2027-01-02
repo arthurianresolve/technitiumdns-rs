@@ -15,7 +15,7 @@ import s00
 from reviewed_evidence import (
     check_encrypted, check_encrypted_cancel, check_encrypted_reuse, check_resolver_egress,
     check_forwarded_validation, check_iterative_validation, check_transport,
-    check_s03_destination_edge, check_validation, check_worker_trials,
+    check_s03_destination_edge, check_s03_destination_refresh, check_validation, check_worker_trials,
     S03_SUPPLEMENTS, check_s03_destination_replay, read_s03_supplement,
     verify_s00, verify_s03, verify_s03_supplements, verify_s04_decisions,
 )
@@ -84,6 +84,25 @@ class SupplementalEvidenceTests(unittest.TestCase):
         damaged['review_status'] = 'accepted'
         with self.assertRaisesRegex(ValueError, 'grants or changes review credit'):
             check_s03_destination_edge(damaged, base, digest)
+
+    def test_current_destination_refresh_is_bound_and_zero_credit(self):
+        record = json.loads((ROOT / 'evidence/s03/udp-destination-daemon-current-4689c2e4.json').read_bytes())
+        check_s03_destination_refresh(ROOT, record)
+
+        damaged = json.loads(json.dumps(record))
+        damaged['coverage_credit']['independently_accepted_pairs'] = 1
+        with self.assertRaisesRegex(ValueError, 'grants coverage credit'):
+            check_s03_destination_refresh(ROOT, damaged)
+
+        damaged = json.loads(json.dumps(record))
+        damaged['inventory']['path'] = 'evidence/s03/current-refresh-16fe690b/inventory.json.gz'
+        with self.assertRaisesRegex(ValueError, 'inventory pin differs'):
+            check_s03_destination_refresh(ROOT, damaged)
+
+        damaged = json.loads(json.dumps(record))
+        damaged['pairs'].pop()
+        with self.assertRaisesRegex(ValueError, 'candidate pair count differs'):
+            check_s03_destination_refresh(ROOT, damaged)
 
     def test_every_destination_release_record_keeps_its_own_supplement_pin(self):
         submitted = {path.name for path in (ROOT / 'evidence/s03').glob('udp-destination-daemon-current*.json')}

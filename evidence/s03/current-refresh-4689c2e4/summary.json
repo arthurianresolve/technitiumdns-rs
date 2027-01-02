@@ -1,0 +1,124 @@
+{
+  "binary_sha256": "d23ddc70efec59b80809580416072b257ff6e3f3f02e13a44b4c041c33612532",
+  "inventory_sha256": "e4d8df51cb6a8421f6013cf61bcc36006404061007de95f7bb1ca8e3163f2800",
+  "inventory_totals": {
+    "ambiguous_mapping_functions": 6,
+    "branch_functions": 901,
+    "compiled_occurrences": 3700,
+    "counterless_functions": 127,
+    "emitted_project_files": 89,
+    "llvm_file_records": 4034,
+    "named_folded_records": 334,
+    "retained_compiler_inputs": 91,
+    "source_facts": 31145,
+    "source_files": 222,
+    "source_kinds": {
+      "async_block": 447,
+      "attribute": 1689,
+      "boolean_return": 169,
+      "boolean_value": 465,
+      "break": 118,
+      "closure": 2089,
+      "condition_pattern": 729,
+      "conditional_method": 1113,
+      "for_loop": 1092,
+      "function": 3160,
+      "function_body": 3158,
+      "if_condition": 2031,
+      "let_else": 300,
+      "loop": 143,
+      "macro": 8876,
+      "match": 550,
+      "match_guard": 189,
+      "match_pattern": 1774,
+      "negation": 53,
+      "propagation": 1521,
+      "repeat_region": 1357,
+      "while_condition": 122
+    },
+    "spans": 2796,
+    "unresolved_file_records": 0
+  },
+  "mapping_summary": {
+    "accepted_pair_credit": 0,
+    "ambiguous_function_owner_decisions": 15,
+    "candidate_relocations": 3,
+    "candidate_site_memberships": 1299,
+    "outside_selected_s03_review_path_sites": 584,
+    "proposed_source_files": 30,
+    "release_coverage_percent": null,
+    "release_critical_denominator": null,
+    "shared_s03_s05_sources": 58,
+    "shared_source_sites_pending_owner_review": 1040,
+    "transport_files_with_functions_without_current_anchor": 19,
+    "unique_candidate_source_spans": 889,
+    "unresolved_selected_source_sites": 0
+  },
+  "release_source_site_crosswalk": {
+    "compiled_source_spans": 2796,
+    "sites_with_exact_condition_fact": 1349,
+    "sites_with_exact_decision_fact": 829,
+    "sites_with_multiple_exact_condition_facts": 60,
+    "sites_with_only_enclosing_or_nested_condition_facts": 1447,
+    "sites_with_only_overlapping_condition_facts": 0,
+    "sites_without_condition_fact_candidate": 0,
+    "status": "source span crosswalk only; condition identity and critical ownership review remain open"
+  },
+  "schema": "technitiumdns-rs.s03-refresh-summary.v1",
+  "scopes": {
+    "S03-EARLY": {
+      "ambiguous_function_names": 0,
+      "compiled_occurrences": 356,
+      "compiled_source_spans": 197,
+      "current_function_bodies": 25,
+      "source_decision_facts": 169
+    },
+    "S03-EGRESS": {
+      "ambiguous_function_names": 0,
+      "compiled_occurrences": 881,
+      "compiled_source_spans": 593,
+      "current_function_bodies": 62,
+      "source_decision_facts": 400
+    },
+    "S03-RECURSE": {
+      "ambiguous_function_names": 0,
+      "compiled_occurrences": 189,
+      "compiled_source_spans": 121,
+      "current_function_bodies": 12,
+      "source_decision_facts": 79
+    },
+    "S03-TLS-POLICY": {
+      "ambiguous_function_names": 0,
+      "compiled_occurrences": 203,
+      "compiled_source_spans": 199,
+      "current_function_bodies": 17,
+      "source_decision_facts": 155
+    },
+    "S03-UDP": {
+      "ambiguous_function_names": 0,
+      "compiled_occurrences": 323,
+      "compiled_source_spans": 167,
+      "current_function_bodies": 18,
+      "source_decision_facts": 132
+    },
+    "S03-UDP-DEST": {
+      "ambiguous_function_names": 2,
+      "compiled_occurrences": 32,
+      "compiled_source_spans": 22,
+      "current_function_bodies": 9,
+      "source_decision_facts": 12
+    }
+  },
+  "source_commit": "4689c2e45a2c3ce8ea0f4381682e16afacea9473",
+  "source_site_crosswalk": {
+    "compiled_source_spans": 2212,
+    "sites_with_exact_condition_fact": 1022,
+    "sites_with_exact_decision_fact": 624,
+    "sites_with_multiple_exact_condition_facts": 36,
+    "sites_with_only_enclosing_or_nested_condition_facts": 1190,
+    "sites_with_only_overlapping_condition_facts": 0,
+    "sites_without_condition_fact_candidate": 0,
+    "status": "source span crosswalk only; condition identity and critical ownership review remain open"
+  },
+  "status": "current-source inventory and six-scope mapping only; no operational replay or coverage credit"
+}

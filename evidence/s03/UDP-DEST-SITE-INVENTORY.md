@@ -184,3 +184,25 @@ present with:
 python3 -B qualification/s03_udp_destination_edge_release.py \
   --replay evidence/s03/udp-destination-edge-current.json
 ```
+
+## Current-source release pair at `4689c2e4`
+
+The [fresh current-source capture](udp-destination-daemon-current-4689c2e4.json)
+uses the `4689c2e4` optimized default-feature daemon and its matching source
+inventory. Two independent wildcard and concrete listener repetitions each
+returned the exact 30-byte REFUSED response with the request ID and question
+intact, from the queried loopback address and port. Four distinct raw profiles
+were replayed against the recorded binary and LLVM exports.
+
+| Site | Wildcard | Concrete | Release observation |
+| --- | ---: | ---: | --- |
+| D01 · `Destination::new` | 2/0 | 0/2 | Two evaluations per daemon; source flow attributes the calls to `bind_dns` and `serve_datagrams` on the same retained UDP listener |
+| D03 · `Destination::send` | 1/0 | 0/1 | One evaluation per daemon |
+
+The two rows are candidate release pairs only. The collector now requires the
+inventory matching the build and verifies source commit, runtime source,
+binary digest, inventory digest, and path on replay. Its ten focused controls
+pass. Independent mapping and pair review remain pending; accepted pair credit
+is zero. This focused wildcard/concrete capture does not close the multi-
+interface Q045 comparison, D02 invocation attribution, the other adapter
+decisions, the full S03 release denominator, or S03 acceptance.

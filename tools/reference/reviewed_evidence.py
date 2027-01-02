@@ -2,7 +2,10 @@
 import gzip
 import hashlib
 import json
+import re
 import subprocess
+import sys
+from pathlib import Path
 
 from compare_policy_lists import require
 from verify_policy_decisions import verify_policy_decisions
@@ -84,6 +87,7 @@ def check_transport(name, record):
 
 
 S03_SUPPLEMENTS = {
+    'udp-destination-daemon-current-4689c2e4.json': '29b9481171fab1b68ac9d93c76dd1690b340e7ce459ff4634377ea8dab2e9bd0',
     'udp-destination-daemon-current-3bec03e0.json': '243f7916e7165d589be84c922594ced0426ff7180fedfa0d5682b47c612a1ecd',
     'udp-destination-daemon-current-053a2893.json': '871c9334d6d4f6009029c87cdb0781a3dcfe27c0895eee5636d31d8d3e2ae7a7',
     'udp-destination-daemon-current-a821a036.json': 'd87f1a388be329d7ac70ab9e4d53b562bfe2d9485795246e4d11bcb442668577',
@@ -241,7 +245,10 @@ def verify_s03_supplements(root):
 
     for name, digest in S03_SUPPLEMENTS.items():
         record = read_s03_supplement(root, name, digest)
-        if name.startswith('udp-destination-daemon-current'):
+        if name == 'udp-destination-daemon-current-4689c2e4.json':
+            check_s03_current_refresh(root)
+            check_s03_destination_refresh(root, record)
+        elif name.startswith('udp-destination-daemon-current'):
             # The release campaign separately replays the retained binary and profiles.
             version = (1 if name == 'udp-destination-daemon-current-3bec03e0.json'
                        else 3 if name in {'udp-destination-daemon-current.json',
@@ -342,6 +349,235 @@ def verify_s03_checker_archive(root):
         original = subprocess.check_output(['git', 'show', producer + ':' + name], cwd=root)
         require(hashlib.sha256(original).hexdigest() == digest, 'archived checker tool source differs')
     return record['full_reference_discovery']['tests']
+
+
+def check_s03_current_refresh(root):
+    """Validate the committed 4689c2e4 inventory, crosswalk, and dispositions."""
+    from verify_s03_refresh_inventory import controls as inventory_controls
+    from verify_s03_refresh_inventory import validate as validate_inventory
+    from s03_mapping_dispositions import controls as mapping_disposition_controls
+    from s03_mapping_dispositions import validate as validate_mapping_dispositions
+
+    decision_tools = root / 'tools/decision-coverage'
+    if str(decision_tools) not in sys.path:
+        sys.path.insert(0, str(decision_tools))
+    import s03_current_release_scopes
+
+    folder = root / 'evidence/s03/current-refresh-4689c2e4'
+    build = json.loads((folder / 'build.json').read_bytes())
+    inventory_path = folder / 'inventory.json.gz'
+    inventory = json.loads(gzip.decompress(inventory_path.read_bytes()))
+    mapping = json.loads((folder / 'release-scope-mapping.json').read_bytes())
+    dispositions = json.loads((folder / 'mapping-dispositions.json').read_bytes())
+    summary = json.loads((folder / 'summary.json').read_bytes())
+
+    require(build == inventory.get('build')
+            and build.get('source_commit', '').startswith('4689c2e4'),
+            'S03 current refresh build and inventory identity differ')
+    validate_inventory(inventory, require_current=True)
+    require(inventory_controls(inventory) == 15,
+            'S03 current refresh inventory rejection controls differ')
+
+    s03_current_release_scopes.validate(mapping)
+    require(mapping.get('source_commit') == build['source_commit']
+            and mapping.get('binary_sha256') == build['binary_sha256']
+            and mapping.get('inventory_path') == inventory_path.relative_to(root).as_posix()
+            and mapping.get('inventory_sha256') == hashlib.sha256(inventory_path.read_bytes()).hexdigest()
+            and mapping.get('profile_sha256') == build['retained_sha256']['inventory.profdata']
+            and mapping.get('accepted_pair_credit') == 0
+            and mapping.get('release_critical_denominator') is None
+            and mapping.get('release_coverage_percent') is None
+            and s03_current_release_scopes.controls(mapping) == 16,
+            'S03 current refresh map binding, rejection controls, or zero-credit scope differs')
+
+    require(validate_mapping_dispositions(dispositions, inventory_path)
+            == {'duplicate_mapping_names': 6, 'explained_zero_counter_placeholders': 6,
+                'exported_branches': 15, 'unique_physical_symbols': 2,
+                'duplicate_physical_symbols': 4, 'counterless_functions_retained': 127}
+            and mapping_disposition_controls(dispositions, inventory_path) == 13,
+            'S03 current refresh mapping dispositions or rejection controls differ')
+
+    scope_fields = ('compiled_source_spans', 'compiled_occurrences', 'source_decision_facts',
+                    'current_function_bodies', 'ambiguous_function_names')
+    scope_summary = {scope: {key: row[key] for key in scope_fields}
+                     for scope, row in mapping['scopes'].items()}
+    mapping_summary = {
+        'accepted_pair_credit': mapping['accepted_pair_credit'],
+        'ambiguous_function_owner_decisions': len(mapping['unresolved_function_owners']),
+        'candidate_site_memberships': mapping['candidate_site_memberships'],
+        'proposed_source_files': len(mapping['proposed_source_files']),
+        'release_coverage_percent': mapping['release_coverage_percent'],
+        'release_critical_denominator': mapping['release_critical_denominator'],
+        'shared_s03_s05_sources': len(mapping['shared_s03_s05_sources']),
+        'shared_source_sites_pending_owner_review': len(mapping['shared_source_sites_pending_owner_review']),
+        'unique_candidate_source_spans': mapping['unique_candidate_source_spans'],
+        'unresolved_selected_source_sites': len(mapping['unresolved_selected_source_sites']),
+        'candidate_relocations': len(mapping['candidate_relocations']),
+        'transport_files_with_functions_without_current_anchor': len(
+            mapping['transport_functions_without_current_function_anchor']),
+        'outside_selected_s03_review_path_sites': len(mapping['outside_s03_review_path_sites']),
+    }
+    require(summary == {
+        'schema': 'technitiumdns-rs.s03-refresh-summary.v1',
+        'source_commit': build['source_commit'],
+        'binary_sha256': build['binary_sha256'],
+        'inventory_sha256': hashlib.sha256(inventory_path.read_bytes()).hexdigest(),
+        'inventory_totals': inventory['totals'],
+        'mapping_summary': mapping_summary,
+        'scopes': scope_summary,
+        'release_source_site_crosswalk': mapping['release_source_site_crosswalk'],
+        'source_site_crosswalk': mapping['source_site_crosswalk'],
+        'status': 'current-source inventory and six-scope mapping only; no operational replay or coverage credit',
+    }, 'S03 current refresh summary differs from its inventory or release map')
+    return {'inventory_controls': 15, 'mapping_controls': 16,
+            'mapping_disposition_controls': 13, 'accepted_pair_credit': 0,
+            'release_critical_denominator': None, 'release_coverage_percent': None}
+
+
+def check_s03_destination_refresh(root, record):
+    """Validate the zero-credit Q045 release capture and its exact inventory."""
+    from runtime_source import validate_runtime_source
+
+    require(record.get('schema') == 'technitiumdns-rs.s03-daemon-udp-destination-current.v2'
+            and record.get('review_status') == 'pending independent pair and source review',
+            'S03 current destination refresh schema or review status differs')
+    source_commit = record.get('source_commit')
+    require(type(source_commit) is str and re.fullmatch(r'[0-9a-f]{40}', source_commit) is not None,
+            'S03 current destination refresh source commit is malformed')
+    validate_runtime_source(record.get('runtime_source'), root, source_commit)
+
+    binary_digest = record.get('binary_sha256')
+    require(type(binary_digest) is str and re.fullmatch(r'[0-9a-f]{64}', binary_digest) is not None,
+            'S03 current destination refresh binary digest is malformed')
+    inventory = record.get('inventory')
+    expected_inventory_path = 'evidence/s03/current-refresh-4689c2e4/inventory.json.gz'
+    require(type(inventory) is dict and inventory == {
+        'path': expected_inventory_path,
+        'sha256': 'e4d8df51cb6a8421f6013cf61bcc36006404061007de95f7bb1ca8e3163f2800',
+    }, 'S03 current destination refresh inventory pin differs')
+    inventory_path = root / expected_inventory_path
+    inventory_record = json.loads(gzip.decompress(inventory_path.read_bytes()))
+    build_path = root / 'evidence/s03/current-refresh-4689c2e4/build.json'
+    build = json.loads(build_path.read_bytes())
+    require(hashlib.sha256(build_path.read_bytes()).hexdigest() == record.get('build_json_sha256')
+            and inventory_record.get('build') == build
+            and build.get('source_commit') == source_commit
+            and build.get('runtime_source') == record.get('runtime_source')
+            and build.get('binary_sha256') == binary_digest
+            and build.get('llvm_sha256') == record.get('llvm_sha256'),
+            'S03 current destination refresh build, inventory, and runtime identity differ')
+    require(hashlib.sha256(inventory_path.read_bytes()).hexdigest() == inventory['sha256'],
+            'S03 current destination refresh inventory digest differs')
+
+    expected_source_flow = {
+        'transport_source_sha256': 'b7a3ac49783208121fff32e5f0690cdaac0e09c6c03c01e907f16cd8487f0a25',
+        'daemon_source_sha256': 'c704ee94860ae2254db564876c209b8bb41c57cd888c7ec77fb0e2e0ff948b6d',
+        'destination_constructor_call_sites': {'bind_dns': 31, 'serve_datagrams': 200},
+        'dns_listener_flow': {'bind_dns': 130, 'listener_retains_udp': 131, 'serve_udp': 370},
+        'constructor_evaluations_per_daemon': 2,
+        'feature_note': 'default features exclude the separate cfg(feature = dnscrypt) listener',
+    }
+    require(record.get('source_flow') == expected_source_flow
+            and record.get('source_sites') == {
+                'new': [46, 12, 'Destination3new'],
+                'send': [81, 23, 'Destination4send'],
+            }
+            and record.get('configuration') ==
+            'Linux x86_64 default-feature optimized tdnsd; two isolated loopback repetitions'
+            and record.get('parent_report') is None
+            and re.fullmatch(r'net:\[[0-9]+\]', str(record.get('network_namespace'))) is not None,
+            'S03 current destination refresh source flow or configuration differs')
+    for key in ('collector_sha256', 'source_sha256', 'helper_sha256'):
+        value = record.get(key)
+        if key == 'helper_sha256':
+            require(type(value) is str and re.fullmatch(r'[0-9a-f]{64}', value) is not None,
+                    'S03 current destination refresh helper digest is malformed')
+        else:
+            require(type(value) is str and re.fullmatch(r'[0-9a-f]{64}', value) is not None,
+                    f'S03 current destination refresh {key} is malformed')
+    tool_sources = {
+        'collector_sha256': root / 'tools/decision-coverage/s03_daemon_udp_destination_current.py',
+        'source_sha256': root / 'crates/tdns-transport/src/udp_destination.rs',
+        'helper_sha256': root / 'tools/decision-coverage/s03_daemon_udp_destination.py',
+    }
+    require(all(hashlib.sha256(path.read_bytes()).hexdigest() == record[key]
+                for key, path in tool_sources.items()),
+            'S03 current destination refresh source or collector digest differs')
+    crate_tree = subprocess.check_output(['git', 'rev-parse', f'{source_commit}:crates'],
+                                         cwd=root, text=True).strip()
+    require(record.get('crate_tree') == crate_tree,
+            'S03 current destination refresh crate tree differs')
+    require(type(record.get('llvm_sha256')) is dict
+            and set(record['llvm_sha256']) == {'llvm-cov', 'llvm-profdata', 'llvm-readobj'}
+            and all(type(value) is str and re.fullmatch(r'[0-9a-f]{64}', value) is not None
+                    for value in record['llvm_sha256'].values()),
+            'S03 current destination refresh LLVM tool digests are malformed')
+
+    query = bytes.fromhex('530101000001000000000000') + b'\x07example\x04test\x00' + bytes.fromhex('00010001')
+    expected_cases = ('wildcard', 'concrete')
+    expected_sites = {'new': (2, 'S03-UDP-DEST-D01'), 'send': (1, 'S03-UDP-DEST-D03')}
+    observations = []
+    for repetition, trial in enumerate(record.get('repetitions', []), 1):
+        require(type(trial) is list and len(trial) == len(expected_cases),
+                'S03 current destination refresh repetition is incomplete')
+        for case, row in zip(expected_cases, trial, strict=True):
+            expected_case = f'S03-UDP-DEST-DAEMON-{case.upper()}'
+            response = bytes.fromhex(row.get('response_hex', ''))
+            require(row.get('case') == expected_case
+                    and row.get('application') == 'REFUSED from 127.0.0.1 with matching ID and question'
+                    and row.get('exit_code') == 0
+                    and row.get('binary_sha256') == binary_digest
+                    and row.get('response_source_ip') == '127.0.0.1'
+                    and row.get('response_source_port_matches_listener') is True
+                    and len(response) == 30
+                    and response[:4] == bytes.fromhex('53018105')
+                    and response[12:] == query[12:],
+                    f'{expected_case}: current destination application result differs')
+            for digest_key in ('profile_sha256', 'export_sha256', 'stdout_sha256', 'stderr_sha256'):
+                digest = row.get(digest_key)
+                require(type(digest) is str and re.fullmatch(r'[0-9a-f]{64}', digest) is not None,
+                        f'{expected_case}: {digest_key} is malformed')
+            sites = row.get('sites')
+            require(type(sites) is dict and set(sites) == set(expected_sites),
+                    f'{expected_case}: current destination site set differs')
+            for site, (count, _) in expected_sites.items():
+                observed = sites[site]
+                expected_counts = ((count, 0) if case == 'wildcard' else (0, count))
+                require(observed.get('function_count') == count
+                        and (observed.get('true_count'), observed.get('false_count')) == expected_counts
+                        and type(observed.get('compiled_occurrence')) is str
+                        and observed.get('compiled_occurrence'),
+                        f'{expected_case}: {site} compiled outcome differs')
+            observations.append(row)
+    require(len(record.get('repetitions', [])) == 2
+            and len({row['profile_sha256'] for row in observations}) == 4,
+            'S03 current destination refresh profile repetitions are not independent')
+
+    pairs = record.get('pairs')
+    require(type(pairs) is list and len(pairs) == len(expected_sites),
+            'S03 current destination refresh candidate pair count differs')
+    for pair, (site, (count, case_id)) in zip(pairs, expected_sites.items(), strict=True):
+        wildcard = observations[0]['sites'][site]
+        concrete = observations[1]['sites'][site]
+        require(all(row['sites'][site]['compiled_occurrence'] == wildcard['compiled_occurrence']
+                    for row in observations)
+                and pair == {
+                    'site': case_id,
+                    'cases': ['S03-UDP-DEST-DAEMON-WILDCARD', 'S03-UDP-DEST-DAEMON-CONCRETE'],
+                    'compiled_occurrence': wildcard['compiled_occurrence'],
+                    'verdict': ('eligible daemon release two-call-site pair; independent review pending'
+                                if site == 'new' else
+                                'eligible daemon release singleton pair; independent review pending'),
+                }
+                and (wildcard['true_count'], wildcard['false_count']) == (count, 0)
+                and (concrete['true_count'], concrete['false_count']) == (0, count),
+                f'{case_id}: current destination candidate pair differs')
+    require(record.get('coverage_credit') == {
+        'candidate_pairs': 2,
+        'independently_accepted_pairs': 0,
+        'critical_denominator': None,
+        'release_coverage_percent': None,
+    }, 'S03 current destination refresh grants coverage credit')
 
 
 def verify_s03(root):

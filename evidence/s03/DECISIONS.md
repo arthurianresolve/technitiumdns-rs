@@ -2,19 +2,33 @@
 
 ## Current six-scope release mapping
 
-The selected [`281598fe` cohort](current-refresh-281598fe/README.md) contains a
+The source-bound inventory for `4689c2e4` is the [current refresh](current-refresh-4689c2e4/README.md).
+It binds a fresh optimized condition-instrumented daemon, source inventory,
+and six-scope mapping to that exact `dev` revision. The map contains 889 unique
+candidate spans across 1,299 scope memberships, 1,040 shared sites awaiting
+owner review, and 15 competing owner proposals. It grants no accepted pair
+credit; the release denominator and coverage percentage remain unset.
+
+The separate [current-source Q045 release capture](udp-destination-daemon-current-4689c2e4.json)
+uses that exact binary and inventory. It records D01 and D03 candidate pairs
+from repeated wildcard and concrete listener cases. Both remain pending
+independent review and receive zero accepted coverage credit. Q045's full
+structural coverage and S03 acceptance remain open.
+
+## Historical six-scope source evidence
+
+The [`281598fe` cohort](current-refresh-281598fe/README.md) contains a
 release-bound six-scope map at
 [`release-scope-mapping.json`](current-refresh-281598fe/release-scope-mapping.json).
-The captured report is bound to the exact release binary, profile, and pinned
-source commit. Its source inventory and map were regenerated from the retained
-build, profile, LLVM export, and source snapshot after the syntax parser gained
+Its source inventory and map were regenerated from the retained build,
+profile, LLVM export, and source snapshot after the syntax parser gained
 support for Rust expressions passed to unqualified `format!`. The regenerated
 map preserves 889 candidate source spans and six scope-specific inventories.
 Its source crosswalk finds 1,349 exact condition facts and 829 exact decision
 facts, with no compiled source span missing a condition-fact candidate. These
 are candidates, not an accepted critical denominator or coverage percentage.
 
-The parser now records the `if answer.secure` condition inside
+The parser records the `if answer.secure` condition inside
 `crates/tdns-resolver/src/reply.rs:724`; it does not expand the macro or
 interpret other macro token languages. This closes the missing source-fact
 classification for that site. Ownership, condition-to-occurrence attribution,
@@ -23,11 +37,10 @@ per-case release pairs, and full critical coverage remain open.
 Source classification, shared S03/S05 ownership, exact condition-to-occurrence
 attribution, per-case release pairs, and the complete critical denominator
 remain open. The previous [`b882dd79` map](current-refresh-b882dd79/release-scope-mapping.json)
-is retained as historical evidence.
-The older [`critical-coverage-status.json`](critical-coverage-status.json)
-is tied to source `25cdaf3c` and must be treated as historical. The selected
-map remains a source and occurrence crosswalk; it grants no pair credit or
-coverage percentage.
+is retained as historical evidence. The older
+[`critical-coverage-status.json`](critical-coverage-status.json) is tied to
+source `25cdaf3c` and is historical. The 281598fe map remains a source and
+occurrence crosswalk; it grants no pair credit or coverage percentage.
 
 The optional probe measured the compiled `Dispatcher::route` guard on the
 source and tests in `d9d20cc5c5a9a734053afe33a28c72cfb21317c1`. Its
