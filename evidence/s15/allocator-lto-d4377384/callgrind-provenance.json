@@ -1,0 +1,448 @@
+{
+  "builders": {
+    "build_recipe_sha256": "f02fecc2474c0fc2b30bae6571fd62317ccee66c15e179341a19e68554edc4f2",
+    "callgrind_driver_sha256": "50fbef7adad8a86b4d64486e44a218d34e4d5b837217af1531941a7ba87e8725",
+    "six_daemon_binaries": {
+      "lto": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--profile",
+          "release-optimized"
+        ],
+        "sha256": "d74aa4fde8676615d85862f4796abf9e9914507d4aeb40fedc65dd8044595f26",
+        "size_bytes": 18732960
+      },
+      "mimalloc": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--release",
+          "--features",
+          "mimalloc"
+        ],
+        "sha256": "4ae73c2543be53775d2eac5f2f88bbea5f96cca58577df3886ae006358c999a6",
+        "size_bytes": 26649944
+      },
+      "mimalloc-lto": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--profile",
+          "release-optimized",
+          "--features",
+          "mimalloc"
+        ],
+        "sha256": "820f2db85e7d5f1f31d306c26a5f7e767c15197ab7e3edfd72b25fbc61f8ba3c",
+        "size_bytes": 18915936
+      },
+      "no-thp": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--release",
+          "--features",
+          "mimalloc-no-thp"
+        ],
+        "sha256": "96d1fd5a9f0325d26957aa3a6cb8faf85ece1d8f18a8969a94643f307ba65d4b",
+        "size_bytes": 26650064
+      },
+      "no-thp-lto": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--profile",
+          "release-optimized",
+          "--features",
+          "mimalloc-no-thp"
+        ],
+        "sha256": "3c731c98e04b848989b7fc34309f537407d1a7cc675533e4e413350be355d96f",
+        "size_bytes": 18918600
+      },
+      "stock": {
+        "command": [
+          "cargo",
+          "+1.99.1",
+          "build",
+          "--locked",
+          "--offline",
+          "-p",
+          "tdnsd",
+          "--bin",
+          "tdnsd",
+          "--release"
+        ],
+        "sha256": "05e7c0157c5a28e105b7ffba2631869be219a377f10f87548e22d07b402c15c6",
+        "size_bytes": 26523840
+      }
+    }
+  },
+  "capture": {
+    "finished_at_utc": "2027-01-02T10:03:06+00:00",
+    "started_at_utc": "2027-01-02T09:56:32+00:00"
+  },
+  "case": "Q042",
+  "environment": {
+    "architecture": "x86_64",
+    "cgroup_limits": {
+      "cpu_max": null,
+      "cpuset_cpus_effective": "0-7",
+      "memory_max_bytes": null
+    },
+    "cpu_model": "AMD Ryzen 7 5800U with Radeon Graphics",
+    "cpu_policies": [],
+    "daemon_cpu": 3,
+    "generator_cpu": 2,
+    "github_actions_runner": false,
+    "libc": "glibc 2.41",
+    "load_average_at_capture": [
+      1.04833984375,
+      1.55712890625,
+      1.08154296875
+    ],
+    "logical_cpu_count": 8,
+    "os": "Linux",
+    "os_release": "6.12.122+deb13-cloud-amd64",
+    "process_affinity": [
+      2
+    ],
+    "python": "3.13.5",
+    "transparent_hugepage": {
+      "defrag": "always defer defer+madvise [madvise] never",
+      "enabled": "[always] madvise never",
+      "hpage_pmd_size": "2097152"
+    }
+  },
+  "method": {
+    "callgrind_control": "callgrind_control-3.24.0",
+    "callgrind_control_snapshot_max_abs_delta": 926,
+    "callgrind_event": "Ir",
+    "callgrind_profile_snapshot_max_abs_delta": 933,
+    "fresh_processes": 36,
+    "measured_upstream_queries": 0,
+    "metric": "Valgrind Callgrind user-space instruction references (Ir) per verified DNS reply",
+    "paired_blocks": 6,
+    "priming_upstream_queries": 72,
+    "profiles": [
+      "positive",
+      "negative",
+      "mixed"
+    ],
+    "profiling_command": [
+      "taskset",
+      "-c",
+      "3",
+      "valgrind",
+      "--tool=callgrind",
+      "--instr-atstart=no",
+      "--cache-sim=no",
+      "--branch-sim=no",
+      "--error-exitcode=97",
+      "--callgrind-out-file=<private-run-dir>/callgrind.out",
+      "<absolute-daemon-binary>",
+      "--admin-listen",
+      "127.0.0.1:0",
+      "--dns-listen",
+      "127.0.0.1:0",
+      "--upstream-udp",
+      "127.0.0.1:<peer-port>",
+      "--forwarder-cache-entries",
+      "1000"
+    ],
+    "valgrind": "valgrind-3.24.0",
+    "verified_measured_replies": 55296,
+    "verified_queries_per_profile": 512
+  },
+  "private_raw_artifacts": {
+    "capture_json_sha256": "986df3fd0470f1b50d3e2801006bbb2a08b9f0a83536325c1e028e4d1deca18b",
+    "note": "Full Callgrind output parts, logs, per-run counters and their digest index remain in the local ignored .reference directory.",
+    "profile_parts": 144,
+    "retained_outside_git": true,
+    "runs_jsonl_sha256": "53c026e684a6c99ebb3bb54217a6fde7a81618600e39894b8acc4aa14b2c8223",
+    "summary_json_sha256": "9ac8b549c35963da3d945d361c7b560f2eb010d9296a6b0129af7d995dd04d05",
+    "valgrind_logs": 36
+  },
+  "schema": 1,
+  "source": {
+    "cargo_lock_sha256": "2b354c4cc87706a89f955c78bf3da08be39ff6864aedfefb1c6037858d2e1856",
+    "commit": "29b32a28e831bbe68a7f40bb06517478c5d4ed05",
+    "runtime_sha256": "3ac86c192963482c4e0d6bcef297518e36cb3d71c121e37bd15ee4c1de27f850",
+    "worktree_clean": true
+  },
+  "summary": {
+    "mixed": {
+      "instructions_per_reply": {
+        "lto": {
+          "max": 189777.086,
+          "median": 189776.31,
+          "min": 189776.086,
+          "pairs": 6
+        },
+        "mimalloc": {
+          "max": 142725.979,
+          "median": 142718.206,
+          "min": 142709.805,
+          "pairs": 6
+        },
+        "mimalloc-lto": {
+          "max": 238733.012,
+          "median": 238731.828,
+          "min": 238727.242,
+          "pairs": 6
+        },
+        "no-thp": {
+          "max": 142724.049,
+          "median": 142715.937,
+          "min": 142701.426,
+          "pairs": 6
+        },
+        "no-thp-lto": {
+          "max": 238732.67,
+          "median": 238731.262,
+          "min": 238729.307,
+          "pairs": 6
+        },
+        "stock": {
+          "max": 143761.564,
+          "median": 143752.862,
+          "min": 143741.062,
+          "pairs": 6
+        }
+      },
+      "paired_ratio_vs_stock": {
+        "lto": {
+          "max": 1.32026,
+          "median": 1.32016,
+          "min": 1.32008,
+          "pairs": 6
+        },
+        "mimalloc": {
+          "max": 0.99289,
+          "median": 0.9928,
+          "min": 0.99274,
+          "pairs": 6
+        },
+        "mimalloc-lto": {
+          "max": 1.66081,
+          "median": 1.66072,
+          "min": 1.6606,
+          "pairs": 6
+        },
+        "no-thp": {
+          "max": 0.99284,
+          "median": 0.99279,
+          "min": 0.99273,
+          "pairs": 6
+        },
+        "no-thp-lto": {
+          "max": 1.66084,
+          "median": 1.66071,
+          "min": 1.66059,
+          "pairs": 6
+        },
+        "stock": {
+          "max": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "pairs": 6
+        }
+      }
+    },
+    "negative": {
+      "instructions_per_reply": {
+        "lto": {
+          "max": 191747.57,
+          "median": 191740.646,
+          "min": 191737.221,
+          "pairs": 6
+        },
+        "mimalloc": {
+          "max": 144453.096,
+          "median": 144446.572,
+          "min": 144425.51,
+          "pairs": 6
+        },
+        "mimalloc-lto": {
+          "max": 240370.314,
+          "median": 240368.864,
+          "min": 240367.014,
+          "pairs": 6
+        },
+        "no-thp": {
+          "max": 144453.76,
+          "median": 144449.565,
+          "min": 144435.375,
+          "pairs": 6
+        },
+        "no-thp-lto": {
+          "max": 240370.51,
+          "median": 240366.964,
+          "min": 240356.484,
+          "pairs": 6
+        },
+        "stock": {
+          "max": 145850.604,
+          "median": 145841.603,
+          "min": 145798.557,
+          "pairs": 6
+        }
+      },
+      "paired_ratio_vs_stock": {
+        "lto": {
+          "max": 1.31515,
+          "median": 1.31471,
+          "min": 1.31464,
+          "pairs": 6
+        },
+        "mimalloc": {
+          "max": 0.99072,
+          "median": 0.99046,
+          "min": 0.99027,
+          "pairs": 6
+        },
+        "mimalloc-lto": {
+          "max": 1.64864,
+          "median": 1.64816,
+          "min": 1.64805,
+          "pairs": 6
+        },
+        "no-thp": {
+          "max": 0.99073,
+          "median": 0.99046,
+          "min": 0.99038,
+          "pairs": 6
+        },
+        "no-thp-lto": {
+          "max": 1.64865,
+          "median": 1.64814,
+          "min": 1.64796,
+          "pairs": 6
+        },
+        "stock": {
+          "max": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "pairs": 6
+        }
+      }
+    },
+    "positive": {
+      "instructions_per_reply": {
+        "lto": {
+          "max": 187813.355,
+          "median": 187810.144,
+          "min": 187809.578,
+          "pairs": 6
+        },
+        "mimalloc": {
+          "max": 140983.793,
+          "median": 140982.057,
+          "min": 140978.463,
+          "pairs": 6
+        },
+        "mimalloc-lto": {
+          "max": 237094.986,
+          "median": 237093.315,
+          "min": 237089.588,
+          "pairs": 6
+        },
+        "no-thp": {
+          "max": 140983.652,
+          "median": 140976.807,
+          "min": 140968.02,
+          "pairs": 6
+        },
+        "no-thp-lto": {
+          "max": 237094.766,
+          "median": 237093.252,
+          "min": 237089.576,
+          "pairs": 6
+        },
+        "stock": {
+          "max": 141652.09,
+          "median": 141642.274,
+          "min": 141636.33,
+          "pairs": 6
+        }
+      },
+      "paired_ratio_vs_stock": {
+        "lto": {
+          "max": 1.326,
+          "median": 1.32596,
+          "min": 1.32585,
+          "pairs": 6
+        },
+        "mimalloc": {
+          "max": 0.99539,
+          "median": 0.99532,
+          "min": 0.99527,
+          "pairs": 6
+        },
+        "mimalloc-lto": {
+          "max": 1.67396,
+          "median": 1.67389,
+          "min": 1.67377,
+          "pairs": 6
+        },
+        "no-thp": {
+          "max": 0.99539,
+          "median": 0.99526,
+          "min": 0.99524,
+          "pairs": 6
+        },
+        "no-thp-lto": {
+          "max": 1.67393,
+          "median": 1.67389,
+          "min": 1.67377,
+          "pairs": 6
+        },
+        "stock": {
+          "max": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "pairs": 6
+        }
+      }
+    }
+  },
+  "target_credit": 0,
+  "toolchain": {
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1"
+  }
+}

@@ -76,6 +76,46 @@ different times. Compare each candidate only to its own matched control.
 The [DNSCrypt procedure](../../../tools/perf/Q042.md#dnscrypt-transport-comparison)
 uses a separate Go client on CPUs 2–3 and a Rust daemon on CPUs 4–5.
 
+## Callgrind instruction attribution
+
+The opt-in [Callgrind diagnostic](../../../tools/perf/Q042.md#callgrind-instruction-attribution)
+compared the same six build recipes at pushed source commit `29b32a28`.
+It ran six rotated pairs, 36 fresh daemons and 55,296 verified warm replies
+across positive, negative and alternating profiles. Each process made one
+upstream request for each name during priming, then zero upstream requests
+during its measured profiles. Every timed reply passed the independent DNS
+answer checks.
+
+| Build | Positive `Ir` / stock | Negative `Ir` / stock | Mixed `Ir` / stock |
+|---|---:|---:|---:|
+| Stock | 1.00000 | 1.00000 | 1.00000 |
+| mimalloc | 0.99532 | 0.99046 | 0.99280 |
+| no-THP mimalloc | 0.99526 | 0.99046 | 0.99279 |
+| Fat LTO | 1.32596 | 1.31471 | 1.32016 |
+| mimalloc and fat LTO | 1.67389 | 1.64816 | 1.66072 |
+| no-THP mimalloc and fat LTO | 1.67389 | 1.64814 | 1.66071 |
+
+These are paired medians of user-space Callgrind instruction references per
+verified reply. The allocator-only builds used about 0.5–1.0% fewer `Ir`
+references than stock. LTO builds used 31–33% more, and the two combined
+builds used 65–67% more. The [summary CSV](callgrind-summary.csv) retains the
+min, median and max across all six pairs. The [provenance record](callgrind-provenance.json)
+binds the source, lockfile, toolchain, six executable digests, host, command,
+capture time and private raw-artifact hashes.
+
+The query-phase Callgrind statistics snapshots differed from their dumped
+profile totals by at most 933 instructions. Control snapshots differed by at
+most 926. Cache and branch simulation were disabled. This attribution result
+does not establish native latency or throughput; the Callgrind builds were
+instrumented and Q042 still has zero target-host qualification credit. It
+does show that the measured mixed-UDP throughput gain did not come from fewer
+user-space instruction references per cache-hit reply. Keep the allocator
+and LTO choices opt-in pending the native Q042 gates.
+
+Raw Callgrind parts, logs and per-run counters remain in the ignored local
+`.reference` directory. They were checked against this summary and their
+source-bound manifest before the summary was recorded.
+
 ## Reading the results
 
 - [Builds, workload digests and capture identities](identity.json) bind the
@@ -99,6 +139,8 @@ uses a separate Go client on CPUs 2–3 and a Rust daemon on CPUs 4–5.
 - [Ingress](ingress.csv) and [persistent DoH](doh.csv) show median paired
   elapsed-time ratios against stock. Lower values are faster. [DNSCrypt](dnscrypt.csv)
   gives separate throughput and p95 ratios and loss counts for each phase.
+- [Callgrind instruction counts](callgrind-summary.csv) report paired
+`Ir` references per verified reply separately from native performance.
 
 ## Scope and method
 
