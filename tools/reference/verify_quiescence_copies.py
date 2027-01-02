@@ -101,6 +101,9 @@ QUIESCENCE_SETTLE_SAMPLES = {
     'e7db37bf3127961ca2399d0d59419404b733464bed246d3452b441e1e9ba6a7b': 1,
     'f0dd4b0bd5bad5350078cbb55907d911ccabec088bae08d6723fb51fc3c3b9e3': 1,
     'eb17060e23873335466df3b85df968e48e320afed27322c082cdfcc2cb1683c3': 2,
+    # S01 added a cfg(test)-only admin-loopback assertion; the release source
+    # retains the two settle passes measured for its runtime-equivalent base.
+    '082c2bb912ca83ea04b4ea1170c73d09d2dd868cd51f004eccc95d7f638c9ada': 2,
 }
 
 

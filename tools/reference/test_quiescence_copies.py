@@ -9,8 +9,15 @@ import tempfile
 import unittest
 
 from runtime_test_fixture import S03_COHORT_FIXTURE, recorded_runtime
-from quiescence_copies import archive_profile
-from verify_quiescence_copies import NATIVE_RESOURCE_VERSIONS, REPORT, raw_profile_digest, validate, verify
+from quiescence_copies import ROOT, archive_profile, sha
+from verify_quiescence_copies import (
+    NATIVE_RESOURCE_VERSIONS,
+    QUIESCENCE_SETTLE_SAMPLES,
+    REPORT,
+    raw_profile_digest,
+    validate,
+    verify,
+)
 
 
 class QuiescenceCopiesTests(unittest.TestCase):
@@ -76,6 +83,9 @@ class QuiescenceCopiesTests(unittest.TestCase):
 
     def test_wrong_source(self):
         self.reject(lambda r: r['sources'].update({'tools/reference/quiescence_copies.py': '0' * 64}))
+    def test_s01_test_only_source_retains_two_settle_passes(self):
+        source_hash = sha(ROOT / 'crates/tdnsd/src/main.rs')
+        self.assertEqual(QUIESCENCE_SETTLE_SAMPLES[source_hash], 2)
 
     def test_missing_mode_measurement(self):
         def mutate(r):
