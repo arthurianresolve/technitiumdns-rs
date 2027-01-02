@@ -19,16 +19,8 @@ class FinPublicationTests(unittest.TestCase):
         self.assertEqual(result['diagnostic_differences'], [])
 
     def test_current_replay_rejects_runtime_drift(self):
-        runtime_objects = runtime_source.runtime_objects
-
-        def changed(root, revision):
-            objects = runtime_objects(root, revision)
-            if revision == 'HEAD':
-                objects['crates/tdns-resolver/src/lib.rs'] = 'changed'
-            return objects
-
         with recorded_runtime(INDEXED_CACHE_FIXTURE, 'verify_doh_fin_comparison', 'compare_doh_fin'), \
-                patch.object(runtime_source, 'runtime_objects', side_effect=changed):
+                patch.object(runtime_source, 'same_release_runtime_source', return_value=False):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
                 publication.verify()
 

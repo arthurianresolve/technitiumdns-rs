@@ -30,6 +30,9 @@ CAPTURE_INPUTS = (
 LEGACY_CAPTURE_INPUTS = CAPTURE_INPUTS[:5]
 REVALIDATABLE_CAPTURE_INPUTS = frozenset((
     'tools/reference/verify_dnscrypt_resources.py',
+    # This helper validates the recorded runtime manifest during replay; it is
+    # not part of the capture process. Current-source checks still run below.
+    'tools/reference/runtime_source.py',
 ))
 TEST_NAME = 's01_resource_dnscrypt_lifecycle_tracks_rotation_reply_and_listener_owners'
 BUILD_ARGUMENTS = (

@@ -72,13 +72,7 @@ class ForwardingIndexEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'PID reused'): evidence.validate(changed)
 
     def test_default_rejects_runtime_drift_and_archive_mode_does_not_qualify_it(self):
-        actual = runtime_source.runtime_objects
-
-        def altered(root, ref):
-            result = actual(root, ref)
-            return dict(result, crates='0' * 40) if ref == 'HEAD' else result
-
-        with patch.object(runtime_source, 'runtime_objects', side_effect=altered):
+        with patch.object(runtime_source, 'same_release_runtime_source', return_value=False):
             with self.assertRaisesRegex(ValueError, 'runtime source differs from current'):
                 evidence.validate(self.report)
             self.assertEqual(evidence.validate(self.report, current=False), 10)

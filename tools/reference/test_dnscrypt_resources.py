@@ -155,6 +155,17 @@ class DNSCryptResourceTests(unittest.TestCase):
                         original_counterparts='not measured', review_status='pending independent review')
         self.assertTrue(verify_capture_metadata(
             manifest, build, committed_inputs=inputs, current_inputs=inputs))
+        replay_policy_change = dict(
+            inputs, **{'tools/reference/runtime_source.py': 'f' * 64})
+        self.assertTrue(verify_capture_metadata(
+            manifest, build, committed_inputs=inputs,
+            current_inputs=replay_policy_change))
+        changed_capture_helper = dict(
+            inputs, **{'tools/run_workspace_tests.py': '0' * 64})
+        with self.assertRaisesRegex(ValueError, 'current capture controller or helper'):
+            verify_capture_metadata(
+                manifest, build, committed_inputs=inputs,
+                current_inputs=changed_capture_helper)
 
         changed_helper = dict(inputs, **{'tools/run_workspace_tests.py': 'e' * 64})
         with self.assertRaisesRegex(ValueError, 'controller or helper inputs'):

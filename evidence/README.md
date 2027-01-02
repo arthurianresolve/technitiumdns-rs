@@ -68,21 +68,13 @@ The configured-route Q046 check runs separately.
 | [Q046 configured routes](material-improvements/candidate-resource-comparison.json) | `49bf250a` |
 | [Q046 DNSCrypt](material-improvements/dnscrypt-ownership-current/manifest.json) | `dd88e4da` |
 | [S03 transport inventory](s03/current-refresh-281598fe/summary.json) | `281598fe` |
-| [S04 policy feed](s04/feed-status/decisions-5963cd6d.json) | `5963cd6d` |
+| [S04 policy feed](s04/feed-status/decisions-7f24811a.json) | `7f24811a` |
 | [S05 integrated forwarding](s05/integrated-forwarder-0ef9624d/build.json) | `0ef9624d` |
 | [S05 current-source requalification](s05/integrated-forwarder-current-source-requalification.json) | `4e8cfc50` |
-| [S05 current integrated process matrix](s05/integrated-forwarder-current-397c3926/manifest.json) | `397c3926` |
 | [S05 current signed ECS matrix](s05/signed-ecs-current-d38f800a/builds.json) | `d38f800a` |
 | [S05 current signed authority pair](s05/integrated-current-e9f2c737/build.json) | `e9f2c737` |
 | [S06 routing and referrals](s06/native-integration-5751d66b/report.json) | `5751d66b` |
 | [S15 VM108 mixed TTL](s15/vm108-cache-c76eb208/report.json) | `c76eb208` |
-
-The DNSCrypt capture at `dd88e4da` is the selected current-source pair. Its
-current-source verifier passes with 14 lifecycle samples, four peer requests,
-four client replies and 24 listener observations. Original counters remain
-unavailable, not measured zero. Earlier replay records predate this pair. The
-[replay at `69db1787`](material-improvements/replay-q046-dnscrypt-69db1787.json)
-passed with `unchanged_inputs`.
 
 <!-- end selected reports -->
 

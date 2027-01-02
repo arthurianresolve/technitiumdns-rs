@@ -3,7 +3,7 @@
 <!-- replay status -->
 
 - Selected [S04 policy feed](decisions-7f24811a.json) from `7f24811a`.
-- The [two-pass current-source replay](decisions-7f24811a.json) passed its 18 feed profiles against the retained `281598fe` instrumented daemon. The daemon source matches current runtime; the capture remains a candidate with zero accepted pairs and no coverage percentage.
+- [Replay at `c0a58dcd`](../../material-improvements/replay-c0a58dcd.json) recorded `s04-policy-feed` as **failed**.
 
 <!-- end replay status -->
 

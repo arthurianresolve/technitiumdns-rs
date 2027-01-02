@@ -72,6 +72,7 @@ class FollowupTests(unittest.TestCase):
 
         with patch.object(followups, 'CHECKS', checks), patch.object(runtime_source, 'objects', objects), \
                 patch.object(runtime_source, 'runtime_objects', objects), \
+                patch.object(runtime_source, 'same_release_runtime_source', return_value=False), \
                 redirect_stdout(StringIO()) as output:
             with self.assertRaisesRegex(ValueError, 'S05 checks requiring requalification: 1'):
                 followups.verify()

@@ -29,21 +29,7 @@ separate scopes. Broader residency and pressure qualification remain open.
 
 - Selected [Q046 configured routes](candidate-resource-comparison.json) from `49bf250a`.
 - Selected [Q046 DNSCrypt](dnscrypt-ownership-current/manifest.json) from `dd88e4da`.
-- The [current shutdown map](q046-native-quiescence-shutdown-live.json) and
-  [raw-profile replay](q046-native-quiescence-shutdown-replay.json) bind to
-  `dd88e4da`; the [forwarder shutdown pair](q046-native-quiescence-forwarder-shutdown-current.json)
-  and its replay are also current-source at that commit.
-- The [integrated native-condition profile](q046-native-quiescence-integrated.json) was replayed from a clean snapshot at `4db76ecb`; its registered inputs were unchanged.
-- The [replay at `c0a58dcd`](replay-c0a58dcd.json) passed for its then-registered
-  DNSCrypt inputs. It predates the selected pair at `dd88e4da` and does not
-  qualify that pair.
-- The [replay at `6379fd28`](replay-q046-dnscrypt-6379fd28.json) passed with
-  `requalification_required`; the registry baseline now points to `6379fd28`.
-- The [replay at `bd5b4aa6`](replay-q046-dnscrypt-bd5b4aa6.json) passed with
-  `unchanged_inputs` against the updated baseline.
-- The [current DNSCrypt replay at `69db1787`](replay-q046-dnscrypt-69db1787.json)
-  passed with `unchanged_inputs`. The quiescence campaign replay is linked at
-  [its current record](replay-q046-quiescence-release-current.json).
+- [Replay at `c0a58dcd`](replay-c0a58dcd.json) recorded `q046-dnscrypt-ownership` as **passed**.
 
 <!-- end replay status -->
 
