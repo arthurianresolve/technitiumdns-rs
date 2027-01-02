@@ -41,6 +41,9 @@ separate scopes. Broader residency and pressure qualification remain open.
   `requalification_required`; the registry baseline now points to `6379fd28`.
 - The [replay at `bd5b4aa6`](replay-q046-dnscrypt-bd5b4aa6.json) passed with
   `unchanged_inputs` against the updated baseline.
+- The [current DNSCrypt replay at `69db1787`](replay-q046-dnscrypt-69db1787.json)
+  and [quiescence replay at `69db1787`](replay-q046-quiescence-release-69db1787.json)
+  both passed with `unchanged_inputs`.
 
 <!-- end replay status -->
 
@@ -98,8 +101,8 @@ isolated daemon processes. Its 14 lifecycle samples, four peer requests, four
 client replies, and 24 listener observations pass the candidate and
 current-source verifiers. The previously selected pair at `8faca37c` is
 preserved in the [historical archive](dnscrypt-ownership-8faca37c/README.md).
-The campaign requalification for this `dd88e4da` capture is pending; prior
-replay records cover earlier selected pairs only. These runs cover the
+The [campaign replay at `69db1787`](replay-q046-dnscrypt-69db1787.json) passed
+with `unchanged_inputs` for this `dd88e4da` capture. These runs cover the
 registered campaign only, not the full registry.
 
 The pinned-original DNSCrypt gap has a source audit in

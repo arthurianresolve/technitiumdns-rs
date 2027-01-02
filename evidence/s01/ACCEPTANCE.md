@@ -51,7 +51,8 @@ The hosted run is linked from that review. The later offline API check used
 
 ## Review and handoff
 
-- Review completed: 2026-12-15 UTC, recorded in [REVIEW.md](REVIEW.md).
+- Reviewer: Codex; review completed 2026-12-15 UTC, recorded in
+  [REVIEW.md](REVIEW.md).
 - Acceptance authority: user, 2027-01-01 UTC; chronology clarified
   2027-01-02 UTC.
 - Decision: accepted for the original S01 scope, with Q046 retained as an
